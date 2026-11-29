@@ -2,7 +2,6 @@
 
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
-import { useQuery } from '@tanstack/react-query'
 import { sel } from '../../../lib/test'
 import { Input } from '../../ui/input'
 import { Textarea } from '../../ui/textarea'
@@ -21,7 +20,7 @@ import {
   SelectValue
 } from '../../ui/select'
 import { withBasePathIfInApp } from '../../../lib/base-path'
-import { fetchWithTeam } from '../../../lib/api/entities'
+import { useTaxonomyOptions } from '../../../hooks/useTaxonomyOptions'
 
 interface TaxonomyItem {
   id: string
@@ -65,15 +64,7 @@ export function EntityFieldsSidebar({
   // post_category -> post-categories (the route's name), tag -> tags
   const taxonomyApiPath = firstTaxonomy?.type.replace('_', '-').replace(/y?$/, m => (m ? 'ies' : 's'))
 
-  const { data: taxonomyData, isLoading: taxonomyLoading } = useQuery({
-    queryKey: ['taxonomies', taxonomyApiPath],
-    queryFn: async () => {
-      const response = await fetchWithTeam(`/api/v1/${taxonomyApiPath}`)
-      if (!response.ok) return { data: [] }
-      return response.json()
-    },
-    enabled: taxonomiesEnabled && !!taxonomyApiPath,
-  })
+  const { data: taxonomyData, isLoading: taxonomyLoading } = useTaxonomyOptions(taxonomyApiPath, !!taxonomiesEnabled)
 
   const taxonomyItems: TaxonomyItem[] = taxonomyData?.data || []
 

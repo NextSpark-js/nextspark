@@ -214,6 +214,7 @@ export const QUERY_MODULES = new Set([
   'hooks/useSearch',
   'hooks/useSidebarState',
   'hooks/useSubscription',
+  'hooks/useTaxonomyOptions',
   'hooks/useTeam',
   'hooks/useTeamInvitations',
   'hooks/useTeamMembers',

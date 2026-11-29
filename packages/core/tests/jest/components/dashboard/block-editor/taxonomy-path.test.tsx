@@ -15,6 +15,7 @@ const mockFetch = jest.fn<(url: string) => Promise<{ ok: boolean; json: () => Pr
 jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
 jest.mock('@/core/lib/test', () => ({ sel: (path: string) => path.split('.').pop() }))
 jest.mock('@/core/lib/api/entities', () => ({ fetchWithTeam: (url: string) => mockFetch(url) }))
+jest.mock('@/core/contexts/TeamContext', () => ({ useOptionalTeamContext: () => undefined }))
 
 const config = (type: string) => ({
   builder: { sidebarFields: [] },
