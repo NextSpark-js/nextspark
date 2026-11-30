@@ -28,6 +28,7 @@ import { Button } from '../../ui/button'
 import { ArrayField } from './array-field'
 import { resolveFieldRenderer } from './editor-extensions'
 import { fetchWithTeam } from '../../../lib/api/entities'
+import { useOptionalTeamContext } from '../../../contexts/TeamContext'
 import type { FieldDefinition, MediaRef } from '../../../types/blocks'
 import { resolveMediaUrl } from '../../../types/blocks'
 import { useDisplayUrls } from '../../../hooks/useDisplayUrls'
@@ -203,8 +204,11 @@ function RelationshipField({
   const valueField = field.valueField || 'id'
   const isMulti = field.relationshipType === 'manyToMany'
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['relationship-field', field.targetEntity],
+  // The items are the active team's: ask once the team is chosen, and keep it in the key (#587)
+  const team = useOptionalTeamContext()
+  const teamReady = team?.isReady ?? true
+  const { data, isLoading: loadingItems, isError } = useQuery({
+    queryKey: ['relationship-field', field.targetEntity, team?.currentTeam?.id ?? null],
     queryFn: async () => {
       const url = `/api/v1/${field.targetEntity}?limit=100`
       const response = await fetchWithTeam(url)
@@ -212,9 +216,10 @@ function RelationshipField({
       const json = await response.json()
       return (json.items || json.data || []) as Record<string, unknown>[]
     },
-    enabled: !!field.targetEntity,
+    enabled: !!field.targetEntity && teamReady,
     staleTime: 1000 * 60 * 5,
   })
+  const isLoading = loadingItems || (!!field.targetEntity && !teamReady)
 
   if (isLoading) {
     return (

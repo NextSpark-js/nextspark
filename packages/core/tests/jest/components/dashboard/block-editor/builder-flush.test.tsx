@@ -11,6 +11,7 @@ import { BuilderEditorView } from '@/core/components/dashboard/block-editor/buil
 import { DynamicForm } from '@/core/components/dashboard/block-editor/dynamic-form'
 import type { FieldDefinition } from '@/core/types/blocks'
 
+jest.mock('@/core/contexts/TeamContext', () => ({ useOptionalTeamContext: () => undefined })) // no TeamProvider: the relationship field does not wait (#587)
 jest.mock('uuid', () => ({ v4: () => 'uuid' }))
 jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn() } }))
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }))
