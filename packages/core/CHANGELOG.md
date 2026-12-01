@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A project created from the blog template with 0.1.0-beta.205 that still has no `config/hooks/proxy.ts` copies it now (#588).** The upgrade notes of 0.1.0-beta.206 asked for it, but a plain `cp` fails there because that project has no `config/hooks/` directory. Run `mkdir -p config/hooks`, then copy `config/hooks/proxy.ts` from `node_modules/@nextsparkjs/core/templates/projects/blog/` to the same path of your project.
 - **`update-core`, and every `pnpm dev` and `pnpm build` after it, prints one `Block "<name>": blocks/<name>/thumbnail.png is the blank placeholder older scaffolds shipped; it is ignored (no thumbnail)` warning per block that still has the `thumbnail.png` a scaffold of 0.1.0-beta.192 to 0.1.0-beta.205 wrote (#588).** It is expected and nothing breaks: the registry build ignores that blank image and the devtools block list shows "No preview". Deleting those `blocks/<name>/thumbnail.png` files silences it.
 
+### Changed
+
+- **The create and edit pages of an entity without a builder no longer load the block editor's code (#586).** The generated host writes them against form views that import no editor module, for every entity whose config does not say `builder.enabled: true`; an entity with a builder, and one whose `builder.enabled` the host cannot read as a literal, keeps the pages that render the editor. A project with a generated `src/app` gets the change on the next `prepare` or `build`, with nothing to edit. In a starter built from the packed tarballs, `/dashboard/tasks/create` goes from 508,304 to 445,322 gzip bytes and `/dashboard/tasks/[id]/edit` from 508,392 to 445,415 (about 63 kB less each); the pages, posts and patterns forms keep the editor and move by -0.3 to -0.5 kB. The list and detail routes of tasks, pages, posts and patterns, and `/devtools/style`, gain 1.8 kB raw (2.0 kB gzip), the form field components that the bundler now places in a chunk those routes already load. The rest of the route table is unchanged.
+
 ## [0.1.0-beta.206] - 2026-12-01
 
 ### Upgrading from 0.1.0-beta.205
