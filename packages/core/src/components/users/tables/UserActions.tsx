@@ -2,9 +2,8 @@
 
 import { useReducer, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from '../../ui/button';
+import { LazyMenu, lazyMenu } from './LazyMenu';
 import { useToast } from '../../../hooks/useToast';
-import { MoreHorizontal, Loader2 } from "lucide-react";
 import { useRoleTranslations } from '../../../lib/role-helpers';
 import { useCommonText } from '../../../lib/i18n/common-text';
 import { useSession, type ClientSession } from '../../../lib/auth-client';
@@ -40,8 +39,6 @@ interface PendingAction {
 
 let loadedDialog: ComponentType<UserActionsDialogProps> | null = null;
 let loadingDialog: Promise<void> | null = null;
-let loadedMenu: ComponentType<UserActionsMenuProps & { defaultOpen?: boolean; focusOnMount?: boolean }> | null = null;
-let loadingMenu: Promise<void> | null = null;
 
 /**
  * Whether granting `role` is confirmed with a destructive button: the developer role outranks superadmin, so
@@ -237,45 +234,17 @@ export function useUserActions({ onDone }: { onDone?: (type: UserActionType, use
 
 /** Loads the confirmation dialog; the pages that list users carry it only once an action is picked (#589). */
 export const preloadUserActionsDialog = () => (loadingDialog ??= import('./UserActionsDialog').then((m) => { loadedDialog = m.UserActionsDialog; }));
-/** Loads the dropdown the menus are made of, once for every menu of the page (#589). */
-export const preloadUserActionsMenu = () => (loadingMenu ??= import('./UserActionsMenuContent').then((m) => { loadedMenu = m.UserActionsMenuContent; }));
 const loadDialog = preloadUserActionsDialog;
-const loadMenu = preloadUserActionsMenu;
+
+const userMenu = lazyMenu<UserActionsMenuProps>(() => import('./UserActionsMenuContent').then((m) => m.UserActionsMenuContent));
+/** Loads the dropdown the menus are made of, once for every menu of the page (#589). */
+export const preloadUserActionsMenu = userMenu.load;
 
 /**
  * The row/header menu of a user: change role, verify email, suspend/unsuspend and delete, as the viewer may.
- * Its button is the whole of it until someone reaches it (hover, focus, touch or click): then the dropdown loads and
- * takes its place, open when the click asked for it, with the focus the button had.
+ * Its button is all there is until someone reaches it; the dropdown loads then (see `LazyMenu`).
  */
 export function UserActionsMenu(props: UserActionsMenuProps) {
   const openMenuText = useCommonText('a11y', 'openMenu', 'Open menu');
-  const [asked, setAsked] = useState(false);
-  const [, update] = useReducer((n: number) => n + 1, 0);
-  const ref = useRef<HTMLButtonElement>(null);
-  const hadFocus = useRef(false);
-  const Content = loadedMenu;
-  if (Content) return <Content {...props} defaultOpen={asked} focusOnMount={hadFocus.current} />;
-  const reach = () => {
-    hadFocus.current = document.activeElement === ref.current;
-    void loadMenu().then(update);
-  };
-  const { isMutating } = props.actions;
-  return (
-    <Button
-      ref={ref}
-      variant="ghost"
-      size="sm"
-      className="h-8 w-8 p-0"
-      disabled={isMutating}
-      aria-haspopup="menu"
-      aria-expanded={false}
-      onPointerEnter={reach}
-      onFocus={reach}
-      onTouchStart={reach}
-      onClick={() => { setAsked(true); reach(); }}
-    >
-      <span className="sr-only">{openMenuText}</span>
-      {isMutating ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
-    </Button>
-  );
+  return <LazyMenu menu={userMenu} props={props} label={openMenuText} busy={props.actions.isMutating} />;
 }

@@ -10,23 +10,29 @@ import { render, screen, fireEvent } from '@testing-library/react'
 
 const SRC = path.join(__dirname, '../../../../src')
 const read = (file: string) => readFileSync(path.join(SRC, file), 'utf8')
-const staticImports = (source: string) => [...source.matchAll(/^import\s(?!type\b)[^'"\n]*from\s+['"]([^'"]+)['"]/gm)].map(m => m[1])
+const staticImports = (source: string) => [...source.matchAll(/^import\s(?!type\b)[^;]*?\sfrom\s+['"]([^'"]+)['"]/gm)].map(m => m[1])
 
 describe('what the first load of the user pages does not import', () => {
   test.each([
     'components/users/tables/UserActions.tsx',
+    'components/users/tables/SuperAdminsTable.tsx',
+    'components/users/tables/LazyMenu.tsx',
     'components/users/tables/UsersTable.tsx',
     'routes/superadmin/users/[userId]/page.tsx',
     'routes/superadmin/users/page.tsx',
-  ])('%s has no static import of the dropdown or the dialog', (file) => {
+  ])('%s has no static import of the dropdown or the user actions dialog', (file) => {
     const specs = staticImports(read(file))
-    expect(specs.filter(spec => /dropdown-menu|ui\/dialog|UserActionsMenuContent|UserActionsDialog/.test(spec))).toEqual([])
+    expect(specs.filter(spec => /dropdown-menu|UserActionsMenuContent|UserActionsDialog|SuperAdminActionsMenu/.test(spec))).toEqual([])
   })
 
   test('UserActions loads both through import()', () => {
     const source = read('components/users/tables/UserActions.tsx')
     expect(source).toMatch(/import\(['"]\.\/UserActionsMenuContent['"]\)/)
     expect(source).toMatch(/import\(['"]\.\/UserActionsDialog['"]\)/)
+  })
+
+  test('the superadmins table loads its row menu through import()', () => {
+    expect(read('components/users/tables/SuperAdminsTable.tsx')).toMatch(/import\(['"]\.\/SuperAdminActionsMenu['"]\)/)
   })
 })
 

@@ -25,7 +25,9 @@ jest.mock('@/core/components/ui/dialog', () => {
   return { Dialog: ({ open, children }: { open: boolean; children?: React.ReactNode }) => (open ? <div>{children}</div> : null), DialogContent: Pass, DialogDescription: Pass, DialogFooter: Pass, DialogHeader: Pass, DialogTitle: Pass }
 })
 
-import { SuperAdminsTable } from '@/core/components/users/tables/SuperAdminsTable'
+import { SuperAdminsTable, preloadSuperAdminMenu } from '@/core/components/users/tables/SuperAdminsTable'
+// the row menus load their dropdown on demand (#589); the tests start with it loaded
+beforeAll(() => preloadSuperAdminMenu())
 
 const admin = (id: string) => ({ id, email: `${id}@x`, firstName: id, lastName: '', role: 'superadmin', createdAt: '2026-10-13T00:00:00Z' })
 const actions = ['actions.demoteToMember', 'actions.suspendUser', 'actions.deleteUser']

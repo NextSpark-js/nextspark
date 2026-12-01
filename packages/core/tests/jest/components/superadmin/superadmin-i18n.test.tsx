@@ -53,7 +53,8 @@ import { preloadUserActionsMenu, preloadUserActionsDialog } from '@/core/compone
 // the menu and its dialog load on demand (#589); the tests start with them loaded
 beforeAll(async () => { await preloadUserActionsMenu(); await preloadUserActionsDialog() })
 import { useUserActions } from '@/core/components/users/tables/UserActions'
-import { SuperAdminsTable } from '@/core/components/users/tables/SuperAdminsTable'
+import { SuperAdminsTable, preloadSuperAdminMenu } from '@/core/components/users/tables/SuperAdminsTable'
+beforeAll(() => preloadSuperAdminMenu())
 import { PaginationControls } from '@/core/components/superadmin/filters/PaginationControls'
 import { SearchInput } from '@/core/components/superadmin/filters/SearchInput'
 import { formatLocaleDate, formatLocaleNumber } from '@/core/lib/i18n/format'

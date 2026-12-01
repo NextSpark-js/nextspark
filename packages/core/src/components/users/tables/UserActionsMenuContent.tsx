@@ -20,6 +20,7 @@ import { useCommonText } from '../../../lib/i18n/common-text';
 import { useTranslations } from 'next-intl';
 import Link from "next/link";
 import { preloadUserActionsDialog, type ActionUser, type UserActions } from './UserActions';
+import type { MenuMountProps } from './LazyMenu';
 
 export interface UserActionsMenuProps {
   user: ActionUser;
@@ -32,7 +33,7 @@ export interface UserActionsMenuProps {
  * (hover, focus or click), so the pages that list users carry the dropdown only when someone uses it (#589).
  * `defaultOpen`: the click that loaded it opens it. `focusOnMount`: the button it replaces had the focus.
  */
-export function UserActionsMenuContent({ user, actions, showViewProfile = true, defaultOpen = false, focusOnMount = false }: UserActionsMenuProps & { defaultOpen?: boolean; focusOnMount?: boolean }) {
+export function UserActionsMenuContent({ user, actions, showViewProfile = true, defaultOpen = false, focusOnMount = false }: UserActionsMenuProps & MenuMountProps) {
   const openMenuText = useCommonText('a11y', 'openMenu', 'Open menu');
   const t = useTranslations('superadmin.users');
   const tPage = useTranslations('superadmin.usersPage');
