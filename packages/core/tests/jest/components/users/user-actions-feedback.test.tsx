@@ -27,6 +27,9 @@ jest.mock('@/core/components/ui/dropdown-menu', () => {
 })
 
 import { UsersTable } from '@/core/components/users/tables/UsersTable'
+import { preloadUserActionsMenu, preloadUserActionsDialog } from '@/core/components/users/tables/UserActions'
+// the menu and its dialog load on demand (#589); the tests start with them loaded
+beforeAll(async () => { await preloadUserActionsMenu(); await preloadUserActionsDialog() })
 import { undoRequest } from '@/core/components/users/tables/UserActions'
 
 const user = (over = {}) => ({ id: 'u1', email: 'blake@x', firstName: 'Blake', lastName: 'Burton', fullName: 'Blake Burton', role: 'member', emailVerified: false, createdAt: '2026-10-13T00:00:00Z', updatedAt: '2026-10-13T00:00:00Z', ...over })

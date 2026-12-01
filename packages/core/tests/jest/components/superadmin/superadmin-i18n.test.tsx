@@ -49,6 +49,9 @@ import { SuperadminDocsSidebar } from '@/core/components/docs/superadmin-docs-si
 import { TeamsTable } from '@/core/components/superadmin/tables/TeamsTable'
 import { RolesPermissionsMatrix } from '@/core/components/superadmin/tables/RolesPermissionsMatrix'
 import { UsersTable } from '@/core/components/users/tables/UsersTable'
+import { preloadUserActionsMenu, preloadUserActionsDialog } from '@/core/components/users/tables/UserActions'
+// the menu and its dialog load on demand (#589); the tests start with them loaded
+beforeAll(async () => { await preloadUserActionsMenu(); await preloadUserActionsDialog() })
 import { useUserActions } from '@/core/components/users/tables/UserActions'
 import { SuperAdminsTable } from '@/core/components/users/tables/SuperAdminsTable'
 import { PaginationControls } from '@/core/components/superadmin/filters/PaginationControls'

@@ -1,49 +1,20 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useReducer, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-} from '../../ui/dropdown-menu';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../../ui/dialog';
 import { Button } from '../../ui/button';
 import { useToast } from '../../../hooks/useToast';
-import {
-  MoreHorizontal,
-  Eye,
-  Edit,
-  Ban,
-  Trash2,
-  CheckCircle,
-  UserCheck,
-  Loader2,
-} from "lucide-react";
+import { MoreHorizontal, Loader2 } from "lucide-react";
 import { useRoleTranslations } from '../../../lib/role-helpers';
 import { useCommonText } from '../../../lib/i18n/common-text';
 import { useSession, type ClientSession } from '../../../lib/auth-client';
 import type { SessionUser } from '../../../lib/auth';
 import { ASSIGNABLE_USER_ROLES, canActOnUser, canGrantUserRole, effectiveUserRole } from '../../../lib/auth/assignable-roles';
 import { actionErrorMessage } from './action-error';
+import type { UserActionsMenuProps } from './UserActionsMenuContent';
+import type { UserActionsDialogProps } from './UserActionsDialog';
 import { useTranslations } from 'next-intl';
 import type { UserRole } from '../../../types/user.types';
-import Link from "next/link";
 import { withBasePath } from '../../../lib/base-path'
 
 /** The part of a user the actions need; the table and the detail page both pass theirs. */
@@ -66,6 +37,11 @@ interface PendingAction {
   /** The role a 'change-role' gives */
   role?: string;
 }
+
+let loadedDialog: ComponentType<UserActionsDialogProps> | null = null;
+let loadingDialog: Promise<void> | null = null;
+let loadedMenu: ComponentType<UserActionsMenuProps & { defaultOpen?: boolean; focusOnMount?: boolean }> | null = null;
+let loadingMenu: Promise<void> | null = null;
 
 /**
  * Whether granting `role` is confirmed with a destructive button: the developer role outranks superadmin, so
@@ -133,6 +109,7 @@ export function useUserActions({ onDone }: { onDone?: (type: UserActionType, use
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
+  const [, update] = useReducer((n: number) => n + 1, 0);
   // The error of the request the open dialog sent: it shows in the dialog it belongs to
   const [error, setError] = useState<string | null>(null);
 
@@ -155,6 +132,7 @@ export function useUserActions({ onDone }: { onDone?: (type: UserActionType, use
     if (type === 'change-role' && role === user.role) return;
     setError(null);
     setPendingAction({ type, user, role });
+    if (!loadedDialog) void loadDialog().then(update);
   };
 
   const announce = (done: PendingAction, data: ActionResponse) => {
@@ -239,113 +217,65 @@ export function useUserActions({ onDone }: { onDone?: (type: UserActionType, use
   const text = dialogText();
 
   const saving = mutation.isPending;
-  const dialog = (
-    <Dialog open={!!pendingAction} onOpenChange={(open) => { if (!open && !saving) setPendingAction(null); }}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{text.title}</DialogTitle>
-          <DialogDescription>{text.description}</DialogDescription>
-        </DialogHeader>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <DialogFooter>
-          <Button variant="outline" disabled={saving} onClick={() => setPendingAction(null)}>
-            {t('confirm.cancel')}
-          </Button>
-          <Button onClick={confirm} disabled={saving} variant={destructive ? "destructive" : "default"}>
-            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {text.action}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
+  // The dialog loads on demand (#589): the menu has it ready by the time an item is picked, and it stays mounted to fade out
+  const Dialog = loadedDialog;
+  const dialog = shown && Dialog ? (
+    <Dialog
+      open={!!pendingAction}
+      saving={saving}
+      error={error}
+      destructive={destructive}
+      text={text}
+      cancelLabel={t('confirm.cancel')}
+      onCancel={() => setPendingAction(null)}
+      onConfirm={confirm}
+    />
+  ) : null;
 
   return { dialog, isMutating: saving, canAct, canGrantDeveloper, restrictedKey, request };
 }
 
-/** The row/header menu of a user: change role, verify email, suspend/unsuspend and delete, as the viewer may. */
-export function UserActionsMenu({ user, actions, showViewProfile = true }: { user: ActionUser; actions: UserActions; showViewProfile?: boolean }) {
+/** Loads the confirmation dialog; the pages that list users carry it only once an action is picked (#589). */
+export const preloadUserActionsDialog = () => (loadingDialog ??= import('./UserActionsDialog').then((m) => { loadedDialog = m.UserActionsDialog; }));
+/** Loads the dropdown the menus are made of, once for every menu of the page (#589). */
+export const preloadUserActionsMenu = () => (loadingMenu ??= import('./UserActionsMenuContent').then((m) => { loadedMenu = m.UserActionsMenuContent; }));
+const loadDialog = preloadUserActionsDialog;
+const loadMenu = preloadUserActionsMenu;
+
+/**
+ * The row/header menu of a user: change role, verify email, suspend/unsuspend and delete, as the viewer may.
+ * Its button is the whole of it until someone reaches it (hover, focus, touch or click): then the dropdown loads and
+ * takes its place, open when the click asked for it, with the focus the button had.
+ */
+export function UserActionsMenu(props: UserActionsMenuProps) {
   const openMenuText = useCommonText('a11y', 'openMenu', 'Open menu');
-  const t = useTranslations('superadmin.users');
-  const tPage = useTranslations('superadmin.usersPage');
-  const { canAct, canGrantDeveloper, restrictedKey, request, isMutating } = actions;
-
+  const [asked, setAsked] = useState(false);
+  const [, update] = useReducer((n: number) => n + 1, 0);
+  const ref = useRef<HTMLButtonElement>(null);
+  const hadFocus = useRef(false);
+  const Content = loadedMenu;
+  if (Content) return <Content {...props} defaultOpen={asked} focusOnMount={hadFocus.current} />;
+  const reach = () => {
+    hadFocus.current = document.activeElement === ref.current;
+    void loadMenu().then(update);
+  };
+  const { isMutating } = props.actions;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-8 w-8 p-0" disabled={isMutating}>
-          <span className="sr-only">{openMenuText}</span>
-          {isMutating ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuLabel>{t('table.actions')}</DropdownMenuLabel>
-        {showViewProfile && (
-          <DropdownMenuItem asChild>
-            <Link href={`/superadmin/users/${user.id}`} className="cursor-pointer">
-              <Eye className="mr-2 h-4 w-4" />
-              {t('actions.viewProfile')}
-            </Link>
-          </DropdownMenuItem>
-        )}
-
-        {canAct(user) ? (
-          <>
-            {/* Role Change Submenu: a suspended user comes back only through unsuspend (the API answers 400).
-                Without the developer role there is no other role to give (superadmin is never assigned through
-                the API): the row says so instead of a submenu with only the current role */}
-            {user.role !== "suspended" && !canGrantDeveloper && (
-              <DropdownMenuItem disabled title={t('actions.roleChangeDeveloperOnly')} data-cy={`superadmin-user-role-restricted-${user.id}`}>
-                {t('actions.roleChangeDeveloperOnly')}
-              </DropdownMenuItem>
-            )}
-            {user.role !== "suspended" && canGrantDeveloper && (
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>
-                  <Edit className="mr-2 h-4 w-4" />
-                  {t('actions.changeRole')}
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  <DropdownMenuRadioGroup value={user.role} onValueChange={(value: string) => request('change-role', user, value)}>
-                    <DropdownMenuRadioItem value="member">{tPage('roles.member')}</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="developer">{tPage('roles.developer')}</DropdownMenuRadioItem>
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-            )}
-
-            {!user.emailVerified && (
-              <DropdownMenuItem className="cursor-pointer" onClick={() => request('verify-email', user)}>
-                <CheckCircle className="mr-2 h-4 w-4" />
-                {t('actions.verifyEmail')}
-              </DropdownMenuItem>
-            )}
-
-            <DropdownMenuSeparator />
-
-            {user.role === "suspended" ? (
-              <DropdownMenuItem className="cursor-pointer" onClick={() => request('unsuspend', user)}>
-                <UserCheck className="mr-2 h-4 w-4" />
-                {t('actions.unsuspendUser')}
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem className="cursor-pointer text-yellow-600" onClick={() => request('suspend', user)}>
-                <Ban className="mr-2 h-4 w-4" />
-                {t('actions.suspendUser')}
-              </DropdownMenuItem>
-            )}
-
-            <DropdownMenuItem className="cursor-pointer text-destructive" onClick={() => request('delete', user)}>
-              <Trash2 className="mr-2 h-4 w-4" />
-              {t('actions.deleteUser')}
-            </DropdownMenuItem>
-          </>
-        ) : (
-          <DropdownMenuItem disabled title={restrictedKey(user)} data-cy={`superadmin-user-restricted-${user.id}`}>
-            {restrictedKey(user)}
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Button
+      ref={ref}
+      variant="ghost"
+      size="sm"
+      className="h-8 w-8 p-0"
+      disabled={isMutating}
+      aria-haspopup="menu"
+      aria-expanded={false}
+      onPointerEnter={reach}
+      onFocus={reach}
+      onTouchStart={reach}
+      onClick={() => { setAsked(true); reach(); }}
+    >
+      <span className="sr-only">{openMenuText}</span>
+      {isMutating ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
+    </Button>
   );
 }

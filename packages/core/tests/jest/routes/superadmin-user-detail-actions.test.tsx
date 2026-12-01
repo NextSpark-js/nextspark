@@ -32,6 +32,9 @@ jest.mock('@nextsparkjs/core/components/ui/dropdown-menu', () => {
 jest.mock('next/link', () => ({ __esModule: true, default: ({ href, children, ...rest }: React.ComponentProps<'a'>) => <a href={href as string} {...rest}>{children}</a> }))
 
 import UserDetailPage from '../../../src/routes/superadmin/users/[userId]/page'
+import { preloadUserActionsMenu, preloadUserActionsDialog } from '@/core/components/users/tables/UserActions'
+// the menu and its dialog load on demand (#589); the tests start with them loaded
+beforeAll(async () => { await preloadUserActionsMenu(); await preloadUserActionsDialog() })
 
 const base = { id: 'u1', firstName: 'Blake', lastName: 'Burton', fullName: 'Blake Burton', email: 'blake@x', role: 'member', emailVerified: true, createdAt: '2026-10-13T00:00:00Z', updatedAt: '2026-10-14T00:00:00Z', lastSessionAt: null }
 
