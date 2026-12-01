@@ -61,9 +61,13 @@ export const ENTITY_MODULES = Object.freeze({
   detail: `${CORE_ROUTES_SPECIFIER}_internal/entity-detail-route`,
   create: `${CORE_ROUTES_SPECIFIER}_internal/entity-create-route`,
   edit: `${CORE_ROUTES_SPECIFIER}_internal/entity-edit-route`,
+  // The same two pages for an entity with no builder: their client graph holds no block editor code (#586).
+  createForm: `${CORE_ROUTES_SPECIFIER}_internal/entity-create-form-route`,
+  editForm: `${CORE_ROUTES_SPECIFIER}_internal/entity-edit-form-route`,
   // The detail and edit pages of a host with `cacheComponents` on: the same routes behind a Suspense boundary (they await `params`).
   detailCc: `${CORE_ROUTES_SPECIFIER}_internal/entity-detail-route.cc`,
   editCc: `${CORE_ROUTES_SPECIFIER}_internal/entity-edit-route.cc`,
+  editFormCc: `${CORE_ROUTES_SPECIFIER}_internal/entity-edit-form-route.cc`,
   publicItem: `${CORE_ROUTES_SPECIFIER}_internal/public-item-route`,
   // The item pages of a host with `cacheComponents` on: same factories, `'use cache'` reads instead of `revalidate`.
   publicItemCc: `${CORE_ROUTES_SPECIFIER}_internal/public-item-route.cc`,
@@ -240,6 +244,7 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
   const publicItemModule = ccOnly && modules.publicItemCc ? modules.publicItemCc : modules.publicItem
   const detailModule = ccOnly && modules.detailCc ? modules.detailCc : modules.detail
   const editModule = ccOnly && modules.editCc ? modules.editCc : modules.edit
+  const editFormModule = ccOnly && modules.editFormCc ? modules.editFormCc : modules.editForm
 
   const coreFacade = (kind, target, specifier) => ({
     kind,
@@ -289,6 +294,9 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
     const dashboard = !hasValue(f.enabled, false) && !hasValue(f.showInMenu, false) && !dedicated(entity.name)
     if (dashboard) {
       const base = `dashboard/(main)/${entity.name}`
+      // An entity that does not say `builder.enabled: true` (a literal false, or none) gets the form pages that import no
+      // block editor; one the host cannot read keeps the pages that render the editor when the config asks for it (#586)
+      const plain = f.builderEnabled.state === 'absent' || hasValue(f.builderEnabled, false)
       const children = (entity.children ?? []).map(String)
       const composed = (kind, target, fn, module, args, extra = {}) => ({
         kind,
@@ -306,9 +314,9 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
         coreFacade('error', `${base}/error.tsx`, modules.error),
         coreFacade('loading', `${base}/loading.tsx`, modules.loading),
         composed('page', `${base}/page.tsx`, apiOverrides.has(entity.name) ? 'createClientReadEntityListRoute' : 'createEntityListRoute', modules.list, [config, arg.template()], { acceptsTemplate: true, reexport: [{ names: ['generateMetadata'], specifier: modules.listMetadata }] }),
-        composed('page', `${base}/create/page.tsx`, 'createEntityCreateRoute', modules.create, [config, arg.template()], { acceptsTemplate: true }),
+        composed('page', `${base}/create/page.tsx`, 'createEntityCreateRoute', plain ? modules.createForm : modules.create, [config, arg.template()], { acceptsTemplate: true }),
         composed('page', `${base}/[id]/page.tsx`, 'createEntityDetailRoute', detailModule, [config, arg.literal(children), arg.template()], { acceptsTemplate: true, reexport: [{ names: ['generateMetadata'], specifier: modules.detailMetadata }] }),
-        composed('page', `${base}/[id]/edit/page.tsx`, 'createEntityEditRoute', editModule, [config, arg.template()], { acceptsTemplate: true })
+        composed('page', `${base}/[id]/edit/page.tsx`, 'createEntityEditRoute', plain ? editFormModule : editModule, [config, arg.template()], { acceptsTemplate: true })
       )
     }
 

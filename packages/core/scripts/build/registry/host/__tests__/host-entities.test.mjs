@@ -30,6 +30,9 @@ const CORE_MODULES = {
   [ENTITY_MODULES.detail]: ['core/entity-detail-route.tsx', factories('createEntityDetailRoute')],
   [ENTITY_MODULES.create]: ['core/entity-create-route.tsx', factories('createEntityCreateRoute')],
   [ENTITY_MODULES.edit]: ['core/entity-edit-route.tsx', factories('createEntityEditRoute')],
+  [ENTITY_MODULES.createForm]: ['core/entity-create-form-route.tsx', factories('createEntityCreateRoute')],
+  [ENTITY_MODULES.editForm]: ['core/entity-edit-form-route.tsx', factories('createEntityEditRoute')],
+  [ENTITY_MODULES.editFormCc]: ['core/entity-edit-form-route.cc.tsx', factories('createEntityEditRoute')],
   [ENTITY_MODULES.detailCc]: ['core/entity-detail-route.cc.tsx', factories('createEntityDetailRoute')],
   [ENTITY_MODULES.editCc]: ['core/entity-edit-route.cc.tsx', factories('createEntityEditRoute')],
   [ENTITY_MODULES.publicItem]: ['core/public-item-route.tsx', factories('createPublicItemRoute', 'createPublicItemMetadata', 'createPublicItemStaticParams')],
@@ -202,8 +205,8 @@ test('every entity the dashboard serves gets its own layout, error, loading, lis
     const modulesOf = path => [...at(result, path).matchAll(/from "(@nextsparkjs\/core\/routes\/_internal\/[^"]+)"/g)].map(match => match[1])
     assert.deepEqual(modulesOf('dashboard/(main)/tasks/page.tsx'), [ENTITY_MODULES.list, ENTITY_MODULES.listMetadata])
     assert.deepEqual(modulesOf('dashboard/(main)/tasks/[id]/page.tsx'), [ENTITY_MODULES.detail, ENTITY_MODULES.detailMetadata])
-    assert.deepEqual(modulesOf('dashboard/(main)/tasks/create/page.tsx'), [ENTITY_MODULES.create])
-    assert.deepEqual(modulesOf('dashboard/(main)/tasks/[id]/edit/page.tsx'), [ENTITY_MODULES.edit])
+    assert.deepEqual(modulesOf('dashboard/(main)/tasks/create/page.tsx'), [ENTITY_MODULES.createForm])
+    assert.deepEqual(modulesOf('dashboard/(main)/tasks/[id]/edit/page.tsx'), [ENTITY_MODULES.editForm])
     assert.deepEqual(modulesOf('dashboard/(main)/tasks/layout.tsx'), [ENTITY_MODULES.layout])
     // Every file passes the grammar gate, and none of them looks anything up by a key
     for (const file of result.files) {
@@ -963,6 +966,26 @@ test('a host that builds in Cache Components mode only imports the cached item s
   }
 })
 
+test('the create and edit pages of an entity import the block editor only when its config says `builder.enabled: true` (#586)', async () => {
+  const w = world()
+  try {
+    const pages = async body => {
+      const result = await render((await plan(w, [entity('tasks', 'taskEntityConfig')], { tasks: await factsOf(`slug: 'tasks', enabled: true, ui: { dashboard: { showInMenu: true } }${body}`) })).routes)
+      return ['create/page.tsx', '[id]/edit/page.tsx'].map(path => at(result, `dashboard/(main)/tasks/${path}`).match(/from "(@nextsparkjs\/core\/routes\/_internal\/[^"]+)"/)[1])
+    }
+    const plain = [ENTITY_MODULES.createForm, ENTITY_MODULES.editForm]
+    const capable = [ENTITY_MODULES.create, ENTITY_MODULES.edit]
+    assert.deepEqual(await pages(''), plain)
+    assert.deepEqual(await pages(', builder: { enabled: false }'), plain)
+    assert.deepEqual(await pages(', builder: { enabled: true }'), capable)
+    // A value the host cannot read keeps the pages that can render the editor
+    assert.deepEqual(await pages(', builder: { enabled: flags.builder }'), capable)
+    assert.deepEqual(await pages(', ...shared'), capable)
+  } finally {
+    w.cleanup()
+  }
+})
+
 test('a Cache Components host writes the detail and edit pages of an entity from the modules that put them behind Suspense (they await `params`)', async () => {
   const w = world()
   try {
@@ -972,20 +995,26 @@ test('a Cache Components host writes the detail and edit pages of an entity from
     assert.equal(ENTITY_MODULES.editCc, `${ENTITY_MODULES.edit}.cc`)
     const detail = options => moduleOf('dashboard/(main)/tasks/[id]/page.tsx', 'createEntityDetailRoute', options)
     const edit = options => moduleOf('dashboard/(main)/tasks/[id]/edit/page.tsx', 'createEntityEditRoute', options)
+    assert.equal(ENTITY_MODULES.editFormCc, `${ENTITY_MODULES.editForm}.cc`)
     assert.equal(await detail({ cacheComponents: true }), ENTITY_MODULES.detailCc)
-    assert.equal(await edit({ cacheComponents: true }), ENTITY_MODULES.editCc)
+    assert.equal(await edit({ cacheComponents: true }), ENTITY_MODULES.editFormCc)
     // An ISR host keeps the routes that redirect and answer notFound() before anything is sent; so does one that builds both, or does not know
     for (const options of [{ cacheComponents: false }, {}, { cacheComponents: true, modes: ['isr', 'cc'] }]) {
       assert.equal(await detail(options), ENTITY_MODULES.detail)
-      assert.equal(await edit(options), ENTITY_MODULES.edit)
+      assert.equal(await edit(options), ENTITY_MODULES.editForm)
     }
+    // An entity with a builder keeps the edit pages that render the editor
+    const builderArgs = [w, [entity('tasks', 'taskEntityConfig')], { tasks: await factsOf("slug: 'tasks', enabled: true, ui: { dashboard: { showInMenu: true } }, builder: { enabled: true }") }]
+    const builderEdit = async options => at(await render((await plan(...builderArgs, options)).routes), 'dashboard/(main)/tasks/[id]/edit/page.tsx').match(/import \{ createEntityEditRoute \} from "([^"]+)"/)[1]
+    assert.equal(await builderEdit({ cacheComponents: true }), ENTITY_MODULES.editCc)
+    assert.equal(await builderEdit({}), ENTITY_MODULES.edit)
   } finally {
     w.cleanup()
   }
 })
 
 test('every factory module the entity routes import is a known composition module, with the factories it exports (a real host fails facade validation otherwise)', () => {
-  const FACTORY_MODULES = ['layout', 'list', 'detail', 'create', 'edit', 'detailCc', 'editCc', 'publicItem', 'publicItemCc', 'publicArchive']
+  const FACTORY_MODULES = ['layout', 'list', 'detail', 'create', 'edit', 'createForm', 'editForm', 'detailCc', 'editCc', 'editFormCc', 'publicItem', 'publicItemCc', 'publicArchive']
   for (const name of FACTORY_MODULES) {
     const wrappers = CORE_COMPOSITION_WRAPPERS[ENTITY_MODULES[name]]
     assert.ok(Array.isArray(wrappers) && wrappers.length > 0, `${name}: ${ENTITY_MODULES[name]} is missing from CORE_COMPOSITION_WRAPPERS`)

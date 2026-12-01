@@ -346,10 +346,10 @@ test('the composition modules of the public and auth layouts reach no client com
  */
 test('the per-entity route modules import no entity registry and look no entity or template up by a key', () => {
   const modules = walk(path.join(ROUTES, '_internal')).filter(file =>
-    /^(entity-(layout|list|detail|create|edit)-route|entity-dashboard|public-(item|archive)-route|public-entity-shared)\.tsx?$/.test(file)
+    /^(entity-(layout|list|detail|create|edit)(-form)?-route|entity-dashboard|public-(item|archive)-route|public-entity-shared)\.tsx?$/.test(file)
   )
   assert.deepEqual(modules.sort(), [
-    'entity-create-route.tsx', 'entity-dashboard.ts', 'entity-detail-route.tsx', 'entity-edit-route.tsx', 'entity-layout-route.tsx',
+    'entity-create-form-route.tsx', 'entity-create-route.tsx', 'entity-dashboard.ts', 'entity-detail-route.tsx', 'entity-edit-form-route.tsx', 'entity-edit-route.tsx', 'entity-layout-route.tsx',
     'entity-list-route.tsx', 'public-archive-route.tsx', 'public-entity-shared.tsx', 'public-item-route.tsx',
   ])
   const lookup = /registries\/entity-registry|\b(getEntity|getEntityRegistry|getChildEntities|setEntityRegistry|getRegisteredEntities|matchPathToEntity|resolvePublicEntityFromUrl)\s*\(|\b(getTemplateOrDefault|hasTemplateOverride|getTemplateComponent)\b/
@@ -358,11 +358,13 @@ test('the per-entity route modules import no entity registry and look no entity 
 })
 
 test('each per-entity route kind has a module of its own, so a route imports only the client components it renders', () => {
-  const clientWrappers = (file: string) => [...fs.readFileSync(path.join(ROUTES, '_internal', file), 'utf8').matchAll(/from '(@nextsparkjs\/core\/components\/[^']+|\.\/entity-(?:create|edit)-view)'/g)].map(match => match[1])
+  const clientWrappers = (file: string) => [...fs.readFileSync(path.join(ROUTES, '_internal', file), 'utf8').matchAll(/from '(@nextsparkjs\/core\/components\/[^']+|\.\/entity-(?:create|edit)(?:-form)?-view)'/g)].map(match => match[1])
   assert.deepEqual(clientWrappers('entity-list-route.tsx'), ['@nextsparkjs/core/components/entities/wrappers/EntityListWrapper'])
   assert.deepEqual(clientWrappers('entity-detail-route.tsx'), ['@nextsparkjs/core/components/entities/wrappers/EntityDetailWrapper'])
   assert.deepEqual(clientWrappers('entity-create-route.tsx'), ['./entity-create-view'])
   assert.deepEqual(clientWrappers('entity-edit-route.tsx'), ['./entity-edit-view'])
+  assert.deepEqual(clientWrappers('entity-create-form-route.tsx'), ['./entity-create-form-view'])
+  assert.deepEqual(clientWrappers('entity-edit-form-route.tsx'), ['./entity-edit-form-view'])
   assert.deepEqual(clientWrappers('entity-layout-route.tsx'), [])
   assert.deepEqual(clientWrappers('public-archive-route.tsx'), ['@nextsparkjs/core/components/public/entities/PublicEntityGrid'])
   assert.deepEqual(clientWrappers('public-item-route.tsx'), ['@nextsparkjs/core/components/public/pageBuilder'])
@@ -504,7 +506,7 @@ test('a per-entity route\'s core module graph never imports the generated client
     return found
   }
   const offenders: string[] = []
-  const roots = ['entity-layout-route', 'entity-list-route', 'entity-detail-route', 'entity-create-route', 'entity-edit-route', 'public-item-route', 'public-archive-route']
+  const roots = ['entity-layout-route', 'entity-list-route', 'entity-detail-route', 'entity-create-route', 'entity-edit-route', 'entity-create-form-route', 'entity-edit-form-route', 'public-item-route', 'public-archive-route']
   for (const root of roots) {
     const start = ['.tsx', '.ts'].map(extension => path.join(ROUTES, '_internal', root + extension)).find(candidate => fs.existsSync(candidate))!
     const seen = new Set<string>()
@@ -525,6 +527,37 @@ test('a per-entity route\'s core module graph never imports the generated client
     }
   }
   assert.deepEqual(offenders, [])
+})
+
+/**
+ * An entity without a builder must not load the block editor's code (#586): the pages the host writes for it import the
+ * form routes, whose module graph holds no module of the editor (a runtime branch in one view would still bundle it).
+ */
+test('the form routes of an entity without a builder reach no block editor module; the builder-capable routes do', () => {
+  const importsOf = (file: string): string[] => {
+    const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true)
+    return source.statements.flatMap(statement =>
+      ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier) && !statement.importClause?.isTypeOnly ? [statement.moduleSpecifier.text] : []
+    )
+  }
+  const reaches = (root: string) => {
+    const seen = new Set<string>()
+    const queue = [path.join(ROUTES, '_internal', root)]
+    while (queue.length > 0) {
+      const file = queue.pop()!
+      if (seen.has(file)) continue
+      seen.add(file)
+      for (const specifier of importsOf(file)) {
+        if (specifier.startsWith('.')) {
+          const next = ['.tsx', '.ts'].map(extension => path.resolve(path.dirname(file), specifier) + extension).find(candidate => fs.existsSync(candidate))
+          if (next) queue.push(next)
+        } else seen.add(specifier)
+      }
+    }
+    return [...seen].filter(item => /block-editor/.test(item))
+  }
+  for (const root of ['entity-create-form-route.tsx', 'entity-edit-form-route.tsx', 'entity-edit-form-route.cc.tsx']) assert.deepEqual(reaches(root), [], root)
+  for (const root of ['entity-create-route.tsx', 'entity-edit-route.tsx', 'entity-edit-route.cc.tsx']) assert.ok(reaches(root).length > 0, `${root} renders the editor`)
 })
 
 test('the default /signup page redirects outside Suspense (a real 307); the Cache Components variant renders it behind its own boundary', () => {
