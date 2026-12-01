@@ -363,9 +363,8 @@ test('climbs when the enclosing lockfile writes the nested importer as {}', asyn
 test('what a .pnpmfile.cjs writes without a line break does not hide the listing', { skip: !pnpmAvailable && 'pnpm is not installed', timeout: 90_000 }, async () => {
   const p = await project()
   await writeFile(join(p.root, '.pnpmfile.cjs'), "process.stdout.write('notice: ')\nmodule.exports = { hooks: {} }\n")
-  // What the pnpm found outside this repo does with that hook decides the outcome: 12.9.1 waits 30 s for the
-  // hook and fails the listing, 12.25.1 and 9 to 11 list the projects behind the printed text. Each of the two
-  // listings can take 30 s when it fails, hence the timeout.
+  // 12.9.1 waits 30 s for the hook and fails the listing, 12.25.1 keeps the hook's text off stdout, and 9 to 11
+  // list the projects behind it. Each of the two listings can take 30 s when it fails, hence the timeout.
   const listingWorks = pnpmAcceptsWorkspace(p.root)
   const calls: string[] = []
   const result = installWorkspaceDependencies(
