@@ -19,12 +19,12 @@ export interface LazyMenuHandle<P extends object> {
   loaded: () => ComponentType<P & MenuMountProps> | null;
 }
 
-/** The loader of one on-demand menu: the module loads once, for every menu of the page that uses it. */
+/** The loader of one on-demand menu: the module loads once, for every menu of the page that uses it; a failed load is tried again on the next reach. */
 export function lazyMenu<P extends object>(importer: () => Promise<ComponentType<P & MenuMountProps>>): LazyMenuHandle<P> {
   let component: ComponentType<P & MenuMountProps> | null = null;
   let pending: Promise<void> | null = null;
   return {
-    load: () => (pending ??= importer().then((loaded) => { component = loaded; })),
+    load: () => (pending ??= importer().then((loaded) => { component = loaded; }, (error) => { pending = null; throw error; })),
     loaded: () => component,
   };
 }
@@ -43,7 +43,7 @@ export function LazyMenu<P extends object>({ menu, props, label, busy = false }:
   if (Menu) return <Menu {...props} defaultOpen={asked} focusOnMount={hadFocus.current} />;
   const reach = () => {
     hadFocus.current = document.activeElement === ref.current;
-    void menu.load().then(update);
+    menu.load().then(update, () => {});
   };
   return (
     <Button

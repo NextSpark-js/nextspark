@@ -2,6 +2,9 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
+// Button first (#589): the lazy chunk then reaches the shared UI bundle in the same order as every page, so Turbopack
+// keeps merging the modules it shares with the public and dashboard bundles (order of these imports matters)
+import { Button } from '../../ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,7 +13,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../../ui/dropdown-menu';
-import { Button } from '../../ui/button';
 import { MoreHorizontal, Mail, Eye, Settings, Ban, Trash2, UserMinus } from "lucide-react";
 import { useCommonText } from '../../../lib/i18n/common-text';
 import type { MenuMountProps } from './LazyMenu';

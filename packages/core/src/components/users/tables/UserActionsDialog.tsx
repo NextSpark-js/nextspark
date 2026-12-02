@@ -1,5 +1,8 @@
 "use client";
 
+// Button first (#589): the lazy chunk then reaches the shared UI bundle in the same order as every page, so Turbopack
+// keeps merging the modules it shares with the public and dashboard bundles (order of these imports matters)
+import { Button } from '../../ui/button';
 import {
   Dialog,
   DialogContent,
@@ -8,7 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../../ui/dialog';
-import { Button } from '../../ui/button';
 import { Loader2 } from "lucide-react";
 
 export interface UserActionsDialogProps {

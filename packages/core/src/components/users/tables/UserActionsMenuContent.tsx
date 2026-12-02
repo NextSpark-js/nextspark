@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
+// Button first (#589): the lazy chunk then reaches the shared UI bundle in the same order as every page, so Turbopack
+// keeps merging the modules it shares with the public and dashboard bundles (order of these imports matters)
+import { Button } from '../../ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,7 +17,6 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from '../../ui/dropdown-menu';
-import { Button } from '../../ui/button';
 import { MoreHorizontal, Eye, Edit, Ban, Trash2, CheckCircle, UserCheck, Loader2 } from "lucide-react";
 import { useCommonText } from '../../../lib/i18n/common-text';
 import { useTranslations } from 'next-intl';
@@ -40,7 +42,7 @@ export function UserActionsMenuContent({ user, actions, showViewProfile = true, 
   const { canAct, canGrantDeveloper, restrictedKey, request, isMutating } = actions;
 
   // The confirmation dialog is next: have it by the time an item is picked
-  useEffect(() => { void preloadUserActionsDialog(); }, []);
+  useEffect(() => { preloadUserActionsDialog().catch(() => {}); }, []);
   const trigger = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => { if (focusOnMount && !defaultOpen) trigger.current?.focus(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

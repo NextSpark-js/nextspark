@@ -34,6 +34,31 @@ describe('what the first load of the user pages does not import', () => {
   test('the superadmins table loads its row menu through import()', () => {
     expect(read('components/users/tables/SuperAdminsTable.tsx')).toMatch(/import\(['"]\.\/SuperAdminActionsMenu['"]\)/)
   })
+
+  // A lazy module that reaches the Radix dropdown or dialog before the shared UI bundle makes Turbopack split modules that
+  // every public and dashboard page shares (+230 B gzip on the public pages): Button goes first
+  test.each([
+    ['components/users/tables/UserActionsMenuContent.tsx', '../../ui/dropdown-menu'],
+    ['components/users/tables/SuperAdminActionsMenu.tsx', '../../ui/dropdown-menu'],
+    ['components/users/tables/UserActionsDialog.tsx', '../../ui/dialog'],
+  ])('%s imports the Button before %s', (file, radix) => {
+    const specs = staticImports(read(file))
+    expect(specs.indexOf('../../ui/button')).toBeGreaterThanOrEqual(0)
+    expect(specs.indexOf('../../ui/button')).toBeLessThan(specs.indexOf(radix))
+  })
+})
+
+describe('lazyMenu', () => {
+  it('tries a failed load again on the next reach', async () => {
+    const { lazyMenu } = jest.requireActual('@/core/components/users/tables/LazyMenu')
+    const Menu = () => null
+    const importer = jest.fn().mockRejectedValueOnce(new Error('chunk')).mockResolvedValueOnce(Menu)
+    const menu = lazyMenu(importer)
+    await expect(menu.load()).rejects.toThrow('chunk')
+    await menu.load()
+    expect(menu.loaded()).toBe(Menu)
+    expect(importer).toHaveBeenCalledTimes(2)
+  })
 })
 
 const mockMutate = jest.fn()

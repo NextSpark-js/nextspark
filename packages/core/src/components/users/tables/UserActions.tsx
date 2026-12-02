@@ -129,7 +129,7 @@ export function useUserActions({ onDone }: { onDone?: (type: UserActionType, use
     if (type === 'change-role' && role === user.role) return;
     setError(null);
     setPendingAction({ type, user, role });
-    if (!loadedDialog) void loadDialog().then(update);
+    if (!loadedDialog) loadDialog().then(update, () => {});
   };
 
   const announce = (done: PendingAction, data: ActionResponse) => {
@@ -233,7 +233,10 @@ export function useUserActions({ onDone }: { onDone?: (type: UserActionType, use
 }
 
 /** Loads the confirmation dialog; the pages that list users carry it only once an action is picked (#589). */
-export const preloadUserActionsDialog = () => (loadingDialog ??= import('./UserActionsDialog').then((m) => { loadedDialog = m.UserActionsDialog; }));
+export const preloadUserActionsDialog = () => (loadingDialog ??= import('./UserActionsDialog').then(
+  (m) => { loadedDialog = m.UserActionsDialog; },
+  (error) => { loadingDialog = null; throw error; },
+));
 const loadDialog = preloadUserActionsDialog;
 
 const userMenu = lazyMenu<UserActionsMenuProps>(() => import('./UserActionsMenuContent').then((m) => m.UserActionsMenuContent));
