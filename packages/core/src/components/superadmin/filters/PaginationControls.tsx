@@ -56,7 +56,7 @@ export function PaginationControls({
   const canGoNext = page < totalPages;
 
   return (
-    <div className="flex items-center justify-between px-2 py-4">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-2 py-4">
       {/* Results info */}
       <div className="text-sm text-muted-foreground">
         {total === 0 ? (
@@ -73,7 +73,7 @@ export function PaginationControls({
         )}
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {/* Page size selector */}
         {showPageSize && onLimitChange && (
           <div className="flex items-center gap-2">

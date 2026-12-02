@@ -232,14 +232,14 @@ function UserDetailPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <Button variant="outline" size="sm" asChild>
           <Link href={listHref} className="flex items-center gap-2">
             <ArrowLeft className="h-4 w-4" />
             {t("userDetail.backToUsers")}
           </Link>
         </Button>
-        <div className="flex-1">
+        <div className="min-w-[12rem] flex-1">
           <h1 className="text-3xl font-bold tracking-tight">{t("userDetail.title")}</h1>
           <p className="text-muted-foreground">
             {t("userDetail.subtitle")}
