@@ -103,6 +103,12 @@ Delete a post record.
 | excerpt | textarea | No | Short summary of the post |
 | featuredImage | image | No | Main image for the post |
 | blocks | json | No | Page builder content |
+| seoTitle | text | No | Meta title (max 255); the public page's `<title>` |
+| seoDescription | text | No | Meta description |
+| seoKeywords | text | No | Meta keywords |
+| ogImage | text | No | Social image URL |
+| noindex | boolean | No | Asks search engines not to list the page (`<meta name="robots">`) |
+| nofollow | boolean | No | Asks search engines not to follow its links |
 
 ## Taxonomies
 

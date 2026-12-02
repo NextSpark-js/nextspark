@@ -102,6 +102,12 @@ Delete a page record.
 | status | select | Yes | draft, published, scheduled, archived |
 | locale | select | Yes | en, es |
 | blocks | json | No | Page builder content |
+| seoTitle | text | No | Meta title (max 255); the public page's `<title>` |
+| seoDescription | text | No | Meta description |
+| seoKeywords | text | No | Meta keywords |
+| ogImage | text | No | Social image URL |
+| noindex | boolean | No | Asks search engines not to list the page (`<meta name="robots">`) |
+| nofollow | boolean | No | Asks search engines not to follow its links |
 
 ## Error Responses
 

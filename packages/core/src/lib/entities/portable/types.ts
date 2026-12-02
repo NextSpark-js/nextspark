@@ -74,7 +74,7 @@ export interface EntityConfig {
   names: { singular: string; plural?: string }
   fields: EntityField[]
   childEntities?: Record<string, ChildEntityDefinition>
-  builder?: { enabled?: boolean; public?: { basePath?: string }; sidebarFields?: string[] }
+  builder?: { enabled?: boolean; public?: { basePath?: string }; sidebarFields?: string[]; seo?: boolean }
   table?: { softDelete?: boolean }
   taxonomies?: { enabled?: boolean; types: TaxonomyTypeConfig[] }
   access?: { basePath?: string; shared?: boolean }

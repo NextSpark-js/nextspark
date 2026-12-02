@@ -14,6 +14,13 @@ import type { EntityConfig } from './types'
 /** The columns every entity row carries, in the order the handlers select them. */
 export const BASE_RESPONSE_COLUMNS = ['id', 'userId', 'teamId', 'createdAt', 'updatedAt'] as const
 
+/** The SEO columns the editor's SEO panel writes and the public item route reads, on a builder entity that has the panel. */
+export const BUILDER_SEO_COLUMNS = ['seoTitle', 'seoDescription', 'seoKeywords', 'ogImage', 'noindex', 'nofollow'] as const
+
+export function builderSeoColumns(config: Pick<EntityConfig, 'builder'>): readonly string[] {
+  return config.builder?.enabled && config.builder.seo !== false ? BUILDER_SEO_COLUMNS : []
+}
+
 /**
  * The system columns a handler selects for an entity, ahead of its configured fields:
  * the base columns, `blocks` for builder entities, and the soft-delete markers where the handler
@@ -24,7 +31,7 @@ export function entityResponseSystemColumns(
   { includeSoftDelete }: { includeSoftDelete: boolean }
 ): string[] {
   const columns: string[] = [...BASE_RESPONSE_COLUMNS]
-  if (config.builder?.enabled) columns.push('blocks')
+  if (config.builder?.enabled) columns.push('blocks', ...builderSeoColumns(config))
   if (includeSoftDelete && config.table?.softDelete) columns.push('deletedAt', 'deletedBy')
   return columns
 }

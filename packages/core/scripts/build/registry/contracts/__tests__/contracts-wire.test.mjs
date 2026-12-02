@@ -102,18 +102,37 @@ test('builder blocks, soft-delete markers and taxonomy fields are in the respons
   const response = notes.split('export const noteSchema = z.object({')[1].split('})')[0].split('\n').map(line => line.trim()).filter(Boolean)
   assert.deepEqual(response, [
     'id: z.string(),', 'userId: z.string(),', 'teamId: z.string(),', 'createdAt: z.string(),', 'updatedAt: z.string(),',
-    'blocks: z.array(builderBlockSchema).nullish(),', 'deletedAt: z.string().nullish(),', 'deletedBy: z.string().nullish(),',
+    'blocks: z.array(builderBlockSchema).nullish(),',
+    'seoTitle: z.string().nullish(),', 'seoDescription: z.string().nullish(),', 'seoKeywords: z.string().nullish(),', 'ogImage: z.string().nullish(),', 'noindex: z.boolean().nullish(),', 'nofollow: z.boolean().nullish(),',
+    'deletedAt: z.string().nullish(),', 'deletedBy: z.string().nullish(),',
     'title: z.string(),', 'labels: z.array(taxonomyTermSchema),', 'metas: metasResponseSchema.optional(),', 'children: childrenResponseSchema.optional(),',
   ])
   assert.match(notes, /builder: \{ enabled: true \},\n {2}table: \{ softDelete: true \},\n {2}taxonomies: \{ enabled: true, types: \[\{ type: 'note_tag', field: 'labels' \}\] \},/)
-  assert.match(notes, /blocks: z\.unknown\(\)\.optional\(\),\n {2}settings: z\.unknown\(\)\.optional\(\),/, 'a builder entity accepts blocks and settings')
+  assert.match(notes, /blocks: z\.unknown\(\)\.optional\(\),\n {2}settings: z\.unknown\(\)\.optional\(\),\n {2}seoTitle: z\.string\(\)\.nullish\(\),/, 'a builder entity accepts blocks, settings and the SEO columns')
+  assert.match(notes, /noindex: z\.boolean\(\)\.nullish\(\),\n {2}nofollow: z\.boolean\(\)\.nullish\(\),\n\}\)/)
+})
+
+test('a builder entity without the SEO panel has no SEO columns in the contract (#613)', async () => {
+  const plan = await planFor({
+    'entities/notes/notes.config.ts': `export const noteEntityConfig = {
+  slug: 'notes',
+  names: { singular: 'note' },
+  builder: { enabled: true, seo: false },
+  fields: [{ name: 'title', type: 'text', required: true, display: { label: 'Title' }, api: {} }],
+}\n`,
+  })
+  const notes = plan.files.find(file => file.path === 'src/entities/notes.ts').content
+  assert.match(notes, /builder: \{ enabled: true, seo: false \},/)
+  assert.doesNotMatch(notes, /seoTitle|noindex|nofollow/)
 })
 
 test('the response columns are the ones core itself computes: the emitter evaluates the shared response-shape', async () => {
   const shape = await loadResponseShape(CORE_ROOT, CORE_ROOT)
+  const SEO = ['seoTitle', 'seoDescription', 'seoKeywords', 'ogImage', 'noindex', 'nofollow']
   assert.deepEqual(shape.entityResponseSystemColumns({}, { includeSoftDelete: true }), ['id', 'userId', 'teamId', 'createdAt', 'updatedAt'])
-  assert.deepEqual(shape.entityResponseSystemColumns({ builder: { enabled: true }, table: { softDelete: true } }, { includeSoftDelete: false }), ['id', 'userId', 'teamId', 'createdAt', 'updatedAt', 'blocks'])
-  assert.deepEqual(shape.entityResponseSystemColumns({ builder: { enabled: true }, table: { softDelete: true } }, { includeSoftDelete: true }), ['id', 'userId', 'teamId', 'createdAt', 'updatedAt', 'blocks', 'deletedAt', 'deletedBy'])
+  assert.deepEqual(shape.entityResponseSystemColumns({ builder: { enabled: true }, table: { softDelete: true } }, { includeSoftDelete: false }), ['id', 'userId', 'teamId', 'createdAt', 'updatedAt', 'blocks', ...SEO])
+  assert.deepEqual(shape.entityResponseSystemColumns({ builder: { enabled: true }, table: { softDelete: true } }, { includeSoftDelete: true }), ['id', 'userId', 'teamId', 'createdAt', 'updatedAt', 'blocks', ...SEO, 'deletedAt', 'deletedBy'])
+  assert.deepEqual(shape.entityResponseSystemColumns({ builder: { enabled: true, seo: false } }, { includeSoftDelete: false }), ['id', 'userId', 'teamId', 'createdAt', 'updatedAt', 'blocks'])
   assert.deepEqual(shape.taxonomyResponseFields({ taxonomies: { enabled: true, types: [{ type: 'a', field: 'x' }, { type: 'b', field: 'y' }] } }), ['x', 'y'])
   assert.deepEqual(shape.taxonomyResponseFields({ taxonomies: { enabled: false, types: [{ type: 'a', field: 'x' }] } }), [])
   assert.deepEqual(['NUMERIC(5,2)', 'decimal', 'BIGINT', 'money', 'INTEGER', 'serial', 'REAL', 'DOUBLE PRECISION', 'boolean', 'TIMESTAMP', 'DATE', 'JSONB', 'geometry'].map(type => shape.pgWireKind(type)), ['string', 'string', 'string', 'string', 'number', 'number', 'number', 'number', 'boolean', 'string', 'string', 'unknown', null])

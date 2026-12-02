@@ -110,7 +110,11 @@
         "metaKeywordsHint": "Durch Komma getrennte Schlüsselwörter",
         "ogImage": "Social-Media-Bild (OG Image)",
         "ogImagePlaceholder": "https://beispiel.de/bild.jpg",
-        "ogImageHint": "Bild, das beim Teilen in sozialen Netzwerken angezeigt wird"
+        "ogImageHint": "Bild, das beim Teilen in sozialen Netzwerken angezeigt wird",
+        "noindex": "Vor Suchmaschinen verbergen",
+        "noindexHint": "Bittet Suchmaschinen, diese Seite nicht aufzulisten",
+        "nofollow": "Links nicht folgen",
+        "nofollowHint": "Bittet Suchmaschinen, den Links dieser Seite nicht zu folgen"
       },
       "customFields": {
         "title": "Benutzerdefinierte Felder",

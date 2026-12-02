@@ -73,7 +73,7 @@ export const postsConfig: EntityConfig = {
 |--------|------|-------------|
 | `enabled` | `boolean` | Activates builder for this entity |
 | `sidebarFields` | `string[]` | Entity fields shown in builder sidebar |
-| `seo` | `boolean` | Enable SEO fields panel in editor |
+| `seo` | `boolean` | SEO panel in the editor, on unless `false`. The entity's table needs the columns `"seoTitle"`, `"seoDescription"`, `"seoKeywords"`, `"ogImage"`, `noindex` and `nofollow` (see the migration below); the API reads and writes them. Set `false` for a table without them. |
 
 ### Public URL Configuration
 
@@ -387,6 +387,13 @@ CREATE TABLE tutorials (
   difficulty VARCHAR(50) DEFAULT 'beginner',
   blocks JSONB DEFAULT '[]'::JSONB,
   status VARCHAR(50) DEFAULT 'draft',
+  -- SEO panel (omit with builder.seo: false)
+  "seoTitle"       VARCHAR(255),
+  "seoDescription" TEXT,
+  "seoKeywords"    TEXT,
+  "ogImage"        TEXT,
+  noindex          BOOLEAN DEFAULT FALSE,
+  nofollow         BOOLEAN DEFAULT FALSE,
   "userId" TEXT REFERENCES users(id),
   "teamId" TEXT REFERENCES teams(id),
   "createdAt" TIMESTAMPTZ DEFAULT NOW(),

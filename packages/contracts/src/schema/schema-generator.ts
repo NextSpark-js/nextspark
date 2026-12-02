@@ -14,7 +14,7 @@ import * as z from 'zod'
 import { SYSTEM_FIELD_NAMES } from './system-fields'
 import type { EntityConfig, EntityField, ChildEntityDefinition, ValidationMessageKind } from './types'
 import { mediaRefSchema } from './media-ref'
-import { builderBlocksSchema } from './response-shape'
+import { builderBlocksSchema, builderSeoColumns } from './response-shape'
 
 /**
  * URL of a stored file: an absolute http(s) URL (S3, Vercel Blob) or a path of this app (local driver).
@@ -160,6 +160,11 @@ export function generateEntitySchemas(
     // alongside `blocks`. Accepted here so the strict schema does not reject
     // builder saves; the generic handler only persists declared columns.
     createFields.settings = z.unknown().optional()
+    // The SEO panel's columns, on an entity that has the panel and has not declared them as fields
+    for (const column of builderSeoColumns(entityConfig)) {
+      if (entityConfig.fields.some(field => field.name === column)) continue
+      createFields[column] = column === 'noindex' || column === 'nofollow' ? z.boolean().nullish() : z.string().trim().max(column === 'seoTitle' ? 255 : 10000).regex(/^[^\0]*$/, 'Cannot contain NUL characters').nullish()
+    }
   }
 
   // #97: strict — z.object() silently STRIPS unknown keys by default, so a

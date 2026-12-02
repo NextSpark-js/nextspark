@@ -124,7 +124,9 @@ function taxonomyFieldsOf(config: ClientEntityConfig): string[] {
  */
 function sidebarValuesOf(entity: Record<string, unknown>, config: ClientEntityConfig): Record<string, unknown> {
   const values: Record<string, unknown> = {}
-  config.builder?.sidebarFields?.forEach(field => {
+  // The SEO panel edits the SEO columns of the row (#613): they travel with the sidebar fields, so a save sends them
+  const seo = config.builder?.seo === false ? [] : ['seoTitle', 'seoDescription', 'seoKeywords', 'ogImage', 'noindex', 'nofollow']
+  ;[...(config.builder?.sidebarFields ?? []), ...seo].forEach(field => {
     if (entity[field] !== undefined) values[field] = entity[field]
   })
   for (const field of taxonomyFieldsOf(config)) {

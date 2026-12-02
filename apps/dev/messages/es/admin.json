@@ -110,7 +110,11 @@
         "metaKeywordsHint": "Palabras clave separadas por coma",
         "ogImage": "Imagen Social (OG Image)",
         "ogImagePlaceholder": "https://ejemplo.com/imagen.jpg",
-        "ogImageHint": "Imagen mostrada al compartir en redes sociales"
+        "ogImageHint": "Imagen mostrada al compartir en redes sociales",
+        "noindex": "Ocultar de los buscadores",
+        "noindexHint": "Pide a los buscadores que no listen esta página",
+        "nofollow": "No seguir los enlaces",
+        "nofollowHint": "Pide a los buscadores que no sigan los enlaces de esta página"
       },
       "customFields": {
         "title": "Campos Personalizados",

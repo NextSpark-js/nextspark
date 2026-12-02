@@ -24,7 +24,7 @@ import { getAllEntityConfigs } from '../../entities/registry'
 import { bindFieldValue, findInvalidRelationField } from '../../entities/relation-references'
 import { getChildEntities } from '../../entities/queries'
 import { roleForFieldRules, hiddenFieldsForRole, deniedWriteFields, omitHiddenFields } from '../../entities/field-access'
-import { entityResponseSystemColumns, taxonomyResponseFields } from '../../entities/portable/response-shape'
+import { builderSeoColumns, entityResponseSystemColumns, taxonomyResponseFields } from '../../entities/portable/response-shape'
 import { queryWithRLS, mutateWithRLS, queryOneWithRLS, getTransactionClient } from '../../db'
 import {
   createApiResponse,
@@ -1809,6 +1809,7 @@ async function handleGenericCreateImpl(request: NextRequest, audit: AuditContext
       delete (validatedData as Record<string, unknown>).blocks
     }
 
+    const seoColumns = builderSeoColumns(entityConfig)
     // Add validated fields dynamically
     Object.entries(validatedData as Record<string, unknown>).forEach(([key, value]) => {
       // Skip userId and teamId as they're already handled above
@@ -1823,6 +1824,12 @@ async function handleGenericCreateImpl(request: NextRequest, audit: AuditContext
         const bound = bindFieldValue(field, value)
         placeholders.push(`$${paramCount++}${bound.cast}`)
         values.push(bound.value)
+      }
+      // The SEO panel's columns, which the entity did not declare as fields
+      if (!field && seoColumns.includes(key)) {
+        insertFields.push(`"${key}"`)
+        placeholders.push(`$${paramCount++}`)
+        values.push(value)
       }
     })
 
@@ -2369,6 +2376,7 @@ async function handleGenericUpdateImpl(request: NextRequest, audit: AuditContext
     // Filter out undefined/null fields AND fields not in original request
     // Only update fields that were actually provided in the request body
     const originalKeys = Object.keys(entityData)
+    const seoColumns = builderSeoColumns(entityConfig)
     const fieldsToUpdate = Object.entries(validatedData as Record<string, unknown>)
         .filter(([key]) => originalKeys.includes(key))
 
@@ -2384,6 +2392,10 @@ async function handleGenericUpdateImpl(request: NextRequest, audit: AuditContext
         const bound = bindFieldValue(field, value)
         updates.push(`${columnName} = $${paramCount++}${bound.cast}`)
         values.push(bound.value)
+      }
+      if (!field && seoColumns.includes(key)) {
+        updates.push(`"${key}" = $${paramCount++}`)
+        values.push(value)
       }
     })
 

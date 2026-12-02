@@ -180,7 +180,7 @@ function fieldLiteral(field, { api }) {
 function descriptorLiteral(contract, names) {
   const singular = contract.singular && /[A-Za-z]/.test(contract.singular) ? contract.singular : singularize(contract.slug)
   const lines = [`export const ${names.entity} = {`, `  slug: ${quote(contract.slug)},`, `  names: { singular: ${quote(singular)} },`, '  fields: [', ...contract.fields.map(field => `    ${fieldLiteral(field, { api: true })},`), '  ],']
-  if (contract.builder) lines.push('  builder: { enabled: true },')
+  if (contract.builder) lines.push(contract.builderSeo === false ? '  builder: { enabled: true, seo: false },' : '  builder: { enabled: true },')
   if (contract.softDelete) lines.push('  table: { softDelete: true },')
   if (contract.taxonomies.length > 0) lines.push(`  taxonomies: { enabled: true, types: [${contract.taxonomies.map(type => `{ type: ${quote(type.type)}, field: ${quote(type.field)} }`).join(', ')}] },`)
   if (contract.childEntities) {
@@ -198,7 +198,7 @@ export function renderEntity(contract, { source, shape } = {}) {
   const isSystem = name => ['id', 'createdAt', 'updatedAt', 'userId', 'teamId'].includes(name)
   const own = new Set(contract.fields.map(field => field.name))
   const writable = contract.fields.filter(field => !field.readOnly && !isSystem(field.name))
-  const systemColumns = shape.entityResponseSystemColumns({ builder: { enabled: contract.builder }, table: { softDelete: contract.softDelete } }, { includeSoftDelete: true })
+  const systemColumns = shape.entityResponseSystemColumns({ builder: { enabled: contract.builder, seo: contract.builderSeo }, table: { softDelete: contract.softDelete } }, { includeSoftDelete: true })
   const taxonomyFields = shape.taxonomyResponseFields({ taxonomies: { enabled: contract.taxonomies.length > 0, types: contract.taxonomies } })
   // The shared schemas any field needs, a child row's fields included (their input types use them too)
   const everyField = [...contract.fields, ...Object.values(contract.childEntities ?? {}).flatMap(child => child.fields)]
@@ -225,7 +225,7 @@ export function renderEntity(contract, { source, shape } = {}) {
 
   // Response: the columns the handlers select, in their order, then the configured fields, the taxonomy expansions and the optional expansions
   const response = []
-  const systemType = { blocks: 'z.array(builderBlockSchema).nullish()', deletedAt: 'z.string().nullish()', deletedBy: 'z.string().nullish()' }
+  const systemType = { seoTitle: 'z.string().nullish()', seoDescription: 'z.string().nullish()', seoKeywords: 'z.string().nullish()', ogImage: 'z.string().nullish()', noindex: 'z.boolean().nullish()', nofollow: 'z.boolean().nullish()', blocks: 'z.array(builderBlockSchema).nullish()', deletedAt: 'z.string().nullish()', deletedBy: 'z.string().nullish()' }
   for (const column of systemColumns) if (!own.has(column) || column === 'id') response.push(`  ${column}: ${systemType[column] ?? 'z.string()'},`)
   for (const field of contract.fields.filter(field => field.name !== 'id')) {
     const present = field.required || field.hasDefault
@@ -241,7 +241,8 @@ export function renderEntity(contract, { source, shape } = {}) {
   // rejects the rows these types reject
   const childRow = child => `z.object({ id: z.string().optional(), ${child.fields.map(field => `${identifierKey(field.name)}: ${valueExpression(field, names, { side: 'request', contract, shape, inlineEnums: true })}${field.required && !field.hasDefault ? '' : '.nullish()'}`).join(', ')} })`
   const childKeys = contract.childEntities ? [`  children: z.object({ ${Object.entries(contract.childEntities).map(([name, child]) => `${identifierKey(name)}: z.array(${childRow(child)}).optional()`).join(', ')} }).optional(),`] : []
-  const builderKeys = [...(contract.builder ? ['  blocks: z.unknown().optional(),', '  settings: z.unknown().optional(),'] : []), ...childKeys]
+  const seoKeys = contract.builder ? shape.builderSeoColumns({ builder: { enabled: true, seo: contract.builderSeo } }).filter(column => !own.has(column)).map(column => `  ${column}: ${column === 'noindex' || column === 'nofollow' ? 'z.boolean().nullish()' : 'z.string().nullish()'},`) : []
+  const builderKeys = [...(contract.builder ? ['  blocks: z.unknown().optional(),', '  settings: z.unknown().optional(),', ...seoKeys] : []), ...childKeys]
   const create = writable.map(field => `  ${field.name}: ${valueExpression(field, names, { side: 'request', contract, shape })}${field.required && !field.hasDefault ? '' : '.nullish()'},`)
   const update = writable.map(field => `  ${field.name}: ${valueExpression(field, names, { side: 'request', contract, shape })}${field.required ? '.optional()' : '.nullish()'},`)
   lines.push('// Types only: what a client should send. The schemas exported below are the server\'s, which also accept what it normalizes', `// (numeric strings, empty values) and, on update, the read-only columns of a row fetched earlier.`)

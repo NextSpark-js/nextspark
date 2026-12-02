@@ -28,7 +28,7 @@ import {
 import { cn } from '../../../lib/utils'
 import { sel } from '../../../lib/test'
 import type { ClientEntityConfig } from '@nextsparkjs/registries/entity-registry.client'
-import type { PageSettings, PageSeoSettings } from './page-settings-panel'
+import type { PageSettings } from './page-settings-panel'
 import { SimpleRelationSelect } from '../../ui/simple-relation-select'
 import {
   Select,
@@ -249,14 +249,6 @@ export function ConfigPanel({
     onEntityFieldChange('categories', newCategories)
   }, [currentCategories, onEntityFieldChange])
 
-  // SEO handlers - use pageSettings directly as single source of truth
-  const handleSeoChange = useCallback((field: keyof PageSeoSettings, value: string | boolean) => {
-    onPageSettingsChange({
-      seo: { ...(pageSettings.seo || {}), [field]: value },
-      customFields: pageSettings.customFields || []
-    })
-  }, [pageSettings, onPageSettingsChange])
-
   // Custom fields handlers - use pageSettings directly
   const handleAddCustomField = useCallback(() => {
     onPageSettingsChange({
@@ -418,8 +410,8 @@ export function ConfigPanel({
                     <Label htmlFor="meta-title">{tSettings('seo.metaTitle')}</Label>
                     <Input
                       id="meta-title"
-                      value={pageSettings.seo?.metaTitle || ''}
-                      onChange={(e) => handleSeoChange('metaTitle', e.target.value)}
+                      value={(entityFields.seoTitle as string) || ''}
+                      onChange={(e) => onEntityFieldChange('seoTitle', e.target.value)}
                       placeholder={tSettings('seo.metaTitlePlaceholder')}
                       data-cy={sel('blockEditor.configPanel.seoSection.metaTitle')}
                     />
@@ -433,14 +425,14 @@ export function ConfigPanel({
                     <Label htmlFor="meta-description">{tSettings('seo.metaDescription')}</Label>
                     <Textarea
                       id="meta-description"
-                      value={pageSettings.seo?.metaDescription || ''}
-                      onChange={(e) => handleSeoChange('metaDescription', e.target.value)}
+                      value={(entityFields.seoDescription as string) || ''}
+                      onChange={(e) => onEntityFieldChange('seoDescription', e.target.value)}
                       placeholder={tSettings('seo.metaDescriptionPlaceholder')}
                       rows={3}
                       data-cy={sel('blockEditor.configPanel.seoSection.metaDescription')}
                     />
                     <p className="text-xs text-muted-foreground">
-                      {pageSettings.seo?.metaDescription?.length || 0}/160 {tSettings('seo.characters')}
+                      {(entityFields.seoDescription as string)?.length || 0}/160 {tSettings('seo.characters')}
                     </p>
                   </div>
 
@@ -449,8 +441,8 @@ export function ConfigPanel({
                     <Label htmlFor="meta-keywords">{tSettings('seo.metaKeywords')}</Label>
                     <Input
                       id="meta-keywords"
-                      value={pageSettings.seo?.metaKeywords || ''}
-                      onChange={(e) => handleSeoChange('metaKeywords', e.target.value)}
+                      value={(entityFields.seoKeywords as string) || ''}
+                      onChange={(e) => onEntityFieldChange('seoKeywords', e.target.value)}
                       placeholder={tSettings('seo.metaKeywordsPlaceholder')}
                       data-cy={sel('blockEditor.configPanel.seoSection.metaKeywords')}
                     />
@@ -461,12 +453,28 @@ export function ConfigPanel({
                     <Label htmlFor="og-image">{tSettings('seo.ogImage')}</Label>
                     <Input
                       id="og-image"
-                      value={pageSettings.seo?.ogImage || ''}
-                      onChange={(e) => handleSeoChange('ogImage', e.target.value)}
+                      value={(entityFields.ogImage as string) || ''}
+                      onChange={(e) => onEntityFieldChange('ogImage', e.target.value)}
                       placeholder={tSettings('seo.ogImagePlaceholder')}
                       data-cy={sel('blockEditor.configPanel.seoSection.ogImage')}
                     />
                   </div>
+
+                  {/* data-cy: builder-config-seo-noindex, builder-config-seo-nofollow (written out here, not in the shared selector registry, so the dashboard routes carry no extra bytes) */}
+                  {(['noindex', 'nofollow'] as const).map((flag) => (
+                    <div key={flag} className="flex items-start gap-3">
+                      <Checkbox
+                        id={`seo-${flag}`}
+                        checked={entityFields[flag] === true}
+                        onCheckedChange={(checked) => onEntityFieldChange(flag, checked === true)}
+                        data-cy={`builder-config-seo-${flag}`}
+                      />
+                      <div className="space-y-1">
+                        <Label htmlFor={`seo-${flag}`}>{tSettings(`seo.${flag}`)}</Label>
+                        <p className="text-xs text-muted-foreground">{tSettings(`seo.${flag}Hint`)}</p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </CollapsibleContent>
             </Collapsible>
