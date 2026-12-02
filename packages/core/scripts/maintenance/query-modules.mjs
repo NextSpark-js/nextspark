@@ -189,6 +189,7 @@ export const QUERY_MODULES = new Set([
   'components/ui/video-upload',
   'components/users/tables/SuperAdminsTable',
   'components/users/tables/UserActions',
+  'components/users/tables/UserActionsMenuContent',
   'components/users/tables/UsersTable',
   'contexts/sidebar-context',
   'hooks/entity-client',

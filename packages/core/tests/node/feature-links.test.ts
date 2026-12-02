@@ -63,18 +63,25 @@ const sources = new Map(files.map(file => [file, ts.createSourceFile(file, fs.re
 /** An index file that only re-exports: it renders nothing, so it is not a user of what it re-exports. */
 const barrels = new Set([...sources].filter(([, source]) => source.statements.every(statement => ts.isExportDeclaration(statement) && statement.moduleSpecifier)).map(([file]) => file))
 
-/** Who imports each file (static imports and re-exports), index files that only re-export left out. */
+/** Who imports each file (static imports, re-exports and `import()` of a module that loads on demand), index files that only re-export left out. */
 const importers = new Map<string, Set<string>>()
 for (const [file, source] of sources) {
   if (barrels.has(file)) continue
-  for (const statement of source.statements) {
-    const specifier = (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) && statement.moduleSpecifier && ts.isStringLiteral(statement.moduleSpecifier)
-      ? statement.moduleSpecifier.text : null
+  const add = (specifier: string | null) => {
     const target = specifier && resolveModule(file, specifier)
-    if (!target) continue
+    if (!target) return
     if (!importers.has(target)) importers.set(target, new Set())
     importers.get(target)!.add(file)
   }
+  for (const statement of source.statements) {
+    add((ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) && statement.moduleSpecifier && ts.isStringLiteral(statement.moduleSpecifier)
+      ? statement.moduleSpecifier.text : null)
+  }
+  const dynamicImports = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && node.arguments[0] && ts.isStringLiteral(node.arguments[0])) add(node.arguments[0].text)
+    ts.forEachChild(node, dynamicImports)
+  }
+  dynamicImports(source)
 }
 
 /** The links a file writes: `[text, line]`, the text up to the first interpolation of a template. */
@@ -113,17 +120,19 @@ for (const flag of FLAGS) {
   })
 
   test(`no link of core's UI leads to a page features.${flag}: false leaves out without checking the flag (#425)`, () => {
-    // The omitted route modules, and every file only they reach
-    const unreachable = new Set(omittedRoutes.map(route => resolveModule(SRC, route.specifier)).filter((file): file is string => file !== null))
-    for (let grew = true; grew;) {
-      grew = false
-      for (const file of files) {
-        const by = importers.get(file)
-        if (unreachable.has(file) || !by?.size || ![...by].every(importer => unreachable.has(importer))) continue
-        unreachable.add(file)
-        grew = true
-      }
+    // The omitted route modules, and every file only they reach: what no file that is not omitted reaches, starting from the
+    // files nobody imports (a module that loads on demand and the file that loads it import each other)
+    const omitted = new Set(omittedRoutes.map(route => resolveModule(SRC, route.specifier)).filter((file): file is string => file !== null))
+    const imports = new Map<string, string[]>()
+    for (const [target, by] of importers) for (const importer of by) imports.set(importer, [...(imports.get(importer) ?? []), target])
+    const live = new Set<string>()
+    const pending = files.filter(file => !omitted.has(file) && !importers.get(file)?.size)
+    for (let file = pending.pop(); file; file = pending.pop()) {
+      if (live.has(file)) continue
+      live.add(file)
+      for (const target of imports.get(file) ?? []) if (!omitted.has(target)) pending.push(target)
     }
+    const unreachable = new Set(files.filter(file => !live.has(file)))
     const unguarded: string[] = []
     let checked = 0
     for (const [file, source] of sources) {
