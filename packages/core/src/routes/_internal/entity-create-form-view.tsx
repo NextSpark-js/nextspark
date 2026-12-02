@@ -1,7 +1,7 @@
 'use client'
 
 import { notFound, useRouter } from 'next/navigation'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import type { ClientEntityConfig } from '@nextsparkjs/registries/entity-registry.client'
 import { clientEntityRegistry } from '@nextsparkjs/core/lib/entities/registry.client'
 import { toClientEntityConfig } from '@nextsparkjs/core/lib/entities/client-config'
@@ -9,10 +9,11 @@ import { EntityFormWrapper } from '@nextsparkjs/core/components/entities/wrapper
 
 /**
  * The create form of one entity's dashboard, without the block editor: the generated host's per-entity routes of an
- * entity with no builder render this module, so its client graph holds no editor code (#586). `renderBuilder` is how
- * entity-create-view hands the editor over for the entities that have one.
+ * entity with no builder render this module, so its client graph holds no editor code (#586). An entity with a
+ * builder renders entity-create-view, a separate copy that imports the editor: one view handing the editor to the other
+ * changed how the bundler merges the form field modules and added JavaScript to the list and detail routes.
  */
-export function EntityCreateFormView({ entity, renderBuilder }: { entity: string; renderBuilder?: (props: { entitySlug: string; entityConfig: ClientEntityConfig }) => ReactNode }) {
+export function EntityCreateFormView({ entity }: { entity: string }) {
   const router = useRouter()
   const [entityConfig, setEntityConfig] = useState<ClientEntityConfig | null>(null)
   const [loading, setLoading] = useState(true)
@@ -62,9 +63,6 @@ export function EntityCreateFormView({ entity, renderBuilder }: { entity: string
   if (!entityConfig.features?.showInMenu) {
     notFound()
   }
-
-  // The builder-enabled entities' editor
-  if (renderBuilder && entityConfig.builder?.enabled) return renderBuilder({ entitySlug, entityConfig })
 
   // Use EntityFormWrapper for regular entities
   return (

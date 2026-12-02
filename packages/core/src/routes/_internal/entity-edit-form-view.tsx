@@ -1,7 +1,7 @@
 'use client'
 
 import { notFound, useRouter } from 'next/navigation'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import type { ClientEntityConfig } from '@nextsparkjs/registries/entity-registry.client'
 import { clientEntityRegistry } from '@nextsparkjs/core/lib/entities/registry.client'
 import { toClientEntityConfig } from '@nextsparkjs/core/lib/entities/client-config'
@@ -11,10 +11,11 @@ import { useTeam } from '@nextsparkjs/core/hooks/useTeam'
 
 /**
  * The edit form of one entity's dashboard, without the block editor: the generated host's per-entity routes of an
- * entity with no builder render this module, so its client graph holds no editor code (#586). `renderBuilder` is how
- * entity-edit-view hands the editor over for the entities that have one.
+ * entity with no builder render this module, so its client graph holds no editor code (#586). An entity with a
+ * builder renders entity-edit-view, a separate copy that imports the editor: one view handing the editor to the other
+ * changed how the bundler merges the form field modules and added JavaScript to the list and detail routes.
  */
-export function EntityEditFormView({ entity, id, renderBuilder }: { entity: string; id: string; renderBuilder?: (props: { entitySlug: string; entityConfig: ClientEntityConfig; id: string }) => ReactNode }) {
+export function EntityEditFormView({ entity, id }: { entity: string; id: string }) {
   const router = useRouter()
   const { isReady: teamReady } = useTeam()
   const [entityConfig, setEntityConfig] = useState<ClientEntityConfig | null>(null)
@@ -23,7 +24,6 @@ export function EntityEditFormView({ entity, id, renderBuilder }: { entity: stri
 
   const entitySlug = entity
   const entityId = id
-  const hasBuilder = (config: ClientEntityConfig) => Boolean(renderBuilder && config.builder?.enabled)
 
   useEffect(() => {
     // The record is requested once the team is chosen
@@ -48,12 +48,8 @@ export function EntityEditFormView({ entity, id, renderBuilder }: { entity: stri
 
         setEntityConfig(config)
 
-        // For builder-enabled entities, the editor handles its own data fetching
-        // For regular entities, fetch data here
-        if (!hasBuilder(config)) {
-          const data = await getEntityData(entitySlug, entityId, true)
-          setInitialData(data as Record<string, unknown>)
-        }
+        const data = await getEntityData(entitySlug, entityId, true)
+        setInitialData(data as Record<string, unknown>)
       } catch (error) {
         console.error('Error loading entity:', error)
         setEntityConfig(null)
@@ -78,8 +74,7 @@ export function EntityEditFormView({ entity, id, renderBuilder }: { entity: stri
     notFound()
   }
 
-  // For non-builder entities, we need the initial data
-  if (!hasBuilder(entityConfig) && !initialData) {
+  if (!initialData) {
     notFound()
   }
 
@@ -92,9 +87,6 @@ export function EntityEditFormView({ entity, id, renderBuilder }: { entity: stri
   if (!entityConfig.features?.showInMenu) {
     notFound()
   }
-
-  // The builder-enabled entities' editor
-  if (renderBuilder && hasBuilder(entityConfig)) return renderBuilder({ entitySlug, entityConfig, id: entityId })
 
   // Use EntityFormWrapper for regular entities
   return (

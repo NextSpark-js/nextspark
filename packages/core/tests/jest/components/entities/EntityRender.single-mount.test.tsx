@@ -53,6 +53,7 @@ jest.mock('next-intl', () => ({ useTranslations: () => mockT, useLocale: () => '
 
 import { EntityDetailWrapper } from '@/core/components/entities/wrappers/EntityDetailWrapper'
 import { EntityEditView } from '../../../../src/routes/_internal/entity-edit-view'
+import { EntityEditFormView } from '../../../../src/routes/_internal/entity-edit-form-view'
 
 beforeEach(() => {
   formMounts.mockReset()
@@ -62,21 +63,23 @@ beforeEach(() => {
   })
 })
 
-describe('EntityEditView', () => {
+// The edit page of an entity with a builder, and the one of an entity without (#586): two copies of the same form
+describe.each([
+  ['EntityEditView', EntityEditView],
+  ['EntityEditFormView', EntityEditFormView],
+] as const)('%s', (_name, View) => {
   test('the form mounts once', async () => {
-    const { findByTestId } = render(<EntityEditView entity="tasks" id="r1" />)
+    const { findByTestId } = render(<View entity="tasks" id="r1" />)
     await findByTestId('form')
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)) })
     expect(formMounts).toHaveBeenCalledTimes(1)
   })
-})
 
-describe('EntityEditView when its parent renders again', () => {
-  test('the form is kept and the record is not requested again', async () => {
-    const { findByTestId, rerender } = render(<EntityEditView entity="tasks" id="r1" />)
+  test('when its parent renders again, the form is kept and the record is not requested again', async () => {
+    const { findByTestId, rerender } = render(<View entity="tasks" id="r1" />)
     await findByTestId('form')
     const requests = mockGetEntityData.mock.calls.length
-    rerender(<EntityEditView entity="tasks" id="r1" />)
+    rerender(<View entity="tasks" id="r1" />)
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)) })
     expect(formMounts).toHaveBeenCalledTimes(1)
     expect(mockGetEntityData.mock.calls.length).toBe(requests)
