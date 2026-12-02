@@ -246,10 +246,10 @@ describe('Feature Gates - UAT Tests', {
       // Click the upgrade button
       billingPage.clickPlaceholderUpgrade()
 
-      // Should navigate to pricing page
-      cy.url().should('include', '/pricing')
+      // The billing page (#599): /dashboard/settings/pricing never existed, the old assertion passed on its 404
+      cy.url().should('include', '/dashboard/settings/billing')
 
-      cy.log('✅ Upgrade button navigates to pricing page')
+      cy.log('✅ Upgrade button navigates to the billing page')
     })
 
     it('FEAT-UAT-031: Feature page shows benefits list', () => {
