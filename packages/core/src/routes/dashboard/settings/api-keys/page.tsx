@@ -253,8 +253,8 @@ function ApiKeysPage() {
           apiKeys?.map((apiKey) => (
             <Card key={apiKey.id} data-cy={sel('settings.apiKeys.row.container', { id: apiKey.id })}>
               <CardHeader>
-                <div className="flex justify-between items-start">
-                  <div>
+                <div className="flex justify-between items-start gap-2">
+                  <div className="min-w-0">
                     <CardTitle className="text-lg flex items-center gap-2" data-cy={sel('settings.apiKeys.row.name', { id: apiKey.id })}>
                       {apiKey.name}
                       {apiKey.status !== 'active' && (
@@ -263,7 +263,7 @@ function ApiKeysPage() {
                         </Badge>
                       )}
                     </CardTitle>
-                    <CardDescription className="font-mono text-xs" data-cy={sel('settings.apiKeys.row.prefix', { id: apiKey.id })}>
+                    <CardDescription className="font-mono text-xs break-all" data-cy={sel('settings.apiKeys.row.prefix', { id: apiKey.id })}>
                       {apiKey.keyPrefix}••••••••••••••••••••••••••••••••••••••••••••••••••••
                       <Button
                         variant="ghost"
@@ -276,7 +276,7 @@ function ApiKeysPage() {
                       </Button>
                     </CardDescription>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 shrink-0">
                     <Badge variant={apiKey.status === 'active' ? "default" : "secondary"} data-cy={sel('settings.apiKeys.row.status', { id: apiKey.id })}>
                       {t(`status.${apiKey.status}`)}
                     </Badge>
