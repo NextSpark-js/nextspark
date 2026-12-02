@@ -126,6 +126,8 @@ function itemMetadata(source: PublicItemSource, config: EntityConfig, noindexMis
       return {
         title: item.seoTitle ? { absolute: item.seoTitle } : item.title,
         description: item.seoDescription || item.excerpt || undefined,
+        // Only a flag that is set says anything: a page with neither keeps the default (no robots tag)
+        ...(item.noindex || item.nofollow ? { robots: { ...(item.noindex ? { index: false } : {}), ...(item.nofollow ? { follow: false } : {}) } } : {}),
         openGraph: {
           title: item.seoTitle || item.title,
           description: item.seoDescription || item.excerpt || undefined,

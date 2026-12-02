@@ -78,3 +78,21 @@ describe('ISR', () => {
     expect(await metadataOf(isr, 'no-such-page')).toEqual({ title: 'Not Found' })
   })
 })
+
+describe('robots flags of the item (#567)', () => {
+  const row = (flags: object) => query.mockImplementation(async () => ({ rows: [{ ...ROW, ...flags }] }))
+  it.each([['ISR', isr], ['Cache Components', cc]] as const)('%s: the flags reach the metadata, and a page with neither has no robots', async (_name, routes) => {
+    row({ noindex: true, nofollow: false })
+    expect((await metadataOf(routes, 'about')).robots).toEqual({ index: false })
+    row({ noindex: true, nofollow: true })
+    expect((await metadataOf(routes, 'about')).robots).toEqual({ index: false, follow: false })
+    row({ noindex: false, nofollow: null })
+    expect(await metadataOf(routes, 'about')).not.toHaveProperty('robots')
+  })
+
+  it('selects the flags only for an entity whose editor has the SEO section', () => {
+    const { buildPublicSelectClause } = jest.requireActual('../../../src/routes/_internal/public-entity-shared')
+    expect(buildPublicSelectClause({ slug: 'pages', fields: [], builder: { enabled: true } })).toContain('noindex, nofollow')
+    expect(buildPublicSelectClause({ slug: 'pages', fields: [], builder: { enabled: true, seo: false } })).not.toContain('noindex')
+  })
+})

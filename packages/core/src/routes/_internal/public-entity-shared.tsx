@@ -31,6 +31,12 @@ const BASE_PUBLIC_FIELDS = ['id', 'slug', 'title', 'status', 'blocks', 'locale',
 const SEO_FIELDS = ['seoTitle', 'seoDescription', 'ogImage']
 
 /**
+ * The robots flags of a builder entity's SEO columns (#567). Selected only for an entity with `builder.enabled` whose
+ * `builder.seo` is not `false` (the SEO fields above are selected for every entity).
+ */
+const ROBOTS_FIELDS = ['noindex', 'nofollow']
+
+/**
  * Common optional fields for content entities (posts, articles, etc.)
  * These are checked dynamically - only included if they exist in entity.fields
  */
@@ -57,6 +63,8 @@ export interface PublishedItem {
   seoTitle?: string
   seoDescription?: string
   ogImage?: string
+  noindex?: boolean | null
+  nofollow?: boolean | null
   locale?: string
   createdAt?: string
   userId?: string
@@ -80,6 +88,7 @@ export function buildPublicSelectClause(entity: EntityConfig): string {
 
   // Add SEO fields (these are standard for builder entities)
   SEO_FIELDS.forEach(f => fields.add(f))
+  if (entity.builder?.enabled && entity.builder.seo !== false) ROBOTS_FIELDS.forEach(f => fields.add(f))
 
   // Check entity.fields for optional content fields
   const entityFieldNames = entity.fields?.map(f => f.name) || []
