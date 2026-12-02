@@ -162,6 +162,18 @@ export const PERMISSIONS_CONFIG_OVERRIDES: ThemePermissionsConfig = {
       { action: 'update', roles: ['owner', 'admin'] },
       { action: 'delete', roles: ['owner', 'admin'], dangerous: true },
     ],
+
+    // ------------------------------------------
+    // PAGES (the entity of the wizard's pages content feature; the crm preset selects it)
+    // ------------------------------------------
+    pages: [
+      { action: 'create', roles: ['owner', 'admin'] },
+      { action: 'read', roles: ['owner', 'admin', 'member', 'viewer'] },
+      { action: 'list', roles: ['owner', 'admin', 'member', 'viewer'] },
+      { action: 'update', roles: ['owner', 'admin'] },
+      { action: 'delete', roles: ['owner', 'admin'], dangerous: true },
+      { action: 'publish', roles: ['owner', 'admin'] },
+    ],
   },
 
   // ==========================================

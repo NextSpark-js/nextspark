@@ -10,7 +10,14 @@ interface SidebarContextType {
   isLoading: boolean
 }
 
-const SidebarContext = createContext<SidebarContextType | undefined>(undefined)
+// Outside a SidebarProvider (a project whose dashboard layout replaces DashboardShell, #591) a component that only sits
+// beside the sidebar, like the block editor, reads the expanded sidebar; the toggle belongs to the shell and does nothing here
+export const SidebarContext = createContext<SidebarContextType>({
+  isCollapsed: false,
+  setIsCollapsed: () => {},
+  toggleSidebar: () => {},
+  isLoading: false,
+})
 
 export function SidebarProvider({ children }: { children: ReactNode }) {
   const { isCollapsed, setIsCollapsed, toggleSidebar, isLoading } = useSidebarState()
@@ -23,9 +30,5 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
 }
 
 export function useSidebar() {
-  const context = useContext(SidebarContext)
-  if (context === undefined) {
-    throw new Error('useSidebar must be used within a SidebarProvider')
-  }
-  return context
+  return useContext(SidebarContext)
 }
