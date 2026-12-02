@@ -33,6 +33,7 @@ jest.mock('../../../../../src/lib/services/api-docs.service', () => ({ ApiDocsSe
 
 import { ApiExplorer } from '../../../../../src/components/devtools/api-explorer/ApiExplorer'
 
+const PREFIX = 'nextspark:apiExplorer:'
 const routes = { core: [{ path: '/api/v1/things', methods: ['GET'] }], entity: [], theme: [], plugin: [] } as never
 
 beforeAll(() => {
@@ -58,6 +59,13 @@ describe('ApiExplorer default team with several teams', () => {
     provider.current = { currentTeam: { id: 'a' } }
     view.rerender(<ApiExplorer routes={routes} />)
     expect(panelProps.current.selectedTeamId).toBe('a')
+  })
+
+  test('cross-team mode saved: the team of the provider is not applied, no team stays a choice', () => {
+    localStorage.setItem(PREFIX + 'bypassMode', 'true')
+    provider.current = { currentTeam: { id: 'b' } }
+    render(<ApiExplorer routes={routes} />)
+    expect(panelProps.current.selectedTeamId).toBeNull()
   })
 
   test('the team the dashboard had active still wins, and with no provider nothing is guessed', () => {
