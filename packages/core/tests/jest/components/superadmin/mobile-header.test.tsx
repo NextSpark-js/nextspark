@@ -101,6 +101,16 @@ describe('SuperadminMobileHeader (#598)', () => {
     expect(menu().open).toBe(false)
   })
 
+  test('tapping the link of the page already open closes the menu too (#608)', () => {
+    mockPathname = '/superadmin/users'
+    render(<SuperadminMobileHeader pluginItems={[]} />)
+    fireEvent.click(screen.getByLabelText(en.common.a11y.openNavigationMenu))
+    expect(menu().open).toBe(true)
+
+    fireEvent.click(menu().querySelector('a[href="/superadmin/users"]') as HTMLElement) // same pathname: no effect runs
+    expect(menu().open).toBe(false)
+  })
+
   test('the menu closes when the window grows to the desktop layout', () => {
     let listener: (() => void) | undefined
     const query = { matches: false, addEventListener: (_: string, fn: () => void) => { listener = fn }, removeEventListener: jest.fn() }

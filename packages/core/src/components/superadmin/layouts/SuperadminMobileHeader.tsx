@@ -29,7 +29,8 @@ export function SuperadminMobileHeader({ pluginItems: pluginItemsProp }: { plugi
   // the links render only while the drawer is open: the sidebar's copies keep their data-cy unique in the page
   const [open, setOpen] = useState(false);
 
-  // a link of the menu navigates: the drawer closes with it
+  // a link of the menu navigates: the drawer closes with it (a link to the page already open does not change the
+  // pathname, so the click closes it too)
   useEffect(() => drawer.current?.close(), [pathname]);
 
   // the header is `lg:hidden`: a modal dialog left open when the window grows to `lg` (a rotated tablet) would measure
@@ -67,7 +68,7 @@ export function SuperadminMobileHeader({ pluginItems: pluginItemsProp }: { plugi
           onClose={() => setOpen(false)}
           aria-label={t('mobileTitle')}
           // a click on the backdrop lands on the dialog itself
-          onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close() }}
+          onClick={(event) => { if (event.target === event.currentTarget || (event.target as Element).closest('a')) event.currentTarget.close() }}
           className="m-0 h-full max-h-full w-72 max-w-[85vw] border-r border-border bg-background p-0 text-foreground backdrop:bg-black/60 open:flex open:flex-col"
           data-cy="superadmin-mobile-menu"
         >
