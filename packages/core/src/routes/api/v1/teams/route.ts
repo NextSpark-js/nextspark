@@ -19,6 +19,7 @@ import { TeamService } from '@nextsparkjs/core/lib/services'
 import { TEAM_COLUMNS_SQL, canSeeTeamMetadata, withTeamMetadata } from '@nextsparkjs/core/lib/teams/response'
 import type { Team } from '@nextsparkjs/core/lib/teams/types'
 import { APP_CONFIG_MERGED } from '@nextsparkjs/core/lib/config/config-sync'
+import { ACTIVE_TEAM_COOKIE, activeTeamIdForSession } from '@nextsparkjs/core/lib/teams/active-team-cookie'
 
 // Handle CORS preflight
 export async function OPTIONS(request: NextRequest) {
@@ -169,9 +170,12 @@ export const GET = withRateLimitTier(withApiLogging(async (req: NextRequest): Pr
     // Transform data
     // `metadata` goes only to a member who can edit the team (#564); scope=all is already superadmin-only.
     const appRole = authResult.user!.role
+    // The team this session's activeTeamId cookie names (none for an API key): TeamProvider does not write it again
+    const activeTeamId = activeTeamIdForSession(req.cookies.get(ACTIVE_TEAM_COOKIE)?.value, authResult.sessionId)
     const teamsWithMembers = teams.map((team) => ({
       ...withTeamMetadata(team, requestAllTeams || canSeeTeamMetadata(appRole, team.userRole)),
       memberCount: parseInt(team.memberCount, 10),
+      isActive: team.id === activeTeamId,
     }))
 
     const response = createApiResponse(teamsWithMembers, paginationMeta)

@@ -1,7 +1,6 @@
 'use client'
 
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react'
-import { useRouter } from 'next/navigation'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { Team, UserTeamMembership } from '../lib/teams/types'
 import { useAuth } from '../hooks/useAuth'
@@ -90,9 +89,10 @@ function postActiveTeam(teamId: string): Promise<boolean> {
 /**
  * Write `teamId` to this session's activeTeamId cookie through the API, or join
  * the write already made or in progress for them. Resolves to whether it
- * succeeded.
+ * succeeded. `written`: the server said the cookie names this team for this
+ * session already (`isActive` of the teams list), so nothing is sent.
  */
-function writeActiveTeamCookie(queryClient: QueryClient, sessionKey: string, teamId: string): Promise<boolean> {
+function writeActiveTeamCookie(queryClient: QueryClient, sessionKey: string, teamId: string, written?: boolean): Promise<boolean> {
   const key = `${sessionKey}:${teamId}`
   const previous = activeTeamCookieWrites.get(queryClient)
   if (previous?.key === key && !previous.failed) return previous.result
@@ -103,7 +103,7 @@ function writeActiveTeamCookie(queryClient: QueryClient, sessionKey: string, tea
   const attempt = (retry: number): Promise<boolean> => {
     const request = (activeTeamCookieRequests.get(queryClient) ?? Promise.resolve())
       // Replaced while waiting: the newer write sends its own team
-      .then(() => (isCurrent() ? postActiveTeam(teamId) : false))
+      .then(() => (isCurrent() ? written || postActiveTeam(teamId) : false))
     activeTeamCookieRequests.set(queryClient, request)
     return request.then(ok => {
       // Done, or replaced by a write for another session or team
@@ -166,7 +166,8 @@ export async function fetchUserTeams(): Promise<UserTeamMembership[]> {
       updatedAt: t.updated_at || t.updatedAt
     },
     role: t.userRole || t.user_role || t.role,
-    joinedAt: t.joinedAt || t.joined_at
+    joinedAt: t.joinedAt || t.joined_at,
+    isActive: t.isActive
   }))
 }
 
@@ -174,7 +175,6 @@ export function TeamProvider({ children }: { children: ReactNode }) {
   const { user, session, isLoading: authLoading } = useAuth()
   // The session the cookie write belongs to (see activeTeamCookieWrites)
   const sessionKey = session?.session?.id ?? user?.id ?? ''
-  const router = useRouter()
   const queryClient = useQueryClient()
   const [currentTeam, setCurrentTeam] = useState<Team | null>(null)
   const [isSwitching, setIsSwitching] = useState(false)
@@ -187,8 +187,7 @@ export function TeamProvider({ children }: { children: ReactNode }) {
   // Use TanStack Query for teams data with caching
   const {
     data: userTeams = [],
-    isLoading: teamsLoading,
-    refetch: refetchTeams
+    isLoading: teamsLoading
   } = useQuery<UserTeamMembership[]>({
     // Per user: the root layout's query client outlives a sign-out that happens
     // while no TeamProvider is mounted, and one user's teams must not reach the next.
@@ -224,9 +223,9 @@ export function TeamProvider({ children }: { children: ReactNode }) {
     if (!user) return
 
     // Write the team to this session's activeTeamId cookie, unless this page
-    // already did (see activeTeamCookieWrites)
-    const syncCookie = (teamId: string) => {
-      if (typeof window !== 'undefined') void writeActiveTeamCookie(queryClient, sessionKey, teamId)
+    // already did (see activeTeamCookieWrites) or the cookie names it already
+    const syncCookie = (teamId: string, written?: boolean) => {
+      if (typeof window !== 'undefined') void writeActiveTeamCookie(queryClient, sessionKey, teamId, written)
     }
 
     // User has genuinely zero team memberships (query resolved, not just
@@ -294,8 +293,9 @@ export function TeamProvider({ children }: { children: ReactNode }) {
         localStorage.setItem('activeTeamId', activeTeam.team.id)
       }
 
-      // Sync cookie via API for server-side access
-      syncCookie(activeTeam.team.id)
+      // Sync cookie via API for server-side access; a page load whose cookie
+      // already names the team (the page a switch reloaded into, any later one) sends nothing
+      syncCookie(activeTeam.team.id, activeTeam.isActive)
     }
   }, [user, userTeams, currentTeam, teamsLoading, queryClient, sessionKey])
 
@@ -327,8 +327,9 @@ export function TeamProvider({ children }: { children: ReactNode }) {
     // page on the server in the previous one
     await activeTeamCookieWrites.get(queryClient)?.result
 
-    // Clear all TanStack Query cache to ensure fresh data for the new team
-    queryClient.clear()
+    // The reload below drops every cached query. Clearing the cache first would
+    // make the mounted queries (the teams among them) fetch again, for a page
+    // that is about to go away.
 
     // Dispatch custom event for team switching
     if (typeof window !== 'undefined') {
@@ -375,7 +376,8 @@ export function TeamProvider({ children }: { children: ReactNode }) {
     }
   }, [userTeams, currentTeam, queryClient, sessionKey])
 
-  // Refresh teams list - invalidate and refetch.
+  // Refresh teams list: invalidating refetches the mounted teams query, once
+  // (a refetch after it asked the server a second time).
   //
   // Convention: any endpoint that mutates a team_members row or a team's
   // deletedAt outside the standard switchTeam() flow (removing a member,
@@ -387,8 +389,7 @@ export function TeamProvider({ children }: { children: ReactNode }) {
   // own even if a call-site forgets this.
   const refreshTeams = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: TEAMS_QUERY_KEY })
-    await refetchTeams()
-  }, [queryClient, refetchTeams])
+  }, [queryClient])
 
   return (
     <TeamContext.Provider

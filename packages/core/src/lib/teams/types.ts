@@ -137,6 +137,8 @@ export interface UserTeamMembership {
   team: Team
   role: TeamRole
   joinedAt: string
+  /** The activeTeamId cookie names this team for the session that asked (GET /api/v1/teams `isActive`). */
+  isActive?: boolean
 }
 
 // API Request types
