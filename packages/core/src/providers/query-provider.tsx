@@ -69,21 +69,24 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
   // visited group in <Activity mode="hidden">, which unmounts its effects, registration included, so a sign-in that
   // happens meanwhile does not reach it, and emptying the cache would not either: the hidden observers keep the query
   // they hold. When the group is shown again the layout effect runs (before paint) and, if someone signed in meanwhile,
-  // swaps in a new client and remounts the subtree. The registry holds one entry per mounted provider: no growth.
+  // remounts the subtree on the page's client, which the sign-in emptied. The registry holds one entry per mounted
+  // provider: no growth.
   const seenEpoch = useRef(getQueryCacheEpoch())
   useLayoutEffect(() => {
     if (seenEpoch.current !== getQueryCacheEpoch()) {
       seenEpoch.current = getQueryCacheEpoch()
-      queryClient.clear()
-      setClient({ queryClient: createClient(), generation: generation + 1 })
+      // The sign-in emptied the page's client through the module registry; areas mounted since share it with the new
+      // user's data, so this one adopts it (clearing it again would empty theirs) and only needs new observers. The new
+      // generation runs this effect again, which registers it.
+      setClient({ queryClient: pageClient!, generation: generation + 1 })
       return
     }
     return registerQueryCache(() => {
       queryClient.clear()
       seenEpoch.current = getQueryCacheEpoch()
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- createClient and generation follow queryClient
-  }, [queryClient])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- createClient follows queryClient
+  }, [queryClient, generation])
 
   return (
     <QueryClientProvider client={queryClient}>
