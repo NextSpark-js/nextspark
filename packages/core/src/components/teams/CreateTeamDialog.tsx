@@ -14,7 +14,9 @@ import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Label } from '../ui/label'
 import { Textarea } from '../ui/textarea'
-import { useTeams } from '../../hooks/useTeams'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { TeamsAPI } from '../../lib/teams/teams.api'
+import { teamsKeys } from '../../lib/teams/teams.keys'
 import { useTeamContext } from '../../contexts/TeamContext'
 import { toast } from 'sonner'
 
@@ -25,7 +27,17 @@ interface CreateTeamDialogProps {
 
 export function CreateTeamDialog({ open, onOpenChange }: CreateTeamDialogProps) {
   const t = useTranslations('teams')
-  const { createTeamAsync, isCreating } = useTeams()
+  // Only the creation: `useTeams()` also mounted a query of the team list (its own cache, apart from the team
+  // context's) that the create then refetched. The context's `refreshTeams()` below is the one list request.
+  const queryClient = useQueryClient()
+  const { mutateAsync: createTeamAsync, isPending: isCreating } = useMutation({
+    mutationFn: TeamsAPI.createTeam,
+    onSuccess: () => {
+      // lists that nothing has mounted are marked stale, not fetched
+      queryClient.invalidateQueries({ queryKey: teamsKeys.user() })
+      queryClient.invalidateQueries({ queryKey: teamsKeys.admin() })
+    },
+  })
   const { refreshTeams } = useTeamContext()
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
