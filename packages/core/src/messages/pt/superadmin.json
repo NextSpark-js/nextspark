@@ -380,6 +380,26 @@
         "delete": "Pode excluir arquivos de mídia permanentemente"
       }
     },
+    "corePermissionLabels": {
+      "teams": {
+        "invite": "Convidar membros",
+        "remove_member": "Remover membros",
+        "change_roles": "Alterar funções",
+        "settings": "Configurações da equipe",
+        "delete": "Excluir equipe"
+      },
+      "settings": {
+        "billing": "Faturamento",
+        "api_keys": "Chaves de API",
+        "integrations": "Integrações"
+      },
+      "media": {
+        "read": "Ver mídias",
+        "upload": "Enviar mídias",
+        "update": "Editar mídias",
+        "delete": "Excluir mídias"
+      }
+    },
     "coreCategories": {
       "Team": "Equipe",
       "Settings": "Configurações",

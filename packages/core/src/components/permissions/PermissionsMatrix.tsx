@@ -21,6 +21,7 @@ import {
 } from '../ui/tooltip'
 import { Check, X, AlertTriangle } from 'lucide-react'
 import type { TeamRole, ResolvedPermission } from '../../lib/permissions/types'
+import type { LocalizedPermissionTexts } from '../../lib/permissions/permission-texts'
 
 const ROLE_COLORS: Record<TeamRole, string> = {
   owner: 'text-purple-600 bg-purple-50 dark:bg-purple-900/20 dark:text-purple-400',
@@ -35,6 +36,9 @@ interface PermissionsMatrixProps {
 
   /** Compact mode (hide owner column, useful when space is limited) */
   compact?: boolean
+
+  /** The permissions' texts in the interface language, resolved on the server (#596); what it lacks is shown as written */
+  texts?: LocalizedPermissionTexts
 
   /** Callback when a cell is clicked (for future editing functionality) */
   onCellClick?: (permission: string, role: TeamRole) => void
@@ -63,6 +67,7 @@ interface PermissionsMatrixProps {
 export function PermissionsMatrix({
   category,
   compact = false,
+  texts,
   onCellClick,
 }: PermissionsMatrixProps) {
   const t = useTranslations('permissions')
@@ -125,7 +130,7 @@ export function PermissionsMatrix({
                 {/* Category Header */}
                 <TableRow key={`cat-${cat}`} className="bg-muted/50">
                   <TableCell colSpan={roles.length + 1} className="font-semibold">
-                    {cat}
+                    {texts?.categories[cat] ?? cat}
                   </TableCell>
                 </TableRow>
 
@@ -134,7 +139,7 @@ export function PermissionsMatrix({
                   <TableRow key={perm.id} data-cy={`permission-row-${perm.id}`}>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <span>{perm.label}</span>
+                        <span>{texts?.texts[perm.id]?.label ?? perm.label}</span>
                         {perm.dangerous && (
                           <Tooltip>
                             <TooltipTrigger>
@@ -146,9 +151,9 @@ export function PermissionsMatrix({
                           </Tooltip>
                         )}
                       </div>
-                      {perm.description && (
+                      {(texts?.texts[perm.id]?.description ?? perm.description) && (
                         <p className="text-xs text-muted-foreground">
-                          {perm.description}
+                          {texts?.texts[perm.id]?.description ?? perm.description}
                         </p>
                       )}
                     </TableCell>

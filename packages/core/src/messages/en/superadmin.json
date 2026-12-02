@@ -380,6 +380,26 @@
         "delete": "Can permanently delete media files"
       }
     },
+    "corePermissionLabels": {
+      "teams": {
+        "invite": "Invite members",
+        "remove_member": "Remove members",
+        "change_roles": "Change roles",
+        "settings": "Team settings",
+        "delete": "Delete team"
+      },
+      "settings": {
+        "billing": "Billing",
+        "api_keys": "API Keys",
+        "integrations": "Integrations"
+      },
+      "media": {
+        "read": "View Media",
+        "upload": "Upload Media",
+        "update": "Edit Media",
+        "delete": "Delete Media"
+      }
+    },
     "coreCategories": {
       "Team": "Team",
       "Settings": "Settings",

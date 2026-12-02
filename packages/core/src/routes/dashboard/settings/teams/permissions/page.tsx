@@ -1,9 +1,12 @@
 import { useTranslations } from 'next-intl'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { PermissionsMatrix } from '@nextsparkjs/core/components/permissions'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@nextsparkjs/core/components/ui/tabs'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@nextsparkjs/core/components/ui/card'
 // Use PermissionService which reads from the build-time generated registry
 import { PermissionService } from '@nextsparkjs/core/lib/services/permission.service'
+import { ENTITY_REGISTRY } from '@nextsparkjs/registries/entity-registry'
+import { localizePermissionTexts } from '@nextsparkjs/core/lib/permissions/permission-texts'
 
 /**
  * Team Permissions Page
@@ -11,11 +14,13 @@ import { PermissionService } from '@nextsparkjs/core/lib/services/permission.ser
  * Displays a visual permissions matrix showing what each team role can do.
  * Organized by categories with tabs for easy navigation.
  */
-function TeamPermissionsPage() {
-  const t = useTranslations('permissions')
+async function TeamPermissionsPage() {
+  const [t, root, locale] = await Promise.all([getTranslations('permissions'), getTranslations(), getLocale()])
 
   // Get all unique categories from registry
   const categories = PermissionService.getCategories()
+  // The texts of the permissions are resolved here, on the server, where the whole catalog is (#596), as the superadmin matrix does (#553)
+  const texts = localizePermissionTexts(root, PermissionService.getMatrix().permissions, { locale, entities: Object.keys(ENTITY_REGISTRY), core: true })
 
   return (
     <div className="space-y-6" data-cy="team-permissions-page">
@@ -49,18 +54,18 @@ function TeamPermissionsPage() {
           </TabsTrigger>
           {categories.map(cat => (
             <TabsTrigger key={cat} value={cat} data-cy={`tab-${cat.toLowerCase()}`}>
-              {cat}
+              {texts.categories[cat] ?? cat}
             </TabsTrigger>
           ))}
         </TabsList>
 
         <TabsContent value="all">
-          <PermissionsMatrix />
+          <PermissionsMatrix texts={texts} />
         </TabsContent>
 
         {categories.map(cat => (
           <TabsContent key={cat} value={cat}>
-            <PermissionsMatrix category={cat} />
+            <PermissionsMatrix category={cat} texts={texts} />
           </TabsContent>
         ))}
       </Tabs>

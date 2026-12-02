@@ -12,8 +12,14 @@
  *   3. for an entity permission whose config gives no text, the generated one: `superadmin.rolesMatrix.entityActions.<action>`
  *      with the entity's name from its own catalog (`<slug>.entity.plural`), so it reads "Crear tareas";
  *   4. the text as written.
+ *
+ * The core's own permissions (`teams.*`, `settings.*`, `media.*`) are left alone unless `core` is set: the superadmin
+ * matrix translates them itself (#549), and the team permissions page of the dashboard, which has no such matrix, asks
+ * for them here (#596): the description and the category from the same `superadmin.rolesMatrix` messages (`corePermissions`,
+ * `coreCategories`) and the label from `corePermissionLabels`, each only while the config still has the core's own English.
  */
 import { entityNameInText } from '../entities/entity-text'
+import { CORE_PERMISSIONS_CONFIG } from './system'
 
 /** The part of a next-intl translator this reads (`getTranslations()`, the root one). */
 export interface PermissionTextTranslator {
@@ -48,6 +54,8 @@ export function defaultEntityPermissionTexts(action: string, displayName: string
   }
 }
 
+const CORE_CONFIG = new Map<string, { label: string; description?: string; category: string }>(CORE_PERMISSIONS_CONFIG.systemPermissions.map(p => [p.id, p]))
+
 const KEY = /^[\w-]+(\.[\w-]+)+$/
 
 /** The catalog's string for `key`, or undefined when it has none (or the key is a group of messages). */
@@ -61,16 +69,33 @@ function read(t: PermissionTextTranslator, key: string, values?: Record<string, 
   }
 }
 
+/** A core permission's texts, as long as the project left the core's English in the config. */
+function localizeCore(t: PermissionTextTranslator, p: PermissionTextSource, result: LocalizedPermissionTexts): void {
+  const own = CORE_CONFIG.get(p.id)
+  if (!own) return
+  const rolesMatrix = 'superadmin.rolesMatrix'
+  const label = p.label === own.label ? read(t, `${rolesMatrix}.corePermissionLabels.${p.id}`) : undefined
+  const description = p.description === own.description ? read(t, `${rolesMatrix}.corePermissions.${p.id}`) : undefined
+  if (label || description) result.texts[p.id] = { ...(label && { label }), ...(description && { description }) }
+  if (p.category === own.category && !(p.category in result.categories)) {
+    const category = read(t, `${rolesMatrix}.coreCategories.${p.category}`)
+    if (category && category !== p.category) result.categories[p.category] = category
+  }
+}
+
 export function localizePermissionTexts(
   t: PermissionTextTranslator,
   permissions: readonly PermissionTextSource[],
-  { locale, entities }: { locale: string; entities: Iterable<string> },
+  { locale, entities, core = false }: { locale: string; entities: Iterable<string>; core?: boolean },
 ): LocalizedPermissionTexts {
   const slugs = new Set(entities)
   const result: LocalizedPermissionTexts = { texts: {}, categories: {} }
 
   for (const p of permissions) {
-    if (p.source === 'core') continue
+    if (p.source === 'core') {
+      if (core) localizeCore(t, p, result)
+      continue
+    }
     const slug = p.id.split('.')[0]
     const entity = slugs.has(slug) ? slug : undefined
     const action = entity ? p.id.slice(slug.length + 1) : ''

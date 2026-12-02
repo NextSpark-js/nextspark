@@ -380,6 +380,26 @@
         "delete": "Può eliminare definitivamente i file multimediali"
       }
     },
+    "corePermissionLabels": {
+      "teams": {
+        "invite": "Invitare membri",
+        "remove_member": "Rimuovere membri",
+        "change_roles": "Cambiare i ruoli",
+        "settings": "Impostazioni del team",
+        "delete": "Eliminare il team"
+      },
+      "settings": {
+        "billing": "Fatturazione",
+        "api_keys": "Chiavi API",
+        "integrations": "Integrazioni"
+      },
+      "media": {
+        "read": "Vedere i media",
+        "upload": "Caricare media",
+        "update": "Modificare i media",
+        "delete": "Eliminare i media"
+      }
+    },
     "coreCategories": {
       "Team": "Team",
       "Settings": "Impostazioni",

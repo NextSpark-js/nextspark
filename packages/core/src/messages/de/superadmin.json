@@ -380,6 +380,26 @@
         "delete": "Kann Mediendateien dauerhaft löschen"
       }
     },
+    "corePermissionLabels": {
+      "teams": {
+        "invite": "Mitglieder einladen",
+        "remove_member": "Mitglieder entfernen",
+        "change_roles": "Rollen ändern",
+        "settings": "Teameinstellungen",
+        "delete": "Team löschen"
+      },
+      "settings": {
+        "billing": "Abrechnung",
+        "api_keys": "API-Schlüssel",
+        "integrations": "Integrationen"
+      },
+      "media": {
+        "read": "Medien ansehen",
+        "upload": "Medien hochladen",
+        "update": "Medien bearbeiten",
+        "delete": "Medien löschen"
+      }
+    },
     "coreCategories": {
       "Team": "Team",
       "Settings": "Einstellungen",

@@ -380,6 +380,26 @@
         "delete": "Peut supprimer définitivement des fichiers multimédias"
       }
     },
+    "corePermissionLabels": {
+      "teams": {
+        "invite": "Inviter des membres",
+        "remove_member": "Retirer des membres",
+        "change_roles": "Modifier les rôles",
+        "settings": "Paramètres de l’équipe",
+        "delete": "Supprimer l’équipe"
+      },
+      "settings": {
+        "billing": "Facturation",
+        "api_keys": "Clés API",
+        "integrations": "Intégrations"
+      },
+      "media": {
+        "read": "Voir les médias",
+        "upload": "Téléverser des médias",
+        "update": "Modifier les médias",
+        "delete": "Supprimer les médias"
+      }
+    },
     "coreCategories": {
       "Team": "Équipe",
       "Settings": "Paramètres",
