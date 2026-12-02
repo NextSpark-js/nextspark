@@ -103,7 +103,7 @@ export function ActivityCard({ activity, onClick }: ActivityCardProps) {
             {/* Content card */}
             <div
                 className={cn(
-                    'flex-1 rounded-xl border bg-card p-4 shadow-sm transition-all duration-200',
+                    'flex-1 min-w-0 rounded-xl border bg-card p-4 shadow-sm transition-all duration-200',
                     onClick && 'cursor-pointer hover:shadow-md hover:border-primary/30'
                 )}
                 onClick={onClick}
