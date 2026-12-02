@@ -231,7 +231,58 @@ export async function updateEntityPermissions(config: WizardConfig): Promise<voi
     content = uncommentPermissionBlock(content, 'POSTS')
   }
 
+  // A template without the entity's permissions (blog, productivity, crm) gets them with the entity (#603)
+  if (config.contentFeatures.pages) {
+    content = addEntityPermissions(content, 'pages', config.teamRoles)
+  }
+  if (config.contentFeatures.blog) {
+    content = addEntityPermissions(content, 'posts', config.teamRoles)
+  }
+
   await fs.writeFile(permissionsConfigPath, content, 'utf-8')
+}
+
+const ALL_ROLES = ['owner', 'admin', 'member', 'viewer']
+
+/** The permissions of the entities the content features add, as the starter template has them (roles before the project's are filtered in). */
+const FEATURE_ENTITY_PERMISSIONS: Record<string, Array<{ action: string; roles: string[]; dangerous?: boolean }>> = {
+  pages: [
+    { action: 'create', roles: ['owner', 'admin'] },
+    { action: 'read', roles: ALL_ROLES },
+    { action: 'list', roles: ALL_ROLES },
+    { action: 'update', roles: ['owner', 'admin'] },
+    { action: 'delete', roles: ['owner', 'admin'], dangerous: true },
+    { action: 'publish', roles: ['owner', 'admin'] },
+  ],
+  posts: [
+    { action: 'create', roles: ['owner', 'admin', 'member'] },
+    { action: 'read', roles: ALL_ROLES },
+    { action: 'list', roles: ALL_ROLES },
+    { action: 'update', roles: ['owner', 'admin', 'member'] },
+    { action: 'delete', roles: ['owner', 'admin'], dangerous: true },
+    { action: 'publish', roles: ['owner', 'admin'] },
+  ],
+}
+
+/**
+ * Add the permissions of a content feature's entity to `entities` in the project's permissions config, for the roles the
+ * project has (`teamRoles`; at least `owner`), unless the config already has an entry for it.
+ */
+function addEntityPermissions(content: string, slug: string, teamRoles: string[]): string {
+  if (new RegExp(`^\\s*${slug}:\\s*\\[`, 'm').test(content)) return content
+  const open = content.match(/^(\s*)entities:\s*\{[^\n]*\n/m)
+  if (!open) return content
+  const indent = open[1] + '  '
+  const roles = (list: string[]) => {
+    const kept = list.filter(role => teamRoles.includes(role))
+    return `[${(kept.length ? kept : ['owner']).map(role => `'${role}'`).join(', ')}]`
+  }
+  const lines = FEATURE_ENTITY_PERMISSIONS[slug].map(
+    ({ action, roles: list, dangerous }) => `${indent}  { action: '${action}', roles: ${roles(list)}${dangerous ? ', dangerous: true' : ''} },`
+  )
+  const block = [`${indent}// ${slug.toUpperCase()} (added with the ${slug} content feature)`, `${indent}${slug}: [`, ...lines, `${indent}],`, ''].join('\n')
+  const at = open.index! + open[0].length
+  return content.slice(0, at) + block + content.slice(at)
 }
 
 /**
