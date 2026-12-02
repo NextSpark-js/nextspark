@@ -180,6 +180,12 @@
           "competitor": "Principal concorrente",
           "competitorPlaceholder": "Digite o nome do concorrente"
         },
+        "stageSelect": {
+          "pipelineFirst": "Selecione primeiro um pipeline",
+          "loading": "Carregando etapas...",
+          "loadError": "Não foi possível carregar as etapas",
+          "empty": "Nenhuma etapa disponível"
+        },
         "currencies": {
           "USD": "Dólar americano",
           "EUR": "Euro",

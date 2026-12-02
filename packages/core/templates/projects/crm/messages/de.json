@@ -180,6 +180,12 @@
           "competitor": "Hauptwettbewerber",
           "competitorPlaceholder": "Name des Wettbewerbers eingeben"
         },
+        "stageSelect": {
+          "pipelineFirst": "Zuerst eine Pipeline auswählen",
+          "loading": "Phasen werden geladen ...",
+          "loadError": "Die Phasen konnten nicht geladen werden",
+          "empty": "Keine Phasen verfügbar"
+        },
         "currencies": {
           "USD": "US-Dollar",
           "EUR": "Euro",

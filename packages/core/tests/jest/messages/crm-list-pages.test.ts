@@ -1,6 +1,6 @@
 /**
  * #422: the list pages of the crm template (and the sidebar, the table and the activity components they render), the top
- * bar and the opportunity and pipeline forms read their texts from the `crm.list`, `crm.topBar` and `crm.forms` namespaces
+ * bar and the opportunity and pipeline forms and the stage selector read their texts from the `crm.list`, `crm.topBar` and `crm.forms` namespaces
  * of the template catalogs, in every locale the template ships. The scan finds the texts written in the source; the catalog
  * checks compare the keys the sources read with the catalogs.
  */
@@ -19,6 +19,7 @@ const FILES = [
   'templates/shared/CRMDataTable.tsx',
   'templates/shared/CRMTopBar.tsx',
   'templates/shared/OpportunityForm.tsx',
+  'templates/shared/StageSelect.tsx',
   'templates/shared/PipelineForm.tsx',
 ]
 const LOCALES = ['en', 'es', 'de', 'pt', 'fr', 'it']
@@ -34,6 +35,7 @@ const STAYS: NotTranslatable = {
   'Failed to save opportunity': 'the message of an Error that is only logged to the console',
   'Failed to load pipeline': 'the message of an Error that is only logged to the console',
   'Failed to save pipeline': 'the message of an Error that is only logged to the console',
+  'Failed to fetch pipeline': 'the message of an Error that is only logged to the console',
   ...Object.fromEntries(
     PAGES.map(page => [`Failed to fetch ${page}`, 'the message of an Error that is only logged to the console']),
   ),

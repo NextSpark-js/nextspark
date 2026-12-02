@@ -189,6 +189,12 @@
           "competitor": "Main Competitor",
           "competitorPlaceholder": "Enter competitor name"
         },
+        "stageSelect": {
+          "pipelineFirst": "Select pipeline first",
+          "loading": "Loading stages...",
+          "loadError": "Failed to load stages",
+          "empty": "No stages available"
+        },
         "currencies": {
           "USD": "US Dollar",
           "EUR": "Euro",
