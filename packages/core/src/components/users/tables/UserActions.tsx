@@ -129,7 +129,8 @@ export function useUserActions({ onDone }: { onDone?: (type: UserActionType, use
     if (type === 'change-role' && role === user.role) return;
     setError(null);
     setPendingAction({ type, user, role });
-    if (!loadedDialog) loadDialog().then(update, () => {});
+    // a failed load shows the error and forgets the pick: nothing stays asked behind a dialog that never comes, and the next pick tries again
+    if (!loadedDialog) loadDialog().then(update, () => { setPendingAction(null); toast({ title: t('toast.error'), variant: "destructive" }); });
   };
 
   const announce = (done: PendingAction, data: ActionResponse) => {

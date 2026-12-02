@@ -32,7 +32,8 @@ export function lazyMenu<P extends object>(importer: () => Promise<ComponentType
 /**
  * A row menu whose dropdown (Radix menu and its popper, about 19 KB gzip) is not in the first load of the page (#589).
  * Until someone reaches the button (hover, focus, touch or click) the button is all there is; then the module loads and
- * the menu takes its place, open when the click asked for it and with the focus the button had.
+ * the menu takes its place, open when the click asked for it and with the focus the button had. A click shows the spinner
+ * while the module loads.
  */
 export function LazyMenu<P extends object>({ menu, props, label, busy = false }: { menu: LazyMenuHandle<P>; props: P; label: string; busy?: boolean }) {
   const [asked, setAsked] = useState(false);
@@ -43,7 +44,8 @@ export function LazyMenu<P extends object>({ menu, props, label, busy = false }:
   if (Menu) return <Menu {...props} defaultOpen={asked} focusOnMount={hadFocus.current} />;
   const reach = () => {
     hadFocus.current = document.activeElement === ref.current;
-    menu.load().then(update, () => {});
+    // a failed load forgets the click: a later hover must not open the menu by itself, and the next click tries again
+    menu.load().then(update, () => setAsked(false));
   };
   return (
     <Button
@@ -54,13 +56,14 @@ export function LazyMenu<P extends object>({ menu, props, label, busy = false }:
       disabled={busy}
       aria-haspopup="menu"
       aria-expanded={false}
+      aria-busy={asked || undefined}
       onPointerEnter={reach}
       onFocus={reach}
       onTouchStart={reach}
       onClick={() => { setAsked(true); reach(); }}
     >
       <span className="sr-only">{label}</span>
-      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
+      {busy || asked ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
     </Button>
   );
 }

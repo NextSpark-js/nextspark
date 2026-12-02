@@ -6,7 +6,7 @@
 import React from 'react'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const SRC = path.join(__dirname, '../../../../src')
 const read = (file: string) => readFileSync(path.join(SRC, file), 'utf8')
@@ -87,4 +87,42 @@ it('a row has only its button until it is clicked; then the menu opens, and an i
   fireEvent.click(await screen.findByText('Verify Email'))
   expect(mockMutate).not.toHaveBeenCalled()
   expect(await screen.findByRole('dialog')).toBeInTheDocument()
+})
+
+describe('LazyMenu when the module does not load (#609)', () => {
+  const { LazyMenu, lazyMenu } = jest.requireActual('@/core/components/users/tables/LazyMenu')
+  const Menu = ({ defaultOpen }: { defaultOpen?: boolean }) => <div data-testid="menu" data-open={String(!!defaultOpen)} />
+  const button = () => screen.getByRole('button', { name: 'Open menu' })
+  const mount = (importer: () => Promise<unknown>) => render(<LazyMenu menu={lazyMenu(importer)} props={{}} label="Open menu" />)
+
+  it('a click shows progress until the menu is in, then opens it', async () => {
+    let resolve!: (c: unknown) => void
+    mount(() => new Promise((r) => { resolve = r }))
+    expect(button()).not.toHaveAttribute('aria-busy')
+    fireEvent.click(button())
+    expect(button()).toHaveAttribute('aria-busy', 'true')
+    expect(button().querySelector('.animate-spin')).not.toBeNull()
+    resolve(Menu)
+    expect((await screen.findByTestId('menu')).dataset.open).toBe('true')
+  })
+
+  it('a click whose import fails leaves the button, and the next click loads and opens the menu', async () => {
+    const importer = jest.fn().mockRejectedValueOnce(new Error('chunk')).mockResolvedValueOnce(Menu)
+    mount(importer)
+    fireEvent.click(button())
+    await waitFor(() => expect(button()).not.toHaveAttribute('aria-busy'))
+    expect(screen.queryByTestId('menu')).toBeNull()
+    fireEvent.click(button())
+    expect((await screen.findByTestId('menu')).dataset.open).toBe('true')
+    expect(importer).toHaveBeenCalledTimes(2)
+  })
+
+  it('a hover after a failed click does not open the menu by itself', async () => {
+    const importer = jest.fn().mockRejectedValueOnce(new Error('chunk')).mockResolvedValueOnce(Menu)
+    mount(importer)
+    fireEvent.click(button())
+    await waitFor(() => expect(button()).not.toHaveAttribute('aria-busy'))
+    fireEvent.pointerEnter(button())
+    expect((await screen.findByTestId('menu')).dataset.open).toBe('false')
+  })
 })
