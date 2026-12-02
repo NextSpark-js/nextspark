@@ -264,15 +264,50 @@ const FEATURE_ENTITY_PERMISSIONS: Record<string, Array<{ action: string; roles: 
   ],
 }
 
+/** `content` with the text of comments and strings blanked out (same length, same line breaks), so a search sees only code. */
+function codeOnly(content: string): string {
+  let out = ''
+  for (let i = 0; i < content.length; ) {
+    const quote = content[i]
+    const two = content.slice(i, i + 2)
+    let end = -1
+    if (two === '//') {
+      end = content.indexOf('\n', i)
+      if (end === -1) end = content.length
+    } else if (two === '/*') {
+      end = content.indexOf('*/', i + 2)
+      end = end === -1 ? content.length : end + 2
+    } else if (quote === "'" || quote === '"' || quote === '`') {
+      end = i + 1
+      while (end < content.length && content[end] !== quote) end += content[end] === '\\' ? 2 : 1
+      end = Math.min(end + 1, content.length)
+    }
+    if (end === -1) {
+      out += content[i++]
+    } else {
+      out += content.slice(i, end).replace(/[^\n]/g, ' ')
+      i = end
+    }
+  }
+  return out
+}
+
 /**
  * Add the permissions of a content feature's entity to `entities` in the project's permissions config, for the roles the
- * project has (`teamRoles`; at least `owner`), unless the config already has an entry for it.
+ * project has (`teamRoles`; at least `owner`), unless the config already has an entry for it. The block goes right after
+ * the `{` of `entities`, so it lands inside the object however the file is formatted; a config with no `entities` object
+ * stops the wizard with a message instead of getting a file that does not compile (#610).
  */
 function addEntityPermissions(content: string, slug: string, teamRoles: string[]): string {
-  if (new RegExp(`^\\s*${slug}:\\s*\\[`, 'm').test(content)) return content
-  const open = content.match(/^(\s*)entities:\s*\{[^\n]*\n/m)
-  if (!open) return content
-  const indent = open[1] + '  '
+  const code = codeOnly(content)
+  if (new RegExp(`\\b${slug}\\s*:\\s*\\[`).test(code)) return content
+  const open = code.match(/\bentities\s*:\s*\{/)
+  if (!open) {
+    throw new Error(
+      `config/permissions.config.ts has no \`entities: {\` object to add the ${slug} permissions to. Add them by hand, as in the starter template, or run the wizard without the ${slug} content feature.`
+    )
+  }
+  const indent = (code.slice(code.lastIndexOf('\n', open.index!) + 1, open.index!).match(/^\s*/) ?? [''])[0] + '  '
   const roles = (list: string[]) => {
     const kept = list.filter(role => teamRoles.includes(role))
     return `[${(kept.length ? kept : ['owner']).map(role => `'${role}'`).join(', ')}]`
@@ -280,7 +315,7 @@ function addEntityPermissions(content: string, slug: string, teamRoles: string[]
   const lines = FEATURE_ENTITY_PERMISSIONS[slug].map(
     ({ action, roles: list, dangerous }) => `${indent}  { action: '${action}', roles: ${roles(list)}${dangerous ? ', dangerous: true' : ''} },`
   )
-  const block = [`${indent}// ${slug.toUpperCase()} (added with the ${slug} content feature)`, `${indent}${slug}: [`, ...lines, `${indent}],`, ''].join('\n')
+  const block = ['', `${indent}// ${slug.toUpperCase()} (added with the ${slug} content feature)`, `${indent}${slug}: [`, ...lines, `${indent}],`, ''].join('\n')
   const at = open.index! + open[0].length
   return content.slice(0, at) + block + content.slice(at)
 }
