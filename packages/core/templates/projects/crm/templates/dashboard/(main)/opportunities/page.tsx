@@ -281,11 +281,11 @@ export default function OpportunitiesPage() {
             {/* Stats */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="bg-card border rounded-xl p-4">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+                        <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/10 flex items-center justify-center">
                             <Target className="w-5 h-5 text-primary" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                             <p className="text-2xl font-bold text-foreground">{stats.total}</p>
                             <p className="text-xs text-muted-foreground">{t('opportunities.stats.total')}</p>
                         </div>
@@ -293,11 +293,11 @@ export default function OpportunitiesPage() {
                 </div>
 
                 <div className="bg-card border rounded-xl p-4">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-amber-500/10 flex items-center justify-center">
+                    <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+                        <div className="w-10 h-10 shrink-0 rounded-lg bg-amber-500/10 flex items-center justify-center">
                             <DollarSign className="w-5 h-5 text-amber-600" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                             <p className="text-2xl font-bold text-foreground">{formatCurrency(stats.totalValue)}</p>
                             <p className="text-xs text-muted-foreground">{t('opportunities.stats.pipelineValue')}</p>
                         </div>
@@ -305,11 +305,11 @@ export default function OpportunitiesPage() {
                 </div>
 
                 <div className="bg-card border rounded-xl p-4">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                    <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+                        <div className="w-10 h-10 shrink-0 rounded-lg bg-emerald-500/10 flex items-center justify-center">
                             <CheckCircle2 className="w-5 h-5 text-emerald-600" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                             <p className="text-2xl font-bold text-foreground">{counts.won == null ? '-' : counts.won}</p>
                             <p className="text-xs text-muted-foreground">{t('opportunities.stats.won')}</p>
                         </div>
@@ -317,11 +317,11 @@ export default function OpportunitiesPage() {
                 </div>
 
                 <div className="bg-card border rounded-xl p-4">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
+                    <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+                        <div className="w-10 h-10 shrink-0 rounded-lg bg-muted flex items-center justify-center">
                             <TrendingUp className="w-5 h-5 text-muted-foreground" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                             <p className="text-2xl font-bold text-foreground">{stats.avgProbability}%</p>
                             <p className="text-xs text-muted-foreground">{t('opportunities.stats.avgProbability')}</p>
                         </div>
