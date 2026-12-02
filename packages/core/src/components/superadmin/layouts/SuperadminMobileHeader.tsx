@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Menu, Shield, X } from "lucide-react";
@@ -26,6 +26,8 @@ export function SuperadminMobileHeader({ pluginItems: pluginItemsProp }: { plugi
   const pluginItems = pluginItemsProp ?? getPluginNavItems('superadmin');
   const pathname = usePathname();
   const drawer = useRef<HTMLDialogElement>(null);
+  // the links render only while the drawer is open: the sidebar's copies keep their data-cy unique in the page
+  const [open, setOpen] = useState(false);
 
   // a link of the menu navigates: the drawer closes with it
   useEffect(() => drawer.current?.close(), [pathname]);
@@ -55,13 +57,14 @@ export function SuperadminMobileHeader({ pluginItems: pluginItemsProp }: { plugi
           size="icon"
           aria-label={openMenu}
           aria-haspopup="dialog"
-          onClick={() => drawer.current?.showModal()}
+          onClick={() => { setOpen(true); drawer.current?.showModal() }}
           data-cy="superadmin-mobile-menu-button"
         >
           <Menu className="h-5 w-5" />
         </Button>
         <dialog
           ref={drawer}
+          onClose={() => setOpen(false)}
           aria-label={t('mobileTitle')}
           // a click on the backdrop lands on the dialog itself
           onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close() }}
@@ -74,13 +77,17 @@ export function SuperadminMobileHeader({ pluginItems: pluginItemsProp }: { plugi
               <X className="h-5 w-5" />
             </Button>
           </div>
-          <div className="flex-1 overflow-y-auto p-3 space-y-1">
-            <SuperadminNavItems />
-          </div>
-          <SuperadminPluginNav pluginItems={pluginItems} />
-          <div className="p-3 border-t border-border">
-            <SuperadminExitLinks />
-          </div>
+          {open && (
+            <>
+              <div className="flex-1 overflow-y-auto p-3 space-y-1">
+                <SuperadminNavItems />
+              </div>
+              <SuperadminPluginNav pluginItems={pluginItems} />
+              <div className="p-3 border-t border-border">
+                <SuperadminExitLinks />
+              </div>
+            </>
+          )}
         </dialog>
       </div>
     </div>

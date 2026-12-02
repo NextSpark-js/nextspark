@@ -69,8 +69,16 @@ describe('SuperadminMobileHeader (#598)', () => {
   test('the devtools link follows the role, plugin pages are in the menu', () => {
     mockRole = 'superadmin'
     render(<SuperadminMobileHeader pluginItems={[{ href: '/superadmin/plugins/x', label: 'Plugin X', description: 'x' } as never]} />)
+    fireEvent.click(screen.getByLabelText(en.common.a11y.openNavigationMenu))
     expect(within(menu()).getByText('Plugin X').closest('a')).toHaveAttribute('href', '/superadmin/plugins/x')
     expect(menu().querySelector('a[href="/devtools"]')).toBeNull()
+  })
+
+  test('the sidebar and the closed drawer on one page: each data-cy of the links is there once (Cypress clicks them)', () => {
+    render(<><SuperadminSidebar pluginItems={[{ href: '/superadmin/plugins/x', label: 'Plugin X', description: 'x' } as never]} /><SuperadminMobileHeader pluginItems={[{ href: '/superadmin/plugins/x', label: 'Plugin X', description: 'x' } as never]} /></>)
+    const ids = [...document.querySelectorAll('a[data-cy]')].map((link) => link.getAttribute('data-cy'))
+    expect(ids).toEqual(expect.arrayContaining(['superadmin-nav-users', 'superadmin-sidebar-exit', 'superadmin-sidebar-go-to-devtools', 'superadmin-plugin-nav-x']))
+    expect(ids.length).toBe(new Set(ids).size)
   })
 
   test('the header shows the shield of the sidebar, not a filled square', () => {
