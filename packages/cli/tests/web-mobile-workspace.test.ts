@@ -122,7 +122,7 @@ async function serveFixtureRegistry(root: string) {
   fs.mkdirSync(path.join(pack, 'package'), { recursive: true })
   fs.writeFileSync(path.join(pack, 'package', 'package.json'), JSON.stringify({ name: 'fixture-built', version: '1.0.0', scripts }))
   // The tar package, not the system tar: GNU tar on Windows reads the drive letter of G:\... as a remote host
-  tar.c({ gzip: true, file: path.join(pack, 'package.tgz'), cwd: pack, sync: true, portable: true }, ['package'])
+  tar.createSync({ gzip: true, file: path.join(pack, 'package.tgz'), cwd: pack, portable: true }, ['package'])
   const tarball = fs.readFileSync(path.join(pack, 'package.tgz'))
 
   const server = http.createServer()
