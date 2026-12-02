@@ -5,7 +5,8 @@
     "totalTasks": "Total Tasks",
     "completedToday": "Completed Today",
     "overdue": "Overdue",
-    "avgCompletionTime": "Avg. Completion Time"
+    "avgCompletionTime": "Avg. Completion Time",
+    "fromLastPeriod": "from last period"
   },
   "chart": {
     "title": "Weekly Progress",

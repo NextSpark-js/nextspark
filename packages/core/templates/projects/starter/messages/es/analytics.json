@@ -5,7 +5,8 @@
     "totalTasks": "Total de Tareas",
     "completedToday": "Completadas Hoy",
     "overdue": "Vencidas",
-    "avgCompletionTime": "Tiempo Promedio de Completitud"
+    "avgCompletionTime": "Tiempo Promedio de Completitud",
+    "fromLastPeriod": "respecto al período anterior"
   },
   "chart": {
     "title": "Progreso Semanal",

@@ -23,10 +23,10 @@ export default async function AnalyticsPage() {
 
       {/* Stats Grid - 4 cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StatsCard title={t('stats.totalTasks')} value="128" change="+12%" trend="up" icon="CheckSquare" />
-        <StatsCard title={t('stats.completedToday')} value="24" change="+8%" trend="up" icon="CheckCircle" />
-        <StatsCard title={t('stats.overdue')} value="3" change="-25%" trend="down" icon="AlertCircle" />
-        <StatsCard title={t('stats.avgCompletionTime')} value="2.4h" change="-10%" trend="down" icon="Clock" />
+        <StatsCard title={t('stats.totalTasks')} value="128" change="+12%" changeLabel={t('stats.fromLastPeriod')} trend="up" icon="CheckSquare" />
+        <StatsCard title={t('stats.completedToday')} value="24" change="+8%" changeLabel={t('stats.fromLastPeriod')} trend="up" icon="CheckCircle" />
+        <StatsCard title={t('stats.overdue')} value="3" change="-25%" changeLabel={t('stats.fromLastPeriod')} trend="down" icon="AlertCircle" />
+        <StatsCard title={t('stats.avgCompletionTime')} value="2.4h" change="-10%" changeLabel={t('stats.fromLastPeriod')} trend="down" icon="Clock" />
       </div>
 
       {/* Charts Row */}

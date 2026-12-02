@@ -5,7 +5,8 @@
     "totalTasks": "Aufgaben Gesamt",
     "completedToday": "Heute Abgeschlossen",
     "overdue": "Überfällig",
-    "avgCompletionTime": "Durchschn. Bearbeitungszeit"
+    "avgCompletionTime": "Durchschn. Bearbeitungszeit",
+    "fromLastPeriod": "gegenüber dem Vorzeitraum"
   },
   "chart": {
     "title": "Wöchentlicher Fortschritt",

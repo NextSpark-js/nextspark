@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A project created from the blog template with 0.1.0-beta.205 that still has no `config/hooks/proxy.ts` copies it now (#588).** The upgrade notes of 0.1.0-beta.206 asked for it, but a plain `cp` fails there because that project has no `config/hooks/` directory. Run `mkdir -p config/hooks`, then copy `config/hooks/proxy.ts` from `node_modules/@nextsparkjs/core/templates/projects/blog/` to the same path of your project.
 - **`update-core`, and every `pnpm dev` and `pnpm build` after it, prints one `Block "<name>": blocks/<name>/thumbnail.png is the blank placeholder older scaffolds shipped; it is ignored (no thumbnail)` warning per block that still has the `thumbnail.png` a scaffold of 0.1.0-beta.192 to 0.1.0-beta.205 wrote (#588).** It is expected and nothing breaks: the registry build ignores that blank image and the devtools block list shows "No preview". Deleting those `blocks/<name>/thumbnail.png` files silences it.
+- **A project created from the starter template (the default preset) with 0.1.0-beta.206 or older shows "from last period" in English on `/dashboard/analytics` in every language (#595).** To take the fix, copy `components/analytics/StatsCard.tsx` and `templates/dashboard/analytics/page.tsx` from `node_modules/@nextsparkjs/core/templates/projects/starter/` over the same paths of your project (the card takes a new `changeLabel` prop that the page fills), and add `stats.fromLastPeriod` to the `analytics` messages of each language in `messages/<locale>/analytics.json` (the template's six `analytics.json` files have the texts). Run the copy before your own edits if you changed those two files.
 
 ### Changed
 
@@ -20,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **The upgrade button of the feature placeholders (`/dashboard/features/analytics`, `automation`, `webhooks`) links to the billing page, and only when the app has one (#599).** It linked to `/dashboard/settings/pricing`, a page that does not exist, so each visit prefetched a 404 and logged a console error; with `features.billing: false` there is no billing page at all. The button now goes to `/dashboard/settings/billing` when billing is on and is not rendered when it is off. It reads the build-time `features` flags: the three pages load the same modules, with 14 to 15 gzip bytes more (27 raw). No change needed in a project.
+- **The analytics cards of the starter say "from last period" in the language of the interface (#595).** The text was fixed English in `components/analytics/StatsCard.tsx`, so `/dashboard/analytics` showed "+12% from last period" in Spanish, German, French, Italian and Portuguese too. The page now resolves `analytics.stats.fromLastPeriod` on the server and passes it to the card as `changeLabel`, so the card loads no catalog and `/dashboard/analytics` loads the same modules (1 gzip byte less); the key is in the six `analytics.json` catalogs of the starter. The other templates have no such component. See the upgrade notes for a project already created.
 
 ## [0.1.0-beta.206] - 2026-12-01
 

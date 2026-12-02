@@ -23,11 +23,12 @@ interface StatsCardProps {
   title: string
   value: string
   change: string
+  changeLabel: string
   trend: 'up' | 'down'
   icon: keyof typeof iconMap
 }
 
-export function StatsCard({ title, value, change, trend, icon }: StatsCardProps) {
+export function StatsCard({ title, value, change, changeLabel, trend, icon }: StatsCardProps) {
   const Icon = iconMap[icon] || CheckSquare
   const TrendIcon = trend === 'up' ? TrendingUp : TrendingDown
   const isPositive = trend === 'up'
@@ -50,7 +51,7 @@ export function StatsCard({ title, value, change, trend, icon }: StatsCardProps)
             <TrendIcon className="h-3 w-3" />
             {change}
           </span>{' '}
-          from last period
+          {changeLabel}
         </p>
       </CardContent>
     </Card>
