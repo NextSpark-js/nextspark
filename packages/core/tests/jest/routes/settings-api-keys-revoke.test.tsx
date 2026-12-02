@@ -66,6 +66,29 @@ it('confirming revokes that key once', async () => {
   expect(revokes()[0].url).toContain('/api/v1/api-keys/k1')
 })
 
+// the dialog opens from a menu item, so Radix would return the focus to a menu button that is not there: the page
+// returns it to the button of the key's menu, which a keyboard user finds where they left it (#601)
+it.each([['Cancel', 'cancelling'], ['Revoke key', 'confirming']])('%s returns the focus to the menu button of that key', async (button) => {
+  renderPage()
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Revoke' }))
+  fireEvent.click(screen.getByRole('button', { name: button }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(document.activeElement?.getAttribute('data-cy')).toBe('api-key-menu-k1'))
+})
+
+it('a revoke the API rejects shows the error and keeps the key', async () => {
+  const { toast } = jest.requireMock('sonner')
+  const inner = global.fetch as jest.Mock
+  global.fetch = jest.fn(async (url: string, init?: { method?: string }) => (
+    init?.method === 'DELETE' ? ({ ok: false, json: async () => ({ error: 'nope' }) } as Response) : inner(url, init)
+  )) as unknown as typeof fetch
+  renderPage()
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Revoke' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Revoke key' }))
+  await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('nope')))
+  expect(screen.getByText('qa-key')).toBeInTheDocument()
+})
+
 it.each(['en', 'es', 'de', 'fr', 'it', 'pt'])('%s has the texts of the confirmation', (lang) => {
   const file = path.join(__dirname, '../../../src/messages', lang, 'settings.json')
   const { revokeDialog } = JSON.parse(readFileSync(file, 'utf8')).apiKeys
