@@ -16,6 +16,14 @@ const ReactQueryDevtools =
     ? dynamic(() => import('@tanstack/react-query-devtools').then((mod) => mod.ReactQueryDevtools), { ssr: false })
     : null
 
+/**
+ * The page's query client in the browser. With `providers.scope: 'groups'` each area (dashboard, superadmin, devtools)
+ * mounts its own QueryProvider; they share this client, so a client navigation between areas keeps what is cached (the
+ * team list, the subscription), as one root provider does. It stays registered with lib/auth/query-caches while no
+ * provider is mounted, so a sign-in empties it all the same. The server makes one per render: requests never share.
+ */
+let pageClient: QueryClient | undefined
+
 export function QueryProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations('permissions')
   const tRef = useRef(t)
@@ -48,7 +56,14 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
       }),
     })
   // `generation` keys the subtree: a new client needs new observers, which keep the client they were created with.
-  const [{ queryClient, generation }, setClient] = useState(() => ({ queryClient: createClient(), generation: 0 }))
+  const [{ queryClient, generation }, setClient] = useState(() => {
+    if (typeof window === 'undefined') return { queryClient: createClient(), generation: 0 }
+    if (!pageClient) {
+      pageClient = createClient()
+      registerQueryCache(() => pageClient!.clear())
+    }
+    return { queryClient: pageClient, generation: 0 }
+  })
 
   // Signing in empties this cache (useAuthActions), whichever page the sign-in happens on. Cache Components can keep a
   // visited group in <Activity mode="hidden">, which unmounts its effects, registration included, so a sign-in that

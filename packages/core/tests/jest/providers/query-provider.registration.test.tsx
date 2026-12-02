@@ -49,7 +49,7 @@ describe('QueryProvider and the sign-in flows', () => {
     clients.forEach(each => expect(each.getQueryCache().getAll()).toHaveLength(0))
   })
 
-  it('leaves a cache alone once its provider is gone', () => {
+  it('empties the page client once its provider is gone too: the next area mounts over it (#606)', () => {
     const { unmount } = render(<QueryProvider><Probe /></QueryProvider>)
     const gone = client!
     gone.setQueryData(['user-teams'], ['a'])
@@ -57,6 +57,6 @@ describe('QueryProvider and the sign-in flows', () => {
 
     clearQueryCaches()
 
-    expect(gone.getQueryCache().getAll()).toHaveLength(1)
+    expect(gone.getQueryCache().getAll()).toHaveLength(0)
   })
 })

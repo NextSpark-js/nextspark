@@ -201,7 +201,8 @@ export function TeamProvider({ children }: { children: ReactNode }) {
     // soft-deleted elsewhere), returning focus re-fetches userTeams without
     // depending on whatever mutated it remembering to call refreshTeams().
     refetchOnWindowFocus: true,
-    refetchOnMount: false, // Don't refetch if data exists and is not stale
+    // On mount (an area entered by a client navigation shares the page's query client) a list that is not stale is
+    // not fetched again: the default `refetchOnMount`
   })
 
   // Combined loading state
