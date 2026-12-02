@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@nextsparkjs/core/components/ui/button';
@@ -69,6 +69,8 @@ function ApiKeysPage() {
   const [newApiKey, setNewApiKey] = useState<NewApiKeyResponse | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<{ id: string; name: string } | null>(null);
+  // The menu item that opened the dialog is gone when it closes, so focus goes back to that key's menu button
+  const revokedFrom = useRef('');
   const queryClient = useQueryClient();
   const locale = useLocale();
   const t = useTranslations('settings.apiKeys');
@@ -317,7 +319,7 @@ function ApiKeysPage() {
                           )}
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() => setRevokeTarget({ id: apiKey.id, name: apiKey.name })}
+                          onClick={() => { revokedFrom.current = apiKey.id; setRevokeTarget({ id: apiKey.id, name: apiKey.name }); }}
                           disabled={revokeApiKey.isPending}
                           className="text-destructive"
                           data-cy={sel('settings.apiKeys.row.menu.revoke', { id: apiKey.id })}
@@ -396,7 +398,13 @@ function ApiKeysPage() {
 
       {/* Revoke confirmation: the key stops working at once, so it is named before it is revoked */}
       <Dialog open={!!revokeTarget} onOpenChange={(open) => { if (!open) setRevokeTarget(null); }}>
-        <DialogContent data-cy={sel('settings.apiKeys.revokeDialog.container')}>
+        <DialogContent
+          data-cy={sel('settings.apiKeys.revokeDialog.container')}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            document.querySelector<HTMLElement>(`[data-cy="${sel('settings.apiKeys.row.menu.trigger', { id: revokedFrom.current })}"]`)?.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{t('revokeDialog.title', { name: revokeTarget?.name ?? '' })}</DialogTitle>
             <DialogDescription>{t('revokeDialog.description')}</DialogDescription>
