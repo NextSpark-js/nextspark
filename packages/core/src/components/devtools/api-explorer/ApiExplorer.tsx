@@ -36,6 +36,7 @@ import {
   type RequestContext,
 } from './explorer-helpers'
 import { useUserTeams } from '../../../hooks/teams'
+import { useOptionalTeamContext } from '../../../contexts/TeamContext'
 import {
   createPresetPlaceholderValues,
   readPresetRunToken,
@@ -216,16 +217,18 @@ export function ApiExplorer({ routes, initialEndpoint, bodySkeletons, actAsEnabl
     saveState('actAsLabel', actAsLabel)
   }, [restored, authType, apiKey, bypassMode, selectedTeamId, actAsUserId, actAsLabel])
 
-  // A team is preselected: the last one used (restored above), else the dashboard's active team, else
-  // the user's only team. Read-only for a team already set, and not applied in cross-team mode, where
-  // "no team" is a choice.
+  // A team is preselected: the last one used (restored above), else the session's active team (the one the
+  // dashboard last had, which this browser remembers, else the one the team provider chose when this page was the
+  // first of the session: the same the server falls back to), else the user's only team. Read-only for a team
+  // already set, and not applied in cross-team mode, where "no team" is a choice.
   const { teams: userTeams, isLoading: teamsLoading } = useUserTeams()
+  const providerTeamId = useOptionalTeamContext()?.currentTeam?.id ?? null
   useEffect(() => {
     if (!restored || bypassMode || selectedTeamId || teamsLoading) return
-    const active = typeof window !== 'undefined' ? localStorage.getItem('activeTeamId') : null
+    const active = (typeof window !== 'undefined' ? localStorage.getItem('activeTeamId') : null) ?? providerTeamId
     const picked = pickDefaultTeamId(userTeams, selectedTeamId, active)
     if (picked) setSelectedTeamId(picked)
-  }, [restored, bypassMode, selectedTeamId, teamsLoading, userTeams])
+  }, [restored, bypassMode, selectedTeamId, teamsLoading, userTeams, providerTeamId])
   useEffect(() => {
     if (selectedTeamId || bypassMode) setTeamErrorShown(false)
   }, [selectedTeamId, bypassMode])

@@ -33,6 +33,7 @@ jest.mock('../../../../../src/hooks/useApiExplorerNavigation', () => ({
   useApiExplorerNavigation: () => ({ selectedMethod: 'GET', selectedPath: '/api/v1/things', navigateToEndpoint: jest.fn() }),
 }))
 jest.mock('../../../../../src/hooks/teams', () => ({ useUserTeams: () => ({ teams: [], isLoading: false }) }))
+jest.mock('../../../../../src/contexts/TeamContext', () => ({ useOptionalTeamContext: () => undefined }))
 jest.mock('../../../../../src/lib/services/api-presets.service', () => ({ ApiPresetsService: { getByEndpoint: () => undefined } }))
 jest.mock('../../../../../src/lib/services/api-docs.service', () => ({ ApiDocsService: { getByEndpoint: () => undefined } }))
 
