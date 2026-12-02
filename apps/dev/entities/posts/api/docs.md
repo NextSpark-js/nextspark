@@ -110,6 +110,10 @@ Delete a post record.
 | noindex | boolean | No | Asks search engines not to list the page (`<meta name="robots">`) |
 | nofollow | boolean | No | Asks search engines not to follow its links |
 
+## Custom fields
+
+The editor's custom fields are kept as one entity meta, `customFields`: a list of `{ key, value }` text pairs (at most 50; key 1-64 characters, value up to 2000, no NUL, keys not repeated) in the `posts_metas` table. A create or update takes them as `settings.customFields` (rows without a key are dropped and keys trimmed) or as `metas.customFields`; an empty list removes them. Read them with `GET /api/v1/posts/{id}?metas=customFields`. They are stored as public metas, so a public template can read them (`MetaService.getEntityMetas('posts', id, '', false)`): do not keep private notes in them.
+
 ## Taxonomies
 
 Posts support the following taxonomies:

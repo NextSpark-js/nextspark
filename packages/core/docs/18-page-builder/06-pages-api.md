@@ -234,7 +234,7 @@ interface UpdatePageRequest {
   seoDescription?: string
   seoKeywords?: string
   ogImage?: string
-  settings?: PageSettings  // SEO and custom fields
+  settings?: PageSettings  // only settings.customFields is kept, as the customFields meta
 }
 ```
 
@@ -341,6 +341,8 @@ interface BlockInstance {
 ### PageSettings
 
 ```typescript
+// What the editor sends in `settings`. `seo` is not stored (the SEO panel writes the seoTitle, seoDescription,
+// seoKeywords, ogImage, noindex and nofollow columns); `customFields` is kept as the `customFields` meta.
 interface PageSettings {
   seo: {
     title?: string

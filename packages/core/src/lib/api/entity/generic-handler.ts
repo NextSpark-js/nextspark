@@ -24,6 +24,7 @@ import { getAllEntityConfigs } from '../../entities/registry'
 import { bindFieldValue, findInvalidRelationField } from '../../entities/relation-references'
 import { getChildEntities } from '../../entities/queries'
 import { roleForFieldRules, hiddenFieldsForRole, deniedWriteFields, omitHiddenFields } from '../../entities/field-access'
+import { customFieldsToStore, storeCustomFields } from '../../entities/custom-fields'
 import { builderSeoColumns, entityResponseSystemColumns, taxonomyResponseFields } from '../../entities/portable/response-shape'
 import { queryWithRLS, mutateWithRLS, queryOneWithRLS, getTransactionClient } from '../../db'
 import {
@@ -1588,6 +1589,13 @@ export async function handleGenericCreate(request: NextRequest): Promise<NextRes
   return runWithAuditLog(request, audit => handleGenericCreateImpl(request, audit))
 }
 
+/** The metas of a payload without `customFields` when the handler stores those itself (#614). */
+function withoutCustomFields(metas: unknown, customFields: unknown): unknown {
+  if (!customFields || !metas || typeof metas !== 'object') return metas
+  const { customFields: _stored, ...rest } = metas as Record<string, unknown>
+  return rest
+}
+
 async function handleGenericCreateImpl(request: NextRequest, audit: AuditContext): Promise<NextResponse> {
   try {
     // Resolve entity from URL
@@ -1659,6 +1667,12 @@ async function handleGenericCreateImpl(request: NextRequest, audit: AuditContext
     const slugIssue = publicSlugIssue(entityConfig, validatedData as Record<string, unknown>, otherBasePathSegments(entityConfig, getAllEntityConfigs()))
     if (slugIssue) {
       return addCorsHeaders(createApiError(slugIssue.message, 400, [slugIssue], 'VALIDATION_ERROR'), request)
+    }
+
+    // The editor's custom fields (#614), checked before the row is written
+    const customFields = entityConfig.builder?.enabled ? await customFieldsToStore(resolution.entityName, metas, entityData.settings) : null
+    if (customFields && 'issue' in customFields) {
+      return addCorsHeaders(createApiError(customFields.issue.message, 400, [customFields.issue], 'VALIDATION_ERROR'), request)
     }
 
     // Reject HTML markup in name/title fields (stored-XSS prevention)
@@ -1943,10 +1957,11 @@ async function handleGenericCreateImpl(request: NextRequest, audit: AuditContext
       await processEntityMetadata(
           resolution.entityName,
           createdEntityId,
-          metas,
+          withoutCustomFields(metas, customFields),
           authResult.user!.id
       )
     }
+    if (customFields && 'list' in customFields && customFields.list.length > 0) await storeCustomFields(resolution.entityName, createdEntityId, customFields.list, authResult.user!.id)
 
     // Include taxonomies in response if applicable
     let responseItem = createdItem
@@ -2291,6 +2306,12 @@ async function handleGenericUpdateImpl(request: NextRequest, audit: AuditContext
       return addCorsHeaders(createApiError(slugIssue.message, 400, [slugIssue], 'VALIDATION_ERROR'), request)
     }
 
+    // The editor's custom fields (#614), checked before the row is written
+    const customFields = entityConfig.builder?.enabled ? await customFieldsToStore(resolution.entityName, metas, entityData.settings) : null
+    if (customFields && 'issue' in customFields) {
+      return addCorsHeaders(createApiError(customFields.issue.message, 400, [customFields.issue], 'VALIDATION_ERROR'), request)
+    }
+
     // Reject HTML markup in name/title fields (stored-XSS prevention)
     const updateXssField = checkNameFieldXss(entityConfig, validatedData as Record<string, unknown>)
     if (updateXssField) {
@@ -2510,10 +2531,11 @@ async function handleGenericUpdateImpl(request: NextRequest, audit: AuditContext
       await processEntityMetadata(
           resolution.entityName,
           id,
-          metas,
+          withoutCustomFields(metas, customFields),
           authResult.user!.id
       )
     }
+    if (customFields && 'list' in customFields) await storeCustomFields(resolution.entityName, id, customFields.list, authResult.user!.id)
 
     // Include taxonomies in response if applicable
     let responseItem = updatedItem

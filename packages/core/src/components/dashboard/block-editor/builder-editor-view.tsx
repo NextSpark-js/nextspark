@@ -117,6 +117,12 @@ function taxonomyFieldsOf(config: ClientEntityConfig): string[] {
   return ((config.taxonomies.types ?? []) as unknown as Array<{ field: string }>).map(t => t.field)
 }
 
+/** The editor's page settings of a stored entity: its custom fields are the `customFields` meta (#614). */
+function pageSettingsOf(entity: Record<string, unknown>): PageSettings {
+  const stored = (entity.metas as { customFields?: unknown } | undefined)?.customFields
+  return { seo: {}, customFields: Array.isArray(stored) ? stored : [] }
+}
+
 /**
  * What the sidebar shows of a stored entity: its sidebar fields as stored, and each taxonomy field
  * (`categories`) as the list of term ids the sidebar's checkboxes and the save carry. The API returns
@@ -205,7 +211,7 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
   const { data: entityData, isLoading } = useQuery({
     queryKey: [entitySlug, id],
     queryFn: async () => {
-      const response = await fetch(withBasePath(`/api/v1/${entitySlug}/${id}`), {
+      const response = await fetch(withBasePath(`/api/v1/${entitySlug}/${id}?metas=customFields`), {
         headers: buildApiHeaders(),
       })
       if (!response.ok) throw new Error(t('messages.fetchFailed', { entity: entitySlug }))
@@ -241,7 +247,7 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
         slug: entity.slug ?? '',
         status: entity.status || 'draft',
         blocks: (entity.blocks || []) as BlockInstance[],
-        pageSettings: (entity.settings || { seo: {}, customFields: [] }) as PageSettings,
+        pageSettings: pageSettingsOf(entity),
         entityFields: fields,
       }
       const key = `${entitySlug}/${id}`
@@ -277,7 +283,7 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
       slug !== entity.slug ||
       status !== (entity.status || 'draft') ||
       JSON.stringify(blocks) !== JSON.stringify(entity.blocks || []) ||
-      JSON.stringify(pageSettings) !== JSON.stringify(entity.settings || { seo: {}, customFields: [] }) ||
+      JSON.stringify(pageSettings) !== JSON.stringify(pageSettingsOf(entity)) ||
       JSON.stringify(entityFields) !== JSON.stringify(sidebarValuesOf(entity, entityConfig))
     setHasUnsavedChanges(hasChanges)
   }, [title, slug, status, blocks, pageSettings, entityFields, entityData, entityConfig, mode])
@@ -433,6 +439,7 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
     ...(slugChanged ? { slug } : {}),
     blocks: latestBlocks(),
     status: nextStatus,
+    // The custom fields travel in `settings`: the API stores them as the `customFields` meta (#614)
     settings: pageSettings,
     ...sentFields(),
   }), [title, slug, slugChanged, latestBlocks, pageSettings, sentFields])

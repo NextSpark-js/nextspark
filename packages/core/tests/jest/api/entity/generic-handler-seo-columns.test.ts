@@ -10,6 +10,14 @@ import type { EntityConfig } from '@/core/lib/entities/types'
 
 const { mocks } = harness
 
+// #614: the custom fields are stored through MetaService; which entities have a metas table comes from the registry
+const mockSetEntityMeta = jest.fn(async () => {})
+const mockDeleteEntityMeta = jest.fn(async () => {})
+jest.mock('@/core/lib/services/meta.service', () => ({
+  MetaService: { setEntityMeta: (...a: unknown[]) => mockSetEntityMeta(...(a as [])), deleteEntityMeta: (...a: unknown[]) => mockDeleteEntityMeta(...(a as [])) },
+}))
+jest.mock('@/core/types/meta.types', () => ({ getEntityMetaConfig: (type: string) => ({ metaTableName: `${type}_metas` }) }))
+
 type Res = { status: number }
 const HEADERS = { 'x-team-id': 'team-1', 'x-builder-source': 'true' }
 
@@ -98,5 +106,67 @@ describe('the SEO panel columns of a builder entity', () => {
     use(entity({ enabled: true, seo: false }))
     await post({ title: 'Home', slug: 'home' })
     expect(selects().some((sql: string) => sql.includes('t.noindex'))).toBe(false)
+  })
+})
+
+// #614: the custom fields of a builder entity are checked before the row is written and stored after it
+describe('the custom fields', () => {
+  // The catalog answers whether the metas table exists; the rest is the row the handler reads back
+  const withMetaTable = (exists: boolean) =>
+    mocks.queryWithRLS.mockImplementation(async (sql: string) => (sql.includes('to_regclass') ? [{ found: exists }] : [{ id: 'row-1', title: 'T', slug: 'about' }]))
+  const editor = (customFields: unknown) => ({ title: 'Home', settings: { seo: {}, customFields } })
+  beforeEach(() => { mockSetEntityMeta.mockClear(); mockDeleteEntityMeta.mockClear() })
+
+  it('refuses a malformed list with a 400 on create and update, and writes nothing', async () => {
+    use(entity({ enabled: true }))
+    withMetaTable(true)
+    for (const customFields of [[{ key: 'a', value: 3 }], [{ key: 'a', value: '1' }, { key: ' a ', value: '2' }], 'text']) {
+      expect((await patch({ metas: { customFields } })).status).toBe(400)
+      expect((await post({ title: 'Home', slug: 'home', metas: { customFields } })).status).toBe(400)
+    }
+    expect((await patch(editor([{ key: 'a', value: 'x'.repeat(2001) }]))).status).toBe(400)
+    expect(writes('UPDATE')).toHaveLength(0)
+    expect(writes('INSERT')).toHaveLength(0)
+    expect(mockSetEntityMeta).not.toHaveBeenCalled()
+  })
+
+  it('stores the editor list from settings, cleaned, as a public json meta after the row', async () => {
+    use(entity({ enabled: true }))
+    withMetaTable(true)
+    expect((await patch(editor([{ key: ' color ', value: 'red' }, { key: ' ', value: 'x' }]))).status).toBe(200)
+    expect(writes('UPDATE')).toHaveLength(1)
+    expect(mockSetEntityMeta).toHaveBeenCalledWith('pages', 'row-1', 'customFields', [{ key: 'color', value: 'red' }], 'session-user-1', { isPublic: true, dataType: 'json' })
+    expect((await post({ ...editor([{ key: 'a', value: 'b' }]), slug: 'home' })).status).toBe(201)
+    expect(mockSetEntityMeta).toHaveBeenLastCalledWith('pages', expect.any(String), 'customFields', [{ key: 'a', value: 'b' }], 'session-user-1', expect.anything())
+  })
+
+  it('an empty list removes the meta on update and writes nothing on create', async () => {
+    use(entity({ enabled: true }))
+    withMetaTable(true)
+    expect((await patch(editor([]))).status).toBe(200)
+    expect(mockDeleteEntityMeta).toHaveBeenCalledWith('pages', 'row-1', 'customFields', 'session-user-1')
+    mockDeleteEntityMeta.mockClear()
+    expect((await post({ ...editor([{ key: '', value: '' }]), slug: 'home' })).status).toBe(201)
+    expect(mockDeleteEntityMeta).not.toHaveBeenCalled()
+    expect(mockSetEntityMeta).not.toHaveBeenCalled()
+  })
+
+  it('an entity without a metas table refuses fields (400, nothing written) and saves as before without them', async () => {
+    // Another entity name: the table found for pages is remembered
+    mocks.resolveEntityFromUrl.mockResolvedValue({ isValidEntity: true, entityConfig: entity({ enabled: true }), entityName: 'patterns' })
+    withMetaTable(false)
+    expect((await patch(editor([{ key: 'author', value: 'Ana' }]))).status).toBe(400)
+    expect(writes('UPDATE')).toHaveLength(0)
+    expect((await patch(editor([{ key: '', value: '' }]))).status).toBe(200)
+    expect(writes('UPDATE')).toHaveLength(1)
+    expect(mockSetEntityMeta).not.toHaveBeenCalled()
+    expect(mockDeleteEntityMeta).not.toHaveBeenCalled()
+  })
+
+  it('leaves another entity alone: it has no custom fields to check or store', async () => {
+    use(entity())
+    mocks.queryWithRLS.mockResolvedValue([{ id: 'row-1', title: 'T', slug: 'about' }])
+    expect((await patch({ metas: { customFields: 'anything' } })).status).toBe(200)
+    expect(mockSetEntityMeta).not.toHaveBeenCalled()
   })
 })

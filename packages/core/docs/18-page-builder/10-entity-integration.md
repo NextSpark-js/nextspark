@@ -321,6 +321,16 @@ async function BlogPost({ params }: { params: Promise<{ slug: string }> }) {
 }
 ```
 
+### Custom Fields
+
+The editor's settings panel has a list of custom fields (`{ key, value }` text pairs). The API stores it as one entity meta, `customFields`, in the entity's `<table>_metas` table (pages and posts have one), and the editor reads it back with `?metas=customFields`. An entity without a metas table refuses custom fields with a 400 and saves as before without them; to give your builder entity custom fields, add the metas table (see the posts migration `006_posts_metas.sql`). The meta is public, so a template can read it without a session:
+
+```typescript
+import { MetaService } from '@nextsparkjs/core/lib/services'
+
+const { customFields = [] } = await MetaService.getEntityMetas('posts', post.id, '', false)
+```
+
 ## Database Schema
 
 Builder-enabled entities need a `blocks` column:
