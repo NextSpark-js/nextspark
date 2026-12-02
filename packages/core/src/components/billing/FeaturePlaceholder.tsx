@@ -6,6 +6,7 @@ import { Button } from '../ui/button'
 import { AlertTriangle, ArrowRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
+import { FEATURES } from '../../lib/config/build-features'
 
 interface FeaturePlaceholderProps {
   feature: string
@@ -63,13 +64,16 @@ export function FeaturePlaceholder({ feature, icon, benefits }: FeaturePlacehold
             </ul>
           </div>
 
-          <div className="flex justify-center">
-            <Link href="/dashboard/settings/pricing">
-              <Button data-cy="placeholder-upgrade-btn">
-                {t('upgrade')}
-              </Button>
-            </Link>
-          </div>
+          {/* With `features.billing: false` the host serves no billing page to link to (#599) */}
+          {FEATURES.billing && (
+            <div className="flex justify-center">
+              <Link href="/dashboard/settings/billing">
+                <Button data-cy="placeholder-upgrade-btn">
+                  {t('upgrade')}
+                </Button>
+              </Link>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
