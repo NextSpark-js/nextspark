@@ -444,6 +444,12 @@
       "activate": "Aktivieren",
       "revoke": "Widerrufen"
     },
+    "revokeDialog": {
+      "title": "„{name}“ widerrufen?",
+      "description": "Alles, was diesen Schlüssel verwendet, funktioniert sofort nicht mehr. Sie können ihn später über sein Menü wieder aktivieren.",
+      "cancel": "Abbrechen",
+      "confirm": "Schlüssel widerrufen"
+    },
     "permissions": "Berechtigungen:",
     "stats": {
       "totalRequests": "Anfragen gesamt",

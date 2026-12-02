@@ -12,6 +12,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle
 } from '@nextsparkjs/core/components/ui/dialog';
@@ -67,6 +68,7 @@ function ApiKeysPage() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newApiKey, setNewApiKey] = useState<NewApiKeyResponse | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<{ id: string; name: string } | null>(null);
   const queryClient = useQueryClient();
   const locale = useLocale();
   const t = useTranslations('settings.apiKeys');
@@ -315,7 +317,7 @@ function ApiKeysPage() {
                           )}
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() => revokeApiKey.mutate(apiKey.id)}
+                          onClick={() => setRevokeTarget({ id: apiKey.id, name: apiKey.name })}
                           disabled={revokeApiKey.isPending}
                           className="text-destructive"
                           data-cy={sel('settings.apiKeys.row.menu.revoke', { id: apiKey.id })}
@@ -391,6 +393,32 @@ function ApiKeysPage() {
         onClose={() => setShowCreateDialog(false)}
         onSuccess={handleCreateSuccess}
       />
+
+      {/* Revoke confirmation: the key stops working at once, so it is named before it is revoked */}
+      <Dialog open={!!revokeTarget} onOpenChange={(open) => { if (!open) setRevokeTarget(null); }}>
+        <DialogContent data-cy={sel('settings.apiKeys.revokeDialog.container')}>
+          <DialogHeader>
+            <DialogTitle>{t('revokeDialog.title', { name: revokeTarget?.name ?? '' })}</DialogTitle>
+            <DialogDescription>{t('revokeDialog.description')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRevokeTarget(null)}>
+              {t('revokeDialog.cancel')}
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={revokeApiKey.isPending}
+              data-cy={sel('settings.apiKeys.revokeDialog.confirmButton')}
+              onClick={() => {
+                if (revokeTarget) revokeApiKey.mutate(revokeTarget.id);
+                setRevokeTarget(null);
+              }}
+            >
+              {t('revokeDialog.confirm')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* API Key Details Dialog */}
       {selectedKey && (

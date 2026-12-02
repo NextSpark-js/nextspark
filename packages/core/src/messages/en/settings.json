@@ -444,6 +444,12 @@
       "activate": "Activate",
       "revoke": "Revoke"
     },
+    "revokeDialog": {
+      "title": "Revoke \"{name}\"?",
+      "description": "Anything that uses this key stops working right away. You can turn it on again later from its menu.",
+      "cancel": "Cancel",
+      "confirm": "Revoke key"
+    },
     "permissions": "Permissions:",
     "stats": {
       "totalRequests": "Total requests",

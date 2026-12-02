@@ -444,6 +444,12 @@
       "activate": "Attiva",
       "revoke": "Revoca"
     },
+    "revokeDialog": {
+      "title": "Revocare \"{name}\"?",
+      "description": "Tutto ciò che usa questa chiave smetterà subito di funzionare. Potrai riattivarla più tardi dal suo menu.",
+      "cancel": "Annulla",
+      "confirm": "Revoca chiave"
+    },
     "permissions": "Autorizzazioni:",
     "stats": {
       "totalRequests": "Richieste totali",
