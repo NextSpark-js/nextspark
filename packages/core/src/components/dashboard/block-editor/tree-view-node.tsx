@@ -85,7 +85,7 @@ export function TreeViewNode({
               ? 'bg-primary border-primary text-primary-foreground'
               : 'border-muted-foreground/30 hover:border-primary'
           )}
-          data-cy={sel('blockEditor.treeView.nodeCheckbox', { id: block.id })}
+          data-cy={`builder-tree-node-checkbox-${block.id}`}
         >
           {isSelected && <Check className="h-3 w-3" />}
         </div>
@@ -137,7 +137,7 @@ export function TreeViewNode({
         >
           {onCopy && (
             <button
-              data-cy={sel('blockEditor.treeView.nodeCopy', { id: block.id })}
+              data-cy={`builder-tree-node-copy-${block.id}`}
               className="p-1 rounded hover:bg-muted-foreground/20 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation()
@@ -149,7 +149,7 @@ export function TreeViewNode({
           )}
           {onDuplicate && (
             <button
-              data-cy={sel('blockEditor.treeView.nodeDuplicate', { id: block.id })}
+              data-cy={`builder-tree-node-duplicate-${block.id}`}
               className="p-1 rounded hover:bg-muted-foreground/20 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation()
@@ -161,7 +161,7 @@ export function TreeViewNode({
           )}
           {onRemove && (
             <button
-              data-cy={sel('blockEditor.treeView.nodeRemove', { id: block.id })}
+              data-cy={`builder-tree-node-remove-${block.id}`}
               className="p-1 rounded hover:bg-destructive/20 text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation()

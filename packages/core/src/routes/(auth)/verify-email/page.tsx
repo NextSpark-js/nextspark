@@ -122,7 +122,7 @@ function VerifyEmailContent() {
 
   if (status === 'loading') {
     return (
-      <div className="space-y-4" data-cy={sel('auth.verifyEmail.loading')}>
+      <div className="space-y-4" data-cy={sel('auth.verifyEmail.container')}>
         <div className="text-center">
           <h2 className="text-xl font-semibold">{t("loading.title")}</h2>
           <p className="text-sm text-muted-foreground mt-2">{t("loading.description")}</p>
@@ -136,7 +136,7 @@ function VerifyEmailContent() {
 
   if (status === 'success') {
     return (
-      <div className="space-y-4" data-cy={sel('auth.verifyEmail.success')}>
+      <div className="space-y-4" data-cy={sel('auth.verifyEmail.successMessage')}>
         <div className="text-center">
           <div className="flex justify-center mb-2">
             <CheckCircle className="h-12 w-12 text-primary" />
@@ -163,15 +163,15 @@ function VerifyEmailContent() {
         <p className="text-sm text-muted-foreground mt-2">{t("failed.description")}</p>
       </div>
       {error && (
-        <Alert variant="destructive" data-cy={sel('auth.verifyEmail.errorMessage')}>
+        <Alert variant="destructive" data-cy="verify-email-error-message">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
       <div className="flex gap-2">
-        <Button onClick={() => router.push('/signup')} variant="outline" className="flex-1" data-cy={sel('auth.verifyEmail.backSignup')}>
+        <Button onClick={() => router.push('/signup')} variant="outline" className="flex-1" data-cy="verify-email-signup">
           {t("backToSignup")}
         </Button>
-        <Button onClick={() => router.push('/login')} className="flex-1" data-cy={sel('auth.verifyEmail.goLogin')}>
+        <Button onClick={() => router.push('/login')} className="flex-1" data-cy="verify-email-login">
           {t("goToLogin")}
         </Button>
       </div>

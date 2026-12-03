@@ -4,7 +4,6 @@ import { Copy, CopyPlus, Trash2, ClipboardPaste, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '../../ui/button'
 import { cn } from '../../../lib/utils'
-import { sel } from '../../../lib/test'
 
 interface BatchActionBarProps {
   selectedCount: number
@@ -36,9 +35,9 @@ export function BatchActionBar({
         'flex items-center gap-3',
         'animate-in slide-in-from-bottom-4 fade-in duration-200'
       )}
-      data-cy={sel('blockEditor.batchActionBar.container')}
+      data-cy="builder-batch-bar"
     >
-      <span className="text-sm font-medium whitespace-nowrap" data-cy={sel('blockEditor.batchActionBar.count')}>
+      <span className="text-sm font-medium whitespace-nowrap" data-cy="builder-batch-bar-count">
         {t('selected', { count: selectedCount })}
       </span>
 
@@ -50,7 +49,7 @@ export function BatchActionBar({
         className="h-7 w-7 hover:bg-primary-foreground/20 text-primary-foreground"
         onClick={onCopy}
         title={t('copy')}
-        data-cy={sel('blockEditor.batchActionBar.copy')}
+        data-cy="builder-batch-bar-copy"
       >
         <Copy className="h-3.5 w-3.5" />
       </Button>
@@ -62,7 +61,7 @@ export function BatchActionBar({
           className="h-7 w-7 hover:bg-primary-foreground/20 text-primary-foreground"
           onClick={onPaste}
           title={t('paste')}
-          data-cy={sel('blockEditor.batchActionBar.paste')}
+          data-cy="builder-batch-bar-paste"
         >
           <ClipboardPaste className="h-3.5 w-3.5" />
         </Button>
@@ -74,7 +73,7 @@ export function BatchActionBar({
         className="h-7 w-7 hover:bg-primary-foreground/20 text-primary-foreground"
         onClick={onDuplicate}
         title={t('duplicate')}
-        data-cy={sel('blockEditor.batchActionBar.duplicate')}
+        data-cy="builder-batch-bar-duplicate"
       >
         <CopyPlus className="h-3.5 w-3.5" />
       </Button>
@@ -85,7 +84,7 @@ export function BatchActionBar({
         className="h-7 w-7 hover:bg-destructive/80 text-primary-foreground"
         onClick={onDelete}
         title={t('delete')}
-        data-cy={sel('blockEditor.batchActionBar.delete')}
+        data-cy="builder-batch-bar-delete"
       >
         <Trash2 className="h-3.5 w-3.5" />
       </Button>
@@ -98,7 +97,7 @@ export function BatchActionBar({
         className="h-7 w-7 hover:bg-primary-foreground/20 text-primary-foreground"
         onClick={onClearSelection}
         title={t('deselectAll')}
-        data-cy={sel('blockEditor.batchActionBar.deselect')}
+        data-cy="builder-batch-bar-deselect"
       >
         <X className="h-3.5 w-3.5" />
       </Button>

@@ -69,7 +69,7 @@ export function BlockSettingsPanel({
 
   if (selectedCount > 1) {
     return (
-      <div className="flex h-full items-center justify-center p-8 bg-muted/10" data-cy={sel('blockEditor.blockPropertiesPanel.multiSelect')}>
+      <div className="flex h-full items-center justify-center p-8 bg-muted/10" data-cy="block-properties-multi-select">
         <div className="text-center">
           <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
             <CheckSquare className="h-6 w-6 text-primary" />
