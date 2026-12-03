@@ -1,7 +1,6 @@
 import type { ComponentType } from 'react'
 import { THEME_REGISTRY } from '@nextsparkjs/registries/theme-registry.client'
 import type { BlockInstance, FieldDefinition } from '../../../types/blocks'
-import type { PageSettings } from './page-settings-panel'
 import type { BlockPickerProps } from './block-picker'
 import type { ConfigPanelProps } from './config-panel'
 import type { TreeViewProps } from './tree-view'
@@ -81,6 +80,25 @@ export function resolveEditorComponents(components?: EditorComponents): EditorCo
 }
 
 // ── Before-save and before-publish hooks ─────────────────────────────────────
+
+export interface PageSeoSettings {
+  metaTitle?: string
+  metaDescription?: string
+  metaKeywords?: string
+  ogImage?: string
+  noIndex?: boolean
+  noFollow?: boolean
+}
+
+export interface PageCustomField {
+  key: string
+  value: string
+}
+
+export interface PageSettings {
+  seo: PageSeoSettings
+  customFields: PageCustomField[]
+}
 
 /** The body the editor sends to the API: the fixed keys below plus the entity's own fields (`excerpt`, ...). */
 export interface BuilderSavePayload {

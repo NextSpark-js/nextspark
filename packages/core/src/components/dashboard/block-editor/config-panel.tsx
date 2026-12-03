@@ -28,7 +28,7 @@ import {
 import { cn } from '../../../lib/utils'
 import { sel } from '../../../lib/test'
 import type { ClientEntityConfig } from '@nextsparkjs/registries/entity-registry.client'
-import type { PageSettings } from './page-settings-panel'
+import type { PageSettings } from './editor-extensions'
 import { SimpleRelationSelect } from '../../ui/simple-relation-select'
 import {
   Select,

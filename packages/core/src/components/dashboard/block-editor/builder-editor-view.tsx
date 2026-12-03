@@ -27,7 +27,6 @@ import { BlockCanvas } from './block-canvas'
 import { BlockPreviewCanvas } from './block-preview-canvas'
 import { BlockSettingsPanel } from './block-settings-panel'
 import { BatchActionBar } from './batch-action-bar'
-import { PageSettingsPanel, type PageSettings } from './page-settings-panel'
 import { EntityFieldsSidebar } from './entity-fields-sidebar'
 import { StatusSelector, type StatusOption } from './status-selector'
 import { BlockService } from '../../../lib/services/block.service'
@@ -41,6 +40,7 @@ import {
   type BuilderSavePayload,
   type EditorComponents,
   type EditorHooks,
+  type PageSettings,
 } from './editor-extensions'
 import { useSidebar } from '../../../contexts/sidebar-context'
 import { cn } from '../../../lib/utils'

@@ -232,8 +232,7 @@ nextspark/                        # core's route modules: packages/core/src/rout
 │       ├── block-settings-panel.tsx  # Right panel - configuration
 │       ├── dynamic-form.tsx      # Auto-generated forms
 │       ├── array-field.tsx       # Repeater fields
-│       ├── sortable-block.tsx    # Draggable block wrapper
-│       └── page-settings-panel.tsx   # SEO settings
+│       └── sortable-block.tsx    # Draggable block wrapper
 │
 ├── blocks/
 │   └── {block-slug}/

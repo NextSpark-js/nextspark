@@ -37,7 +37,6 @@
  * DEPRECATED (kept for backward compatibility):
  * - layoutCanvas         - Replaced by treeView in left column
  * - entityFieldsPanel    - Moved into configPanel
- * - entityMetaPanel      - Moved into configPanel
  */
 
 export const BLOCK_EDITOR_SELECTORS = {
@@ -340,27 +339,6 @@ export const BLOCK_EDITOR_SELECTORS = {
     categoryItem: 'entity-field-category-{slug}',
     categoryCheckbox: 'entity-field-category-checkbox-{slug}',
     categoryBadge: 'entity-field-category-badge-{slug}',
-  },
-
-  /** @deprecated Use configPanel.seoMetaSection instead */
-  entityMetaPanel: {
-    container: 'entity-meta-panel',
-    seoSection: {
-      trigger: 'entity-meta-seo-trigger',
-      content: 'entity-meta-seo-content',
-      metaTitle: 'entity-meta-seo-title',
-      metaDescription: 'entity-meta-seo-description',
-      metaKeywords: 'entity-meta-seo-keywords',
-      ogImage: 'entity-meta-seo-og-image',
-    },
-    customFields: {
-      trigger: 'entity-meta-custom-trigger',
-      content: 'entity-meta-custom-content',
-      fieldKey: 'entity-meta-custom-key-{index}',
-      fieldValue: 'entity-meta-custom-value-{index}',
-      fieldRemove: 'entity-meta-custom-remove-{index}',
-      addButton: 'entity-meta-custom-add',
-    },
   },
 } as const
 

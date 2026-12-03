@@ -279,24 +279,24 @@ export abstract class BlockEditorBasePOM extends BasePOM {
       // =========================================================================
       // ENTITY META PANEL - SEO and custom fields
       // =========================================================================
-      entityMetaPanel: cySelector('blockEditor.entityMetaPanel.container'),
+      entityMetaPanel: cySelector('blockEditor.configPanel.container'),
       // SEO section
-      seoTrigger: cySelector('blockEditor.entityMetaPanel.seoSection.trigger'),
-      seoContent: cySelector('blockEditor.entityMetaPanel.seoSection.content'),
-      metaTitle: cySelector('blockEditor.entityMetaPanel.seoSection.metaTitle'),
-      metaDescription: cySelector('blockEditor.entityMetaPanel.seoSection.metaDescription'),
-      metaKeywords: cySelector('blockEditor.entityMetaPanel.seoSection.metaKeywords'),
-      ogImage: cySelector('blockEditor.entityMetaPanel.seoSection.ogImage'),
+      seoTrigger: cySelector('blockEditor.configPanel.seoSection.trigger'),
+      seoContent: cySelector('blockEditor.configPanel.seoSection.content'),
+      metaTitle: cySelector('blockEditor.configPanel.seoSection.metaTitle'),
+      metaDescription: cySelector('blockEditor.configPanel.seoSection.metaDescription'),
+      metaKeywords: cySelector('blockEditor.configPanel.seoSection.metaKeywords'),
+      ogImage: cySelector('blockEditor.configPanel.seoSection.ogImage'),
       // Custom fields section
-      customFieldsTrigger: cySelector('blockEditor.entityMetaPanel.customFields.trigger'),
-      customFieldsContent: cySelector('blockEditor.entityMetaPanel.customFields.content'),
+      customFieldsTrigger: cySelector('blockEditor.configPanel.customFieldsSection.trigger'),
+      customFieldsContent: cySelector('blockEditor.configPanel.customFieldsSection.content'),
       customFieldKey: (index: number) =>
-        cySelector('blockEditor.entityMetaPanel.customFields.fieldKey', { index }),
+        cySelector('blockEditor.configPanel.customFieldsSection.fieldKey', { index }),
       customFieldValue: (index: number) =>
-        cySelector('blockEditor.entityMetaPanel.customFields.fieldValue', { index }),
+        cySelector('blockEditor.configPanel.customFieldsSection.fieldValue', { index }),
       customFieldRemove: (index: number) =>
-        cySelector('blockEditor.entityMetaPanel.customFields.fieldRemove', { index }),
-      addCustomField: cySelector('blockEditor.entityMetaPanel.customFields.addButton'),
+        cySelector('blockEditor.configPanel.customFieldsSection.fieldRemove', { index }),
+      addCustomField: cySelector('blockEditor.configPanel.customFieldsSection.addButton'),
 
       // =========================================================================
       // BLOCK PROPERTIES PANEL - Right column
@@ -358,8 +358,6 @@ export abstract class BlockEditorBasePOM extends BasePOM {
       settingsPanelEmpty: cySelector('blockEditor.blockPropertiesPanel.empty'),
       /** @deprecated Use blockPropertiesError instead */
       settingsPanelError: cySelector('blockEditor.blockPropertiesPanel.error'),
-      /** @deprecated Use entityMetaPanel instead */
-      pageSettings: cySelector('blockEditor.entityMetaPanel.container'),
       /** @deprecated Use entityFieldsPanel instead */
       entityFieldsSidebar: cySelector('blockEditor.entityFieldsPanel.container'),
     }

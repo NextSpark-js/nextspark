@@ -23,7 +23,6 @@ jest.mock('@/core/components/dashboard/block-editor/block-canvas', () => new Pro
 jest.mock('@/core/components/dashboard/block-editor/block-preview-canvas', () => new Proxy({}, { get: () => () => null }))
 jest.mock('@/core/components/dashboard/block-editor/block-settings-panel', () => new Proxy({}, { get: () => () => null }))
 jest.mock('@/core/components/dashboard/block-editor/batch-action-bar', () => new Proxy({}, { get: () => () => null }))
-jest.mock('@/core/components/dashboard/block-editor/page-settings-panel', () => new Proxy({}, { get: () => () => null }))
 jest.mock('@/core/components/dashboard/block-editor/entity-fields-sidebar', () => new Proxy({}, { get: () => () => null }))
 // The settings panel stands in for the custom fields list: it shows what the editor holds and edits it
 jest.mock('@/core/components/dashboard/block-editor/config-panel', () => ({
