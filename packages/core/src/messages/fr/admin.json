@@ -246,6 +246,8 @@
       "saved": "Enregistré avec succès",
       "created": "Créé avec succès",
       "saveBlocked": "La page n'a pas été enregistrée",
+      "customFieldsUnsupported": "Ce type de contenu ne peut pas conserver de champs personnalisés. Supprimez-les pour enregistrer.",
+      "customFieldsInvalid": "Les champs personnalisés ne sont pas valides. Vérifiez leurs clés et leurs valeurs.",
       "hookFailed": "La page n'a pas été enregistrée : {message}",
       "blockCopied": "Bloc copié dans le presse-papiers",
       "blockPasted": "Bloc collé",

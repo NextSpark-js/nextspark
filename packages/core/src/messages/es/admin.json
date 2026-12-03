@@ -320,6 +320,8 @@
       "saved": "Guardado exitosamente",
       "created": "Creado exitosamente",
       "saveBlocked": "La página no se guardó",
+      "customFieldsUnsupported": "Este tipo de contenido no admite campos personalizados. Quítalos para guardar.",
+      "customFieldsInvalid": "Los campos personalizados no son válidos. Revisa sus claves y valores.",
       "hookFailed": "La página no se guardó: {message}",
       "blockCopied": "Bloque copiado al portapapeles",
       "blockPasted": "Bloque pegado",

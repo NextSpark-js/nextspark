@@ -246,6 +246,8 @@
       "saved": "Salvo com sucesso",
       "created": "Criado com sucesso",
       "saveBlocked": "A página não foi salva",
+      "customFieldsUnsupported": "Este tipo de conteúdo não aceita campos personalizados. Remova-os para salvar.",
+      "customFieldsInvalid": "Os campos personalizados não são válidos. Verifique suas chaves e valores.",
       "hookFailed": "A página não foi salva: {message}",
       "blockCopied": "Bloco copiado para a área de transferência",
       "blockPasted": "Bloco colado",

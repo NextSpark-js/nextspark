@@ -9,6 +9,7 @@ import { describe, test, expect, jest, beforeEach } from '@jest/globals'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BuilderEditorView } from '@/core/components/dashboard/block-editor/builder-editor-view'
+import { toast } from 'sonner'
 
 jest.mock('uuid', () => ({ v4: () => 'uuid' }))
 jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn() } }))
@@ -72,6 +73,23 @@ describe('builder custom fields', () => {
     const body = await save()
     expect(body.settings.customFields).toEqual([{ key: ' color ', value: 'red' }, { key: '  ', value: 'ignored' }])
     expect(body).not.toHaveProperty('metas')
+  })
+
+  // #628: the API's issue is English text; the editor says it from its catalog
+  test.each([
+    ['an entity with no metas table', { reason: 'noMetaTable' }, 'messages.customFieldsUnsupported'],
+    ['a list the API finds malformed', undefined, 'messages.customFieldsInvalid'],
+  ])('%s: the toast is a catalog message, not the API text', async (_name, params, expected) => {
+    renderEdit()
+    const issue = { code: 'custom', path: ['metas', 'customFields'], message: 'This entity has no patterns_metas table to keep custom fields in', ...(params && { params }) }
+    const base = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url, init) => init?.method === 'PATCH'
+      ? new Response(JSON.stringify({ success: false, error: issue.message, details: [issue] }), { status: 400 })
+      : base(url, init))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    fireEvent.click(await screen.findByTestId('add'))
+    await save()
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expected))
   })
 
   test('removing the last stored field sends an empty list', async () => {

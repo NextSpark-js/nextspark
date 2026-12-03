@@ -182,7 +182,10 @@ describe('the custom fields', () => {
     // Another entity name: the table found for pages is remembered
     mocks.resolveEntityFromUrl.mockResolvedValue({ isValidEntity: true, entityConfig: entity({ enabled: true }), entityName: 'patterns' })
     withMetaTable(false)
-    expect((await patch(editor([{ key: 'author', value: 'Ana' }]))).status).toBe(400)
+    const refused = await patch(editor([{ key: 'author', value: 'Ana' }]))
+    expect(refused.status).toBe(400)
+    // the editor tells this refusal from a malformed list by the reason, and says it from its catalog (#628)
+    expect((await refused.json()).details[0]).toMatchObject({ path: ['metas', 'customFields'], params: { reason: 'noMetaTable' } })
     expect(writes('UPDATE')).toHaveLength(0)
     expect((await patch(editor([{ key: '', value: '' }]))).status).toBe(200)
     expect(writes('UPDATE')).toHaveLength(1)

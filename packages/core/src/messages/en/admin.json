@@ -320,6 +320,8 @@
       "saved": "Saved successfully",
       "created": "Created successfully",
       "saveBlocked": "The page was not saved",
+      "customFieldsUnsupported": "This kind of content cannot keep custom fields. Remove them to save.",
+      "customFieldsInvalid": "The custom fields are not valid. Check their keys and values.",
       "hookFailed": "The page was not saved: {message}",
       "blockCopied": "Block copied to clipboard",
       "blockPasted": "Block pasted",

@@ -14,7 +14,7 @@ export const CUSTOM_FIELD_KEY_MAX = 64
 export const CUSTOM_FIELD_VALUE_MAX = 2000
 
 /** What is wrong with the `customFields` meta of a payload, as a validation issue; null when it is fine or absent. */
-export function customFieldsIssue(metas: unknown): { code: 'custom'; path: string[]; message: string } | null {
+export function customFieldsIssue(metas: unknown): { code: 'custom'; path: string[]; message: string; params?: { reason: 'noMetaTable' } } | null {
   if (!metas || typeof metas !== 'object' || !(CUSTOM_FIELDS_META in metas)) return null
   const issue = (message: string) => ({ code: 'custom' as const, path: ['metas', CUSTOM_FIELDS_META], message })
   const list = (metas as Record<string, unknown>)[CUSTOM_FIELDS_META]
@@ -75,7 +75,7 @@ export async function customFieldsToStore(entityType: string, metas: unknown, se
   if (issue) return { issue }
   if (await hasMetaTable(entityType)) return { list: list as CustomField[] }
   if ((list as unknown[]).length === 0) return null
-  return { issue: { code: 'custom', path: ['metas', CUSTOM_FIELDS_META], message: `This entity has no ${entityType}_metas table to keep custom fields in` } }
+  return { issue: { code: 'custom', path: ['metas', CUSTOM_FIELDS_META], message: `This entity has no ${entityType}_metas table to keep custom fields in`, params: { reason: 'noMetaTable' } } }
 }
 
 /** Stores the list as the entity's `customFields` meta (public, so a template can read it); an empty list removes the meta. */

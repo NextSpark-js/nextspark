@@ -246,6 +246,8 @@
       "saved": "Erfolgreich gespeichert",
       "created": "Erfolgreich erstellt",
       "saveBlocked": "Die Seite wurde nicht gespeichert",
+      "customFieldsUnsupported": "Dieser Inhaltstyp kann keine benutzerdefinierten Felder speichern. Entfernen Sie sie, um zu speichern.",
+      "customFieldsInvalid": "Die benutzerdefinierten Felder sind ungültig. Prüfen Sie Schlüssel und Werte.",
       "hookFailed": "Die Seite wurde nicht gespeichert: {message}",
       "blockCopied": "Block in die Zwischenablage kopiert",
       "blockPasted": "Block eingefügt",

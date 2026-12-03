@@ -328,11 +328,13 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
 
       if (!response.ok) {
         const error = await response.json()
-        const issues: Array<{ path?: unknown[]; message?: string }> = Array.isArray(error.details) ? error.details : []
+        const issues: Array<{ path?: unknown[]; message?: string; params?: { reason?: string } }> = Array.isArray(error.details) ? error.details : []
         const slugIssue = issues.find(issue => issue.path?.[0] === 'slug')
-        // Any other field the server refused: its name and its message (#622)
+        // Any other field the server refused: its name and its message (#622); the ones with a catalog text are said from it (#622, #628)
         const fieldIssue = issues.find(issue => issue.path?.length && issue.message)
-        throw Object.assign(new Error(slugIssue?.message || (fieldIssue?.path?.[0] === 'ogImage' ? t('messages.invalidOgImage') : fieldIssue ? `${fieldIssue.path!.join('.')}: ${fieldIssue.message}` : error.error) || t('messages.saveFailed', { entity: entitySlug })), { slugIssue: Boolean(slugIssue) })
+        throw Object.assign(new Error(slugIssue?.message || (fieldIssue?.path?.[0] === 'ogImage' ? t('messages.invalidOgImage')
+          : fieldIssue?.path?.[0] === 'metas' ? t(fieldIssue.params?.reason === 'noMetaTable' ? 'messages.customFieldsUnsupported' : 'messages.customFieldsInvalid')
+          : fieldIssue ? `${fieldIssue.path!.join('.')}: ${fieldIssue.message}` : error.error) || t('messages.saveFailed', { entity: entitySlug })), { slugIssue: Boolean(slugIssue) })
       }
 
       return response.json()
