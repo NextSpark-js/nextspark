@@ -169,7 +169,7 @@ export function generateEntitySchemas(
       }
       const text = z.string().trim().max(column === 'seoTitle' ? 255 : 10000).regex(/^[^\0]*$/, 'Cannot contain NUL characters')
       // The social image is a stored file like any image field (an empty string clears it)
-      createFields[column] = (column === 'ogImage' ? text.pipe(z.union([z.literal(''), storedUrlSchema])) : text).nullish()
+      createFields[column] = (column === 'ogImage' ? text.refine(value => value === '' || storedUrlSchema.safeParse(value).success, 'Must be an http(s) URL or a path of this app') : text).nullish()
     }
   }
 

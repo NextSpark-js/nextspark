@@ -159,3 +159,23 @@ describe('builder slug input', () => {
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false)
   })
 })
+
+// #622: a field the API refuses is named in the toast, with the API's message, instead of a generic "Validation error"
+describe('a refused field in the save toast', () => {
+  const refuse = (body: unknown) => fetchMock.mockResolvedValue(new Response(JSON.stringify(body), { status: 400 }))
+  const saved = async () => {
+    renderBuilder().save()
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1))
+    return (mockToastError.mock.calls[0] as unknown[])[0]
+  }
+
+  test('names the field and the message of the first issue', async () => {
+    refuse({ error: 'Validation error', code: 'VALIDATION_ERROR', details: [{ path: ['ogImage'], message: 'Must be an http(s) URL or a path of this app' }] })
+    expect(await saved()).toBe('ogImage: Must be an http(s) URL or a path of this app')
+  })
+
+  test('keeps the API text when no issue names a field', async () => {
+    refuse({ error: 'Unknown field(s): foo', code: 'VALIDATION_ERROR', details: [{ code: 'unrecognized_keys', path: [], message: 'Unrecognized key: "foo"' }] })
+    expect(await saved()).toBe('Unknown field(s): foo')
+  })
+})

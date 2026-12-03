@@ -328,10 +328,11 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
 
       if (!response.ok) {
         const error = await response.json()
-        const slugIssue = Array.isArray(error.details)
-          ? error.details.find((issue: { path?: unknown[] }) => issue.path?.[0] === 'slug')
-          : undefined
-        throw Object.assign(new Error(slugIssue?.message || error.error || t('messages.saveFailed', { entity: entitySlug })), { slugIssue: Boolean(slugIssue) })
+        const issues: Array<{ path?: unknown[]; message?: string }> = Array.isArray(error.details) ? error.details : []
+        const slugIssue = issues.find(issue => issue.path?.[0] === 'slug')
+        // Any other field the server refused: its name and its message (#622)
+        const fieldIssue = issues.find(issue => issue.path?.length && issue.message)
+        throw Object.assign(new Error(slugIssue?.message || (fieldIssue ? `${fieldIssue.path!.join('.')}: ${fieldIssue.message}` : error.error) || t('messages.saveFailed', { entity: entitySlug })), { slugIssue: Boolean(slugIssue) })
       }
 
       return response.json()

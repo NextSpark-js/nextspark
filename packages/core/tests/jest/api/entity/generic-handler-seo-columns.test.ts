@@ -107,6 +107,14 @@ describe('the SEO panel columns of a builder entity', () => {
     expect(writes('INSERT')).toHaveLength(0)
   })
 
+  // #622: the refusal names the field and says why, in the first issue, for the editor to show
+  it('answers a bad social image with the field and a message in details', async () => {
+    use(entity({ enabled: true }))
+    const res = (await patch({ ogImage: 'just some text' })) as unknown as { status: number; body: { details: Array<{ path: unknown[]; message: string }> } }
+    expect(res.status).toBe(400)
+    expect(res.body.details[0]).toMatchObject({ path: ['ogImage'], message: 'Must be an http(s) URL or a path of this app' })
+  })
+
   it('rejects the columns on an entity without the panel or without the builder', async () => {
     for (const config of [entity({ enabled: true, seo: false }), entity()]) {
       use(config)
