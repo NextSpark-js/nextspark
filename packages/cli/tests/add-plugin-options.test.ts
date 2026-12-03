@@ -76,6 +76,9 @@ test('add:plugin --dry-run says what it would do, writes nothing and does not ru
   const result = cli(root, ['add:plugin', pluginTarball(t), '--dry-run'])
   assert.equal(result.status, 0, result.output)
   assert.match(result.output, /\[Dry Run\] Would perform:/)
+  // #632: it says which postinstall steps a real install would run and that they were skipped
+  assert.match(result.output, /A real install would also run these postinstall steps, skipped here: environment variables \(DEMO_PLUGIN_KEY\)\./)
+  assert.doesNotMatch(cli(root, ['add:plugin', pluginTarball(t), '--dry-run', '--skip-postinstall']).output, /postinstall steps/)
   assert.match(result.output, /Dry run: nothing was written\. Run without --dry-run to install plugin demo\./)
   assert.doesNotMatch(result.output, /installed successfully/)
   assert.equal(existsSync(join(root, 'plugins')), false)

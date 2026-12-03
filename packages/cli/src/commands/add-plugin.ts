@@ -78,6 +78,15 @@ export async function addPlugin(
     // A dry run ends here: installPlugin listed what it would do, and the postinstall hooks (env vars, templates,
     // migrations, required plugins) would write too, so they do not run either (#629)
     if (options.dryRun) {
+      const hooks = options.skipPostinstall ? undefined : packageJson.nextspark?.postinstall
+      const steps = hooks && [
+        hooks.envVars?.length && `environment variables (${hooks.envVars.map(v => v.key).join(', ')})`,
+        hooks.templates?.length && `templates (${hooks.templates.length})`,
+        hooks.migrations?.length && `migrations (${hooks.migrations.length})`,
+        hooks.requiredPlugins?.length && `required plugins (${hooks.requiredPlugins.join(', ')})`,
+        hooks.script && 'a custom script',
+      ].filter(Boolean)
+      if (steps?.length) console.log(chalk.cyan(`\n  [Dry Run] A real install would also run these postinstall steps, skipped here: ${steps.join('; ')}.`))
       console.log(chalk.green(`\n  Dry run: nothing was written. Run without --dry-run to install plugin ${result.name}.`))
       return
     }
