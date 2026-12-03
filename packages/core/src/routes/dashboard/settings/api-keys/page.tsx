@@ -286,7 +286,7 @@ function ApiKeysPage() {
                     </Badge>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="sm" data-cy={sel('settings.apiKeys.row.menu.trigger', { id: apiKey.id })}>
+                        <Button variant="ghost" size="sm" aria-label={t('menu.openMenu', { name: apiKey.name })} data-cy={sel('settings.apiKeys.row.menu.trigger', { id: apiKey.id })}>
                           <MoreVertical className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>

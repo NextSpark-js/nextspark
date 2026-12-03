@@ -95,3 +95,16 @@ it.each(['en', 'es', 'de', 'fr', 'it', 'pt'])('%s has the texts of the confirmat
   for (const field of ['title', 'description', 'cancel', 'confirm']) expect(typeof revokeDialog[field]).toBe('string')
   expect(revokeDialog.title).toContain('{name}')
 })
+
+// #627: the button of a key's menu is an icon; it is named after the key, so a screen reader says whose menu it opens
+// (and where the focus lands after the dialog above)
+it('the menu button of a key has an accessible name that includes the key', async () => {
+  renderPage()
+  expect(await screen.findByRole('button', { name: 'Actions for qa-key' })).toHaveAttribute('data-cy', 'api-key-menu-k1')
+})
+
+it.each(['en', 'es', 'de', 'fr', 'it', 'pt'])('%s names the menu button after the key', (lang) => {
+  const file = path.join(__dirname, '../../../src/messages', lang, 'settings.json')
+  const { menu } = JSON.parse(readFileSync(file, 'utf8')).apiKeys
+  expect(menu.openMenu).toContain('{name}')
+})

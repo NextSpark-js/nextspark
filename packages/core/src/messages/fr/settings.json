@@ -439,6 +439,7 @@
       "expired": "Expirée"
     },
     "menu": {
+      "openMenu": "Actions pour {name}",
       "viewDetails": "Voir les détails",
       "deactivate": "Désactiver",
       "activate": "Activer",
