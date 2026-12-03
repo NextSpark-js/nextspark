@@ -28,6 +28,32 @@
       "completed": "completó",
       "updated": "actualizó",
       "deleted": "eliminó"
+    },
+    "items": {
+      "1": {
+        "task": "Actualizar el flujo de autenticación de usuarios",
+        "time": "hace 5 minutos"
+      },
+      "2": {
+        "task": "Diseñar el nuevo diseño del panel",
+        "time": "hace 12 minutos"
+      },
+      "3": {
+        "task": "Corregir el error de paginación en los informes",
+        "time": "hace 28 minutos"
+      },
+      "4": {
+        "task": "Escribir la documentación de la API",
+        "time": "hace 1 hora"
+      },
+      "5": {
+        "task": "Implementar el interruptor de modo oscuro",
+        "time": "hace 2 horas"
+      },
+      "6": {
+        "task": "Revisión de código del PR #42",
+        "time": "hace 3 horas"
+      }
     }
   },
   "timeRanges": {

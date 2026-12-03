@@ -28,6 +28,32 @@
       "completed": "hat abgeschlossen",
       "updated": "hat aktualisiert",
       "deleted": "hat gelöscht"
+    },
+    "items": {
+      "1": {
+        "task": "Authentifizierungsablauf der Benutzer aktualisieren",
+        "time": "vor 5 Minuten"
+      },
+      "2": {
+        "task": "Neues Dashboard-Layout entwerfen",
+        "time": "vor 12 Minuten"
+      },
+      "3": {
+        "task": "Paginierungsfehler in den Berichten beheben",
+        "time": "vor 28 Minuten"
+      },
+      "4": {
+        "task": "API-Dokumentation schreiben",
+        "time": "vor 1 Stunde"
+      },
+      "5": {
+        "task": "Umschalter für den Dunkelmodus implementieren",
+        "time": "vor 2 Stunden"
+      },
+      "6": {
+        "task": "Code-Review für PR #42",
+        "time": "vor 3 Stunden"
+      }
     }
   },
   "timeRanges": {

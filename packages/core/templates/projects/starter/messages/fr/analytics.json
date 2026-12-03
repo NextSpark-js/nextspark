@@ -28,6 +28,32 @@
       "completed": "a complété",
       "updated": "a mis à jour",
       "deleted": "a supprimé"
+    },
+    "items": {
+      "1": {
+        "task": "Mettre à jour le flux d'authentification des utilisateurs",
+        "time": "il y a 5 minutes"
+      },
+      "2": {
+        "task": "Concevoir la nouvelle disposition du tableau de bord",
+        "time": "il y a 12 minutes"
+      },
+      "3": {
+        "task": "Corriger le bogue de pagination dans les rapports",
+        "time": "il y a 28 minutes"
+      },
+      "4": {
+        "task": "Rédiger la documentation de l'API",
+        "time": "il y a 1 heure"
+      },
+      "5": {
+        "task": "Implémenter le bouton du mode sombre",
+        "time": "il y a 2 heures"
+      },
+      "6": {
+        "task": "Revue de code de la PR #42",
+        "time": "il y a 3 heures"
+      }
     }
   },
   "timeRanges": {

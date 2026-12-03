@@ -28,6 +28,32 @@
       "completed": "ha completato",
       "updated": "ha aggiornato",
       "deleted": "ha eliminato"
+    },
+    "items": {
+      "1": {
+        "task": "Aggiornare il flusso di autenticazione degli utenti",
+        "time": "5 minuti fa"
+      },
+      "2": {
+        "task": "Progettare il nuovo layout della dashboard",
+        "time": "12 minuti fa"
+      },
+      "3": {
+        "task": "Correggere il bug di paginazione nei report",
+        "time": "28 minuti fa"
+      },
+      "4": {
+        "task": "Scrivere la documentazione dell'API",
+        "time": "1 ora fa"
+      },
+      "5": {
+        "task": "Implementare il selettore della modalità scura",
+        "time": "2 ore fa"
+      },
+      "6": {
+        "task": "Revisione del codice per la PR #42",
+        "time": "3 ore fa"
+      }
     }
   },
   "timeRanges": {

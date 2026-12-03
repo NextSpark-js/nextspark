@@ -8,18 +8,16 @@ import { CheckCircle, Plus, Pencil, type LucideIcon } from 'lucide-react'
 interface ActivityItem {
   id: string
   action: 'created' | 'completed' | 'updated'
-  task: string
-  time: string
 }
 
-// Sample activity data
+// Sample activity: the task and the time of each item are in the `analytics` catalog (activity.items.<id>), so they follow the language
 const recentActivities: ActivityItem[] = [
-  { id: '1', action: 'completed', task: 'Update user authentication flow', time: '5 minutes ago' },
-  { id: '2', action: 'created', task: 'Design new dashboard layout', time: '12 minutes ago' },
-  { id: '3', action: 'updated', task: 'Fix pagination bug in reports', time: '28 minutes ago' },
-  { id: '4', action: 'completed', task: 'Write API documentation', time: '1 hour ago' },
-  { id: '5', action: 'created', task: 'Implement dark mode toggle', time: '2 hours ago' },
-  { id: '6', action: 'completed', task: 'Code review for PR #42', time: '3 hours ago' },
+  { id: '1', action: 'completed' },
+  { id: '2', action: 'created' },
+  { id: '3', action: 'updated' },
+  { id: '4', action: 'completed' },
+  { id: '5', action: 'created' },
+  { id: '6', action: 'completed' },
 ]
 
 const actionConfig: Record<ActivityItem['action'], { icon: LucideIcon; color: string }> = {
@@ -62,10 +60,10 @@ export function RecentActivity() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium leading-tight truncate">
-                    {activity.task}
+                    {t(`activity.items.${activity.id}.task`)}
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {t(`activity.actions.${activity.action}`)} - {activity.time}
+                    {t(`activity.actions.${activity.action}`)} - {t(`activity.items.${activity.id}.time`)}
                   </p>
                 </div>
               </div>

@@ -28,6 +28,32 @@
       "completed": "completed",
       "updated": "updated",
       "deleted": "deleted"
+    },
+    "items": {
+      "1": {
+        "task": "Update user authentication flow",
+        "time": "5 minutes ago"
+      },
+      "2": {
+        "task": "Design new dashboard layout",
+        "time": "12 minutes ago"
+      },
+      "3": {
+        "task": "Fix pagination bug in reports",
+        "time": "28 minutes ago"
+      },
+      "4": {
+        "task": "Write API documentation",
+        "time": "1 hour ago"
+      },
+      "5": {
+        "task": "Implement dark mode toggle",
+        "time": "2 hours ago"
+      },
+      "6": {
+        "task": "Code review for PR #42",
+        "time": "3 hours ago"
+      }
     }
   },
   "timeRanges": {
