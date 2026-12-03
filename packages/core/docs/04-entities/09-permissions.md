@@ -233,6 +233,7 @@ access: {
 
 - Both are keyed on the caller's role in the active team and apply alike to a session and an API key, through the REST routes, MCP and the server actions.
 - A hidden field cannot be used to filter, sort, search or list distinct values: for that role it behaves as a field that does not exist. A server action that lists without a team applies this for every role the user holds in any team, and strips each row with the role the user has in that row's team.
+- The six SEO columns of a builder entity (`seoTitle`, `seoDescription`, `seoKeywords`, `ogImage`, `noindex`, `nofollow`) can be named in `hideFields` and `denyFields` like a declared field. The public page of an item is public data and does not follow these rules.
 - Public requests follow `publicFields`, not `fieldVisibility`, and an admin bypass sees every field. See [`access.fieldVisibility`](./03-configuration-reference.md#accessfieldvisibility).
 - Limit: `fieldVisibility` hides values, not their existence in constraints. If a hidden field has a unique constraint, a create or update that guesses its value can be answered with a conflict, which tells the caller the value exists.
 - The dashboard edit form (`EntityFormWrapper`) does not render or send the fields the API left out of the record: a field absent from the GET cannot be edited from the form.
