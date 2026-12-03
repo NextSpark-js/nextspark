@@ -163,7 +163,13 @@ export function generateEntitySchemas(
     // The SEO panel's columns, on an entity that has the panel and has not declared them as fields
     for (const column of builderSeoColumns(entityConfig)) {
       if (entityConfig.fields.some(field => field.name === column)) continue
-      createFields[column] = column === 'noindex' || column === 'nofollow' ? z.boolean().nullish() : z.string().trim().max(column === 'seoTitle' ? 255 : 10000).regex(/^[^\0]*$/, 'Cannot contain NUL characters').nullish()
+      if (column === 'noindex' || column === 'nofollow') {
+        createFields[column] = z.boolean().nullish()
+        continue
+      }
+      const text = z.string().trim().max(column === 'seoTitle' ? 255 : 10000).regex(/^[^\0]*$/, 'Cannot contain NUL characters')
+      // The social image is a stored file like any image field (an empty string clears it)
+      createFields[column] = (column === 'ogImage' ? text.pipe(z.union([z.literal(''), storedUrlSchema])) : text).nullish()
     }
   }
 

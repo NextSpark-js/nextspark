@@ -88,6 +88,25 @@ describe('the SEO panel columns of a builder entity', () => {
     expect(writes('UPDATE')).toHaveLength(0)
   })
 
+  // #617: the social image is a URL or a stored path, as in any image field
+  it('accepts an http(s) URL, a stored path, an empty string or null as the social image', async () => {
+    use(entity({ enabled: true }))
+    for (const ogImage of ['https://cdn.example.com/a.png', '/uploads/a.png', '', null]) {
+      expect((await patch({ ogImage })).status).toBe(200)
+    }
+    expect(writes('UPDATE')).toHaveLength(4)
+  })
+
+  it('refuses a social image that is not a URL or a stored path', async () => {
+    use(entity({ enabled: true }))
+    for (const ogImage of ['javascript:alert(1)', 'just some text', '//evil.example.com/a.png', 'blob:https://x/1', 'data:image/png;base64,AAAA']) {
+      expect((await patch({ ogImage })).status).toBe(400)
+      expect((await post({ title: 'Home', slug: 'home', ogImage })).status).toBe(400)
+    }
+    expect(writes('UPDATE')).toHaveLength(0)
+    expect(writes('INSERT')).toHaveLength(0)
+  })
+
   it('rejects the columns on an entity without the panel or without the builder', async () => {
     for (const config of [entity({ enabled: true, seo: false }), entity()]) {
       use(config)
