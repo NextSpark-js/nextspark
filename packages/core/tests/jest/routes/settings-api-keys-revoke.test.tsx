@@ -119,3 +119,11 @@ it.each(['en', 'es', 'de', 'fr', 'it', 'pt'])('%s names the copy button after th
   const file = path.join(__dirname, '../../../src/messages', lang, 'settings.json')
   expect(JSON.parse(readFileSync(file, 'utf8')).apiKeys.copyPrefix).toContain('{name}')
 })
+
+it('a key that is not active shows one status badge (#636)', async () => {
+  const stored = { ...key, status: 'inactive' }
+  global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ data: [stored] }) }) as Response) as unknown as typeof fetch
+  renderPage()
+  await screen.findByText('qa-key')
+  expect(screen.getAllByText('Inactive')).toHaveLength(1)
+})

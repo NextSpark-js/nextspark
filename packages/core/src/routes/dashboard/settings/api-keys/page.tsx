@@ -261,11 +261,6 @@ function ApiKeysPage() {
                   <div className="min-w-0">
                     <CardTitle className="text-lg flex items-center gap-2" data-cy={sel('settings.apiKeys.row.name', { id: apiKey.id })}>
                       {apiKey.name}
-                      {apiKey.status !== 'active' && (
-                        <Badge variant="secondary" data-cy={sel('settings.apiKeys.row.status', { id: apiKey.id })}>
-                          {apiKey.status === 'inactive' ? t('status.inactive') : t('status.expired')}
-                        </Badge>
-                      )}
                     </CardTitle>
                     <CardDescription className="font-mono text-xs break-all" data-cy={sel('settings.apiKeys.row.prefix', { id: apiKey.id })}>
                       {apiKey.keyPrefix}••••••••••••••••••••••••••••••••••••••••••••••••••••
