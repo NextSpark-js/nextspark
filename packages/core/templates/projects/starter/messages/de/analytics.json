@@ -12,7 +12,16 @@
     "title": "Wöchentlicher Fortschritt",
     "completed": "Abgeschlossen",
     "created": "Erstellt",
-    "note": "Aufgabenaktivität der letzten 7 Tage"
+    "note": "Aufgabenaktivität der letzten 7 Tage",
+    "days": {
+      "0": "Mo",
+      "1": "Di",
+      "2": "Mi",
+      "3": "Do",
+      "4": "Fr",
+      "5": "Sa",
+      "6": "So"
+    }
   },
   "charts": {
     "weeklyProgress": "Wöchentlicher Fortschritt",

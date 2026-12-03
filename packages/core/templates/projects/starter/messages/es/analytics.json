@@ -12,7 +12,16 @@
     "title": "Progreso Semanal",
     "completed": "Completadas",
     "created": "Creadas",
-    "note": "Actividad de tareas de los últimos 7 días"
+    "note": "Actividad de tareas de los últimos 7 días",
+    "days": {
+      "0": "lun",
+      "1": "mar",
+      "2": "mié",
+      "3": "jue",
+      "4": "vie",
+      "5": "sáb",
+      "6": "dom"
+    }
   },
   "charts": {
     "weeklyProgress": "Progreso Semanal",

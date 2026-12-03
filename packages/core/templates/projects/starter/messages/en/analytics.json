@@ -12,7 +12,16 @@
     "title": "Weekly Progress",
     "completed": "Completed",
     "created": "Created",
-    "note": "Task activity from the past 7 days"
+    "note": "Task activity from the past 7 days",
+    "days": {
+      "0": "Mon",
+      "1": "Tue",
+      "2": "Wed",
+      "3": "Thu",
+      "4": "Fri",
+      "5": "Sat",
+      "6": "Sun"
+    }
   },
   "charts": {
     "weeklyProgress": "Weekly Progress",

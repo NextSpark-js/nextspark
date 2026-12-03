@@ -1,10 +1,10 @@
 'use client'
 
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardHeader, CardTitle } from '@nextsparkjs/core/components/ui/card'
 import { cn } from '@nextsparkjs/core/lib/utils'
 
-// Sample data for the chart
+// Sample data for the chart, Monday to Sunday (the day names are `analytics.chart.days.0` to `.6`)
 const weeklyData = [
   { completed: 12, created: 8 },
   { completed: 18, created: 14 },
@@ -20,8 +20,6 @@ const maxValue = Math.max(...weeklyData.flatMap((d) => [d.completed, d.created])
 
 export function TasksChart() {
   const t = useTranslations('analytics')
-  // Monday to Sunday, named in the language of the interface (2024-01-01 is a Monday)
-  const dayName = new Intl.DateTimeFormat(useLocale(), { weekday: 'short', timeZone: 'UTC' })
 
   return (
     <Card data-cy="tasks-chart">
@@ -66,7 +64,7 @@ export function TasksChart() {
                     title={`${t('chart.created')}: ${data.created}`}
                   />
                 </div>
-                <span className="text-xs text-muted-foreground">{dayName.format(Date.UTC(2024, 0, 1 + i))}</span>
+                <span className="text-xs text-muted-foreground">{t(`chart.days.${i}`)}</span>
               </div>
             ))}
           </div>

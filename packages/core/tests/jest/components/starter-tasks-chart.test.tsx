@@ -1,5 +1,5 @@
 /**
- * #634: the weekly chart of the starter's analytics page names the days in the language of the interface, and the
+ * #634: the weekly chart of the starter's analytics page names the days from the `analytics` catalog, and the
  * page's chart row is one column below `lg` (a `col-span` without a base column widened the page past a 375 px screen).
  */
 import React from 'react'
@@ -7,9 +7,7 @@ import { render } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
-let mockLocale = 'en'
 jest.mock('next-intl', () => ({
-  useLocale: () => mockLocale,
   useTranslations: () => (key: string) => key,
 }))
 
@@ -17,14 +15,16 @@ import { TasksChart } from '../../../templates/projects/starter/components/analy
 
 const days = () => [...document.querySelectorAll('[data-cy="tasks-chart"] span.text-xs')].map(el => el.textContent)
 
-test.each([
-  ['en', ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']],
-  ['es', ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom']],
-  ['de', ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']],
-])('%s: the days run Monday to Sunday in that language', (locale, expected) => {
-  mockLocale = locale
+test('the days are the catalog\'s, Monday to Sunday', () => {
   render(<TasksChart />)
-  expect(days()).toEqual(expected)
+  expect(days()).toEqual([0, 1, 2, 3, 4, 5, 6].map(i => `chart.days.${i}`))
+})
+
+test.each(['en', 'es', 'de', 'fr', 'it', 'pt'])('%s: the starter catalog names the seven days', (locale) => {
+  const file = path.join(__dirname, '../../../templates/projects/starter/messages', locale, 'analytics.json')
+  const names = JSON.parse(readFileSync(file, 'utf8')).chart.days
+  expect(Object.keys(names)).toEqual(['0', '1', '2', '3', '4', '5', '6'])
+  expect(new Set(Object.values(names)).size).toBe(7)
 })
 
 test('the chart row has one column below lg and the spans start at lg', () => {
