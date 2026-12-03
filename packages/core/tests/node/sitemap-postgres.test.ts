@@ -23,6 +23,7 @@ const TABLE = (name: string) => `
     locale VARCHAR(10) NOT NULL DEFAULT 'en',
     "teamId" TEXT NOT NULL DEFAULT 'team-1',
     "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT now(),
+    noindex BOOLEAN DEFAULT FALSE,
     UNIQUE (slug, locale)
   )`
 
@@ -84,8 +85,8 @@ test('the sitemap lists exactly the published rows of the public entities, as th
   for (const absent of ['work-in-progress', 'logo.png', 'robots.txt']) assert.equal(byUrl.has(`https://example.com/blog/${absent}`), false, absent)
   assert.equal([...byUrl.keys()].some(url => url.includes('team-secret') || url.includes('/tasks')), false)
 
-  // #621: the tables above have no noindex column and are read as before; with the column, a noindex row is not listed
-  await client.query(`ALTER TABLE pages ADD COLUMN noindex BOOLEAN DEFAULT false; UPDATE pages SET noindex = true WHERE slug = 'translated-only'`)
+  // #621: a row marked noindex is not listed (the tables have the column, as the template migrations do)
+  await client.query(`UPDATE pages SET noindex = true WHERE slug = 'translated-only'`)
   const withColumn = await readEntities(configs, run)
   assert.equal(withColumn.failed, false)
   const urls = buildSitemap({ origin: 'https://example.com', entities: withColumn.entities }).map(entry => entry.url)
