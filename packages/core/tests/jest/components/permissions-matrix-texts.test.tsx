@@ -112,4 +112,20 @@ describe('the team permissions page', () => {
     expect(screen.getAllByText('Quitar miembros').length).toBeGreaterThan(0)
     expect(screen.queryByText('Remove members')).toBeNull()
   })
+
+  test('the tab list wraps instead of widening the page on a phone (#626)', async () => {
+    permissions = core
+    jest.doMock('@nextsparkjs/registries/entity-registry', () => ({ ENTITY_REGISTRY: {} }))
+    jest.doMock('../../../src/components/permissions', () => ({ PermissionsMatrix }))
+    jest.doMock('next-intl/server', () => ({
+      getLocale: async () => 'es',
+      getTranslations: async (namespace?: string) => (namespace ? Object.assign((key: string) => `${namespace}.${key}`, { has: () => false }) : translator('es')),
+    }))
+    const { default: Page } = require('../../../src/routes/dashboard/settings/teams/permissions/page')
+    render(await Page())
+    const tabs = screen.getByRole('tablist')
+    // an inline-flex list as wide as its tabs (668 px in English, 852 in Spanish) pushed the page sideways at 375 px
+    expect(tabs.className).toContain('flex-wrap')
+    expect(tabs.className).toContain('max-w-full')
+  })
 })

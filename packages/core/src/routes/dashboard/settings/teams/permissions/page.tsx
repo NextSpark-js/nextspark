@@ -48,7 +48,7 @@ async function TeamPermissionsPage() {
 
       {/* Permissions Matrix with Tabs */}
       <Tabs defaultValue="all" className="space-y-4">
-        <TabsList>
+        <TabsList className="h-auto max-w-full flex-wrap justify-start">
           <TabsTrigger value="all" data-cy="tab-all">
             {t('allPermissions')}
           </TabsTrigger>
