@@ -12,7 +12,7 @@
     "src/index.ts": "698536544f65cca015ccb70ad2fe6fecf19b16b48a6ab7cbd04991c20ebfbfd8",
     "src/schema/media-ref.ts": "50c76514c825668f761c26c8dd02041754dda8621b91fd102c97d529b5a89cb7",
     "src/schema/response-shape.ts": "5979ed6c4169dc05005095dbcd50d03d64bb6bccefe212e8c1f844a153acfa59",
-    "src/schema/schema-generator.ts": "24d74a3d8d271b02dfd7ac1a5897a70cc092eb79b9885c8fbc0fee6b029cffc0",
+    "src/schema/schema-generator.ts": "b2bec65c1ff6c9b80732cfb2c16c98fcbc9c90b2cc8205843c7121df7ce87e32",
     "src/schema/system-fields.ts": "7dd4e743dae8f6151c53dde60e9704629fbb85edac8ac39a6a2cd75e6dbb4289",
     "src/schema/types.ts": "8ac79d8642f31740517f0ff51d7afa4e851b4148a95aa64420d09ee6ba9ba552"
   }
