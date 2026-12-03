@@ -47,13 +47,17 @@ export function HeroBlock({
   // Resolve media ref to URL (handles both legacy string and new object format)
   const backgroundImageUrl = resolveMediaUrl(backgroundImage)
 
+  // Without an image or a background color the text has nothing to contrast with: the theme's own colors stand in
+  // (primary for light text, muted for dark), so the title is readable in the light and the dark theme
+  const hasBackground = Boolean(backgroundImageUrl) || (backgroundColor !== undefined && backgroundColor !== 'transparent')
+  const textClasses = hasBackground
+    ? textColor === 'light' ? 'text-white' : 'text-gray-900'
+    : textColor === 'light' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'
+
   // Build section classes with background and custom className
   const sectionClasses = buildSectionClasses(
-    cn(
-      'relative flex min-h-[600px] items-center justify-center overflow-hidden px-4 py-20',
-      textColor === 'light' ? 'text-white' : 'text-gray-900'
-    ),
-    { backgroundColor, className }
+    cn('relative flex min-h-[600px] items-center justify-center overflow-hidden px-4 py-20', textClasses),
+    { backgroundColor: hasBackground ? backgroundColor : undefined, className }
   )
 
   return (
