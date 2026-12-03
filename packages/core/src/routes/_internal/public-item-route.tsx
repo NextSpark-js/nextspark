@@ -114,6 +114,11 @@ function itemRoute(source: PublicItemSource, config: EntityConfig, Template?: Co
   }
 }
 
+const keywordsOf = (value?: string | null) => {
+  const list = (value ?? '').split(',').map(word => word.trim()).filter(Boolean)
+  return list.length ? list : undefined
+}
+
 /** `generateMetadata` of a builder entity's item page. */
 function itemMetadata(source: PublicItemSource, config: EntityConfig, noindexMissing: boolean) {
   return async function generatePublicItemMetadata({ params }: Pick<ItemRouteProps, 'params'>): Promise<Metadata> {
@@ -126,6 +131,8 @@ function itemMetadata(source: PublicItemSource, config: EntityConfig, noindexMis
       return {
         title: item.seoTitle ? { absolute: item.seoTitle } : item.title,
         description: item.seoDescription || item.excerpt || undefined,
+        // A comma-separated list: an empty one emits no meta
+        ...(keywordsOf(item.seoKeywords) ? { keywords: keywordsOf(item.seoKeywords) } : {}),
         // Only a flag that is set says anything: a page with neither keeps the default (no robots tag)
         ...(item.noindex || item.nofollow ? { robots: { ...(item.noindex ? { index: false } : {}), ...(item.nofollow ? { follow: false } : {}) } } : {}),
         openGraph: {

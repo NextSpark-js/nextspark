@@ -31,10 +31,10 @@ const BASE_PUBLIC_FIELDS = ['id', 'slug', 'title', 'status', 'blocks', 'locale',
 const SEO_FIELDS = ['seoTitle', 'seoDescription', 'ogImage']
 
 /**
- * The robots flags of a builder entity's SEO columns (#567). Selected only for an entity with `builder.enabled` whose
- * `builder.seo` is not `false` (the SEO fields above are selected for every entity).
+ * The robots flags and the keywords of a builder entity's SEO columns (#567, #620). Selected only for an entity with
+ * `builder.enabled` whose `builder.seo` is not `false` (the SEO fields above are selected for every entity).
  */
-const ROBOTS_FIELDS = ['noindex', 'nofollow']
+const ROBOTS_FIELDS = ['noindex', 'nofollow', 'seoKeywords']
 
 /**
  * Common optional fields for content entities (posts, articles, etc.)
@@ -62,6 +62,7 @@ export interface PublishedItem {
   featuredImage?: string
   seoTitle?: string
   seoDescription?: string
+  seoKeywords?: string | null
   ogImage?: string
   noindex?: boolean | null
   nofollow?: boolean | null
