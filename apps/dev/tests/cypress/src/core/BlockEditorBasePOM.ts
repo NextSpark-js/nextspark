@@ -255,6 +255,8 @@ export abstract class BlockEditorBasePOM extends BasePOM {
         cySelector('blockEditor.previewCanvas.floatingToolbar.dragHandle', { id }),
       floatingToolbarName: (id: string) =>
         cySelector('blockEditor.previewCanvas.floatingToolbar.blockName', { id }),
+      floatingToolbarCopy: (id: string) =>
+        cySelector('blockEditor.previewCanvas.floatingToolbar.duplicateBtn', { id }).replace('duplicate', 'copy'),
       floatingToolbarDuplicate: (id: string) =>
         cySelector('blockEditor.previewCanvas.floatingToolbar.duplicateBtn', { id }),
       floatingToolbarDelete: (id: string) =>

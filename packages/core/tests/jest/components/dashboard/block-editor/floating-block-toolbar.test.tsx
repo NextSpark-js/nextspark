@@ -75,6 +75,15 @@ describe('FloatingBlockToolbar', () => {
       expect(duplicateBtn).toBeInTheDocument()
     })
 
+    test('the copy, duplicate and delete buttons have their own data-cy (#635)', () => {
+      const { container } = render(<FloatingBlockToolbar {...mockProps} />)
+
+      const cys = ['copy', 'Duplicate', 'Delete'].map(title => screen.getByTitle(title).getAttribute('data-cy'))
+      expect(new Set(cys).size).toBe(3)
+      expect(cys[0]).toContain('copyBtn')
+      for (const cy of cys) expect(container.querySelectorAll(`[data-cy="${cy}"]`)).toHaveLength(1)
+    })
+
     test('renders delete button', () => {
       render(<FloatingBlockToolbar {...mockProps} />)
 

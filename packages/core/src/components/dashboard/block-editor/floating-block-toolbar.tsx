@@ -71,7 +71,7 @@ export function FloatingBlockToolbar({
           e.stopPropagation()
           onCopy()
         }}
-        data-cy={sel('blockEditor.previewCanvas.floatingToolbar.duplicateBtn', { id: blockId })}
+        data-cy={sel('blockEditor.previewCanvas.floatingToolbar.duplicateBtn', { id: blockId }).replace('duplicate', 'copy')}
         title={t('copy')}
       >
         <ClipboardCopy className="h-3 w-3" />
