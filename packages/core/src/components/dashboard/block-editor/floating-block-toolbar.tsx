@@ -71,6 +71,7 @@ export function FloatingBlockToolbar({
           e.stopPropagation()
           onCopy()
         }}
+        // floating-toolbar-copy-{id} (#635): not a registry entry, the registry travels in every dashboard route
         data-cy={sel('blockEditor.previewCanvas.floatingToolbar.duplicateBtn', { id: blockId }).replace('duplicate', 'copy')}
         title={t('copy')}
       >

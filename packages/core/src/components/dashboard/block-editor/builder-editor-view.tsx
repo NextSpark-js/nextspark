@@ -333,9 +333,10 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
         const error = await response.json()
         const issues: Array<{ path?: unknown[]; message?: string; params?: { reason?: string } }> = Array.isArray(error.details) ? error.details : []
         const slugIssue = issues.find(issue => issue.path?.[0] === 'slug')
-        // Any other field the server refused: its name and its message (#622); the ones with a catalog text are said from it (#622, #628)
+        // Any other field the server refused: its name and its message (#622); the ones with a catalog text are said from it (#622, #628).
+        // `details.fields` is only in the 403 of a field the role may not write (#633)
         const fieldIssue = issues.find(issue => issue.path?.length && issue.message)
-        throw Object.assign(new Error(slugIssue?.message || (error.code === 'FIELD_MODIFICATION_DENIED' ? t('messages.fieldDenied', { fields: (error.details?.fields ?? []).join(', ') })
+        throw Object.assign(new Error(slugIssue?.message || (error.details?.fields ? t('messages.fieldDenied', { fields: error.details.fields.join(', ') })
           : fieldIssue?.path?.[0] === 'ogImage' ? t('messages.invalidOgImage')
           : fieldIssue?.path?.[0] === 'metas' ? t(fieldIssue.params?.reason === 'noMetaTable' ? 'messages.customFieldsUnsupported' : 'messages.customFieldsInvalid')
           : fieldIssue ? `${fieldIssue.path!.join('.')}: ${fieldIssue.message}` : error.error) || t('messages.saveFailed', { entity: entitySlug })), { slugIssue: Boolean(slugIssue) })
@@ -434,17 +435,12 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
 
   // A taxonomy field is sent only when it differs from what was loaded: the API replaces every relation of the type
   // with what it receives, and the form holds only the active terms it was given, so an untouched field would unlink the rest.
-  // An SEO column is sent only when it changed (a new entity: when it is filled in): a role denied one of them (#618)
-  // would otherwise be refused on every save, and a save would write columns nobody touched (#633)
+  // The SEO columns follow the same rule (#633): sent untouched, a column denied to the role (#618) refused every save
   const sentFields = useCallback(() => {
     const loaded = entityData?.data ? sidebarValuesOf(entityData.data, entityConfig) : {}
-    const terms = new Set(taxonomyFieldsOf(entityConfig))
-    const changed = (field: string, value: unknown) => JSON.stringify(value) !== JSON.stringify(loaded[field])
-    return Object.fromEntries(Object.entries(entityFields).filter(([field, value]) => {
-      const isTerm = terms.has(field)
-      if (isTerm || SEO_COLUMNS.includes(field)) return field in loaded ? changed(field, value) : isTerm || !!value
-      return true
-    }))
+    const terms = new Set([...taxonomyFieldsOf(entityConfig), ...SEO_COLUMNS])
+    return Object.fromEntries(Object.entries(entityFields).filter(([field, value]) =>
+      !terms.has(field) || !(field in loaded) || JSON.stringify(value) !== JSON.stringify(loaded[field])))
   }, [entityData, entityConfig, entityFields])
 
   const buildPayload = useCallback((nextStatus: string): BuilderSavePayload => ({

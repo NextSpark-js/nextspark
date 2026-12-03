@@ -94,4 +94,17 @@ describe('builder SEO columns', () => {
     save()
     await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('messages.fieldDenied'))
   })
+
+  test('a new page sends the SEO columns set in the panel and no other (#633)', async () => {
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ success: true, data: { id: 'p2' } }), { status: 200 }))
+    const client = new QueryClient({ defaultOptions: { mutations: { retry: false }, queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><BuilderEditorView entitySlug="pages" entityConfig={{ ...base, builder: { enabled: true } } as never} mode="create" /></QueryClientProvider>)
+    fireEvent.change(document.querySelector('input') as HTMLInputElement, { target: { value: 'New' } })
+    fireEvent.click(screen.getByTestId('hide'))
+    save()
+    await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true))
+    const body = JSON.parse(String(fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')?.[1]?.body))
+    expect(body).toMatchObject({ seoTitle: 'Meta', noindex: true, nofollow: true })
+    for (const column of ['seoDescription', 'seoKeywords', 'ogImage']) expect(body).not.toHaveProperty(column)
+  })
 })
