@@ -240,7 +240,7 @@ function Dashboard() {
 ### Route-Based Code Splitting
 
 ```typescript
-// templates/dashboard/analytics/page.tsx
+// templates/dashboard/(main)/analytics/page.tsx
 import { lazy, Suspense } from 'react'
 
 // Lazy load entire page sections

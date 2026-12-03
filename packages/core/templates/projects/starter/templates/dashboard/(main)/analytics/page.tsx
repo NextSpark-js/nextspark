@@ -1,6 +1,6 @@
 import { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
-import { StatsCard, TasksChart, RecentActivity } from '../../../components/analytics'
+import { StatsCard, TasksChart, RecentActivity } from '../../../../components/analytics'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('analytics')
@@ -14,7 +14,7 @@ export default async function AnalyticsPage() {
   const t = await getTranslations('analytics')
 
   return (
-    <div className="space-y-6" data-cy="analytics-page">
+    <div className="p-6 space-y-6" data-cy="analytics-page">
       {/* Page Header */}
       <div>
         <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
