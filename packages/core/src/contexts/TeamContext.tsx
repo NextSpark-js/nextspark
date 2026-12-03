@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, ReactNode } from 'react'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { Team, UserTeamMembership } from '../lib/teams/types'
 import { useAuth } from '../hooks/useAuth'
@@ -8,6 +8,7 @@ import { TeamSwitchModal } from '../components/teams/TeamSwitchModal'
 import { APP_CONFIG_MERGED } from '../lib/config/config-client'
 import { canUserCreateTeam } from '../lib/teams/helpers'
 import { withBasePath } from '../lib/base-path'
+import { getQueryCacheEpoch } from '../lib/auth/query-caches'
 
 interface TeamContextValue {
   currentTeam: Team | null
@@ -306,17 +307,27 @@ export function TeamProvider({ children }: { children: ReactNode }) {
   // Without the authLoading guard, this effect fires on every page reload/navigation,
   // wiping localStorage before the initial sync can read the saved team — causing
   // uploads and queries to always fall back to the user's first team.
+  // The sign-in count when the clean-up below last ran for this sign-out (null while someone is signed in).
+  const cleanedAtEpoch = useRef<number | null>(null)
   useEffect(() => {
-    if (!user && !authLoading) {
-      setCurrentTeam(null)
-      // Clear team context to prevent leaking to next user session
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('activeTeamId')
-      }
-      // Clear all TanStack Query cache to prevent stale data leaking to next user
-      forgetActiveTeamCookieWrite(queryClient)
-      queryClient.clear()
+    if (user || authLoading) {
+      cleanedAtEpoch.current = null
+      return
     }
+    // Cache Components shows a hidden area again with its effects running on its last render (signed out) before the
+    // new one lands. If someone signed in since the clean-up already ran, that render is stale, and emptying the page's
+    // query client would drop what the new session loaded (the team list), which the area then asks for again (#625).
+    const epoch = getQueryCacheEpoch()
+    if (cleanedAtEpoch.current !== null && cleanedAtEpoch.current !== epoch) return
+    cleanedAtEpoch.current = epoch
+    setCurrentTeam(null)
+    // Clear team context to prevent leaking to next user session
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('activeTeamId')
+    }
+    // Clear all TanStack Query cache to prevent stale data leaking to next user
+    forgetActiveTeamCookieWrite(queryClient)
+    queryClient.clear()
   }, [user, authLoading, queryClient])
 
   // Handle modal completion - refresh router and invalidate cache
