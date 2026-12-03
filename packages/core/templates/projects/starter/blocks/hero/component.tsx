@@ -48,7 +48,8 @@ export function HeroBlock({
   const backgroundImageUrl = resolveMediaUrl(backgroundImage)
 
   // Without an image or a background color the text has nothing to contrast with: the theme's own colors stand in
-  // (primary for light text, muted for dark), so the title is readable in the light and the dark theme
+  // (primary for light text, muted for dark), so the title is readable in the light and the dark theme; the button
+  // is the secondary one there, since a primary button would be the color of its own background
   const hasBackground = Boolean(backgroundImageUrl) || (backgroundColor !== undefined && backgroundColor !== 'transparent')
   const textClasses = hasBackground
     ? textColor === 'light' ? 'text-white' : 'text-gray-900'
@@ -91,7 +92,7 @@ export function HeroBlock({
         )}
 
         {ctaConfig && (
-          <Button asChild size="lg" className="text-lg px-8 py-6">
+          <Button asChild size="lg" variant={hasBackground ? undefined : 'secondary'} className="text-lg px-8 py-6">
             <a
               href={withBasePathIfInApp(ctaConfig.link)}
               target={ctaConfig.target}

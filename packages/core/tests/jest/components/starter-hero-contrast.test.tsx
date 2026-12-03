@@ -6,7 +6,7 @@ import React from 'react'
 import { render } from '@testing-library/react'
 
 jest.mock('@nextsparkjs/core/lib/base-path', () => ({ withBasePathIfInApp: (value: string) => value }))
-jest.mock('@nextsparkjs/core/components/ui/button', () => ({ Button: ({ children }: { children: React.ReactNode }) => <span>{children}</span> }))
+jest.mock('@nextsparkjs/core/components/ui/button', () => ({ Button: ({ children, variant }: { children: React.ReactNode; variant?: string }) => <span data-variant={variant ?? 'default'}>{children}</span> }))
 
 import { HeroBlock } from '../../../templates/projects/starter/blocks/hero/component'
 
@@ -24,6 +24,12 @@ describe('hero contrast', () => {
     const transparent = classesOf({ backgroundColor: 'transparent' })
     expect(transparent).toContain('bg-primary')
     expect(transparent).not.toContain('bg-transparent')
+  })
+
+  test('the button is not the color of the background it sits on', () => {
+    const variantOf = (props: Record<string, unknown>) => render(<HeroBlock title="Hello" cta={{ text: 'Go', link: '/x', target: '_self' }} {...props} />).container.querySelector('[data-variant]')?.getAttribute('data-variant')
+    expect(variantOf({})).toBe('secondary')
+    expect(variantOf({ backgroundImage: '/uploads/hero.png' })).toBe('default')
   })
 
   test('with an image or a color it keeps the colors it had', () => {
