@@ -328,6 +328,7 @@
       "fetchPatternsFailed": "No se pudieron obtener los patrones",
       "fetchFailed": "No se pudo obtener {entity}",
       "saveFailed": "No se pudo guardar {entity}",
+      "fieldDenied": "No tienes permiso para modificar: {fields}",
       "invalidOgImage": "Imagen social: debe ser una URL http(s) o una ruta de esta aplicación"
     },
     "multiSelect": {

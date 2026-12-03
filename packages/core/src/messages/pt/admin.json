@@ -254,6 +254,7 @@
       "fetchPatternsFailed": "Não foi possível obter os padrões",
       "fetchFailed": "Não foi possível obter {entity}",
       "saveFailed": "Não foi possível salvar {entity}",
+      "fieldDenied": "Você não tem permissão para alterar: {fields}",
       "invalidOgImage": "Imagem social: deve ser uma URL http(s) ou um caminho desta aplicação"
     },
     "canvas": {

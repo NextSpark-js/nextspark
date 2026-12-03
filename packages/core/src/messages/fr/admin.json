@@ -254,6 +254,7 @@
       "fetchPatternsFailed": "Impossible de récupérer les modèles",
       "fetchFailed": "Impossible de récupérer {entity}",
       "saveFailed": "Impossible d'enregistrer {entity}",
+      "fieldDenied": "Vous n'avez pas le droit de modifier : {fields}",
       "invalidOgImage": "Image sociale : doit être une URL http(s) ou un chemin de cette application"
     },
     "canvas": {

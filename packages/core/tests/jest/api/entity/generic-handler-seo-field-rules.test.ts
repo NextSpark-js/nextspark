@@ -78,6 +78,7 @@ describe('write-denied SEO columns', () => {
       expect(res.status).toBe(403)
       expect(res.body.code).toBe('FIELD_MODIFICATION_DENIED')
       expect(res.body.error).toContain(column)
+      expect(res.body.details).toEqual({ fields: [column] }) // the editor names the refused fields from it (#633)
     }
     expect(entityWrites()).toHaveLength(0)
   })

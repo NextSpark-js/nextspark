@@ -119,7 +119,7 @@ async function rejectDeniedFields(
     createApiError(
       `Role '${role}' is not allowed to modify field(s): ${forbidden.join(', ')}`,
       403,
-      undefined,
+      { fields: forbidden },
       'FIELD_MODIFICATION_DENIED'
     ),
     request

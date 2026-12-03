@@ -111,6 +111,9 @@ export interface BuilderEditorViewProps {
   hooks?: EditorHooks
 }
 
+/** The columns of the SEO panel: they travel with the sidebar fields (#613). */
+const SEO_COLUMNS = ['seoTitle', 'seoDescription', 'seoKeywords', 'ogImage', 'noindex', 'nofollow']
+
 /** The form fields that carry the terms of the entity's taxonomies (`categories`). */
 function taxonomyFieldsOf(config: ClientEntityConfig): string[] {
   if (!config.taxonomies?.enabled) return []
@@ -131,7 +134,7 @@ function pageSettingsOf(entity: Record<string, unknown>): PageSettings {
 function sidebarValuesOf(entity: Record<string, unknown>, config: ClientEntityConfig): Record<string, unknown> {
   const values: Record<string, unknown> = {}
   // The SEO panel edits the SEO columns of the row (#613): they travel with the sidebar fields, so a save sends them
-  const seo = config.builder?.seo === false ? [] : ['seoTitle', 'seoDescription', 'seoKeywords', 'ogImage', 'noindex', 'nofollow']
+  const seo = config.builder?.seo === false ? [] : SEO_COLUMNS
   ;[...(config.builder?.sidebarFields ?? []), ...seo].forEach(field => {
     if (entity[field] !== undefined) values[field] = entity[field]
   })
@@ -332,7 +335,8 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
         const slugIssue = issues.find(issue => issue.path?.[0] === 'slug')
         // Any other field the server refused: its name and its message (#622); the ones with a catalog text are said from it (#622, #628)
         const fieldIssue = issues.find(issue => issue.path?.length && issue.message)
-        throw Object.assign(new Error(slugIssue?.message || (fieldIssue?.path?.[0] === 'ogImage' ? t('messages.invalidOgImage')
+        throw Object.assign(new Error(slugIssue?.message || (error.code === 'FIELD_MODIFICATION_DENIED' ? t('messages.fieldDenied', { fields: (error.details?.fields ?? []).join(', ') })
+          : fieldIssue?.path?.[0] === 'ogImage' ? t('messages.invalidOgImage')
           : fieldIssue?.path?.[0] === 'metas' ? t(fieldIssue.params?.reason === 'noMetaTable' ? 'messages.customFieldsUnsupported' : 'messages.customFieldsInvalid')
           : fieldIssue ? `${fieldIssue.path!.join('.')}: ${fieldIssue.message}` : error.error) || t('messages.saveFailed', { entity: entitySlug })), { slugIssue: Boolean(slugIssue) })
       }
@@ -429,12 +433,18 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
   }, [hooks, saveMutation, mode, entitySlug, id, t])
 
   // A taxonomy field is sent only when it differs from what was loaded: the API replaces every relation of the type
-  // with what it receives, and the form holds only the active terms it was given, so an untouched field would unlink the rest
+  // with what it receives, and the form holds only the active terms it was given, so an untouched field would unlink the rest.
+  // An SEO column is sent only when it changed (a new entity: when it is filled in): a role denied one of them (#618)
+  // would otherwise be refused on every save, and a save would write columns nobody touched (#633)
   const sentFields = useCallback(() => {
     const loaded = entityData?.data ? sidebarValuesOf(entityData.data, entityConfig) : {}
     const terms = new Set(taxonomyFieldsOf(entityConfig))
-    return Object.fromEntries(Object.entries(entityFields).filter(([field, value]) =>
-      !terms.has(field) || !(field in loaded) || JSON.stringify(value) !== JSON.stringify(loaded[field])))
+    const changed = (field: string, value: unknown) => JSON.stringify(value) !== JSON.stringify(loaded[field])
+    return Object.fromEntries(Object.entries(entityFields).filter(([field, value]) => {
+      const isTerm = terms.has(field)
+      if (isTerm || SEO_COLUMNS.includes(field)) return field in loaded ? changed(field, value) : isTerm || !!value
+      return true
+    }))
   }, [entityData, entityConfig, entityFields])
 
   const buildPayload = useCallback((nextStatus: string): BuilderSavePayload => ({

@@ -254,6 +254,7 @@
       "fetchPatternsFailed": "Impossibile recuperare i modelli",
       "fetchFailed": "Impossibile recuperare {entity}",
       "saveFailed": "Impossibile salvare {entity}",
+      "fieldDenied": "Non hai il permesso di modificare: {fields}",
       "invalidOgImage": "Immagine social: deve essere un URL http(s) o un percorso di questa applicazione"
     },
     "canvas": {

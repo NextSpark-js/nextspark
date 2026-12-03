@@ -56,13 +56,13 @@ beforeEach(() => {
 })
 
 describe('builder SEO columns', () => {
-  test('the stored columns fill the SEO panel, and saving sends them back as the columns', async () => {
+  test('the stored columns fill the SEO panel, and a save that does not touch them sends none (#633)', async () => {
     renderEdit({ ...base, builder: { enabled: true } })
     await waitFor(() => expect(screen.getByTestId('held')).toHaveTextContent('"noindex":true'))
     expect(JSON.parse(screen.getByTestId('held').textContent as string)).toMatchObject({ seoTitle: 'Stored title', seoDescription: null, noindex: true, nofollow: false })
     save()
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(true))
-    expect(saved()).toMatchObject({ seoTitle: 'Stored title', seoDescription: null, noindex: true, nofollow: false })
+    for (const column of ['seoTitle', 'seoDescription', 'seoKeywords', 'ogImage', 'noindex', 'nofollow']) expect(saved()).not.toHaveProperty(column)
   })
 
   test('what the panel sets is what a save writes', async () => {
@@ -71,7 +71,9 @@ describe('builder SEO columns', () => {
     fireEvent.click(screen.getByTestId('hide'))
     save()
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(true))
-    expect(saved()).toMatchObject({ seoTitle: 'Meta', noindex: true, nofollow: true })
+    expect(saved()).toMatchObject({ seoTitle: 'Meta', nofollow: true })
+    expect(saved()).not.toHaveProperty('noindex') // already true in the stored row: not sent again
+    expect(saved()).not.toHaveProperty('seoDescription')
   })
 
   test('an entity without the SEO panel sends no SEO column', async () => {
@@ -80,5 +82,16 @@ describe('builder SEO columns', () => {
     save()
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(true))
     for (const column of ['seoTitle', 'seoDescription', 'seoKeywords', 'ogImage', 'noindex', 'nofollow']) expect(saved()).not.toHaveProperty(column)
+  })
+
+  test('a refused field shows the translated refusal (#633)', async () => {
+    renderEdit({ ...base, builder: { enabled: true } })
+    fetchMock.mockImplementation(async (_url, init) => init?.method === 'PATCH'
+      ? new Response(JSON.stringify({ success: false, error: "Role 'member' is not allowed to modify field(s): seoTitle", code: 'FIELD_MODIFICATION_DENIED', details: { fields: ['seoTitle'] } }), { status: 403 })
+      : new Response(JSON.stringify({ success: true, data: stored }), { status: 200 }))
+    await waitFor(() => expect(screen.getByTestId('held')).toHaveTextContent('Stored title'))
+    fireEvent.click(screen.getByTestId('hide'))
+    save()
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('messages.fieldDenied'))
   })
 })

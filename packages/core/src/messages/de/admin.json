@@ -254,6 +254,7 @@
       "fetchPatternsFailed": "Die Muster konnten nicht abgerufen werden",
       "fetchFailed": "{entity} konnte nicht abgerufen werden",
       "saveFailed": "{entity} konnte nicht gespeichert werden",
+      "fieldDenied": "Sie dürfen Folgendes nicht ändern: {fields}",
       "invalidOgImage": "Social-Media-Bild: muss eine http(s)-URL oder ein Pfad dieser Anwendung sein"
     },
     "canvas": {
