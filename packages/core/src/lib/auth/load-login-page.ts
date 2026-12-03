@@ -18,3 +18,14 @@ export function loadLoginPage(): void {
   leaving = true
   window.location.assign(withBasePath('/login'))
 }
+
+/**
+ * Goes to a page of the app with a full page load, base path included, after a sign-in. A client navigation can answer
+ * from the router's cache, which holds what the prefetches of the signed-out page got: a link to `/superadmin/users`
+ * prefetched while the session was gone cached the redirect to the login page, and `router.push('/superadmin/users')`
+ * after the sign-in landed there again (#624). The page load asks the server with the new session, and starts the
+ * signed-in pages from a clean state.
+ */
+export function loadAppPage(path: string): void {
+  window.location.assign(withBasePath(path))
+}

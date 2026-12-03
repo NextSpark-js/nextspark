@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
 import { authClient, type ClientSession } from '../lib/auth-client'
 import type { SessionUser } from '../lib/auth'
 import { useOrigin } from './useOrigin'
@@ -10,7 +9,7 @@ import { safeCallbackPath } from '../lib/auth/callback-url'
 import { resolveHomeRoute } from '../lib/auth/home-route'
 import { DASHBOARD_HOME_CONFIG } from '../lib/config/public-config-client'
 import { withBasePath } from '../lib/base-path'
-import { loadLoginPage } from '../lib/auth/load-login-page'
+import { loadAppPage, loadLoginPage } from '../lib/auth/load-login-page'
 import { setSessionHint } from '../lib/auth/session-hint'
 import { clearQueryCaches } from '../lib/auth/query-caches'
 import { setUserLocaleClient } from '../lib/locale-client'
@@ -97,7 +96,6 @@ async function waitForSessionToDrop() {
  * page that only acts, like the login and signup forms, makes no session request.
  */
 export function useAuthActions() {
-  const router = useRouter()
   const origin = useOrigin()
   const { saveAuthMethod } = useLastAuthMethod()
 
@@ -122,7 +120,7 @@ export function useAuthActions() {
       saveAuthMethod('email')
       forgetSignedInData()
       rememberSignedIn(data.user)
-      router.push(safeCallbackPath(redirectTo) ?? resolveHomeRoute(DASHBOARD_HOME_CONFIG, (data.user as { role?: string } | undefined)?.role))
+      loadAppPage(safeCallbackPath(redirectTo) ?? resolveHomeRoute(DASHBOARD_HOME_CONFIG, (data.user as { role?: string } | undefined)?.role))
     }
 
     return data
@@ -206,7 +204,7 @@ export function useAuthActions() {
       saveAuthMethod('email')
       forgetSignedInData()
       rememberSignedIn(data.user)
-      router.push(safeCallbackPath(redirectTo) ?? resolveHomeRoute(DASHBOARD_HOME_CONFIG, (data.user as { role?: string } | undefined)?.role))
+      loadAppPage(safeCallbackPath(redirectTo) ?? resolveHomeRoute(DASHBOARD_HOME_CONFIG, (data.user as { role?: string } | undefined)?.role))
     }
 
     return data

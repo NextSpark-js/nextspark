@@ -7,15 +7,17 @@
  */
 import { renderHook, act } from '@testing-library/react'
 
-const mockPush = jest.fn()
+const mockLoadPage = jest.fn()
 const mockSignInEmail = jest.fn()
 const mockSignInEmailOtp = jest.fn()
 const mockSignInSocial = jest.fn()
 const mockSignInMagicLink = jest.fn()
 const mockRequestPasswordReset = jest.fn()
 
-jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush, refresh: jest.fn() }),
+// the sign-in leaves with a full page load (#624), not a client navigation
+jest.mock('@/core/lib/auth/load-login-page', () => ({
+  loadAppPage: (...args: unknown[]) => mockLoadPage(...args),
+  loadLoginPage: jest.fn(),
 }))
 
 jest.mock('@/core/lib/auth-client', () => ({
@@ -41,7 +43,7 @@ import { useAuth } from '@/core/hooks/useAuth'
 const BETTER_AUTH_RELATIVE_CALLBACK = /^\/(?!\/|\\|%2f|%5c)[\w\-.\+/@]*(?:\?[\w\-.\+/=&%@]*)?$/
 
 beforeEach(() => {
-  mockPush.mockReset()
+  mockLoadPage.mockReset()
   mockSignInEmail.mockReset().mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null })
   mockSignInEmailOtp.mockReset().mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null })
   mockSignInSocial.mockReset().mockResolvedValue({ data: null, error: null })
@@ -63,7 +65,7 @@ describe('useAuth sign-in destinations', () => {
       await result.current.signInWithOtp({ email: 'a@example.com', otp: '123456', redirectTo })
     })
 
-    expect(mockPush.mock.calls).toEqual([[expected], [expected]])
+    expect(mockLoadPage.mock.calls).toEqual([[expected], [expected]])
   })
 
   test.each([

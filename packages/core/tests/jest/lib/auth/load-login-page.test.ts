@@ -28,6 +28,15 @@ afterEach(() => {
   delete (globalThis as { window?: unknown }).window
 })
 
+describe('loadAppPage (#624)', () => {
+  test('loads the page with a full navigation, base path included', () => {
+    mockBasePath = '/app'
+    const { loadAppPage } = require('@/core/lib/auth/load-login-page')
+    loadAppPage('/superadmin/users?page=2')
+    expect(mockAssign).toHaveBeenCalledWith('/app/superadmin/users?page=2')
+  })
+})
+
 describe('loadLoginPage', () => {
   test('assigns the login path', () => {
     freshLoadLoginPage()()
