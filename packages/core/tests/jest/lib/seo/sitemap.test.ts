@@ -178,6 +178,16 @@ describe('readPublishedEntries', () => {
     expect(run.mock.calls[3][0]).not.toContain('noindex')
   })
 
+  it('reads a table without the noindex column as before, and lets any other error through (#621)', async () => {
+    const run = jest.fn().mockRejectedValueOnce({ code: '42703' }).mockResolvedValueOnce({ rows: [row('ok')] })
+    await expect(readPublishedEntries(entity(), run)).resolves.toEqual([row('ok')])
+    expect(run.mock.calls[0][0]).toContain('noindex IS NOT TRUE')
+    expect(run.mock.calls[1][0]).not.toContain('noindex')
+    const broken = jest.fn().mockRejectedValue({ code: '08006' })
+    await expect(readPublishedEntries(entity(), broken)).rejects.toEqual({ code: '08006' })
+    expect(broken).toHaveBeenCalledTimes(1)
+  })
+
   it('drops slugs the public route answers not found for', async () => {
     const rows = ['ok', 'v1.0', 'logo.png', 'robots.txt', '-leading', 'with space', 'nested/slug', 'x'.repeat(201)].map(row)
     const run = jest.fn().mockResolvedValue({ rows })

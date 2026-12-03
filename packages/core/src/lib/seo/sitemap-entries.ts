@@ -24,12 +24,20 @@ export type RunQuery = (sql: string, params: unknown[]) => Promise<{ rows: Sitem
 export async function readPublishedEntries(config: EntityConfig, run: RunQuery, limit = SITEMAP_MAX_URLS): Promise<SitemapRow[]> {
   const table = config.tableName || config.slug
   if (!IDENTIFIER.test(table)) return []
-  // A page the editor marked noindex (#621) is not listed; only an entity whose editor has the SEO section has the column
-  const noindex = builderSeoColumns(config).includes('noindex') ? ' AND noindex IS NOT TRUE' : ''
-  const { rows } = await run(
-    `SELECT slug, MAX("updatedAt") AS "updatedAt" FROM "${table}" WHERE status = 'published'${publishedAtClause(config)}${noindex} GROUP BY slug ORDER BY slug LIMIT $1`,
-    [limit]
-  )
+  // A page the editor marked noindex (#621) is not listed. Only an entity whose editor has the SEO section has the
+  // column; a table of such an entity that lacks it (undefined_column) is read without the filter instead of dropping the entity
+  const select = (noindex: string) =>
+    run(
+      `SELECT slug, MAX("updatedAt") AS "updatedAt" FROM "${table}" WHERE status = 'published'${publishedAtClause(config)}${noindex} GROUP BY slug ORDER BY slug LIMIT $1`,
+      [limit]
+    )
+  const filter = builderSeoColumns(config).includes('noindex') ? ' AND noindex IS NOT TRUE' : ''
+  const { rows } = await (filter
+    ? select(filter).catch((error: { code?: string }) => {
+        if (error?.code !== '42703') throw error
+        return select('')
+      })
+    : select(''))
   // an entity at the site root is shadowed by core's routes for these first segments (a row written before the slug rule)
   const atRoot = (config.access?.basePath ?? config.builder?.public?.basePath) === '/'
   const shadowed = (slug: string) => atRoot && (RESERVED_SLUGS as readonly string[]).includes(slug.split('/')[0].toLowerCase())
