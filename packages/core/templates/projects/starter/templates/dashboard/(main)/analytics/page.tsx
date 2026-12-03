@@ -30,11 +30,11 @@ export default async function AnalyticsPage() {
       </div>
 
       {/* Charts Row */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-        <div className="col-span-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-7">
+        <div className="min-w-0 lg:col-span-4">
           <TasksChart />
         </div>
-        <div className="col-span-3">
+        <div className="min-w-0 lg:col-span-3">
           <RecentActivity />
         </div>
       </div>
