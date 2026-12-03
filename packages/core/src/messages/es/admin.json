@@ -325,7 +325,8 @@
       "blockPasted": "Bloque pegado",
       "fetchPatternsFailed": "No se pudieron obtener los patrones",
       "fetchFailed": "No se pudo obtener {entity}",
-      "saveFailed": "No se pudo guardar {entity}"
+      "saveFailed": "No se pudo guardar {entity}",
+      "invalidOgImage": "Imagen social: debe ser una URL http(s) o una ruta de esta aplicación"
     },
     "multiSelect": {
       "selected": "{count, plural, one {# bloque seleccionado} other {# bloques seleccionados}}",

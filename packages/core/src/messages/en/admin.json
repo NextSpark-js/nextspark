@@ -325,7 +325,8 @@
       "blockPasted": "Block pasted",
       "fetchPatternsFailed": "Failed to fetch patterns",
       "fetchFailed": "Failed to fetch {entity}",
-      "saveFailed": "Failed to save {entity}"
+      "saveFailed": "Failed to save {entity}",
+      "invalidOgImage": "Social image: must be an http(s) URL or a path of this app"
     },
     "multiSelect": {
       "selected": "{count, plural, one {# block selected} other {# blocks selected}}",

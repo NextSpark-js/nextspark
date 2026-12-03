@@ -251,7 +251,8 @@
       "blockPasted": "Bloc collé",
       "fetchPatternsFailed": "Impossible de récupérer les modèles",
       "fetchFailed": "Impossible de récupérer {entity}",
-      "saveFailed": "Impossible d'enregistrer {entity}"
+      "saveFailed": "Impossible d'enregistrer {entity}",
+      "invalidOgImage": "Image sociale : doit être une URL http(s) ou un chemin de cette application"
     },
     "canvas": {
       "editingBadge": "Modification",

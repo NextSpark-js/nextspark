@@ -251,7 +251,8 @@
       "blockPasted": "Block eingefügt",
       "fetchPatternsFailed": "Die Muster konnten nicht abgerufen werden",
       "fetchFailed": "{entity} konnte nicht abgerufen werden",
-      "saveFailed": "{entity} konnte nicht gespeichert werden"
+      "saveFailed": "{entity} konnte nicht gespeichert werden",
+      "invalidOgImage": "Social-Media-Bild: muss eine http(s)-URL oder ein Pfad dieser Anwendung sein"
     },
     "canvas": {
       "editingBadge": "Wird bearbeitet",

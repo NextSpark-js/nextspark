@@ -251,7 +251,8 @@
       "blockPasted": "Blocco incollato",
       "fetchPatternsFailed": "Impossibile recuperare i modelli",
       "fetchFailed": "Impossibile recuperare {entity}",
-      "saveFailed": "Impossibile salvare {entity}"
+      "saveFailed": "Impossibile salvare {entity}",
+      "invalidOgImage": "Immagine social: deve essere un URL http(s) o un percorso di questa applicazione"
     },
     "canvas": {
       "editingBadge": "In modifica",

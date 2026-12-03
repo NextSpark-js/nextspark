@@ -169,9 +169,14 @@ describe('a refused field in the save toast', () => {
     return (mockToastError.mock.calls[0] as unknown[])[0]
   }
 
-  test('names the field and the message of the first issue', async () => {
+  test('the social image refused by the API gets the catalog message, in the language of the editor', async () => {
     refuse({ error: 'Validation error', code: 'VALIDATION_ERROR', details: [{ path: ['ogImage'], message: 'Must be an http(s) URL or a path of this app' }] })
-    expect(await saved()).toBe('ogImage: Must be an http(s) URL or a path of this app')
+    expect(await saved()).toBe('messages.invalidOgImage')
+  })
+
+  test('names any other field and the message of the first issue', async () => {
+    refuse({ error: 'Validation error', code: 'VALIDATION_ERROR', details: [{ path: ['seoTitle'], message: 'Too big' }] })
+    expect(await saved()).toBe('seoTitle: Too big')
   })
 
   test('keeps the API text when no issue names a field', async () => {
