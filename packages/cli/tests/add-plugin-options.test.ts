@@ -1,7 +1,7 @@
 import { test, before, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -50,6 +50,37 @@ test('a subcommand without a --version option rejects it, and nextspark --versio
     assert.equal(printed.status, 0, printed.output)
     assert.equal(printed.output.trim(), VERSION)
   }
+})
+
+/** A plugin tarball (the `package/` folder npm packs) whose postinstall asks for an environment variable. */
+function pluginTarball(t: TestContext) {
+  const dir = mkdtempSync(join(tmpdir(), 'nextspark-plugin-src-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  mkdirSync(join(dir, 'package'))
+  writeFileSync(join(dir, 'package', 'plugin.config.ts'), 'export default {}\n')
+  writeFileSync(join(dir, 'package', 'package.json'), JSON.stringify({
+    name: '@nextsparkjs/plugin-demo', version: '1.0.0',
+    nextspark: { type: 'plugin', displayName: 'Demo', description: 'Demo', postinstall: { envVars: [{ key: 'DEMO_PLUGIN_KEY', description: 'Demo key', required: false }] } },
+  }))
+  const tgz = join(dir, 'plugin-demo.tgz')
+  const packed = spawnSync('tar', ['-czf', tgz, '-C', dir, 'package'], { encoding: 'utf8' })
+  assert.equal(packed.status, 0, packed.stderr)
+  return tgz
+}
+
+// #629: --dry-run ended with "installed successfully" although it writes nothing, and it still ran the postinstall hooks
+test('add:plugin --dry-run says what it would do, writes nothing and does not run the postinstall hooks (#629)', (t) => {
+  const root = project({ 'nextspark.config.ts': 'export default { plugins: [] }\n', 'package.json': '{}\n' })
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+
+  const result = cli(root, ['add:plugin', pluginTarball(t), '--dry-run'])
+  assert.equal(result.status, 0, result.output)
+  assert.match(result.output, /\[Dry Run\] Would perform:/)
+  assert.match(result.output, /Dry run: nothing was written\. Run without --dry-run to install plugin demo\./)
+  assert.doesNotMatch(result.output, /installed successfully/)
+  assert.equal(existsSync(join(root, 'plugins')), false)
+  assert.equal(existsSync(join(root, '.env.example')), false, 'the postinstall hooks wrote the env example')
+  assert.equal(readFileSync(join(root, 'nextspark.config.ts'), 'utf8'), 'export default { plugins: [] }\n')
 })
 
 /** What updateTsConfig prints and leaves in tsconfig.json for a project whose tsconfig.json is `content`. */

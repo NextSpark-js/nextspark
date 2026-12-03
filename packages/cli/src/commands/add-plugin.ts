@@ -75,6 +75,13 @@ export async function addPlugin(
 
     const result = await installPlugin(extractedPath, packageJson, options)
 
+    // A dry run ends here: installPlugin listed what it would do, and the postinstall hooks (env vars, templates,
+    // migrations, required plugins) would write too, so they do not run either (#629)
+    if (options.dryRun) {
+      console.log(chalk.green(`\n  Dry run: nothing was written. Run without --dry-run to install plugin ${result.name}.`))
+      return
+    }
+
     // Postinstall
     if (!options.skipPostinstall) {
       const coreVersion = getCoreVersion()
@@ -91,18 +98,16 @@ export async function addPlugin(
       await runPostinstall(packageJson, result.installedPath, context)
     }
 
-    if (!options.dryRun) {
-      pendingDependencies.push({
-        name: result.name,
-        dir: process.cwd(),
-        dependencies: packageJson.dependencies,
-      })
-      if (!options.pendingDependencies) {
-        const notice = dependencyInstallNotice(
-          installWorkspaceDependencies(pendingDependencies, { skipDeps: options.skipDeps })
-        )
-        if (notice) console.log(chalk.yellow(`\n  ⚠ ${notice}`))
-      }
+    pendingDependencies.push({
+      name: result.name,
+      dir: process.cwd(),
+      dependencies: packageJson.dependencies,
+    })
+    if (!options.pendingDependencies) {
+      const notice = dependencyInstallNotice(
+        installWorkspaceDependencies(pendingDependencies, { skipDeps: options.skipDeps })
+      )
+      if (notice) console.log(chalk.yellow(`\n  ⚠ ${notice}`))
     }
 
     console.log(chalk.green(`\n  ✓ Plugin ${result.name} installed successfully!`))
