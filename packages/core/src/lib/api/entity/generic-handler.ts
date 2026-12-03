@@ -2501,14 +2501,34 @@ async function handleGenericUpdateImpl(request: NextRequest, audit: AuditContext
 
       updatedItem = result.rows[0] as Record<string, unknown>
     } else {
-      // Only updating metas - fetch the existing entity to verify it exists and return it
+      // Only updating metas - fetch the existing entity to verify it exists and return it, with the same
+      // filters as the UPDATE above
       let selectQuery = `SELECT * FROM "${tableName}" WHERE id = $1`
       const selectValues: unknown[] = [id]
 
       // Add team filter if team context provided (Phase 2 - Team Isolation)
       if (teamId) {
-        selectQuery += ` AND "teamId" = $2`
+        selectQuery += ` AND "teamId" = $${selectValues.length + 1}`
         selectValues.push(teamId)
+      }
+
+      if (!entityConfig.access?.shared) {
+        selectQuery += ` AND "userId" = $${selectValues.length + 1}`
+        selectValues.push(authResult.user!.id)
+      }
+
+      const metaOwnershipFilter = await resolveOwnershipFilter(
+        entityConfig,
+        authResult.user!.id,
+        teamId,
+        teamValidation.isBypass
+      )
+      if (metaOwnershipFilter.applies) {
+        if (metaOwnershipFilter.value === null) {
+          return addCorsHeaders(createApiError('Item not found', 404), request)
+        }
+        selectQuery += ` AND "${metaOwnershipFilter.field}" = $${selectValues.length + 1}`
+        selectValues.push(metaOwnershipFilter.value)
       }
 
       const result = await noRowOnMalformedId(queryWithRLS(selectQuery, selectValues, authResult.user!.id))
