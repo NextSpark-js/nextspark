@@ -445,6 +445,7 @@
       "activate": "Activate",
       "revoke": "Revoke"
     },
+    "copyPrefix": "Copy the prefix of {name}",
     "revokeDialog": {
       "title": "Revoke \"{name}\"?",
       "description": "Anything that uses this key stops working right away. You can turn it on again later from its menu.",

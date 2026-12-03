@@ -273,6 +273,7 @@ function ApiKeysPage() {
                         variant="ghost"
                         size="sm"
                         className="ml-2 h-6 w-6 p-0"
+                        aria-label={t('copyPrefix', { name: apiKey.name })}
                         onClick={() => copyToClipboard(apiKey.keyPrefix)}
                         data-cy={sel('settings.apiKeys.row.copyPrefix', { id: apiKey.id })}
                       >

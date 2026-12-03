@@ -108,3 +108,14 @@ it.each(['en', 'es', 'de', 'fr', 'it', 'pt'])('%s names the menu button after th
   const { menu } = JSON.parse(readFileSync(file, 'utf8')).apiKeys
   expect(menu.openMenu).toContain('{name}')
 })
+
+// #631: the copy button of a key is an icon too
+it('the copy button of a key has an accessible name that includes the key', async () => {
+  renderPage()
+  expect(await screen.findByRole('button', { name: 'Copy the prefix of qa-key' })).toHaveAttribute('data-cy', 'api-key-copy-prefix-k1')
+})
+
+it.each(['en', 'es', 'de', 'fr', 'it', 'pt'])('%s names the copy button after the key', (lang) => {
+  const file = path.join(__dirname, '../../../src/messages', lang, 'settings.json')
+  expect(JSON.parse(readFileSync(file, 'utf8')).apiKeys.copyPrefix).toContain('{name}')
+})

@@ -445,6 +445,7 @@
       "activate": "Activar",
       "revoke": "Revocar"
     },
+    "copyPrefix": "Copiar el prefijo de {name}",
     "revokeDialog": {
       "title": "¿Revocar \"{name}\"?",
       "description": "Todo lo que use esta clave dejará de funcionar de inmediato. Puedes volver a activarla más tarde desde su menú.",
