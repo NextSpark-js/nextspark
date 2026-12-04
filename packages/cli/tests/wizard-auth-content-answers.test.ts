@@ -149,3 +149,14 @@ test('a template without an auth block keeps its app config and the wizard says 
     fs.rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('the default answers, the default config and the default preset choose both content features, so the starter keeps pages and posts (#646)', async () => {
+  const both = { pages: true, blog: true }
+  assert.deepEqual(getDefaultConfig().contentFeatures, both)
+  assert.deepEqual(getPreset('saas').contentFeatures, both)
+  const { getDefaultContentFeaturesConfig } = await import('../src/wizard/prompts/content-features-config.js')
+  assert.deepEqual(getDefaultContentFeaturesConfig(), both)
+  const kept = await generate(getPreset('saas').contentFeatures)
+  assert.deepEqual(kept.entities, ['pages', 'posts', 'tasks'])
+  assert.ok(kept.blocks.includes('hero'))
+})

@@ -16,13 +16,13 @@ const CONTENT_FEATURE_OPTIONS = [
     name: 'Pages with Page Builder',
     value: 'pages',
     description: "Adds the 'page' entity with full page builder support. Build custom pages using blocks.",
-    checked: false,
+    checked: true,
   },
   {
     name: 'Blog',
     value: 'blog',
     description: "Adds the 'post' entity for blog articles with the Post Content block for rich editorial content.",
-    checked: false,
+    checked: true,
   },
 ]
 
@@ -31,8 +31,8 @@ const CONTENT_FEATURE_OPTIONS = [
  */
 export function getDefaultContentFeaturesConfig(): ContentFeaturesConfig {
   return {
-    pages: false,
-    blog: false,
+    pages: true,
+    blog: true,
   }
 }
 

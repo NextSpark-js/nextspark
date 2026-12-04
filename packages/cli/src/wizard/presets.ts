@@ -61,8 +61,9 @@ const SAAS_PRESET: PresetConfig = {
     docs: false,
   },
   contentFeatures: {
-    pages: false,
-    blog: false,
+    // the starter ships both (its default): choosing no content features is the explicit answer that removes them
+    pages: true,
+    blog: true,
   },
   auth: {
     registrationMode: 'open',
@@ -318,8 +319,8 @@ export function getDefaultConfig(): PresetConfig {
       docs: false,
     },
     contentFeatures: {
-      pages: false,
-      blog: false,
+      pages: true,
+      blog: true,
     },
     auth: {
       registrationMode: 'open',

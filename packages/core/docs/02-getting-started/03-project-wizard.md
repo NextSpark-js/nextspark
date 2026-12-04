@@ -64,7 +64,7 @@ A non-interactive run (`--yes` or a preset) takes the languages from `--locales 
 - **Pages with Page Builder**: the `pages` entity (its API, migrations and permissions) and the page builder blocks
 - **Blog**: the `posts` entity (its API, migrations and permissions) and the Post Content block
 
-A project has the entities you choose here and no others: the starter template bundles both, and the wizard removes the one you do not choose, with its permissions. With neither, the project has the `tasks` entity only and no blocks.
+A project has the entities you choose here and no others: the starter template bundles both (both are chosen by default), and the wizard removes the one you do not choose, with its permissions. With neither, the project has the `tasks` entity only and no blocks.
 
 ### Step 8: Authentication
 - Email code (passwordless): the default
@@ -118,7 +118,7 @@ Presets pre-configure all settings for common use cases:
 
 | Preset | Team Mode | Billing | Content Features |
 |--------|-----------|---------|------------------|
-| **saas** (`--yes` default) | multi-tenant | free | pages: false, blog: false |
+| **saas** (`--yes` default) | multi-tenant | free | pages: true, blog: true |
 | **blog** | single-user | free | pages: false, blog: true |
 | **crm** | single-tenant | paid | pages: true, blog: false |
 
