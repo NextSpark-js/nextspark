@@ -242,10 +242,12 @@ export async function updateEntityPermissions(config: WizardConfig): Promise<voi
   await fs.writeFile(permissionsConfigPath, content, 'utf-8')
 }
 
-const ALL_ROLES = ['owner', 'admin', 'member', 'viewer']
+export const ALL_ROLES = ['owner', 'admin', 'member', 'viewer']
 
 /** The permissions of the entities the content features add, as the starter template has them (roles before the project's are filtered in). */
-const FEATURE_ENTITY_PERMISSIONS: Record<string, Array<{ action: string; roles: string[]; dangerous?: boolean }>> = {
+export interface EntityPermissionEntry { action: string; roles: string[]; dangerous?: boolean }
+
+const FEATURE_ENTITY_PERMISSIONS: Record<string, EntityPermissionEntry[]> = {
   pages: [
     { action: 'create', roles: ['owner', 'admin'] },
     { action: 'read', roles: ALL_ROLES },
@@ -311,7 +313,13 @@ function keyedBy(key: string, open: string): RegExp {
  * the `{` of `entities`, so it lands inside the object however the file is formatted; a config with no `entities` object
  * stops the wizard with a message instead of getting a file that does not compile (#610).
  */
-function addEntityPermissions(content: string, slug: string, teamRoles: string[]): string {
+export function addEntityPermissions(
+  content: string,
+  slug: string,
+  teamRoles: string[],
+  entries: EntityPermissionEntry[] = FEATURE_ENTITY_PERMISSIONS[slug],
+  origin = `${slug} content feature`
+): string {
   const code = codeOnly(content)
   if (keyedBy(slug, '\\[').test(code)) return content
   const open = code.match(keyedBy('entities', '\\{'))
@@ -325,10 +333,11 @@ function addEntityPermissions(content: string, slug: string, teamRoles: string[]
     const kept = list.filter(role => teamRoles.includes(role))
     return `[${(kept.length ? kept : ['owner']).map(role => `'${role}'`).join(', ')}]`
   }
-  const lines = FEATURE_ENTITY_PERMISSIONS[slug].map(
+  const lines = entries.map(
     ({ action, roles: list, dangerous }) => `${indent}  { action: '${action}', roles: ${roles(list)}${dangerous ? ', dangerous: true' : ''} },`
   )
-  const block = ['', `${indent}// ${slug.toUpperCase()} (added with the ${slug} content feature)`, `${indent}${slug}: [`, ...lines, `${indent}],`, ''].join('\n')
+  const key = /^[A-Za-z_$][\w$]*$/.test(slug) ? slug : `'${slug}'`
+  const block = ['', `${indent}// ${slug.toUpperCase()} (added with the ${origin})`, `${indent}${key}: [`, ...lines, `${indent}],`, ''].join('\n')
   const at = open.index! + open[0].length
   return content.slice(0, at) + block + content.slice(at)
 }

@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { printExperimentalNotice } from '../utils/experimental.js'
 import { packageText } from '../utils/shown-path.js'
+import { addPluginEntityPermissions } from '../utils/plugin-permissions.js'
 import type { DependencyOwner, InstallOptions, PeerDepIssue, PostinstallContext } from '../types/nextspark-package.js'
 
 interface AddPluginOptions extends InstallOptions {
@@ -106,6 +107,12 @@ export async function addPlugin(
       }
 
       await runPostinstall(packageJson, result.installedPath, context)
+    }
+
+    // The entities of the plugin get permissions, or the menu lists them to roles that get a 403 (#645)
+    const permitted = addPluginEntityPermissions(process.cwd(), result.installedPath, result.name)
+    if (permitted.length > 0) {
+      console.log(chalk.gray(`    Permissions added to config/permissions.config.ts for: ${permitted.join(', ')}`))
     }
 
     pendingDependencies.push({
