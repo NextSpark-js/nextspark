@@ -1,6 +1,6 @@
 "use client";
 
-import { changePasswordSchema, type ChangePasswordFormData } from "@nextsparkjs/core/lib/validation";
+import { createChangePasswordSchema, type ChangePasswordFormData } from "@nextsparkjs/core/lib/validation-schemas";
 import { useAuth } from "@nextsparkjs/core/hooks/useAuth";
 import { useUserProfile } from "@nextsparkjs/core/hooks/useUserProfile";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,7 +9,7 @@ import {
   CheckCircle, 
   Loader2
 } from "lucide-react";
-import { useState, useCallback, useEffect, useContext } from "react";
+import { useState, useCallback, useEffect, useContext, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { QueryClientContext } from "@tanstack/react-query";
@@ -37,6 +37,7 @@ function UpdatePasswordPage() {
   const router = useRouter();
   const t = useTranslations('settings');
   const tCommon = useTranslations('common');
+  const tValidation = useTranslations('validation');
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +47,9 @@ function UpdatePasswordPage() {
   // An account with no password sets a first one in this same form, without the current password (#644)
   const first = !hasPassword && canSetPassword;
   const tp = (key: string) => t(first ? `password.setFirst.${key}` : `password.${key}`);
+
+  // The rules say themselves in the language of the interface; the schema asks for 'validation.password.min' and the catalog namespace is already 'validation'
+  const changePasswordSchema = useMemo(() => createChangePasswordSchema((key) => tValidation(key.replace(/^validation\./, ''))), [tValidation]);
 
   const form = useForm<ChangePasswordFormData>({
     // A first password (#644) has no current one: the change rules run with a placeholder that no new password can equal

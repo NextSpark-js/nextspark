@@ -51,9 +51,9 @@ test('asks for the new password and its confirmation, not for a current one nor 
 test('a password that does not meet the rules, or a confirmation that differs, sends nothing', async () => {
   view()
   fill('short')
-  await waitFor(() => expect(screen.getByText('Password must be at least 8 characters')).toBeTruthy())
+  await waitFor(() => expect(screen.getByText('validation.password.min')).toBeTruthy())
   fill('Sup3rSecret', 'Sup3rSecreT')
-  await waitFor(() => expect(screen.getByText("Passwords don't match")).toBeTruthy())
+  await waitFor(() => expect(screen.getByText('validation.password.match')).toBeTruthy())
   expect(requests).toHaveLength(0)
 })
 
@@ -88,4 +88,10 @@ test('an account with a password keeps the change form, sent through changePassw
   fill('NewPass123')
   await waitFor(() => expect(changePassword).toHaveBeenCalledWith('OldPass123', 'NewPass123', false))
   expect(requests).toHaveLength(0)
+})
+
+// #644: the rule messages of both forms come from the catalog, in every language that has the keys
+test.each(['en', 'es'])('the catalog %s says every password rule of the first-password and change forms', lang => {
+  const { password } = require(`../../../src/messages/${lang}/validation.json`)
+  for (const key of ['min', 'uppercase', 'lowercase', 'number', 'match', 'different', 'currentRequired']) expect(typeof password[key]).toBe('string')
 })
