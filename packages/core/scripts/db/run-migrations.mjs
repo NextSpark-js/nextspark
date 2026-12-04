@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import { migrationTimeLimit, migrationClient, ignoredParametersNotice, runAndRecordMigration, migrationFailure } from './migration-time-limit.mjs';
 import { getConfig } from '../build/registry/config.mjs';
-import { isProduction, isSampleDataMigration, sampleDataPolicy } from './sample-data.mjs';
+import { isProduction, isSampleDataMigration, sampleDataPolicy, sampleDataLocale } from './sample-data.mjs';
 import { projectEnvFiles } from '../utils/env-files.mjs';
 import { compareMigrations } from './migration-order.mjs';
 import { collectAllMigrations, collectCoreMigrations } from './migration-files.mjs';
@@ -219,6 +219,8 @@ async function runMigrations() {
 
     // 029_sample_accounts_outside_development.sql reads it: a run that applies sample data keeps the sample accounts
     await client.query("SELECT set_config('nextspark.seed_sample_data', $1, false)", [SAMPLE_DATA.apply ? 'on' : 'off']);
+    // The sample-data migrations give their users this language (the project's default; 'en' when unset)
+    await client.query("SELECT set_config('nextspark.default_locale', $1, false)", [sampleDataLocale(projectRoot)]);
     client.on('notice', notice => {
       if (notice.message?.startsWith('Sample accounts:')) console.log(`🔐 ${notice.message}`);
       // 044: credential accounts it fixed, and the ones it left that need a manual step
@@ -533,6 +535,8 @@ async function runEntityMigrations() {
     const nested = await nestedSlugsSetting(projectRoot);
     if (nested.warning) console.warn(`⚠️  ${nested.warning}`);
     if (!DRY_RUN) await client.query("SELECT set_config('nextspark.pages_allow_nested_slugs', $1, false)", [nested.setting]);
+    // the sample data of the project (blog, crm, productivity) gives its users this language; see runMigrations
+    if (!DRY_RUN) await client.query("SELECT set_config('nextspark.default_locale', $1, false)", [sampleDataLocale(projectRoot)]);
     log("🔄 Running content & entity migrations (sample_data deferred)...\n");
     log(`📌 Project: ${PROJECT_NAME}\n`);
 

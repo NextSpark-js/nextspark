@@ -8,6 +8,9 @@
 // file that is not applied is not recorded either, so a later run that asks
 // for it still applies it.
 
+import fs from 'fs';
+import path from 'path';
+
 export const SAMPLE_DATA_FLAG = '--sample-data';
 export const SAMPLE_DATA_VARIABLE = 'NEXTSPARK_SEED_SAMPLE_DATA';
 /** Passed only by demo-reset.mjs, once it has checked the environment and the database; counts only in demo mode. */
@@ -48,4 +51,17 @@ export function sampleDataPolicy({ argv = [], env = {}, fileEnv = {} }) {
     return { apply: true, notice: 'Sample data is applied (development). Its accounts share a documented password: use this only on a local database, and never use a database seeded this way in production (its sample accounts are kept, and later migrations do not disable them).' };
   }
   return { apply: false, notice: `Sample data is not applied. For a local development database, run \`pnpm db:seed\` (or pass ${SAMPLE_DATA_FLAG}, or set ${SAMPLE_DATA_VARIABLE}=1).` };
+}
+
+/**
+ * The language the sample users take: the project's `i18n.defaultLocale` (config/app.config.ts), 'en' when the
+ * file or the value is missing. The runner hands it to the sample-data migrations as `nextspark.default_locale`.
+ */
+export function sampleDataLocale(projectRoot) {
+  try {
+    const content = fs.readFileSync(path.join(projectRoot, 'config', 'app.config.ts'), 'utf8');
+    return content.match(/defaultLocale\s*:\s*['"]([a-zA-Z]{2,3}(?:-[a-zA-Z0-9]+)*)['"]/)?.[1] ?? 'en';
+  } catch {
+    return 'en';
+  }
 }
