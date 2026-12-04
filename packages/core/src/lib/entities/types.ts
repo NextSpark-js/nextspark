@@ -273,6 +273,8 @@ export interface EntityConfig {
       showInTopbar: boolean
       /** Filter configurations for list view (optional) */
       filters?: EntityFilterConfig[]
+      /** Rows per page in the list view (default 10, at most 100) */
+      pageSize?: number
     }
     public: {
       /** Has public archive/list page */

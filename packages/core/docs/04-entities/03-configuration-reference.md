@@ -405,7 +405,7 @@ Controla cómo se muestra y comporta en la interfaz.
 
 Configuración para el área del dashboard.
 
-**Tipo:** `{ showInMenu: boolean; showInTopbar: boolean; filters?: EntityFilterConfig[] }`
+**Tipo:** `{ showInMenu: boolean; showInTopbar: boolean; filters?: EntityFilterConfig[]; pageSize?: number }`
 
 ```typescript
 {
@@ -413,6 +413,7 @@ Configuración para el área del dashboard.
     dashboard: {
       showInMenu: true,      // Aparece en menú lateral
       showInTopbar: true,    // Aparece en quick-create dropdown
+      pageSize: 25,          // Filas por página en la lista (opcional, 10 por defecto, máximo 100)
       filters: [             // Filtros en lista (opcional)
         { field: 'status', type: 'multiSelect' },
         { field: 'priority', type: 'multiSelect' }
@@ -429,6 +430,10 @@ Configuración para el área del dashboard.
 **`showInTopbar`:**
 - `true`: Botón rápido de creación en el header
 - `false`: Sin quick-create
+
+**`pageSize`:** (opcional)
+- Filas que la lista del dashboard pide por página (10 por defecto, entre 1 y 100). La lista pide al servidor una página por vez, con búsqueda, filtros y orden aplicados en el servidor
+- Las columnas con `api.sortable: true` ordenan al hacer clic en su encabezado
 
 **`filters`:** (opcional)
 - Array de configuraciones de filtro para la vista de lista

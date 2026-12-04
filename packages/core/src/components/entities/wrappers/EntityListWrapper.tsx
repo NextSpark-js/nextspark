@@ -39,6 +39,7 @@ import { usePermission } from '../../../lib/permissions/hooks'
 import type { Permission } from '../../../lib/permissions/types'
 import { sel } from '../../../lib/test'
 import { toast } from 'sonner'
+import { listPageSize } from '../../../lib/api/pagination'
 import type { EntityListFirstPage } from '../../../lib/api/entity/list-first-page'
 
 /** The server-read first pages this document has shown, by key: one seen again comes from the router cache (back/forward). */
@@ -116,6 +117,13 @@ export function EntityListWrapper({
   const [isSearching, setIsSearching] = useState(false) // Subtle indicator for search
   const [dataError, setDataError] = useState<string | null>(null)
 
+  // Pager and order (#642): the API reads one page at a time, whatever the rows the entity has
+  const [page, setPage] = useState(1)
+  const [chosenPageSize, setChosenPageSize] = useState<number | null>(null)
+  const pageSize = chosenPageSize ?? listPageSize(entityConfig?.ui.dashboard.pageSize)
+  const [total, setTotal] = useState(firstPage?.total ?? 0)
+  const [sort, setSort] = useState<{ field: string; direction: 'asc' | 'desc' } | null>(null)
+
   // Selection state for bulk actions
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
@@ -168,14 +176,20 @@ export function EntityListWrapper({
       if (process.env.NODE_ENV === 'development') console.log(`[EntityListWrapper] Loading data for "${entityType}" (filters:`, apiFilters, ')')
 
       const result = await listEntityData(entityType, {
-        limit: 50,
+        page,
+        limit: pageSize,
         includeMeta: true,
+        ...(sort && { sortBy: sort.field, sortOrder: sort.direction }),
         ...(Object.keys(apiFilters).length > 0 && { filters: apiFilters })
       })
 
       if (process.env.NODE_ENV === 'development') console.log(`[EntityListWrapper] Loaded ${result.data.length} items for "${entityType}"`)
       setData(result.data as Record<string, unknown>[])
+      const loadedTotal = result.info?.total ?? result.data.length
+      setTotal(loadedTotal)
       setDataError(null)
+      // The last row of the last page was deleted: that page is gone, show the new last one
+      if (result.data.length === 0 && page > 1 && loadedTotal > 0) setPage(Math.ceil(loadedTotal / pageSize))
     } catch (err) {
       console.error(`[EntityListWrapper] Error loading data for "${entityType}":`, err)
       setDataError(text('errorLoading', { message: err instanceof Error ? err.message : text('unknownError') }))
@@ -184,10 +198,12 @@ export function EntityListWrapper({
       setIsInitialLoad(false)
       setIsSearching(false)
     }
-  }, [entityConfig, entityType, buildApiFilters, text])
+  }, [entityConfig, entityType, buildApiFilters, text, page, pageSize, sort])
 
   // Track previous filters and schema to detect changes
   const filtersKey = JSON.stringify(filters)
+  // What the rows are asked for: the filters, the page, its size and the order
+  const queryKey = `${filtersKey}|${page}|${pageSize}|${sort?.field}|${sort?.direction}`
   const prevFiltersKeyRef = useRef<string>('')
   const hasLoadedRef = useRef(false)
 
@@ -233,19 +249,24 @@ export function EntityListWrapper({
     if (!filtersMatchUrl) return
 
     const isInitial = !hasLoadedRef.current
-    const filtersChanged = prevFiltersKeyRef.current !== filtersKey
+    const filtersChanged = prevFiltersKeyRef.current !== queryKey
+    // A new search or filter starts again at the first page: the page it was on may not exist in the new rows
+    if (!isInitial && page !== 1 && !prevFiltersKeyRef.current.startsWith(`${filtersKey}|`)) {
+      setPage(1)
+      return
+    }
 
     const changedMeanwhile = loadedAtMutationRef.current !== entityMutations
 
     // Load on initial render, when filters change, or when an entity changed while the list was away
     if (isInitial || filtersChanged || changedMeanwhile) {
-      prevFiltersKeyRef.current = filtersKey
+      prevFiltersKeyRef.current = queryKey
       hasLoadedRef.current = true
       // The server's first page is this load when it was read in the team this page acts in; another team's is not shown
       if (isInitial && firstPage && firstPage.teamId === teamId) return
       loadData(isInitial)
     }
-  }, [entityConfig?.slug, filtersKey, filtersMatchUrl, loadData, signedIn, teamReady, firstPage, teamId, placeholder])
+  }, [entityConfig?.slug, queryKey, filtersKey, page, filtersMatchUrl, loadData, signedIn, teamReady, firstPage, teamId, placeholder])
 
   // Handle search input change
   const handleSearch = useCallback((query: string) => {
@@ -443,10 +464,16 @@ export function EntityListWrapper({
         teamId={teamId}
         useDefaultActions={true}
         showHeader={false}
+        currentSort={sort ?? undefined}
+        onSort={(field, direction) => { setSort({ field, direction }); setPage(1) }}
         pagination={{
-          pageSize: 10,
+          pageSize,
+          currentPage: page,
+          totalItems: total,
+          onPageChange: setPage,
+          onPageSizeChange: (size) => { setChosenPageSize(size); setPage(1) },
           showPageSizeSelector: true,
-          pageSizeOptions: [10, 20, 50, 100],
+          pageSizeOptions: [...new Set([10, 20, 50, 100, pageSize])].sort((a, b) => a - b),
         }}
       />
 

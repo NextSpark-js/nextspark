@@ -2,7 +2,7 @@
  * The first page of a dashboard entity list, read on the server (#574), so the empty state is in the page's HTML and
  * the list does not wait for its own request after hydrating.
  *
- * It answers what `GET /api/v1/<slug>?limit=50&includeMeta=true` (EntityListWrapper's first request) would answer the
+ * It answers what `GET /api/v1/<slug>?page=1&limit=<page size>&includeMeta=true` (EntityListWrapper's first request) would answer the
  * same browser: the session read from the database as the API reads it (a revoked session or a suspended account is
  * none), the team this session chose while the user still belongs to it (else the default team), no admin bypass (the
  * dashboard never sends its header), the `<slug>.list` permission decided by checkPermission's rule, and then the
@@ -16,6 +16,7 @@ import { isApiOperationEnabled } from '../../entities/api-access'
 import type { Permission } from '../../permissions/types'
 import { resolveEntityFromUrl, validateEntityOperation } from './resolver'
 import { listEntityRecords } from './generic-handler'
+import { listPageSize } from '../pagination'
 
 /** The list's first page as the server read it. */
 export interface EntityListFirstPage {
@@ -25,10 +26,9 @@ export interface EntityListFirstPage {
   teamId: string
   /** The rows, as the API's JSON has them. */
   data: Record<string, unknown>[]
+  /** The rows the whole list has (every page), for the pager. */
+  total: number
 }
-
-/** EntityListWrapper's first request: `listEntityData(slug, { limit: 50, includeMeta: true })`. */
-const FIRST_PAGE_QUERY = 'limit=50&includeMeta=true'
 
 /**
  * @param slug - the entity
@@ -52,14 +52,14 @@ export async function readEntityListFirstPage(
     const page = await listEntityRecords({
       entityConfig,
       entityName,
-      url: new URL(`http://list/?${FIRST_PAGE_QUERY}`),
+      url: new URL(`http://list/?limit=${listPageSize(entityConfig.ui?.dashboard?.pageSize)}&includeMeta=true`),
       userId,
       teamId: membership.teamId,
       isBypass: false,
     })
     if (!('meta' in page)) return null // a rejected parameter: the API answers it
     // The JSON the API sends (dates as strings), not the driver's values
-    return { key: randomUUID(), teamId: membership.teamId, data: JSON.parse(JSON.stringify(page.data)) }
+    return { key: randomUUID(), teamId: membership.teamId, data: JSON.parse(JSON.stringify(page.data)), total: page.meta.total }
   } catch (error) {
     console.error(`[entity-list] Server read of the first page of "${slug}" failed:`, error)
     return null

@@ -100,7 +100,7 @@ const SESSION = {
 const TEAM = { id: 'team-1', name: 'Team 1', slug: 'team-1', userRole: 'owner', joinedAt: '2026-01-01T00:00:00Z' }
 let reads = 0
 // A new key per test: the list shows a page once per document (its module remembers the keys)
-const page = () => ({ key: `read-${++reads}`, teamId: 'team-1', data: [{ id: 'p1', title: 'Home' }, { id: 'p2', title: 'About' }] })
+const page = () => ({ key: `read-${++reads}`, teamId: 'team-1', data: [{ id: 'p1', title: 'Home' }, { id: 'p2', title: 'About' }], total: 2 })
 
 /** Every render's readiness, tagged with where it ran: the server, the hydration render (before the first commit), or after. */
 const readiness: string[] = []

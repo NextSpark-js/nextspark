@@ -56,7 +56,7 @@ jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }))
 import { EntityListWrapper } from '@/core/components/entities/wrappers/EntityListWrapper'
 
 let n = 0
-const page = (data: Array<Record<string, unknown>>, teamId = 'team-1'): EntityListFirstPage => ({ key: `read-${++n}`, teamId, data })
+const page = (data: Array<Record<string, unknown>>, teamId = 'team-1'): EntityListFirstPage => ({ key: `read-${++n}`, teamId, data, total: data.length })
 const ROWS = [{ id: 'p1', title: 'Home' }, { id: 'p2', title: 'About' }]
 
 /**

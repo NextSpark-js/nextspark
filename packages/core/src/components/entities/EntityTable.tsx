@@ -647,6 +647,7 @@ export function EntityTable<T extends { id: string } = { id: string }>({
                         key={column.key}
                         className={cn('min-w-[100px]', column.headerClassName)}
                         style={column.width ? { width: column.width } : undefined}
+                        aria-sort={currentSort?.field === column.key ? (currentSort.direction === 'asc' ? 'ascending' : 'descending') : undefined}
                       >
                         {column.sortable && onSort ? (
                           <Button
@@ -661,6 +662,7 @@ export function EntityTable<T extends { id: string } = { id: string }>({
                             className="-ml-3 h-8 font-medium"
                           >
                             {column.header}
+                            {currentSort?.field === column.key && (currentSort.direction === 'asc' ? ' ↑' : ' ↓')}
                           </Button>
                         ) : (
                           <span className="font-medium">{column.header}</span>

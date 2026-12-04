@@ -28,6 +28,9 @@ export interface EntityListParams {
   userId?: string
   filters?: Record<string, string>
   includeMeta?: boolean
+  /** A field of the entity (or a base column) to order by; the list API validates it */
+  sortBy?: string
+  sortOrder?: 'asc' | 'desc'
 }
 
 export interface EntityListResponse {
@@ -175,7 +178,11 @@ export class EntityApiClient {
     if (params.limit) url.searchParams.set('limit', params.limit.toString())
     if (params.userId) url.searchParams.set('userId', params.userId)
     if (params.includeMeta) url.searchParams.set('includeMeta', 'true')
-    
+    if (params.sortBy) {
+      url.searchParams.set('sortBy', params.sortBy)
+      url.searchParams.set('sortOrder', params.sortOrder ?? 'asc')
+    }
+
     // Add filters
     if (params.filters) {
       Object.entries(params.filters).forEach(([key, value]) => {

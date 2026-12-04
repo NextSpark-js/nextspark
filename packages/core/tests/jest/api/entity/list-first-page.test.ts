@@ -1,6 +1,6 @@
 /**
  * #574: the dashboard list page reads its first page on the server with the list API's own read
- * (listEntityRecords). For the same user, team and role it must answer what `GET /api/v1/<slug>?limit=50&includeMeta=true`
+ * (listEntityRecords). For the same user, team and role it must answer what `GET /api/v1/<slug>?limit=<page size>&includeMeta=true`
  * answers that user (the same query, the same rows, the same hidden fields), and nothing whenever the API would refuse.
  */
 import { harness, makeRequest, listUrl, SESSION_AUTH } from './__helpers__/generic-handler-harness'
@@ -58,7 +58,7 @@ function given({ role, teamId = 'team-1', sessionId = 's1', entity = ENTITY() }:
 }
 
 const api = (teamId = 'team-1') =>
-  handleGenericList(makeRequest({ url: listUrl({ limit: '50', includeMeta: 'true' }), headers: { 'x-team-id': teamId } })) as unknown as Promise<Res>
+  handleGenericList(makeRequest({ url: listUrl({ limit: '10', includeMeta: 'true' }), headers: { 'x-team-id': teamId } })) as unknown as Promise<Res>
 const listCalls = () => mocks.queryWithRLS.mock.calls.filter(([sql]: [string]) => sql.includes('FROM "pets"'))
 
 beforeEach(() => harness.reset())
@@ -74,6 +74,7 @@ describe.each(['owner', 'admin', 'member'])('role %s: the page answers what the 
     expect(fromApi.status).toBe(200)
     expect(fromPage?.data).toEqual(JSON.parse(JSON.stringify(fromApi.body.data)))
     expect(fromPage?.teamId).toBe('team-1')
+    expect(fromPage?.total).toBe(2)
     expect(listCalls()).toEqual(apiCalls)
     if (role === 'member') expect(fromPage?.data[0]).not.toHaveProperty('secret')
     else expect(fromPage?.data[0]).toHaveProperty('secret', 's1')
@@ -83,6 +84,18 @@ describe.each(['owner', 'admin', 'member'])('role %s: the page answers what the 
 test('the dates are the strings of the API JSON, not the driver values', async () => {
   given({ role: 'owner' })
   expect((await readEntityListFirstPage('pets', {}))?.data[0].adoptedAt).toBe('2026-01-02T03:04:05.000Z')
+})
+
+test('the page is as long as the entity config says (#642), 10 rows when it says nothing, and the total is the whole list', async () => {
+  given({ role: 'owner', entity: { ...ENTITY(), ui: { dashboard: { pageSize: 25 } } } as unknown as EntityConfig })
+  mocks.queryWithRLS.mockImplementation(async () => ROWS().map(row => ({ ...row, total_count: '120' })))
+  const fromPage = await readEntityListFirstPage('pets', {})
+  expect(listCalls()[0][1]).toContain(25)
+  expect(fromPage?.total).toBe(120)
+  mocks.queryWithRLS.mockClear()
+  given({ role: 'owner' })
+  await readEntityListFirstPage('pets', {})
+  expect(listCalls()[0][1]).toContain(10)
 })
 
 test('a role the API refuses (403) gets nothing, and no row is read', async () => {
