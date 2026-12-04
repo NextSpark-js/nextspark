@@ -40,7 +40,6 @@
     "typeNotAllowed": "File type {type} not allowed.",
     "typeNotAccepted": "File type not allowed. Accepted types: {types}",
     "tooLargeNamed": "File {name} is too large. Maximum size is {max}MB.",
-    "tooLargeMax": "The file is too large. The maximum size is {max}MB.",
     "tooManyFiles": "At most {max} files per upload",
     "cancelled": "Upload cancelled",
     "noFileReturned": "The upload returned no file",

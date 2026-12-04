@@ -40,7 +40,6 @@
     "typeNotAllowed": "Tipo de archivo {type} no permitido.",
     "typeNotAccepted": "Tipo de archivo no permitido. Tipos aceptados: {types}",
     "tooLargeNamed": "El archivo {name} es demasiado grande. El tamaño máximo es {max}MB.",
-    "tooLargeMax": "El archivo es demasiado grande. El tamaño máximo es de {max}MB.",
     "tooManyFiles": "Como máximo {max} archivos por subida",
     "cancelled": "Subida cancelada",
     "noFileReturned": "La subida no devolvió ningún archivo",
