@@ -64,9 +64,6 @@ export const changePasswordSchema = z.object({
   path: ['newPassword'],
 });
 
-/** The first password of an account that has none (#644): the rules of the new password of a change. */
-export const setPasswordSchema = z.object({ newPassword: changePasswordSchema.shape.newPassword });
-
 export const profileSchema = z.object({
   firstName: z.string().min(2, 'First name must be at least 2 characters'),
   lastName: z.string().min(2, 'Last name must be at least 2 characters'),

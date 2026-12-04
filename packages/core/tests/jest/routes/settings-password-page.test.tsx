@@ -81,7 +81,7 @@ test('the "sign out other devices" checkbox reaches changePassword with the valu
 test('account without a password in an app with password sign-in: the form for a first password, no current password, no redirect (#644)', async () => {
   useUserProfile.mockReturnValue({ hasPassword: false, canSetPassword: true, isLoading: false })
   const { container } = render(<QueryClientProvider client={new QueryClient()}><UpdatePasswordPage /></QueryClientProvider>)
-  expect(await screen.findByText('title')).toBeTruthy()
+  expect(await screen.findByText('password.setFirst.title')).toBeTruthy()
   expect(container.querySelector('form')).not.toBeNull()
   expect(container.querySelector('#currentPassword')).toBeNull()
   expect(container.querySelector('#newPassword')).not.toBeNull()

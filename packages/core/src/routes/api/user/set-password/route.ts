@@ -4,9 +4,13 @@ import { auth } from '@nextsparkjs/core/lib/auth'
 import { getAuthorizationSession } from '@nextsparkjs/core/lib/auth/authorization-session'
 import { isPasswordLoginEnabled } from '@nextsparkjs/core/lib/auth/auth-methods'
 import { AUTH_CONFIG } from '@nextsparkjs/core/lib/config'
-import { setPasswordSchema } from '@nextsparkjs/core/lib/validation'
+import * as z from 'zod'
+import { changePasswordSchema } from '@nextsparkjs/core/lib/validation'
 import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit'
 import { corsPreflight } from '@nextsparkjs/core/lib/api/cors-response'
+
+/** The first password: the rules of the new password of a change (kept here, off the client's lib/validation). */
+const setPasswordSchema = z.object({ newPassword: changePasswordSchema.shape.newPassword })
 
 /**
  * Sets the first password of the signed-in user whose account has none (a sign-up by email code or by Google). Better
