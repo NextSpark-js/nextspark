@@ -3,6 +3,14 @@ import { createApiError, readJsonObject } from '@nextsparkjs/core/lib/api/error-
 import { getAuthorizationSession } from '@nextsparkjs/core/lib/auth/authorization-session'
 import { queryOneWithRLS, mutateWithRLS, queryOne } from '@nextsparkjs/core/lib/db'
 import { profileSchema } from '@nextsparkjs/core/lib/validation'
+import { updateProfileSchema } from '@nextsparkjs/core/lib/users/schema'
+
+// The form's rules, with the upper bounds of PATCH /api/v1/users/:id: the names go into the session cookie. Kept here,
+// on the server, so the client schema the auth pages share stays the same size.
+const profileUpdateSchema = profileSchema.extend({
+  firstName: profileSchema.shape.firstName.max(updateProfileSchema.shape.firstName.unwrap().maxLength ?? 100),
+  lastName: profileSchema.shape.lastName.max(updateProfileSchema.shape.lastName.unwrap().maxLength ?? 100),
+})
 import { MetaService, MetaValueTooLargeError } from '@nextsparkjs/core/lib/services/meta.service'
 import { accountThemeCookie, toAccountTheme } from '@nextsparkjs/core/lib/theme/account-theme-cookie'
 import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit'
@@ -101,7 +109,7 @@ export const PATCH = withRateLimitTier(async (request: NextRequest) => {
     // Handle profile data updates
     if (Object.keys(profileData).length > 0) {
       // Validate the request body
-      const validationResult = profileSchema.safeParse(profileData)
+      const validationResult = profileUpdateSchema.safeParse(profileData)
       if (!validationResult.success) {
         return createApiError('Invalid data', 400, validationResult.error.issues, 'VALIDATION_ERROR')
       }

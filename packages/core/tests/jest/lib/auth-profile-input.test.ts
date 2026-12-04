@@ -1,11 +1,10 @@
 /**
  * The name and avatar fields a Better Auth route writes from the body (update-user, sign-up, first code or link
- * sign-in) get the bounds of the profile schema, checked before the route runs; the profile form and the invitation
- * sign-up take the same bounds.
+ * sign-in) get the bounds of the profile schema, checked before the route runs (PATCH /api/user/profile has the same
+ * bounds: tests/jest/api/input-validation/user-routes.test.ts).
  */
 import { describe, test, expect } from '@jest/globals'
 import { profileInputProblem, profileInputPlugin, isOwnAvatar } from '@/core/lib/auth/profile-input-plugin'
-import { profileSchema, partialProfileSchema } from '@/core/lib/validation'
 
 const long = (n: number) => 'A'.repeat(n)
 
@@ -61,14 +60,5 @@ describe('profileInputPlugin', () => {
       body: expect.objectContaining({ code: 'INVALID_PROFILE_FIELD' }),
     })
     await expect(hook.handler({ path: '/update-user', body: { firstName: 'Ana' } } as never)).resolves.toBeUndefined()
-  })
-})
-
-describe('profile form schemas', () => {
-  test('refuse names over 100 characters', () => {
-    const base = { firstName: 'Ana', lastName: 'Diaz', country: '', timezone: '', language: 'en' }
-    expect(profileSchema.safeParse(base).success).toBe(true)
-    expect(profileSchema.safeParse({ ...base, firstName: long(101) }).success).toBe(false)
-    expect(partialProfileSchema.safeParse({ lastName: long(101) }).success).toBe(false)
   })
 })

@@ -65,9 +65,8 @@ export const changePasswordSchema = z.object({
 });
 
 export const profileSchema = z.object({
-  // The upper bounds of PATCH /api/v1/users/:id (lib/users/schema): the names go into the session cookie
-  firstName: z.string().min(2, 'First name must be at least 2 characters').max(100, 'First name must be at most 100 characters'),
-  lastName: z.string().min(2, 'Last name must be at least 2 characters').max(100, 'Last name must be at most 100 characters'),
+  firstName: z.string().min(2, 'First name must be at least 2 characters'),
+  lastName: z.string().min(2, 'Last name must be at least 2 characters'),
   // May be empty: an account starts with neither (sign-up does not ask for them), and the profile form must still
   // save a name change without them. The API stores an empty one as NULL (#433)
   country: z.string(),
@@ -77,8 +76,8 @@ export const profileSchema = z.object({
 
 // Partial profile schema without language (language is handled separately)
 export const partialProfileSchema = z.object({
-  firstName: z.string().min(2, 'First name must be at least 2 characters').max(100, 'First name must be at most 100 characters').optional(),
-  lastName: z.string().min(2, 'Last name must be at least 2 characters').max(100, 'Last name must be at most 100 characters').optional(),
+  firstName: z.string().min(2, 'First name must be at least 2 characters').optional(),
+  lastName: z.string().min(2, 'Last name must be at least 2 characters').optional(),
   country: z.string().min(1, 'Please select a country').optional(),
   timezone: z.string().min(1, 'Please select a timezone').optional(),
   language: z.string().min(1, 'Please select a language').optional(),

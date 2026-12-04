@@ -58,6 +58,9 @@ describe('PATCH /api/user/profile', () => {
       ['a country given null', { ...VALID_PROFILE, country: null }],
       ['a timezone given an array', { ...VALID_PROFILE, timezone: ['UTC'] }],
       ['only some of the profile fields', { firstName: 'Ana' }],
+      // the upper bounds of PATCH /api/v1/users/:id: the names go into the session cookie
+      ['a first name over 100 characters', { ...VALID_PROFILE, firstName: 'A'.repeat(101) }],
+      ['a last name over 100 characters', { ...VALID_PROFILE, lastName: 'B'.repeat(10000) }],
     ], {})
 
     // A new account has no country or timezone, and the form sends them empty with a name change (#433)

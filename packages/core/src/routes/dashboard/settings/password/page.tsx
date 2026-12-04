@@ -259,10 +259,9 @@ function UpdatePasswordPage() {
               {/* Action Section - Checkbox and Button */}
               <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 pt-2">
                 <div className="flex items-center space-x-2">
-                  {/* Radix's Checkbox is a button: register() never sees it change, so the value is set by hand */}
+                  {/* Radix's Checkbox is a button: register() never sees it change, so its value is set by hand */}
                   <Checkbox
                     id="revokeOtherSessions"
-                    checked={watch("revokeOtherSessions") === true}
                     onCheckedChange={(checked: boolean | 'indeterminate') => setValue("revokeOtherSessions", checked === true)}
                   />
                   <Label
