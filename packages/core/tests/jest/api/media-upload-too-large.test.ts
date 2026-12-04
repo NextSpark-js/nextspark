@@ -67,11 +67,26 @@ describe('POST /api/v1/media/upload over the limit', () => {
     expect(body.message).not.toMatch(/multipart/i)
   })
 
-  it('names the biggest limit of the config (a video may be larger than an image)', async () => {
+  it('a video allowed above 10 MB is still 413 above what the server reads (10 MB), not "multipart"', async () => {
     mediaConfig.value = { maxSizeMB: 10, maxSizeVideoMB: 50 }
-    const response = await unreadable(80 * MB)
+    for (const declared of [11 * MB, 80 * MB]) {
+      const response = await unreadable(declared)
+      expect(response.status).toBe(413)
+      expect((await response.json() as { code: string; details: { maxSize: string } })).toMatchObject({ code: 'FILE_TOO_LARGE', details: { maxSize: '10MB' } })
+    }
+  })
+
+  it('a project whose types are all allowed less than 10 MB names that smaller limit', async () => {
+    mediaConfig.value = { maxSizeMB: 5 }
+    const response = await unreadable(6 * MB)
     expect(response.status).toBe(413)
-    expect((await response.json() as { details: { maxSize: string } }).details.maxSize).toBe('50MB')
+    expect((await response.json() as { details: { maxSize: string } }).details.maxSize).toBe('5MB')
+  })
+
+  it('a file of a type allowed 50 MB that reaches the handler is judged by its own limit (50 MB), not 10', async () => {
+    mediaConfig.value = { maxSizeMB: 10, maxSizeVideoMB: 50 }
+    expect((await withFile('video/mp4', 12 * MB)).status).not.toBe(413)
+    expect((await withFile('image/png', 12 * MB)).status).toBe(413)
   })
 
   it('a body that cannot be read and is small, or declares no size, is still 415 "multipart"', async () => {

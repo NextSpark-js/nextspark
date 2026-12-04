@@ -22,6 +22,9 @@ const localFallbackAllowed = () => process.env.NODE_ENV !== 'production'
 
 const MB = 1024 * 1024
 
+/** What Next.js reads of a request body when it goes through the proxy (`experimental.proxyClientMaxBodySize`, 10 MB unless the project raises it): a larger body arrives cut and does not parse. */
+const PROXY_BODY_LIMIT_MB = 10
+
 /** 413 for a file over the limit; `details.maxSize` is what the media UI says in the language of the interface (#656). */
 const fileTooLarge = (message: string, maxSizeMB: number, fileSize?: number) =>
   createApiError(message, 413, { maxSize: `${maxSizeMB}MB`, ...(fileSize != null && { fileSize: `${(fileSize / MB).toFixed(2)}MB` }) }, 'FILE_TOO_LARGE')
@@ -73,11 +76,13 @@ export const POST = withRateLimitTier(async (request: NextRequest) => {
     try {
       formData = await request.formData()
     } catch {
-      // A body over the limit cannot be read whole (the server stops at the body size limit of its proxy, 10 MB by default):
-      // it fails like a malformed one, so it is told apart by the size the client declared (#656)
-      const biggestMB = Math.max(...allowedMimeTypes().map(maxSizeMBFor))
+      // A body over the limit cannot be read whole (the server stops at the body size limit of its proxy): it fails like a
+      // malformed one, so it is told apart by the size the client declared (#656). Which type the file has is not known, so the
+      // limit named is the smaller of the biggest one a type may have and what the server reads: a video allowed 50 MB is
+      // refused here above 10 MB (the body limit), an image allowed 10 MB above 10 MB, and no project is told "multipart"
+      const biggestMB = Math.min(PROXY_BODY_LIMIT_MB, Math.max(...allowedMimeTypes().map(maxSizeMBFor)))
       const declared = Number(request.headers.get('content-length'))
-      if (declared > biggestMB * MB) return fileTooLarge(`The upload is too large. The maximum size is ${biggestMB}MB.`, biggestMB)
+      if (declared > biggestMB * MB) return fileTooLarge(`The upload is too large. The maximum size of an upload to this server is ${biggestMB}MB.`, biggestMB)
       return createApiError('Request body must be multipart/form-data', 415, undefined, 'UNSUPPORTED_MEDIA_TYPE')
     }
     const files = Array.from(formData.getAll('files') as unknown[])

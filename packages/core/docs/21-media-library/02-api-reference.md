@@ -296,7 +296,7 @@ curl -X POST "https://yourdomain.com/api/v1/media/upload" \
 ### Validation
 
 - File type must be in `MEDIA_CONFIG.allowedMimeTypes`
-- File size must not exceed `MEDIA_CONFIG.maxSizeMB` (general), `maxSizeImageMB` (images), or `maxSizeVideoMB` (videos). A file over its limit answers `413`, code `FILE_TOO_LARGE`, with the limit in the message and in `details.maxSize` (`"10MB"`); the media UI says it in the language of the interface. A body that the server cannot read whole is told apart by the size the client declared: over the biggest limit it is the same `413`. The app server reads at most 10 MB of a request body by default (Next.js `experimental.proxyClientMaxBodySize`), so larger files go through direct upload (S3) or that option is raised
+- File size must not exceed `MEDIA_CONFIG.maxSizeMB` (general), `maxSizeImageMB` (images), or `maxSizeVideoMB` (videos). A file over its limit answers `413`, code `FILE_TOO_LARGE`, with the limit in the message and in `details.maxSize` (`"10MB"`); the media UI says it in the language of the interface. A body that the server cannot read whole is told apart by the size the client declared: above the smaller of the biggest limit of a type and the 10 MB the server reads, it is the same `413`, naming that limit (a video allowed 50 MB is refused above 10 MB through this route). The app server reads at most 10 MB of a request body by default (Next.js `experimental.proxyClientMaxBodySize`), so larger files go through direct upload (S3) or that option is raised
 - At most 100 files per request (`400`, code `TOO_MANY_FILES`)
 - A file of zero bytes is refused (`400`, code `EMPTY_FILE`)
 - The body must be `multipart/form-data` (`415`, code `UNSUPPORTED_MEDIA_TYPE`)
