@@ -131,6 +131,11 @@ const DYNAMIC_TRANSLATION_ALLOWLIST: Record<string, { groups: TranslationGroup[]
     namespaces: 'the top-level keys of the plugin\'s own messages/ catalogs',
     reason: 'the bare call reads the catalog of the plugin\'s own NextIntlClientProvider (MarketplaceMessages), not the route group\'s messages.',
   },
+  'packages/core/src/hooks/useValidationSchemas.ts:19': {
+    groups: ['auth', 'dashboard'],
+    namespaces: 'validation',
+    reason: 'the schemas of lib/validation-schemas read validation.<key> themselves, so the hook gives them the whole catalog; auth and dashboard provide validation.',
+  },
   'packages/core/src/hooks/useContentTranslation.ts:18': {
     groups: ['dashboard'],
     namespaces: 'every ENTITY_REGISTRY key',

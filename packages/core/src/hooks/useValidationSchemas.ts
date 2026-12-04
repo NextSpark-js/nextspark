@@ -15,7 +15,8 @@ import {
  * Uses useMemo to prevent unnecessary re-creation of schemas
  */
 export function useValidationSchemas() {
-  const t = useTranslations('validation');
+  // The whole catalog, not the `validation` namespace: the schemas ask for `validation.<key>` themselves
+  const t = useTranslations();
 
   const schemas = useMemo(() => ({
     login: createLoginSchema(t),
