@@ -17,5 +17,7 @@ test('every key of the footer namespace is read by the default public footer, in
   const english = keysOf('en')
   assert.ok(english.length > 0)
   for (const key of english) assert.ok(FOOTER.includes(`'${key}'`), `footer.${key} is not read by PublicFooter`)
-  for (const locale of LOCALES) assert.deepEqual(keysOf(locale), english, locale)
+  // en and es hold the same keys; fr, de, it and pt may lag behind but hold none English lacks (#637)
+  assert.deepEqual(keysOf('es'), english, 'es')
+  for (const locale of LOCALES) assert.deepEqual(keysOf(locale).filter(key => !english.includes(key)), [], locale)
 })

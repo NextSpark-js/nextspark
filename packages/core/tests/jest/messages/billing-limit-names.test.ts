@@ -11,6 +11,7 @@ import de from '@/core/messages/de/index'
 import fr from '@/core/messages/fr/index'
 import it_ from '@/core/messages/it/index'
 import pt from '@/core/messages/pt/index'
+import { isRequired } from './required-locales'
 
 const LOCALES = { en, es, de, fr, it: it_, pt } as Record<string, Record<string, any>>
 const PROJECTS = path.join(__dirname, '../../../templates/projects')
@@ -25,7 +26,7 @@ describe('billing limit names', () => {
   test('the templates name at least the projects limit', () => {
     expect(slugs).toContain('projects')
   })
-  test.each(Object.keys(LOCALES))('%s has a name for every limit the templates use', (locale) => {
+  test.each(Object.keys(LOCALES).filter(isRequired))('%s has a name for every limit the templates use', (locale) => {
     const limits = LOCALES[locale].billing.limits
     for (const slug of new Set(slugs)) expect(typeof limits[slug]).toBe('string')
   })

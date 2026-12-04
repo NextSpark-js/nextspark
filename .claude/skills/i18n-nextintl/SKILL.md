@@ -292,7 +292,7 @@ const message = t('greeting', { name: userName })
 Before committing i18n changes:
 
 - [ ] All user-facing text uses translation keys (no hardcoded strings)
-- [ ] Translation keys exist in ALL supported locales (en, es)
+- [ ] Translation keys exist in en and es (required); fr, de, it and pt may lag behind and fall back to English per key (`pnpm i18n:missing` lists the gaps)
 - [ ] Translation keys follow hierarchical naming convention
 - [ ] Pluralization uses ICU message format
 - [ ] Dynamic values use translation interpolation (no concatenation)

@@ -12,6 +12,7 @@ import de from '@/core/messages/de/index'
 import fr from '@/core/messages/fr/index'
 import it_ from '@/core/messages/it/index'
 import pt from '@/core/messages/pt/index'
+import { isRequired } from './required-locales'
 import { brokenMessages, fixedTexts, keysRead, lookupKey, parseSource, walkSource, type NotTranslatable } from './fixed-text-scanner'
 
 const LOCALES = { en, es, de, fr, it: it_, pt } as Record<string, Record<string, any>>
@@ -33,7 +34,8 @@ const ENGLISH = flat(en.devtools)
 describe.each(Object.keys(LOCALES))('%s devtools messages', locale => {
   const messages = flat(LOCALES[locale].devtools)
 
-  test('hold every key of the English catalog', () => {
+  // fr, de, it and pt may lag behind English (#637)
+  if (isRequired(locale)) test('hold every key of the English catalog', () => {
     expect(Object.keys(ENGLISH).filter(key => !(key in messages))).toEqual([])
   })
 

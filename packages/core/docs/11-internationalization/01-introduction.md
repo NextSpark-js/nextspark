@@ -10,14 +10,24 @@ The i18n architecture follows the same build-time philosophy as the registry sys
 
 ## Supported Locales
 
-The application currently supports two locales with easy extensibility for additional languages:
+The core and the templates ship six locales; a project enables the ones it lists in `i18n.supportedLocales`:
 
-| Locale | Language | Code | Default |
-|--------|----------|------|---------|
-| English | English (US) | `en` | ✅ Yes |
-| Spanish | Español | `es` | No |
+| Locale | Language | Code | Default | Catalog |
+|--------|----------|------|---------|---------|
+| English | English (US) | `en` | ✅ Yes | required |
+| Spanish | Español | `es` | No | required |
+| French | Français | `fr` | No | may lag behind |
+| German | Deutsch | `de` | No | may lag behind |
+| Italian | Italiano | `it` | No | may lag behind |
+| Portuguese | Português | `pt` | No | may lag behind |
 
 **Default Locale**: `en` (English)
+
+### Required and lagging languages
+
+The core and the templates ship six catalogs: `en`, `es`, `fr`, `de`, `it` and `pt`. **`en` and `es` are required**: every new text is written in both, and the tests fail when `es` lacks a key `en` has. **`fr`, `de`, `it` and `pt` may lag behind**: a key they lack renders its English text (the messages of a locale are merged over English, per key, in the core, the theme and the entity layers, so a page never shows a raw key and next-intl reports no `MISSING_MESSAGE`). A catalog of those four may not hold a key English lacks, or one of another kind.
+
+`pnpm i18n:missing` lists, per locale, the keys English has and the locale lacks (core, templates, plugins and entities), to fill them in batches. Add a folder as an argument to scan only that one, and `--strict` to exit with code 1 when any key is missing.
 
 **Locale Detection Strategy**:
 1. **Database User Preference** (authenticated users)

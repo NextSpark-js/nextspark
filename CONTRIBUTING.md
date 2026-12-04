@@ -38,6 +38,7 @@ By participating in this project, you agree to maintain a respectful and inclusi
    pnpm exec tsx --test packages/core/tests/node/*.test.ts
    pnpm test:core
    ```
+   New texts of the core and the templates are written in English and Spanish (both required). French, German, Italian and Portuguese may lag behind and fall back to English per key; `pnpm i18n:missing` lists what they lack.
 6. **Commit** with clear messages:
    ```bash
    git commit -m "feat: add new feature description"

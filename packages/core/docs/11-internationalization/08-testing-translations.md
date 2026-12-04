@@ -46,7 +46,7 @@ Locale detection
 
 ### Testing Translation Key Existence
 
-Validate that all translation keys exist across all locales:
+Validate that the translation keys exist in the required locales (`en` and `es`). `fr`, `de`, `it` and `pt` may lag behind: a missing key reads English, so check that they hold no key English lacks, and list their gaps with `pnpm i18n:missing`:
 
 ```typescript
 // test/i18n/translation-keys.test.ts

@@ -29,6 +29,7 @@
     "cy:tags": "cd apps/dev && node ../../packages/core/scripts/test/cy.mjs tags",
     "test:core": "pnpm --filter @nextsparkjs/core test",
     "test:audit-log-rls": "pnpm exec tsx packages/core/tests/e2e/audit-log-rls.test.ts",
+    "i18n:missing": "node scripts/i18n/missing.mjs",
     "db:drop": "cd apps/dev && node scripts/drop-all-tables.mjs",
     "db:migrate": "cd apps/dev && node ../../packages/core/scripts/db/run-migrations.mjs",
     "db:reset": "cd apps/dev && node scripts/drop-all-tables.mjs && node ../../packages/core/scripts/db/run-migrations.mjs --sample-data",

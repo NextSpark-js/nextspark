@@ -136,7 +136,8 @@
     },
     "minimumQuantity": {
       "label": "Cantidad mínima",
-      "description": "Cantidad mínima por pedido"
+      "description": "Cantidad mínima por pedido",
+      "placeholder": "1"
     },
     "image": {
       "label": "Imagen",
@@ -150,7 +151,8 @@
     },
     "commissionRate": {
       "label": "Comisión (%)",
-      "description": "Porcentaje de comisión por venta"
+      "description": "Porcentaje de comisión por venta",
+      "placeholder": "0.00"
     },
     "createdAt": {
       "label": "Creado el",

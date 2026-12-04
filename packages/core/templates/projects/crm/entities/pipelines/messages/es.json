@@ -87,7 +87,8 @@
     },
     "dealRottenDays": {
       "label": "Días para trato estancado",
-      "description": "Días hasta que un trato se considera estancado"
+      "description": "Días hasta que un trato se considera estancado",
+      "placeholder": "30"
     }
   },
   "actions": {

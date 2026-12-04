@@ -16,6 +16,7 @@ import de from '@/core/messages/de/index'
 import fr from '@/core/messages/fr/index'
 import it_ from '@/core/messages/it/index'
 import pt from '@/core/messages/pt/index'
+import { isRequired } from './required-locales'
 import { API_SCOPES, SCOPE_CATEGORIES } from '@/core/lib/api/keys'
 import { brokenMessages, fixedTexts, keysRead, lookupKey, parseSource, walkSource, type NotTranslatable } from './fixed-text-scanner'
 
@@ -130,7 +131,8 @@ function fallbackReads(source: ts.SourceFile): Array<{ key: string; fallback: st
 describe('the keys the components read', () => {
   const sources = files.map(rel => [rel, parseSource(path.join(ROOT, rel))] as const)
 
-  test.each(Object.keys(LOCALES))('%s holds every key a component reads', locale => {
+  // en and es hold every key; fr, de, it and pt may lag behind (#637)
+  test.each(Object.keys(LOCALES).filter(isRequired))('%s holds every key a component reads', locale => {
     const missing: string[] = []
     for (const [rel, source] of sources) {
       for (const { key, dynamic } of keysRead(source)) {
@@ -181,7 +183,7 @@ describe.each(Object.keys(LOCALES))('%s catalog', locale => {
 // --- the scopes of the API keys dialog ------------------------------------------------------------------------------
 
 describe('the scope texts of the API keys dialog', () => {
-  test.each(Object.keys(LOCALES))('%s has the text of every scope and category of lib/api/keys', locale => {
+  test.each(Object.keys(LOCALES).filter(isRequired))('%s has the text of every scope and category of lib/api/keys', locale => {
     const missing: string[] = []
     for (const scope of Object.keys(API_SCOPES)) {
       if (typeof lookupKey(LOCALES[locale], `settings.apiKeys.scopeLabels.${scope}`) !== 'string') missing.push(scope)

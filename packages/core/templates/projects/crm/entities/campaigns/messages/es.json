@@ -121,23 +121,28 @@
     },
     "actualCost": {
       "label": "Costo real",
-      "description": "Costo real invertido"
+      "description": "Costo real invertido",
+      "placeholder": "0.00"
     },
     "targetLeads": {
       "label": "Leads objetivo",
-      "description": "Cantidad de leads objetivo"
+      "description": "Cantidad de leads objetivo",
+      "placeholder": "0"
     },
     "actualLeads": {
       "label": "Leads reales",
-      "description": "Leads generados realmente"
+      "description": "Leads generados realmente",
+      "placeholder": "0"
     },
     "targetRevenue": {
       "label": "Ingresos objetivo",
-      "description": "Ingresos que se busca generar"
+      "description": "Ingresos que se busca generar",
+      "placeholder": "0.00"
     },
     "actualRevenue": {
       "label": "Ingresos reales",
-      "description": "Ingresos generados realmente"
+      "description": "Ingresos generados realmente",
+      "placeholder": "0.00"
     },
     "createdAt": {
       "label": "Creada el",

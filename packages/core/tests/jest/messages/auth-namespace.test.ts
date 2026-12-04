@@ -11,6 +11,7 @@ import de from '@/core/messages/de/index'
 import fr from '@/core/messages/fr/index'
 import it_ from '@/core/messages/it/index'
 import pt from '@/core/messages/pt/index'
+import { isRequired } from './required-locales'
 
 const LOCALES = { en, es, de, fr, it: it_, pt } as Record<string, Record<string, any>>
 
@@ -43,7 +44,8 @@ function fixedTexts(source: string): string[] {
 describe.each(Object.keys(LOCALES))('%s auth messages', locale => {
   const messages = flat(LOCALES[locale].auth)
 
-  test('hold every key of the English catalog', () => {
+  // fr, de, it and pt may lag behind English (#637): the runtime fills what they lack, locale-parity.test.ts keeps them from extra keys
+  if (isRequired(locale)) test('hold every key of the English catalog', () => {
     expect(Object.keys(ENGLISH).filter(key => !(key in messages))).toEqual([])
   })
 
