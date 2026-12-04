@@ -374,8 +374,8 @@ const cspDirectives = [
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${allowedImageDomains}`,
   "font-src 'self' data:",
-  `connect-src 'self' https://api.stripe.com${!isProduction ? ' wss:' : ''}`,
-  "frame-src 'self' https://js.stripe.com https://hooks.stripe.com",
+  `connect-src 'self'${stripe ? ' https://api.stripe.com' : ''}${!isProduction ? ' wss:' : ''}`,
+  `frame-src 'self'${stripe ? ' https://js.stripe.com https://hooks.stripe.com' : ''}`,
   // Same-origin frames are required by the page builder preview
   "frame-ancestors 'self'",
   "object-src 'none'",
@@ -516,11 +516,14 @@ const allowedImageDomains = [
   'https://*.cloudinary.com',
 ].join(' ');
 
+// Stripe's origins only when Stripe keys are set at build time (billing on)
+const stripe = Boolean(process.env.STRIPE_SECRET_KEY || process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY);
+
 // CSP directives - environment-aware
 const cspDirectives = [
   "default-src 'self'",
   // unsafe-eval only in development (Next.js hot reload)
-  `script-src 'self' 'unsafe-inline'${!isProduction ? " 'unsafe-eval'" : ''} https://js.stripe.com`,
+  `script-src 'self' 'unsafe-inline'${!isProduction ? " 'unsafe-eval'" : ''}${stripe ? ' https://js.stripe.com' : ''}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${allowedImageDomains}`,
   "font-src 'self' data:",
@@ -539,18 +542,16 @@ const securityHeaders = [
   { key: 'Reporting-Endpoints', value: `csp-endpoint="${basePath}/api/csp-report"` },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-  // X-XSS-Protection deprecated but kept for legacy browsers
-  { key: 'X-XSS-Protection', value: '1; mode=block' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
   { key: 'Content-Security-Policy', value: cspDirectives.join('; ') },
 ];
 
-// HSTS only in production (includes preload directive)
+// HSTS only in production; `preload` only with NEXTSPARK_HSTS_PRELOAD=true at build time
 if (isProduction) {
   securityHeaders.push({
     key: 'Strict-Transport-Security',
-    value: 'max-age=31536000; includeSubDomains; preload'
+    value: `max-age=31536000; includeSubDomains${process.env.NEXTSPARK_HSTS_PRELOAD === 'true' ? '; preload' : ''}`
   });
 }
 ```
@@ -562,7 +563,6 @@ if (isProduction) {
 | `Reporting-Endpoints` | Configure CSP reporting | Directs browser CSP reports to the application endpoint |
 | `X-Content-Type-Options: nosniff` | Prevent MIME sniffing | Stops browsers from interpreting files as different content types |
 | `X-Frame-Options: SAMEORIGIN` | Limit framing | Blocks cross-origin framing while allowing same-origin page builder previews |
-| `X-XSS-Protection: 1; mode=block` | Enable XSS filter | Legacy browser protection against reflected XSS |
 | `Referrer-Policy` | Control referrer info | Limits data sent in Referer header |
 | `Permissions-Policy` | Restrict browser features | Disables camera, microphone, geolocation |
 | `Content-Security-Policy` | Control resource loading | Prevents XSS, data injection attacks |
@@ -570,7 +570,7 @@ if (isProduction) {
 
 ### HSTS Preload
 
-The HSTS header includes the `preload` directive, which allows your domain to be included in browser preload lists. This provides protection from the first request, before any HTTP response is received.
+The HSTS header carries the `preload` directive only when the project opts in with `NEXTSPARK_HSTS_PRELOAD=true` at build time. Preloading puts your domain in browser preload lists, which protects even the first request, before any HTTP response is received. The config also sets `poweredByHeader: false` (no `X-Powered-By`), and sends no `X-XSS-Protection`: the filter it turned on is gone from current browsers.
 
 **Requirements for HSTS Preload submission:**
 
@@ -581,7 +581,7 @@ Before submitting to [hstspreload.org](https://hstspreload.org), ensure your sit
 3. **Serve HSTS on base domain** - The header must be served on the root domain, not just subdomains
 4. **Include all subdomains** - `includeSubDomains` must be present (it is by default)
 5. **max-age at least 1 year** - Must be at least 31536000 seconds (it is by default)
-6. **preload directive** - Must include `preload` (it is by default)
+6. **preload directive** - Must include `preload`: set `NEXTSPARK_HSTS_PRELOAD=true`
 
 **Warning:** HSTS preload is difficult to undo. Once your domain is in browser preload lists, it can take months to remove. Only submit if you're committed to HTTPS permanently.
 
@@ -596,7 +596,7 @@ The CSP is configured with environment-aware settings:
 
 **Allowed resources:**
 - **Self-hosted resources**: Scripts, styles, images from your domain
-- **Stripe integration**: Scripts and iframes from `js.stripe.com`, API calls to `api.stripe.com`
+- **Stripe integration** (only with Stripe keys at build time): Scripts and iframes from `js.stripe.com`, API calls to `api.stripe.com`. Checkout and the customer portal are Stripe-hosted pages and need none of them; code of your own that loads Stripe.js in a build without the keys adds them with `csp` in `next.config.extend.mjs`
 - **Specific image domains**: Google, Unsplash, Vercel Blob, Wikimedia, Pravatar, Supabase, and Cloudinary
 - **Inline styles**: Required by shadcn/ui and many UI libraries
 - **Data URIs**: For images and fonts

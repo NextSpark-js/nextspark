@@ -182,6 +182,8 @@ const addCspSources = (directives, additions = {}) => {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   basePath,
+  // No `X-Powered-By: Next.js` on responses
+  poweredByHeader: false,
   // Cache Components + PPR is the default rendering mode. For legacy ISR, remove this line or set it to false.
   cacheComponents: true,
   // `true` doubled the RSC payload in authenticated documents on Next.js 16.4.5, so it stays false (see CHANGELOG); unset warns
@@ -283,16 +285,20 @@ const nextConfig = {
     // See: https://nextjs.org/docs/app/building-your-application/configuring/content-security-policy
     const consent = consentCspOrigins()
     const withConsent = (list) => list.map((origin) => ` ${origin}`).join('')
+    // Stripe's origins only for a project with Stripe keys at build time (billing on). Checkout and the customer portal
+    // are Stripe-hosted pages and need none; code of your own that loads Stripe.js without them at build adds the
+    // origins in next.config.extend.mjs (`csp`).
+    const stripe = Boolean(process.env.STRIPE_SECRET_KEY || process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY)
     const cspDirectives = [
       "default-src 'self'",
       // unsafe-inline required for Next.js hydration; unsafe-eval only in dev for hot reload
-      `script-src 'self' 'unsafe-inline'${!isProduction ? " 'unsafe-eval'" : ''} https://js.stripe.com${withConsent(consent.script)}`,
+      `script-src 'self' 'unsafe-inline'${!isProduction ? " 'unsafe-eval'" : ''}${stripe ? ' https://js.stripe.com' : ''}${withConsent(consent.script)}`,
       "style-src 'self' 'unsafe-inline'",
       `img-src 'self' data: blob: ${allowedImageDomains}${withConsent(consent.img)}`,
       "font-src 'self' data:",
       // wss: needed for Next.js hot reload in development
-      `connect-src 'self' https://api.stripe.com${!isProduction ? ' wss:' : ''}${withConsent(consent.connect)}`,
-      "frame-src 'self' https://js.stripe.com https://hooks.stripe.com",
+      `connect-src 'self'${stripe ? ' https://api.stripe.com' : ''}${!isProduction ? ' wss:' : ''}${withConsent(consent.connect)}`,
+      `frame-src 'self'${stripe ? ' https://js.stripe.com https://hooks.stripe.com' : ''}`,
       // Allow embedding in iframes from same origin (needed for page builder preview)
       "frame-ancestors 'self'",
       "object-src 'none'",
@@ -321,12 +327,6 @@ const nextConfig = {
         key: 'X-Frame-Options',
         value: 'SAMEORIGIN'
       },
-      // X-XSS-Protection is deprecated but kept for legacy browser support
-      // Modern browsers use CSP instead
-      {
-        key: 'X-XSS-Protection',
-        value: '1; mode=block'
-      },
       {
         key: 'Referrer-Policy',
         value: 'strict-origin-when-cross-origin'
@@ -341,12 +341,12 @@ const nextConfig = {
       },
     ];
 
-    // Add HSTS only in production
-    // Note: Only add 'preload' if you plan to submit to https://hstspreload.org
+    // HSTS only in production (a browser ignores it over plain http). `preload` only when the project opts in with
+    // NEXTSPARK_HSTS_PRELOAD=true at build time, before submitting the domain to https://hstspreload.org
     if (isProduction) {
       securityHeaders.push({
         key: 'Strict-Transport-Security',
-        value: 'max-age=31536000; includeSubDomains; preload'
+        value: `max-age=31536000; includeSubDomains${process.env.NEXTSPARK_HSTS_PRELOAD === 'true' ? '; preload' : ''}`
       });
     }
 

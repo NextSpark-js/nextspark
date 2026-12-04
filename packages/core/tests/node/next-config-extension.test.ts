@@ -109,7 +109,7 @@ test('redirects and headers of the extension come after core’s; rewrites are a
 test('csp additions append to a directive, skip duplicates, and add new directives; nothing core allows is dropped', async () => {
   const base = cspOf((await load(null)).headers)
   const out = cspOf((await load(`export default { csp: {
-    'script-src': ['https://cdn.example.com', 'https://js.stripe.com'],
+    'script-src': ['https://cdn.example.com', "'self'"],
     'connect-src': 'https://api.example.com',
     'worker-src': ["'self'", 'blob:'],
     'object-src': ['https://plugins.example.com'],
@@ -128,4 +128,34 @@ test('a project Content-Security-Policy header replaces the policy only because 
   const csp = out.headers.flatMap(r => r.headers).filter(h => h.key === 'Content-Security-Policy')
   assert.equal(csp.length, 2)
   assert.equal(csp.at(-1)!.value, "default-src 'none'")
+})
+
+const headerOf = (rules: Rule[], key: string) => rules.flatMap(r => r.headers).find(h => h.key === key)?.value
+
+test('default headers: no X-XSS-Protection, HSTS without preload unless NEXTSPARK_HSTS_PRELOAD=true, no X-Powered-By, Stripe in the CSP only with Stripe keys', async () => {
+  const saved = { preload: process.env.NEXTSPARK_HSTS_PRELOAD, stripe: process.env.STRIPE_SECRET_KEY, publishable: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }
+  delete process.env.NEXTSPARK_HSTS_PRELOAD
+  delete process.env.STRIPE_SECRET_KEY
+  delete process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+  try {
+    const plain = await load(null)
+    assert.equal(headerOf(plain.headers, 'X-XSS-Protection'), undefined)
+    assert.equal(headerOf(plain.headers, 'Strict-Transport-Security'), 'max-age=31536000; includeSubDomains')
+    assert.ok(plain.keys.includes('poweredByHeader'))
+    assert.doesNotMatch(headerOf(plain.headers, 'Content-Security-Policy')!, /stripe/)
+
+    process.env.NEXTSPARK_HSTS_PRELOAD = 'true'
+    process.env.STRIPE_SECRET_KEY = 'sk_test_x'
+    const opted = await load(null)
+    assert.equal(headerOf(opted.headers, 'Strict-Transport-Security'), 'max-age=31536000; includeSubDomains; preload')
+    const csp = cspOf(opted.headers)
+    assert.match(csp.get('script-src')!, / https:\/\/js\.stripe\.com/)
+    assert.match(csp.get('connect-src')!, / https:\/\/api\.stripe\.com/)
+    assert.equal(csp.get('frame-src'), "frame-src 'self' https://js.stripe.com https://hooks.stripe.com")
+  } finally {
+    for (const [name, value] of [['NEXTSPARK_HSTS_PRELOAD', saved.preload], ['STRIPE_SECRET_KEY', saved.stripe], ['NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY', saved.publishable]] as const) {
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+    }
+  }
 })
