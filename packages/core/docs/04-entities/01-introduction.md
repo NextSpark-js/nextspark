@@ -480,7 +480,7 @@ export default async function BlogPost({ params }: PageProps) {
 - **System Fields**: `core/lib/entities/system-fields.ts` - Campos implícitos del sistema
 - **Registry System**: `core/lib/entities/registry.ts` - Sistema central de registro
 - **Wrappers UI**: `core/components/entities/wrappers/` - Componentes reutilizables
-- **API Generator**: `core/lib/entities/api-generator.ts` - Generación de endpoints
+- **API**: `core/lib/api/entity/generic-handler.ts` - Endpoints de entidades
 - **Service Pattern**: `core/lib/services/user.service.ts` - Ejemplo de service en core
 
 ---

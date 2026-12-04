@@ -3,7 +3,7 @@ import { isSuspendedRole } from './suspension'
 
 /**
  * The request's session as the database has it now, for authorization reads: the API entry points (dual-auth,
- * `validateAndAuthenticateRequest`), the /api/user routes, the server actions, generateEntityAPI, the /superadmin and
+ * `validateAndAuthenticateRequest`), the /api/user routes, the server actions, the /superadmin and
  * /devtools API and page checks, and the proxy template's gate.
  *
  * Better Auth's cookie cache (`session.cookieCache`, on by default for 5 minutes) answers `getSession` from the

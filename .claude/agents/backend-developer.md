@@ -268,7 +268,7 @@ if (task.stepsCount >= 3) {
 ```typescript
 // ALWAYS implement dual authentication
 import { auth } from '@nextsparkjs/core/lib/auth'
-import { validateApiKey } from '@nextsparkjs/core/lib/auth/api-keys'
+import { validateApiKey } from '@nextsparkjs/core/lib/api/auth'
 
 export async function GET(request: Request) {
   // Check session OR API key

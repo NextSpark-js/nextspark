@@ -182,7 +182,7 @@ for (const route of apiRoutes) {
 **Expected pattern in each route:**
 ```typescript
 import { auth } from '@nextsparkjs/core/lib/auth'
-import { validateApiKey } from '@nextsparkjs/core/lib/auth/api-keys'
+import { validateApiKey } from '@nextsparkjs/core/lib/api/auth'
 
 export async function GET(request: Request) {
   // Check session OR API key
