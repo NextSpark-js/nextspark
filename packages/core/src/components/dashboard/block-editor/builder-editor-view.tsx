@@ -237,6 +237,12 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
   const appliedFor = useRef<string | null>(null)
   const appliedSnapshot = useRef<string | null>(null)
   const sentSnapshot = useRef<string | null>(null)
+  // The fields sent only when they changed: the taxonomies and the SEO columns (see sentFields)
+  const comparedFields = useMemo(() => new Set([...taxonomyFieldsOf(entityConfig), ...SEO_COLUMNS]), [entityConfig])
+  // The values the server holds since a save of this editor, until the entity is applied again (#650): `entityData` is the
+  // row from before the save until its refetch lands (or for good when the refetch fails), so a value set back to the
+  // loaded one after a save would otherwise pass for "unchanged" and never be sent
+  const savedFields = useRef<Record<string, unknown>>({})
 
   // Initialize form with entity data (edit mode). A refetch of the same entity (a fresher copy after the cache,
   // or the copy after a save) is applied only while the form has no edits of its own, so it never replaces
@@ -261,6 +267,7 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
       appliedFor.current = key
       appliedSnapshot.current = formSnapshot(values)
       sentSnapshot.current = null
+      savedFields.current = {}
       setTitle(values.title)
       setSlug(values.slug)
       setSlugManuallyEdited(true) // In edit mode, don't auto-generate slug
@@ -344,7 +351,10 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
 
       return response.json()
     },
-    onSuccess: (response) => {
+    onSuccess: (response, sent) => {
+      if (mode === 'edit') {
+        for (const field of Object.keys(sent)) if (comparedFields.has(field)) savedFields.current[field] = sent[field]
+      }
       if (mode === 'create') {
         // Navigate to edit mode with new ID
         const newId = response.data?.id
@@ -437,11 +447,10 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
   // with what it receives, and the form holds only the active terms it was given, so an untouched field would unlink the rest.
   // The SEO columns follow the same rule (#633): sent untouched, a column denied to the role (#618) refused every save
   const sentFields = useCallback(() => {
-    const loaded = entityData?.data ? sidebarValuesOf(entityData.data, entityConfig) : {}
-    const terms = new Set([...taxonomyFieldsOf(entityConfig), ...SEO_COLUMNS])
+    const loaded = entityData?.data ? { ...sidebarValuesOf(entityData.data, entityConfig), ...savedFields.current } : {}
     return Object.fromEntries(Object.entries(entityFields).filter(([field, value]) =>
-      !terms.has(field) || !(field in loaded) || JSON.stringify(value) !== JSON.stringify(loaded[field])))
-  }, [entityData, entityConfig, entityFields])
+      !comparedFields.has(field) || !(field in loaded) || JSON.stringify(value) !== JSON.stringify(loaded[field])))
+  }, [entityData, entityConfig, entityFields, comparedFields])
 
   const buildPayload = useCallback((nextStatus: string): BuilderSavePayload => ({
     title,

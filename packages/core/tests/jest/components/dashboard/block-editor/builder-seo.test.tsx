@@ -12,7 +12,8 @@ import { BuilderEditorView } from '@/core/components/dashboard/block-editor/buil
 
 jest.mock('uuid', () => ({ v4: () => 'uuid' }))
 const mockToastError = jest.fn()
-jest.mock('sonner', () => ({ toast: { error: (...args: unknown[]) => mockToastError(...args), success: jest.fn() } }))
+const mockToastSuccess = jest.fn()
+jest.mock('sonner', () => ({ toast: { error: (...args: unknown[]) => mockToastError(...args), success: (...args: unknown[]) => mockToastSuccess(...args) } }))
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('next/link', () => ({ __esModule: true, default: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }))
 jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
@@ -31,6 +32,7 @@ jest.mock('@/core/components/dashboard/block-editor/config-panel', () => ({
   ConfigPanel: ({ entityFields, onEntityFieldChange }: { entityFields: Record<string, unknown>; onEntityFieldChange: (field: string, value: unknown) => void }) => (
     <div>
       <span data-testid="held">{JSON.stringify(entityFields)}</span>
+      <button data-testid="restore" onClick={() => onEntityFieldChange('seoTitle', 'Stored title')} />
       <button data-testid="hide" onClick={() => { onEntityFieldChange('noindex', true); onEntityFieldChange('nofollow', true); onEntityFieldChange('seoTitle', 'Meta') }} />
     </div>
   ),
@@ -51,6 +53,7 @@ const saved = () => JSON.parse(String(fetchMock.mock.calls.find(([, init]) => in
 const save = () => fireEvent.click(document.querySelector('[data-cy="publishButton"]') as HTMLElement)
 
 beforeEach(() => {
+  mockToastSuccess.mockClear()
   fetchMock.mockReset()
   global.fetch = fetchMock
 })
@@ -74,6 +77,43 @@ describe('builder SEO columns', () => {
     expect(saved()).toMatchObject({ seoTitle: 'Meta', nofollow: true })
     expect(saved()).not.toHaveProperty('noindex') // already true in the stored row: not sent again
     expect(saved()).not.toHaveProperty('seoDescription')
+  })
+
+  test.each([
+    ['the refetch after the save fails', async () => { throw new Error('network down') }],
+    ['the refetch after the save has not arrived', () => new Promise<Response>(() => {})],
+  ])('a column set back to the loaded value after a save is sent again when %s (#650)', async (_name, refetch) => {
+    renderEdit({ ...base, builder: { enabled: true } })
+    await waitFor(() => expect(screen.getByTestId('held')).toHaveTextContent('Stored title'))
+    fireEvent.click(screen.getByTestId('hide'))
+    save()
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH')).toHaveLength(1))
+    // from now on the row is not read again: the editor still holds the one from before the save
+    fetchMock.mockImplementation(async (_url, init) => init?.method === 'PATCH'
+      ? new Response(JSON.stringify({ success: true, data: { id: 'p1' } }), { status: 200 })
+      : refetch())
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalled())
+    fireEvent.click(screen.getByTestId('restore'))
+    save()
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH')).toHaveLength(2))
+    const second = JSON.parse(String(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH')[1][1]?.body))
+    expect(second).toMatchObject({ seoTitle: 'Stored title' })
+  })
+
+  test('once the refetched row is applied it is the baseline again, not what the editor saved before (#650)', async () => {
+    renderEdit({ ...base, builder: { enabled: true } })
+    await waitFor(() => expect(screen.getByTestId('held')).toHaveTextContent('Stored title'))
+    fireEvent.click(screen.getByTestId('hide'))
+    // somebody else changed the title meanwhile: the row the refetch brings is not the one this editor saved
+    fetchMock.mockImplementation(async (_url, init) => init?.method === 'PATCH'
+      ? new Response(JSON.stringify({ success: true, data: { id: 'p1' } }), { status: 200 })
+      : new Response(JSON.stringify({ success: true, data: { ...stored, seoTitle: 'Other', noindex: true, nofollow: true } }), { status: 200 }))
+    save()
+    await waitFor(() => expect(screen.getByTestId('held')).toHaveTextContent('Other'))
+    fireEvent.click(screen.getByTestId('hide'))
+    save()
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH')).toHaveLength(2))
+    expect(JSON.parse(String(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH')[1][1]?.body))).toMatchObject({ seoTitle: 'Meta' })
   })
 
   test('an entity without the SEO panel sends no SEO column', async () => {
