@@ -169,6 +169,11 @@
   },
   {
     "kind": "route",
+    "target": "api/user/set-password/route.ts",
+    "specifier": "@nextsparkjs/core/routes/api/user/set-password/route"
+  },
+  {
+    "kind": "route",
     "target": "api/v1/[entity]/[id]/child/[childType]/[childId]/route.ts",
     "specifier": "@nextsparkjs/core/routes/api/v1/[entity]/[id]/child/[childType]/[childId]/route"
   },

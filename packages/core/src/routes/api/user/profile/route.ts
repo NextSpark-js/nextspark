@@ -15,6 +15,8 @@ import { MetaService, MetaValueTooLargeError } from '@nextsparkjs/core/lib/servi
 import { accountThemeCookie, toAccountTheme } from '@nextsparkjs/core/lib/theme/account-theme-cookie'
 import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit'
 import { corsPreflight } from '@nextsparkjs/core/lib/api/cors-response'
+import { AUTH_CONFIG } from '@nextsparkjs/core/lib/config'
+import { isPasswordLoginEnabled } from '@nextsparkjs/core/lib/auth/auth-methods'
 
 export const GET = withRateLimitTier(async (request: NextRequest) => {
   const url = new URL(request.url)
@@ -48,9 +50,19 @@ export const GET = withRateLimitTier(async (request: NextRequest) => {
       ? account.providerId === 'credential' ? 'Email' : 'Google'
       : 'Email'
     
+    // A sign-in by password needs a credential account with a password: a user who signed up with an email code or
+    // Google has none, and can set a first one (#644) when the app serves password sign-in
+    const credential = await queryOne<{ hasPassword: boolean }>(
+      `SELECT EXISTS (SELECT 1 FROM "account" WHERE "userId" = $1 AND "providerId" = 'credential' AND password IS NOT NULL) AS "hasPassword"`,
+      [session.user.id]
+    )
+    const hasPassword = credential?.hasPassword === true
+
     let result: Record<string, unknown> = { 
       ...user,
-      authMethod
+      authMethod,
+      hasPassword,
+      canSetPassword: !hasPassword && isPasswordLoginEnabled(AUTH_CONFIG)
     }
 
     // Include metadata if requested

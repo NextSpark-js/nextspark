@@ -17,6 +17,10 @@ export interface UserProfile {
   createdAt: string
   updatedAt: string
   authMethod: string
+  /** The account has a password to sign in with */
+  hasPassword: boolean
+  /** The account has none and the app serves password sign-in: it can set a first one */
+  canSetPassword: boolean
 }
 
 export function useUserProfile() {
@@ -43,8 +47,8 @@ export function useUserProfile() {
   // Return unified user data - prefer profile data when available, fallback to auth user
   const user = profile || authUser
 
-  // Calculate hasPassword from authMethod instead of separate query
-  const hasPassword = profile?.authMethod === 'Email'
+  const hasPassword = profile?.hasPassword === true
+  const canSetPassword = profile?.canSetPassword === true
 
   // Update profile mutation
   const updateProfileMutation = useMutation({
@@ -73,6 +77,7 @@ export function useUserProfile() {
     user,
     profile,
     hasPassword,
+    canSetPassword,
     isLoading,
     error,
     signOut,

@@ -5,6 +5,7 @@
  */
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 const push = jest.fn()
 const useAuth = jest.fn()
@@ -75,4 +76,14 @@ test('the "sign out other devices" checkbox reaches changePassword with the valu
   expect(checkbox.getAttribute('data-state')).toBe('checked')
   fireEvent.submit(container.querySelector('form')!)
   await waitFor(() => expect(changePassword).toHaveBeenCalledWith('OldPass123', 'NewPass123', true))
+})
+
+test('account without a password in an app with password sign-in: the form for a first password, no current password, no redirect (#644)', async () => {
+  useUserProfile.mockReturnValue({ hasPassword: false, canSetPassword: true, isLoading: false })
+  const { container } = render(<QueryClientProvider client={new QueryClient()}><UpdatePasswordPage /></QueryClientProvider>)
+  expect(await screen.findByText('title')).toBeTruthy()
+  expect(container.querySelector('form')).not.toBeNull()
+  expect(container.querySelector('#currentPassword')).toBeNull()
+  expect(container.querySelector('#newPassword')).not.toBeNull()
+  expect(push).not.toHaveBeenCalled()
 })

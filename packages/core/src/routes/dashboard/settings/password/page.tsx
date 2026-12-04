@@ -12,6 +12,7 @@ import {
 import { useState, useCallback, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 
 import { Button } from "@nextsparkjs/core/components/ui/button";
 import { Label } from "@nextsparkjs/core/components/ui/label";
@@ -22,9 +23,12 @@ import { Checkbox } from "@nextsparkjs/core/components/ui/checkbox";
 import { sel } from '@nextsparkjs/core/lib/selectors';
 import { useTranslations } from 'next-intl';
 
+// An account with no password sets a first one (#644): its form loads only for it
+const SetFirstPasswordForm = dynamic(() => import("@nextsparkjs/core/components/settings/SetFirstPasswordForm"));
+
 function UpdatePasswordPage() {
   const { changePassword, user } = useAuth();
-  const { hasPassword, isLoading: profileLoading } = useUserProfile();
+  const { hasPassword, canSetPassword, isLoading: profileLoading } = useUserProfile();
   const router = useRouter();
   const t = useTranslations('settings');
   const tCommon = useTranslations('common');
@@ -86,8 +90,8 @@ function UpdatePasswordPage() {
   // Redirects run in an effect: router.push during render reads `location` on the server (prerender).
   // Without a session AuthenticatedDashboardLayout sends the visitor to /login; useAuth reports
   // user: null while the session loads, so this page must not redirect on that.
-  // Google users can't change password
-  const mustRedirectToProfile = !!user && !profileLoading && !hasPassword;
+  // An account with no password that the app cannot give one has nothing to do here
+  const mustRedirectToProfile = !!user && !profileLoading && !hasPassword && !canSetPassword;
 
   useEffect(() => {
     if (mustRedirectToProfile) router.push('/dashboard/settings/profile');
@@ -108,6 +112,8 @@ function UpdatePasswordPage() {
       </p>
     </header>
   );
+
+  if (!profileLoading && user && !hasPassword && canSetPassword) return <SetFirstPasswordForm />;
 
   // useUserProfile().isLoading includes the session loading: the header and the spinner render meanwhile
   if (!profileLoading && !(user && hasPassword)) return null;
