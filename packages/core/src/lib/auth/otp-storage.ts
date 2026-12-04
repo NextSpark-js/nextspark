@@ -7,12 +7,12 @@
 
 import type { symmetricEncrypt } from 'better-auth/crypto'
 
-type SecretKey = Parameters<typeof symmetricEncrypt>[0]['key']
+export type OtpSecretKey = Parameters<typeof symmetricEncrypt>[0]['key']
 
 // Loaded on first use: the module is ESM-only, and nothing needs it before a code is sent or checked
 const crypto = () => import('better-auth/crypto')
 
-export function encryptedOtpStorage(key: () => Promise<SecretKey>) {
+export function encryptedOtpStorage(key: () => Promise<OtpSecretKey>) {
   return {
     encrypt: async (otp: string) => (await crypto()).symmetricEncrypt({ key: await key(), data: otp }),
     decrypt: async (stored: string) => {

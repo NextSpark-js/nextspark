@@ -22,7 +22,7 @@ import {
 import { isDomainAllowed } from './auth/registration-helpers';
 import { registrationGuardPlugin } from './auth/registration-guard-plugin';
 import { profileInputPlugin } from './auth/profile-input-plugin';
-import { encryptedOtpStorage } from './auth/otp-storage';
+import { encryptedOtpStorage, type OtpSecretKey } from './auth/otp-storage';
 import { accountThemePlugin, readAccountThemeFrom } from './auth/account-theme-plugin';
 import { registrationError } from './auth/registration-errors';
 import { resolveSessionConfig } from './auth/session-config';
@@ -378,7 +378,7 @@ export const auth = betterAuth({
           otpLength: otpConfig.otpLength,
           expiresIn: otpConfig.expiresIn,
           // Codes are stored encrypted with the server secret, never in the clear (lib/auth/otp-storage)
-          storeOTP: encryptedOtpStorage(async () => (await auth.$context).secretConfig),
+          storeOTP: encryptedOtpStorage(otpSecretKey),
           ...e2eFixedOtpOptions,
           sendVerificationOnSignUp: false,
           disableSignUp: false, // auto-create user on first OTP sign-in
@@ -746,4 +746,9 @@ export async function getTypedSession(
   // Cast to typed session - the data is there at runtime,
   // better-auth just doesn't infer the types correctly
   return session as unknown as TypedSession;
+}
+
+/** The secret Better Auth encrypts with, for the email codes. Its return type is written out: inferred, it would make `auth` reference itself. */
+async function otpSecretKey(): Promise<OtpSecretKey> {
+  return (await auth.$context).secretConfig as OtpSecretKey;
 }

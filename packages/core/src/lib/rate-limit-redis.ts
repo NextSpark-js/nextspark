@@ -256,7 +256,7 @@ export async function checkRateLimit(
 }
 
 /** Forgets what `identifier` has used of a tier (a successful sign-in clears its failures). Errors are logged, never thrown. */
-export async function resetRateLimit(identifier: string, type: RateLimitTier): Promise<void> {
+export async function resetRateLimitUsage(identifier: string, type: RateLimitTier): Promise<void> {
   await loadUpstashModules()
   const limiter = getLimiter(type, getRateLimitTierConfig(type))
   if (!limiter) return

@@ -6,7 +6,7 @@ import { rateLimitCache, getCacheKey } from './cache';
 import { getClientIp } from './client-ip';
 import {
   checkRateLimit as checkRedisRateLimit,
-  resetRateLimit as resetRedisRateLimit,
+  resetRateLimitUsage as resetRedisRateLimit,
   maybeRedisConfigured,
   isRedisConfigured,
   type RateLimitCheckResult as RedisRateLimitResult,
