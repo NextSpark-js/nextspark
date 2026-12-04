@@ -4,7 +4,7 @@
  * from an effect, never while rendering (router.push in render reads `location` during prerender).
  */
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const push = jest.fn()
 const useAuth = jest.fn()
@@ -61,4 +61,18 @@ test('account with a password: the form, no redirect', () => {
   const { container } = render(<UpdatePasswordPage />)
   expect(container.querySelector('form')).not.toBeNull()
   expect(push).not.toHaveBeenCalled()
+})
+
+test('the "sign out other devices" checkbox reaches changePassword with the value it shows', async () => {
+  const changePassword = jest.fn(async () => ({ success: true }))
+  useAuth.mockReturnValue({ changePassword, user })
+  const { container } = render(<UpdatePasswordPage />)
+  fireEvent.change(container.querySelector('#currentPassword')!, { target: { value: 'OldPass123' } })
+  fireEvent.change(container.querySelector('#newPassword')!, { target: { value: 'NewPass123' } })
+  fireEvent.change(container.querySelector('#confirmPassword')!, { target: { value: 'NewPass123' } })
+  const checkbox = container.querySelector('#revokeOtherSessions')!
+  fireEvent.click(checkbox)
+  expect(checkbox.getAttribute('data-state')).toBe('checked')
+  fireEvent.submit(container.querySelector('form')!)
+  await waitFor(() => expect(changePassword).toHaveBeenCalledWith('OldPass123', 'NewPass123', true))
 })

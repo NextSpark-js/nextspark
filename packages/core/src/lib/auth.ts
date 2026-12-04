@@ -270,6 +270,8 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     maxPasswordLength: 128,
     resetPasswordTokenExpiresIn: 60 * 60, // 1 hour
+    // A reset (link or email code) signs out every session of the account
+    revokeSessionsOnPasswordReset: true,
     sendResetPassword: (params) => sendResetPasswordCallback(params, getEmailService()),
   },
   emailVerification: {

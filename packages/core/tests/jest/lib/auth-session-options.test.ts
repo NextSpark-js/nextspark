@@ -77,6 +77,11 @@ describe('lib/auth.ts session options (#125)', () => {
     expect(options.emailVerification).not.toHaveProperty('verifyTokenExpiresIn')
   })
 
+  test('a password reset signs out every session of the account', () => {
+    const options = loadBetterAuthOptions(undefined)
+    expect(options.emailAndPassword.revokeSessionsOnPasswordReset).toBe(true)
+  })
+
   test('respects expiresIn/updateAge from the theme AUTH_CONFIG', () => {
     const options = loadBetterAuthOptions({ expiresIn: 90 * DAY, updateAge: 7 * DAY })
     expect(options.session.expiresIn).toBe(90 * DAY)
