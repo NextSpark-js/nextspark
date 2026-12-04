@@ -169,7 +169,8 @@
     "cannotLeaveOwner": "Team owners cannot leave. Transfer ownership first.",
     "cannotLeaveSystemTeam": "Membership of the system admin team follows your role, so you cannot leave it.",
     "lastAdmin": "Cannot remove the last admin from the team",
-    "ownerOnlyEdit": "Only team owners can edit team name and description"
+    "ownerOnlyEdit": "Only team owners can edit team name and description",
+    "slugExists": "A team with this URL already exists. Choose another one."
   },
 
   "empty": {

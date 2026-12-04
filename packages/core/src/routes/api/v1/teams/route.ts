@@ -308,6 +308,10 @@ export const POST = withRateLimitTier(withApiLogging(async (req: NextRequest): P
       return addCorsHeaders(response, req)
     } catch (error) {
       await tx.rollback()
+      // Two requests for one slug both pass the availability check above: the loser meets the unique index
+      if ((error as { code?: string }).code === '23505' && (error as { constraint?: string }).constraint === 'teams_slug_key') {
+        return addCorsHeaders(createApiError('Team slug already exists', 409, null, 'SLUG_EXISTS'), req)
+      }
       throw error
     }
   } catch (error) {

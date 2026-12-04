@@ -185,7 +185,8 @@
     "cannotLeaveOwner": "Los propietarios no pueden abandonar. Transfiere la propiedad primero.",
     "cannotLeaveSystemTeam": "La membresía del equipo de administración del sistema depende de tu rol, así que no puedes abandonarlo.",
     "lastAdmin": "No se puede eliminar al último administrador del equipo",
-    "ownerOnlyEdit": "Solo los propietarios del equipo pueden editar el nombre y descripción"
+    "ownerOnlyEdit": "Solo los propietarios del equipo pueden editar el nombre y descripción",
+    "slugExists": "Ya existe un equipo con esta URL. Elige otra."
   },
 
   "empty": {

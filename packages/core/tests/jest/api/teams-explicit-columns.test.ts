@@ -80,6 +80,31 @@ describe('team routes: explicit columns and metadata (#564)', () => {
       expect(sqlOf(mockQueryWithRLS)).not.toMatch(/t\.\*/)
       expect(sqlOf(mockQueryWithRLS)).toContain('t."ownerId"')
     })
+
+    it('answers 409 SLUG_EXISTS, not 500, when a second request for the slug meets the unique index (#643)', async () => {
+      const teamsConfig = APP_CONFIG_MERGED.teams as { mode?: string }
+      const mode = teamsConfig.mode
+      teamsConfig.mode = 'multi-tenant'
+      signIn('owner')
+      const tx = {
+        query: jest.fn().mockRejectedValue(Object.assign(new Error('duplicate key value violates unique constraint "teams_slug_key"'), { code: '23505', constraint: 'teams_slug_key' })),
+        commit: jest.fn(),
+        rollback: jest.fn(),
+      }
+      mockServiceTx.mockResolvedValue(tx)
+
+      const res = await create(
+        new NextRequest('http://localhost:3000/api/v1/teams', {
+          method: 'POST', body: JSON.stringify({ name: 'Team', slug: 'team' }), headers: { 'content-type': 'application/json' },
+        }),
+        undefined as never
+      )
+
+      teamsConfig.mode = mode
+      expect(res.status).toBe(409)
+      expect((await res.json()).code).toBe('SLUG_EXISTS')
+      expect(tx.rollback).toHaveBeenCalled()
+    })
   })
 
   describe('POST /api/v1/teams', () => {
