@@ -161,7 +161,7 @@ El tier `auth` cobra por dirección de cliente solo los `POST` de `/api/auth/*` 
 
 ### Ajustar o agregar tiers
 
-En `app.config.ts` podés cambiar los números de un tier existente o declarar tiers propios con `rateLimit.tiers`. Sin esta entrada, todos los tiers conservan los valores de la tabla.
+En `app.config.ts` puedes cambiar los números de un tier existente o declarar tiers propios con `rateLimit.tiers`. Sin esta entrada, todos los tiers conservan los valores de la tabla.
 
 ```typescript
 // app.config.ts

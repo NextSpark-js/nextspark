@@ -127,7 +127,7 @@ export function TeamMembersList({ teamId: propTeamId, readOnly = false }: TeamMe
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <h3 className="text-lg font-semibold">
-          {t('entity.plural')} ({members.length})
+          {t('members.heading', { count: members.length })}
         </h3>
         {canInvite && (
           <Button

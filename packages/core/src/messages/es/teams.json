@@ -73,7 +73,7 @@
     "slugLabel": "URL del Equipo",
     "slugPlaceholder": "url-del-equipo",
     "descriptionLabel": "Descripción",
-    "descriptionPlaceholder": "Describe para que es este equipo",
+    "descriptionPlaceholder": "Describe para qué es este equipo",
     "success": "Equipo creado exitosamente",
     "error": "Error al crear el equipo"
   },
@@ -111,10 +111,11 @@
     "title": "Miembros del Equipo",
     "description": "Gestiona quién tiene acceso a este equipo",
     "empty": "Sin miembros aún",
-    "you": "(Tu)",
+    "you": "(Tú)",
     "joined": "Se unió {date}",
     "sectionDescription": "Administra los miembros del equipo y las invitaciones",
-    "unknown": "Desconocido"
+    "unknown": "Desconocido",
+    "heading": "Miembros ({count})"
   },
 
   "invitations": {

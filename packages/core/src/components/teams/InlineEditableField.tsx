@@ -191,10 +191,7 @@ export function InlineEditableField({
               className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
               onClick={handleEdit}
               data-cy={sel(selectors.editIcon)}
-              aria-label={t('editTeam.editField', {
-                field: fieldType,
-                defaultValue: `Edit ${fieldType}`,
-              })}
+              aria-label={t(fieldType === 'name' ? 'editTeam.editName' : 'editTeam.editDescription')}
             >
               <Pencil className="h-3.5 w-3.5" />
             </Button>

@@ -105,7 +105,8 @@
     "you": "(Você)",
     "joined": "Entrou {date}",
     "sectionDescription": "Gerencie os membros da equipe e os convites",
-    "unknown": "Desconhecido"
+    "unknown": "Desconhecido",
+    "heading": "Membros ({count})"
   },
 
   "invitations": {

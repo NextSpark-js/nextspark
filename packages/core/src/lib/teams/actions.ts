@@ -20,6 +20,7 @@
 
 import { queryWithRLS, queryOneWithRLS, getServiceTransactionClient } from '../db'
 import type { Team, TeamMember, TeamRole } from './types'
+import { defaultTeamName } from './default-team-name'
 
 /**
  * Create Team (UNIFIED function - no type distinction)
@@ -43,8 +44,7 @@ export async function createTeam(userId: string, name?: string): Promise<Team> {
   // Generate team slug and name
   const timestamp = Date.now().toString(36)
   const teamSlug = `team-${timestamp}-${userId.substring(0, 4).toLowerCase()}`
-  const ownerName = user.name?.trim()
-  const teamName = name || (ownerName ? `${ownerName}'s Team` : 'My Team')
+  const teamName = name || defaultTeamName(user.name)
 
   // Use a SERVICE transaction (RLS bypass): this bootstrap creates the first
   // team_members (owner) row + first subscription, which the membership-based

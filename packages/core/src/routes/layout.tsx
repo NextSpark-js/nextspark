@@ -15,7 +15,7 @@ import { getBillingResourceHints } from "@nextsparkjs/core/lib/billing/gateways/
 import { ThemeProvider as NextThemeProvider } from "@nextsparkjs/core/providers/theme-provider"
 import { ThemeProvider as CustomThemeProvider } from "@nextsparkjs/core/lib/theme/ThemeProvider"
 import { RootQueryProvider, RootToaster } from "@nextsparkjs/registries/root-providers"
-import { CONSENT_CONFIG } from "@nextsparkjs/core/lib/config/public-config-client"
+import { APP_NAME, CONSENT_CONFIG } from "@nextsparkjs/core/lib/config/public-config-client"
 import { LazyConsentManager } from "@nextsparkjs/core/components/consent/LazyConsentManager"
 import { getUserLocale } from '@nextsparkjs/core/lib/locale'
 import { TranslationContextManager } from "@nextsparkjs/core/providers/TranslationContextManager"
@@ -26,7 +26,7 @@ import { getThemeSettings, themeProviderProps } from '@nextsparkjs/core/lib/them
 
 // Geist ships as files: the build makes no request to Google Fonts (#419). Its @font-face rules are in styles/fonts.css, inside the project's main stylesheet; the files are not preloaded, so a page downloads one only if its CSS uses the face (#560, #575)
 const defaultMetadata: Metadata = {
-  title: "NextSpark App",
+  title: APP_NAME,
   description: "Built with NextSpark",
 }
 

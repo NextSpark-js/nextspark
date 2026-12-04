@@ -227,7 +227,7 @@ export function invalidateApiKeyCache(keyHash: string): void {
 
 /**
  * Variante por id para los call sites que no tienen el hash a mano.
- * Hace una lectura extra; preferí invalidateApiKeyCache(keyHash) cuando el
+ * Hace una lectura extra; prefiere invalidateApiKeyCache(keyHash) cuando el
  * hash ya viene en la fila (por ejemplo vía RETURNING "keyHash").
  */
 export async function invalidateApiKeyCacheById(keyId: string): Promise<void> {

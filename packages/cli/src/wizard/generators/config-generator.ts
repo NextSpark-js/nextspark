@@ -498,12 +498,49 @@ ${oauthSection}`
 }
 
 /**
- * Update README.md with project-specific information
+ * The README of a new project: how to run it, its environment, its database and where to start.
+ * (The README a template ships describes the template, so the copy leaves it out.)
+ */
+export function projectReadme(config: WizardConfig): string {
+  const description = config.projectDescription?.trim()
+  return `# ${config.projectName}
+
+${description ? `${description}\n\n` : ''}Built with NextSpark.
+
+## Run it
+
+\`\`\`bash
+pnpm install       # the wizard already did it; run it again after cloning
+pnpm db:migrate    # create the tables in the database of .env
+pnpm db:seed       # optional, for local development: sample users and data
+pnpm dev           # starts the app at the NEXT_PUBLIC_APP_URL of .env
+\`\`\`
+
+For production, \`pnpm build\` and then \`pnpm start\`. \`pnpm exec nextspark doctor\` checks the setup.
+
+## Environment
+
+\`.env\` was created from \`.env.example\`. Set \`DATABASE_URL\` to your PostgreSQL database and keep your own
+\`BETTER_AUTH_SECRET\`. \`.env.example\` lists the optional variables (email, storage, OAuth).
+
+## Where to start
+
+- \`config/app.config.ts\`: the name, languages, teams, authentication and billing of the app.
+- \`entities/\`: the data models; each one gets its API and its screens from its config.
+- \`templates/\` and \`blocks/\`: the pages and page-builder blocks of the project.
+- \`messages/\`: the texts, one folder per language.
+- \`docs/\` and \`AGENTS.md\`: the documentation of the project.
+`
+}
+
+/**
+ * Update README.md with project-specific information; a project without one gets a README of its own
  */
 export async function updateReadme(config: WizardConfig): Promise<void> {
   const readmePath = path.join(getProjectRoot(), 'README.md')
 
   if (!await fs.pathExists(readmePath)) {
+    await fs.writeFile(readmePath, projectReadme(config), 'utf-8')
     return
   }
 

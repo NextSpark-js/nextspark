@@ -196,6 +196,10 @@ function AcceptInvitePage() {
     )
   }
 
+  // The invited role in the language of the page; a role of the project's own, with no text, shows its key
+  const roleKey = invitationInfo?.role ?? ''
+  const roleLabel = t.has(`roles.${roleKey}`) ? t(`roles.${roleKey}`) : roleKey
+
   return (
     <div className="space-y-6" data-cy={sel('teams.acceptInvite.container')}>
       {/* Header with icon */}
@@ -222,7 +226,7 @@ function AcceptInvitePage() {
                 role: (chunks) => <strong data-cy={sel('teams.acceptInvite.role')}>{chunks}</strong>,
                 inviterName: invitationInfo.inviterName,
                 teamName: invitationInfo.teamName,
-                roleName: invitationInfo.role,
+                roleName: roleLabel,
               })}
             </p>
             <p className="text-sm text-muted-foreground">
@@ -261,7 +265,7 @@ function AcceptInvitePage() {
                 role: (chunks) => <strong>{chunks}</strong>,
                 inviterName: invitationInfo.inviterName,
                 teamName: invitationInfo.teamName,
-                roleName: invitationInfo.role,
+                roleName: roleLabel,
               })}
             </p>
           </div>

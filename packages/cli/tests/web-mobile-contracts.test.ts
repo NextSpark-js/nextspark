@@ -66,11 +66,11 @@ test('web-mobile: web/ is the web-only project, and packages/contracts is the on
   const flat = await generate('web')
   const monorepo = await generate('web-mobile')
   try {
-    // The same root source contract: everything of a web-only project is in web/, except the two files that
-    // belong to the repository root of a monorepo (its .gitignore and its pnpm-workspace.yaml)
+    // The same root source contract: everything of a web-only project is in web/, except the three files that
+    // belong to the repository root of a monorepo (its .gitignore, its README.md and its pnpm-workspace.yaml)
     const flatFiles = files(flat)
     const webFiles = files(path.join(monorepo, 'web'))
-    assert.deepEqual(flatFiles.filter(file => !webFiles.includes(file)), ['.gitignore', 'pnpm-workspace.yaml'])
+    assert.deepEqual(flatFiles.filter(file => !webFiles.includes(file)), ['.gitignore', 'README.md', 'pnpm-workspace.yaml'])
     assert.deepEqual(webFiles.filter(file => !flatFiles.includes(file)), [])
     assert.ok(webFiles.includes('nextspark.config.ts') && webFiles.includes('entities/tasks/tasks.config.ts'))
     for (const shared of ['nextspark.config.ts', 'entities/tasks/tasks.config.ts', 'entities/tasks/tasks.fields.ts', 'config/app.config.ts']) {

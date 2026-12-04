@@ -1,15 +1,14 @@
-# Theme Migrations
+# Project Migrations
 
-This folder contains database migrations specific to this theme.
-
-## Migration Files
-
-- `001_starter_users.sql` - Creates sample users for development
+This folder holds the database migrations of this project. The core migrations (users, teams, billing, and the sample
+data) are applied from `@nextsparkjs/core`; add yours here.
 
 ## Running Migrations
 
 ```bash
 pnpm db:migrate
+# Local development only: also load the sample users and data
+pnpm db:seed
 ```
 
 ## Creating New Migrations

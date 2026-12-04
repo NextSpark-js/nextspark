@@ -174,10 +174,10 @@
 
   "quota": {
     "limitReached": "Llegaste al límite de {entity}",
-    "limitReachedDetail": "Tu plan actual no permite crear más {entity}. Mejorá tu plan para seguir creciendo.",
+    "limitReachedDetail": "Tu plan actual no permite crear más {entity}. Mejora tu plan para seguir creciendo.",
     "featureNotIncluded": "Esta función no está en tu plan",
     "featureNotIncludedDetail": "Esta funcionalidad no está disponible en tu plan actual.",
-    "upgradePrompt": "Mejorá tu plan para desbloquear más capacidad.",
+    "upgradePrompt": "Mejora tu plan para desbloquear más capacidad.",
     "viewPlans": "Ver Planes",
     "goBack": "Volver"
   },
