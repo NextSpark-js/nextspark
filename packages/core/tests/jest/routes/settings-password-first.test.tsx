@@ -12,7 +12,8 @@ const router = { push: jest.fn() }
 const changePassword = jest.fn()
 let profile: { hasPassword: boolean; canSetPassword: boolean; isLoading: boolean }
 jest.mock('next/navigation', () => ({ useRouter: () => router }))
-jest.mock('next-intl', () => ({ useTranslations: (ns: string) => (key: string) => `${ns}.${key}` }))
+// the validation namespace is told apart (`:`), so a key that repeats it cannot pass for the right one
+jest.mock('next-intl', () => ({ useTranslations: (ns: string) => (key: string) => (ns === 'validation' ? `validation:${key}` : `${ns}.${key}`) }))
 jest.mock('@nextsparkjs/core/hooks/useAuth', () => ({ useAuth: () => ({ changePassword, user: { id: 'u1' } }) }))
 jest.mock('@nextsparkjs/core/hooks/useUserProfile', () => ({ useUserProfile: () => profile }))
 
@@ -51,9 +52,9 @@ test('asks for the new password and its confirmation, not for a current one nor 
 test('a password that does not meet the rules, or a confirmation that differs, sends nothing', async () => {
   view()
   fill('short')
-  await waitFor(() => expect(screen.getByText('validation.password.min')).toBeTruthy())
+  await waitFor(() => expect(screen.getByText('validation:password.min')).toBeTruthy())
   fill('Sup3rSecret', 'Sup3rSecreT')
-  await waitFor(() => expect(screen.getByText('validation.password.match')).toBeTruthy())
+  await waitFor(() => expect(screen.getByText('validation:password.match')).toBeTruthy())
   expect(requests).toHaveLength(0)
 })
 

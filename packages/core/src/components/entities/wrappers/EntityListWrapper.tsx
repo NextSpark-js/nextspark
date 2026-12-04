@@ -153,6 +153,8 @@ export function EntityListWrapper({
   // Entity mutations seen when the rows were requested: the list Next keeps hidden is not unmounted, and when it is
   // shown again (this effect runs again) it loads only if something was created, edited or deleted meanwhile
   const loadedAtMutationRef = useRef(entityMutations)
+  // The last request sent: a slower answer to an earlier one (quick clicks on the pager, the order or the search) is dropped (#642)
+  const lastRequestRef = useRef(0)
 
   // Load entity data function
   const loadData = useCallback(async (isInitial = false) => {
@@ -163,6 +165,7 @@ export function EntityListWrapper({
     }
 
     loadedAtMutationRef.current = entityMutations
+    const request = ++lastRequestRef.current
     try {
       // Only show skeleton on initial load, not on filter changes
       if (isInitial) {
@@ -184,6 +187,7 @@ export function EntityListWrapper({
       })
 
       if (process.env.NODE_ENV === 'development') console.log(`[EntityListWrapper] Loaded ${result.data.length} items for "${entityType}"`)
+      if (request !== lastRequestRef.current) return
       setData(result.data as Record<string, unknown>[])
       const loadedTotal = result.info?.total ?? result.data.length
       setTotal(loadedTotal)
@@ -191,12 +195,15 @@ export function EntityListWrapper({
       // The last row of the last page was deleted: that page is gone, show the new last one
       if (result.data.length === 0 && page > 1 && loadedTotal > 0) setPage(Math.ceil(loadedTotal / pageSize))
     } catch (err) {
+      if (request !== lastRequestRef.current) return
       console.error(`[EntityListWrapper] Error loading data for "${entityType}":`, err)
       setDataError(text('errorLoading', { message: err instanceof Error ? err.message : text('unknownError') }))
       setData([])
     } finally {
-      setIsInitialLoad(false)
-      setIsSearching(false)
+      if (request === lastRequestRef.current) {
+        setIsInitialLoad(false)
+        setIsSearching(false)
+      }
     }
   }, [entityConfig, entityType, buildApiFilters, text, page, pageSize, sort])
 

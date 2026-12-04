@@ -119,3 +119,17 @@ test('deleting the last row of the last page shows the new last page', async () 
   await waitFor(() => expect(lastRequest()).toMatchObject({ page: 1 }))
   await waitFor(() => expect(screen.getByTestId('table').textContent).toBe('y'))
 })
+
+test('a slower answer to an earlier request does not replace the rows of the last one (quick clicks on the pager)', async () => {
+  view()
+  await waitFor(() => expect(mockTableProps.pagination.totalItems).toBe(95))
+  const pending: Record<number, (value: unknown) => void> = {}
+  mockListEntityData.mockImplementation((_type: string, params: { page: number }) => new Promise(resolve => { pending[params.page] = resolve }))
+  await act(async () => mockTableProps.pagination.onPageChange(2))
+  await act(async () => mockTableProps.pagination.onPageChange(3))
+  await act(async () => pending[3](answer(['three'], 3, 95)))
+  await waitFor(() => expect(screen.getByTestId('table').textContent).toBe('three'))
+  await act(async () => pending[2](answer(['two'], 2, 95)))
+  expect(screen.getByTestId('table').textContent).toBe('three')
+  expect(mockTableProps.pagination.currentPage).toBe(3)
+})
