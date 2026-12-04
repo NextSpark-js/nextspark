@@ -460,6 +460,17 @@ BETTER_AUTH_SECRET="your-secret-key-here"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 NODE_ENV="development"
 
+# =============================================================================
+# RATE LIMITING AND CLIENT ADDRESS
+# =============================================================================
+# Without these the rate limits (sign-in and code attempts per email included) are counted in each server
+# process: on several instances or serverless each counts on its own. Set both (Upstash Redis REST) to share them.
+# UPSTASH_REDIS_REST_URL=
+# UPSTASH_REDIS_REST_TOKEN=
+# Where the per-address limits read the client address: vercel, cloudflare, xff (with NEXTSPARK_TRUSTED_PROXY_HOPS),
+# header:<name> or none. Unset, the rightmost X-Forwarded-For is read, which a client that reaches the server directly can set.
+# NEXTSPARK_CLIENT_IP_SOURCE=
+
 ${config.features.billing ? `# =============================================================================
 # STRIPE (Billing)
 # =============================================================================

@@ -28,6 +28,7 @@ type UpstashRatelimit = {
       reset: number
       limit: number
     }>
+    resetUsedTokens: (identifier: string) => Promise<void>
   }
   slidingWindow: (requests: number, window: string) => unknown
 }
@@ -41,7 +42,10 @@ let redisUnconfiguredLogged = false  // Log once, not on every request
 
 // Lazy-loaded instances
 let redis: unknown | null = null
-type Limiter = { limit: (id: string) => Promise<{ success: boolean; remaining: number; reset: number; limit: number }> }
+type Limiter = {
+  limit: (id: string) => Promise<{ success: boolean; remaining: number; reset: number; limit: number }>
+  resetUsedTokens: (id: string) => Promise<void>
+}
 
 // One limiter per tier and limit, created on first use (a project can change a tier's numbers)
 const limiters = new Map<string, Limiter>()
@@ -98,7 +102,7 @@ export interface RateLimitCheckResult {
 /**
  * The tiers core ships
  */
-export type BuiltInRateLimitTier = 'auth' | 'authIdentifier' | 'api' | 'strict' | 'read' | 'write' | 'webhook' | 'ingest'
+export type BuiltInRateLimitTier = 'auth' | 'authIdentifier' | 'authAccount' | 'api' | 'strict' | 'read' | 'write' | 'webhook' | 'ingest'
 
 /**
  * Rate limit tiers available for API endpoints: the built-in ones and any name declared in
@@ -118,7 +122,11 @@ export interface RateLimitTierConfig {
  */
 const DEFAULT_TIERS: Record<BuiltInRateLimitTier, RateLimitTierConfig> = {
   auth: { limit: 60, windowMs: 15 * 60 * 1000 },
+  // Per email and client address: one client gets 5 password or code attempts per email
   authIdentifier: { limit: 5, windowMs: 15 * 60 * 1000 },
+  // Per email, whatever the address: the ceiling for clients spread over many addresses. Locking someone out takes
+  // failures from 4 or more addresses, and online guessing stays at 20 per 15 minutes per email
+  authAccount: { limit: 20, windowMs: 15 * 60 * 1000 },
   api: { limit: 100, windowMs: 60 * 1000 },
   strict: { limit: 10, windowMs: 60 * 60 * 1000 },
   read: { limit: 200, windowMs: 60 * 1000 },
@@ -192,7 +200,7 @@ function getLimiter(tier: string, { limit, windowMs }: RateLimitTierConfig): Lim
  * Check rate limit for a given identifier
  *
  * @param identifier - Unique identifier (e.g., IP address, user ID, or combination)
- * @param type - Rate limit tier: 'auth' (60/15min), 'authIdentifier' (5/15min), 'api' (100/1min), 'strict' (10/1hr), 'read' (200/1min), 'write' (50/1min), 'webhook' (500/1hr), 'ingest' (1000/1min), or a tier declared in `rateLimit.tiers` of app.config
+ * @param type - Rate limit tier: 'auth' (60/15min), 'authIdentifier' (5/15min), 'authAccount' (20/15min), 'api' (100/1min), 'strict' (10/1hr), 'read' (200/1min), 'write' (50/1min), 'webhook' (500/1hr), 'ingest' (1000/1min), or a tier declared in `rateLimit.tiers` of app.config
  * @returns Promise with success status, remaining requests, and reset timestamp
  */
 export async function checkRateLimit(
@@ -247,6 +255,18 @@ export async function checkRateLimit(
   }
 }
 
+/** Forgets what `identifier` has used of a tier (a successful sign-in clears its failures). Errors are logged, never thrown. */
+export async function resetRateLimit(identifier: string, type: RateLimitTier): Promise<void> {
+  await loadUpstashModules()
+  const limiter = getLimiter(type, getRateLimitTierConfig(type))
+  if (!limiter) return
+  try {
+    await limiter.resetUsedTokens(identifier)
+  } catch (error) {
+    console.error('[RateLimit] Redis error:', error)
+  }
+}
+
 /**
  * Check if Redis is configured and available
  */
@@ -261,6 +281,24 @@ export async function isRedisConfigured(): Promise<boolean> {
  */
 export function maybeRedisConfigured(): boolean {
   return !!(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN)
+}
+
+const STORE_WARNED = Symbol.for('nextspark.rateLimitStoreWarned')
+
+/**
+ * One warning when a production server starts without Upstash: the limits (sign-in and code attempts per email
+ * included) are then counted in each server process, so N instances allow about N times as much and a restart resets them.
+ */
+export function warnRateLimitStoreAtStartup(env: Record<string, string | undefined> = process.env): void {
+  const state = globalThis as Record<symbol, unknown>
+  if (state[STORE_WARNED] || env.NODE_ENV !== 'production' || env.DISABLE_RATE_LIMITING === 'true') return
+  if (env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN) return
+  state[STORE_WARNED] = true
+  console.warn(
+    '[RateLimit] UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are not set, so the rate limits are counted in this ' +
+      'server process only: on several instances or serverless each one counts on its own, and a restart resets them. ' +
+      'Set both to share the limits.'
+  )
 }
 
 /**

@@ -6,7 +6,9 @@ import { rateLimitCache, getCacheKey } from './cache';
 import { getClientIp } from './client-ip';
 import {
   checkRateLimit as checkRedisRateLimit,
+  resetRateLimit as resetRedisRateLimit,
   maybeRedisConfigured,
+  isRedisConfigured,
   type RateLimitCheckResult as RedisRateLimitResult,
   getRateLimitTierConfig,
   type RateLimitTier,
@@ -122,7 +124,7 @@ export type { RateLimitTier };
  * falls back to in-memory rate limiting otherwise.
  *
  * @param identifier - Unique identifier (IP, user ID, or combination)
- * @param type - Rate limit tier: 'auth' (60/15min), 'authIdentifier' (5/15min), 'api' (100/1min), 'strict' (10/1hr), 'read' (200/1min), 'write' (50/1min),
+ * @param type - Rate limit tier: 'auth' (60/15min), 'authIdentifier' (5/15min), 'authAccount' (20/15min), 'api' (100/1min), 'strict' (10/1hr), 'read' (200/1min), 'write' (50/1min),
  *   'webhook' (500/1hr), 'ingest' (1000/1min) or a tier declared in `rateLimit.tiers` of app.config
  * @returns Promise with rate limit result
  */
@@ -156,6 +158,24 @@ export async function checkDistributedRateLimit(
     ...result,
     retryAfter: result.allowed ? undefined : Math.ceil((result.resetTime - Date.now()) / 1000),
   };
+}
+
+/** Forgets what `identifier` has used of a tier, in Redis or in memory, wherever checkDistributedRateLimit counted it. */
+export async function resetDistributedRateLimit(identifier: string, type: RateLimitTier): Promise<void> {
+  if (maybeRedisConfigured()) return resetRedisRateLimit(identifier, type)
+  rateLimitCache.delete(getCacheKey('rate_limit', `${type}:${identifier}`))
+}
+
+/**
+ * Where the per-address and per-email limits are counted: `redis` (shared by every instance), `memory` (per server
+ * process: each instance of a multi-instance or serverless deployment counts on its own, and a restart resets it) or
+ * `disabled`: DISABLE_RATE_LIMITING=true, or Upstash variables set while its packages cannot load, which lets every
+ * request through.
+ */
+export async function rateLimitStore(): Promise<'redis' | 'memory' | 'disabled'> {
+  if (isRateLimitingDisabled()) return 'disabled'
+  if (!maybeRedisConfigured()) return 'memory'
+  return (await isRedisConfigured()) ? 'redis' : 'disabled'
 }
 
 /**
@@ -370,7 +390,7 @@ export function getRateLimitCacheStats() {
  * - Rate limits are applied per-tier across ALL endpoints (not per-endpoint)
  *
  * Rate limit tiers:
- * - 'auth': 60 per client address and 5 per email, per 15 minutes (for authentication endpoints)
+ * - 'auth': 60 per client address, and on the password and code routes 5 per email and address (authIdentifier) and 20 per email (authAccount), per 15 minutes (for authentication endpoints)
  * - 'api': 100 requests per minute (default, general API endpoints)
  * - 'strict': 10 requests per hour (for sensitive operations)
  * - 'read': 200 requests per minute (for read-only operations like GET)

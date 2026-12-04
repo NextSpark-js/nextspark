@@ -1,7 +1,6 @@
 import { queryWithRLS } from "@nextsparkjs/core/lib/db";
-import { withRateLimitTier } from "@nextsparkjs/core/lib/api/rate-limit";
+import { withRateLimitTier, rateLimitStore } from "@nextsparkjs/core/lib/api/rate-limit";
 import { corsPreflight } from "@nextsparkjs/core/lib/api/cors-response";
-import { isRedisConfigured } from "@nextsparkjs/core/lib/rate-limit-redis";
 import { authenticateRequest } from "@nextsparkjs/core/lib/api/auth/dual-auth";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -36,17 +35,12 @@ export const GET = withRateLimitTier(async (request: NextRequest) => {
   }
 
   // Authenticated callers get detailed service status
-  const redisConfigured = await isRedisConfigured();
-
-  if (!redisConfigured) {
-    console.error('[health] CRITICAL: Redis not configured — rate limiting is DISABLED. Set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN in environment variables.');
-  }
-
   return NextResponse.json({
     ...publicResponse,
     services: {
       database: dbStatus,
-      rateLimit: redisConfigured ? 'redis' : 'disabled',
+      // 'redis' (shared), 'memory' (per instance) or 'disabled'
+      rateLimit: await rateLimitStore(),
       api: 'operational',
     },
     ...(dbError ? { error: dbError } : {}),

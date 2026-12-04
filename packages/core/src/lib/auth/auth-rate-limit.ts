@@ -44,11 +44,19 @@ export function authChargeFor(pathname: string): { by: AuthRateLimitBudget | und
   return Object.prototype.hasOwnProperty.call(CHARGED, route) ? { by: CHARGED[route] } : null
 }
 
-/** The key of the per-email budget: the email trimmed and lowercased, hashed so it is never logged or stored in the clear. `null` (a body with no readable email) shares one fixed key per budget. */
-export function authIdentifierKey(budget: AuthRateLimitBudget, email: string | null): string {
-  if (email === null) return `auth:id:${budget}:unknown`
-  const digest = createHash('sha256').update(email.trim().toLowerCase()).digest('hex').slice(0, 32)
-  return `auth:id:${budget}:${digest}`
+/**
+ * The key of the per-email budget: the email trimmed and lowercased, hashed so it is never logged or stored in the clear. `null` (a body with no
+ * readable email) shares one fixed key per budget. With `clientIp` it is the budget of that email from that client address (`authIdentifier`
+ * tier); without it, the email's budget from every address together (`authAccount` tier).
+ */
+export function authIdentifierKey(budget: AuthRateLimitBudget, email: string | null, clientIp?: string): string {
+  const id = email === null ? 'unknown' : createHash('sha256').update(email.trim().toLowerCase()).digest('hex').slice(0, 32)
+  return clientIp === undefined ? `auth:id:${budget}:${id}` : `auth:id:${budget}:${id}:${clientIp}`
+}
+
+/** A budget whose successful attempt clears what that email used of it: a correct password or code proves the person, so it is not a failure to count. */
+export function refundsOnSuccess(budget: AuthRateLimitBudget | undefined): boolean {
+  return budget === 'password' || budget === 'verify'
 }
 
 /**

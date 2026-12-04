@@ -97,3 +97,22 @@ test('wizard environment files leave the Google OAuth placeholder commented out 
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test('wizard environment files and env.template document the shared rate limit store and the client address source', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'nextspark-wizard-ratelimit-'))
+  const previousCwd = process.cwd()
+  try {
+    process.chdir(root)
+    await generateEnvExample(config)
+    await copyEnvExampleToEnv()
+    const template = await readFile(new URL('../templates/env.template', import.meta.url), 'utf8')
+    for (const content of [template, await readFile(join(root, '.env.example'), 'utf8'), await readFile(join(root, '.env'), 'utf8')]) {
+      assert.match(content, /^# UPSTASH_REDIS_REST_URL=$/m)
+      assert.match(content, /^# UPSTASH_REDIS_REST_TOKEN=$/m)
+      assert.match(content, /^# NEXTSPARK_CLIENT_IP_SOURCE=$/m)
+    }
+  } finally {
+    process.chdir(previousCwd)
+    await rm(root, { recursive: true, force: true })
+  }
+})
