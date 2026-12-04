@@ -264,7 +264,10 @@ const FEATURE_ENTITY_PERMISSIONS: Record<string, Array<{ action: string; roles: 
   ],
 }
 
-/** `content` with the text of comments and strings blanked out (same length, same line breaks), so a search sees only code. */
+/**
+ * `content` with the text of comments and strings blanked out (same length, same line breaks), so a search sees only code.
+ * A string that is a property key (`'pages': [`, `"pages": [`) is kept: it names the entry the way a bare key does (#652).
+ */
 function codeOnly(content: string): string {
   let out = ''
   for (let i = 0; i < content.length; ) {
@@ -281,6 +284,11 @@ function codeOnly(content: string): string {
       end = i + 1
       while (end < content.length && content[end] !== quote) end += content[end] === '\\' ? 2 : 1
       end = Math.min(end + 1, content.length)
+      if (/^\s*:/.test(content.slice(end))) {
+        out += content.slice(i, end)
+        i = end
+        continue
+      }
     }
     if (end === -1) {
       out += content[i++]
@@ -292,6 +300,11 @@ function codeOnly(content: string): string {
   return out
 }
 
+/** A property named `key` whose value starts with `open`: the key bare or quoted, then a colon (#652). */
+function keyedBy(key: string, open: string): RegExp {
+  return new RegExp(`(?:\\b${key}\\b|(['"\`])${key}\\1)\\s*:\\s*${open}`)
+}
+
 /**
  * Add the permissions of a content feature's entity to `entities` in the project's permissions config, for the roles the
  * project has (`teamRoles`; at least `owner`), unless the config already has an entry for it. The block goes right after
@@ -300,8 +313,8 @@ function codeOnly(content: string): string {
  */
 function addEntityPermissions(content: string, slug: string, teamRoles: string[]): string {
   const code = codeOnly(content)
-  if (new RegExp(`\\b${slug}\\s*:\\s*\\[`).test(code)) return content
-  const open = code.match(/\bentities\s*:\s*\{/)
+  if (keyedBy(slug, '\\[').test(code)) return content
+  const open = code.match(keyedBy('entities', '\\{'))
   if (!open) {
     throw new Error(
       `config/permissions.config.ts has no \`entities: {\` object to add the ${slug} permissions to. Add them by hand, as in the starter template, or run the wizard without the ${slug} content feature.`
