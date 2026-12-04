@@ -10,6 +10,7 @@
 
 import * as z from 'zod'
 import { resolveAppUrl, resolveBaseUrl } from '../utils/base-url'
+import { selectStorageDriver } from '../media/storage'
 
 const isTimezone = (value: string) => {
   try {
@@ -59,19 +60,21 @@ function originOf(url: string): string | null {
 
 /**
  * The avatar a user, or an admin for them, may write on every path (Better Auth's routes, the `updateAvatar` action,
- * `POST /api/v1/users`): null or '' (no avatar), a path of this app, or a URL on the app's own origin
- * (`NEXT_PUBLIC_APP_URL` or `BETTER_AUTH_URL`). The picture an OAuth provider gives at sign-in is stored by Better
- * Auth itself and never passes through here.
+ * `POST /api/v1/users`): null or '' (no avatar), a path of this app, a URL on the app's own origin
+ * (`NEXT_PUBLIC_APP_URL` or `BETTER_AUTH_URL`), or a URL the configured media storage driver returns for its own
+ * objects (its S3 bucket or public URL, its Vercel Blob store; `ownsUrl`). The picture an OAuth provider gives at
+ * sign-in is stored by Better Auth itself and never passes through here.
  */
-export function isOwnAvatar(value: unknown): boolean {
+export function isOwnAvatar(value: unknown, env: NodeJS.ProcessEnv = process.env): boolean {
   if (value === null || value === '') return true
   if (typeof value !== 'string' || !avatarImageSchema.safeParse(value).success) return false
   if (value.startsWith('/')) return true
   const origin = originOf(value)
-  return origin !== null && (origin === originOf(resolveAppUrl()) || origin === originOf(resolveBaseUrl()))
+  if (origin !== null && (origin === originOf(resolveAppUrl()) || origin === originOf(resolveBaseUrl()))) return true
+  return selectStorageDriver(env).driver?.ownsUrl(value) ?? false
 }
 
 /** avatarImageSchema limited to what isOwnAvatar accepts. */
-export const ownAvatarImageSchema = avatarImageSchema.refine(isOwnAvatar, 'The avatar must be an image of this app')
+export const ownAvatarImageSchema = avatarImageSchema.refine((value) => isOwnAvatar(value), 'The avatar must be an image of this app or of its media storage')
 
 export type UpdateProfileSchema = z.infer<typeof updateProfileSchema>

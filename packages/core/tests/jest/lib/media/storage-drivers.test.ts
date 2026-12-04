@@ -33,6 +33,8 @@ const S3_ENV = {
 }
 const env = (vars: Record<string, string | undefined>) => vars as NodeJS.ProcessEnv
 const NAME = '1700000000000_0123456789abcdef0123456789abcdef.png'
+// A read/write token of the store `store` (vercel_blob_rw_<storeId>_<secret>)
+const BLOB_TOKEN = 'vercel_blob_rw_store_secretpart123'
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4])
 
 describe('object names', () => {
@@ -190,6 +192,21 @@ describe('S3StorageDriver', () => {
   it('reports a failed put with the status and S3 code, not the body', async () => {
     respond = () => new Response('<Error><Code>AccessDenied</Code><Message>key AKID...</Message></Error>', { status: 403 })
     await expect(driver().put(NAME, Buffer.from(PNG), 'image/png')).rejects.toThrow(/^S3 PUT failed with status 403 \(AccessDenied\)$/)
+  })
+
+  it('owns the URLs it returns: its public URL, or the object URL of its bucket when private', () => {
+    expect(driver().ownsUrl(`https://cdn.example.org/media/uploads/${NAME}`)).toBe(true)
+    for (const url of [
+      `https://cdn.example.org/other/uploads/${NAME}`,
+      `https://cdn.example.org/media/pending/${NAME}`,
+      `https://cdn.example.org.evil.example/media/uploads/${NAME}`,
+      `https://cdn.example.org/media/uploads/../${NAME}`,
+      'https://elsewhere.example/a.png',
+    ]) expect(driver().ownsUrl(url)).toBe(false)
+    const priv = driver({ STORAGE_S3_PRIVATE: 'true', S3_ENDPOINT: 'https://s3.example.org' })
+    expect(priv.ownsUrl(`https://s3.example.org/media/uploads/${NAME}`)).toBe(true)
+    expect(priv.ownsUrl(`https://s3.example.org/other-bucket/uploads/${NAME}`)).toBe(false)
+    expect(priv.ownsUrl(`https://cdn.example.org/media/uploads/${NAME}`)).toBe(false)
   })
 
   it('deletes only its own URLs, by object name', async () => {
@@ -426,6 +443,13 @@ describe('LocalStorageDriver', () => {
     await expect(local.put(relative, Buffer.from(PNG), 'image/png')).rejects.toThrow('Invalid storage object name')
   })
 
+  it('owns only its files route paths with a name the server generates', () => {
+    expect(local.ownsUrl(`/api/v1/media/files/${NAME}`)).toBe(true)
+    for (const url of ['/api/v1/media/files/package.json', `/api/v1/media/files/../${NAME}`, `https://cdn.example.org/uploads/${NAME}`, `/uploads/${NAME}`]) {
+      expect(local.ownsUrl(url)).toBe(false)
+    }
+  })
+
   it('leaves URLs of other drivers alone', async () => {
     await local.put(NAME, Buffer.from(PNG), 'image/png')
     await local.delete(`https://cdn.example.org/uploads/${NAME}`)
@@ -443,13 +467,35 @@ describe('VercelBlobStorageDriver', () => {
     expect(mockPut).toHaveBeenCalledWith(`uploads/temp/${NAME}`, expect.any(Buffer), { access: 'public', addRandomSuffix: false, contentType: 'image/png' })
   })
 
-  it('deletes Blob URLs only', async () => {
-    const blob = new VercelBlobStorageDriver()
+  it("deletes URLs of its own store only", async () => {
+    const blob = new VercelBlobStorageDriver(BLOB_TOKEN)
     await blob.delete('https://store.public.blob.vercel-storage.com/uploads/temp/x.png')
     await blob.delete('/uploads/temp/x.png')
     await blob.delete('https://evil.example.org/?u=.blob.vercel-storage.com')
     await blob.delete('https://other.public.blob.vercel-storage.com/brand/logo.png')
+    await blob.delete('https://other.public.blob.vercel-storage.com/uploads/temp/x.png')
     expect(mockDel).toHaveBeenCalledTimes(1)
+  })
+
+  it("owns only https URLs of the token's store under uploads/temp/", () => {
+    const blob = new VercelBlobStorageDriver(BLOB_TOKEN)
+    expect(blob.ownsUrl('https://store.public.blob.vercel-storage.com/uploads/temp/x.png')).toBe(true)
+    expect(blob.ownsUrl('https://STORE.public.blob.vercel-storage.com/uploads/temp/x.png')).toBe(true)
+    for (const url of [
+      'https://other.public.blob.vercel-storage.com/uploads/temp/x.png', // another account's store
+      'http://store.public.blob.vercel-storage.com/uploads/temp/x.png',
+      'https://store.public.blob.vercel-storage.com/brand/logo.png',
+      'https://u:p@store.public.blob.vercel-storage.com/uploads/temp/x.png',
+      'https://store.public.blob.vercel-storage.com.evil.example/uploads/temp/x.png',
+      'https://mystore.public.blob.vercel-storage.com/uploads/temp/x.png', // a store whose id ends like this one's
+      'https://a.store.public.blob.vercel-storage.com/uploads/temp/x.png',
+      '/uploads/temp/x.png',
+      'not a url',
+    ]) expect(blob.ownsUrl(url)).toBe(false)
+    // Store ids carry capitals in the token and none in the URL's host
+    expect(new VercelBlobStorageDriver('vercel_blob_rw_AbC123_secret').ownsUrl('https://abc123.public.blob.vercel-storage.com/uploads/temp/x.png')).toBe(true)
+    // A token without a store id owns nothing
+    expect(new VercelBlobStorageDriver('vercel_blob_x').ownsUrl('https://store.public.blob.vercel-storage.com/uploads/temp/x.png')).toBe(false)
   })
 })
 

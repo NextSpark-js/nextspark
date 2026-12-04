@@ -46,6 +46,41 @@ describe('profileInputProblem', () => {
   })
 })
 
+describe('isOwnAvatar: a URL the configured media storage returns for its own objects', () => {
+  const S3 = {
+    STORAGE_DRIVER: 's3', S3_ENDPOINT: 'https://s3.example.org', S3_REGION: 'us-east-1', S3_BUCKET: 'media',
+    S3_ACCESS_KEY_ID: 'AKIDSECRETVALUE1', S3_SECRET_ACCESS_KEY: 'very-secret-value-2', S3_PUBLIC_URL: 'https://cdn.example.org/media',
+  }
+  const NAME = '1700000000000_0123456789abcdef0123456789abcdef.png'
+  const env = (vars: Record<string, string>) => vars as unknown as NodeJS.ProcessEnv
+
+  test('S3: its public URL, or its bucket when private; not another bucket or host', () => {
+    expect(isOwnAvatar(`https://cdn.example.org/media/uploads/${NAME}`, env(S3))).toBe(true)
+    expect(isOwnAvatar(`https://cdn.example.org/other/uploads/${NAME}`, env(S3))).toBe(false)
+    expect(isOwnAvatar(`https://elsewhere.example/uploads/${NAME}`, env(S3))).toBe(false)
+    const priv = env({ ...S3, STORAGE_S3_PRIVATE: 'true' })
+    expect(isOwnAvatar(`https://media.s3.example.org/uploads/${NAME}`, priv)).toBe(true)
+    expect(isOwnAvatar(`https://other.s3.example.org/uploads/${NAME}`, priv)).toBe(false)
+  })
+
+  test("Vercel Blob: its token's store; not another account's store", () => {
+    const blob = env({ STORAGE_DRIVER: 'vercel-blob', BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_mystore_secretpart123' })
+    expect(isOwnAvatar(`https://mystore.public.blob.vercel-storage.com/uploads/temp/${NAME}`, blob)).toBe(true)
+    expect(isOwnAvatar(`https://otherstore.public.blob.vercel-storage.com/uploads/temp/${NAME}`, blob)).toBe(false)
+  })
+
+  test('local: its files route, a path of the app; no storage host is added', () => {
+    const local = env({ STORAGE_DRIVER: 'local', UPLOADS_DIR: '/srv/uploads' })
+    expect(isOwnAvatar(`/api/v1/media/files/${NAME}`, local)).toBe(true)
+    expect(isOwnAvatar(`https://cdn.example.org/media/uploads/${NAME}`, local)).toBe(false)
+  })
+
+  test('no storage configured, or a misconfigured one: only the app itself', () => {
+    expect(isOwnAvatar(`https://cdn.example.org/media/uploads/${NAME}`, env({ NODE_ENV: 'production' }))).toBe(false)
+    expect(isOwnAvatar(`https://cdn.example.org/media/uploads/${NAME}`, env({ STORAGE_DRIVER: 's3' }))).toBe(false)
+  })
+})
+
 describe('profileInputPlugin', () => {
   const [hook] = profileInputPlugin().hooks!.before!
 
