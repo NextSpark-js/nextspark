@@ -11,10 +11,23 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
-const GUIDES = ['packages/core/docs/04-entities/02-quick-start.md', '.claude/commands/how-to/create-entity.md']
+const GUIDES = [
+  'packages/core/docs/04-entities/02-quick-start.md',
+  '.claude/commands/how-to/create-entity.md',
+  'packages/core/docs/02-getting-started/04-first-project.md', // #661
+]
 
 // the same files a project ships: the tasks migration is the reference the guides copy from
 const TASKS_MIGRATION = fs.readFileSync(path.join(REPO_ROOT, 'packages/core/templates/projects/starter/entities/tasks/migrations/001_tasks_table.sql'), 'utf8')
+
+// #661: the first project guide follows the root-first layout; these were its stale steps
+const firstProject = fs.readFileSync(path.join(REPO_ROOT, 'packages/core/docs/02-getting-started/04-first-project.md'), 'utf8')
+test('the first project guide uses the root-first layout and the real commands', () => {
+  assert.doesNotMatch(firstProject, /core\/migrations|pnpm registry:build|REFERENCES "user"|\buser_id UUID|UUID REFERENCES/i)
+  assert.match(firstProject, /entities\/projects\/migrations\/001_projects_table\.sql/)
+  assert.match(firstProject, /pnpm db:migrate/)
+  assert.match(firstProject, /pnpm db:seed/)
+})
 
 for (const guide of GUIDES) {
   const text = fs.readFileSync(path.join(REPO_ROOT, guide), 'utf8')
@@ -42,7 +55,10 @@ for (const guide of GUIDES) {
   })
 
   test(`${guide} names a migration that inserts rows as sample data, which db:migrate skips`, () => {
-    for (const match of text.matchAll(/```sql\n-- (\S+\.sql)\n([\s\S]*?)\n```/g)) {
+    // a block names its file in its first line (`-- name.sql`) or in the heading above it (**`entities/x/migrations/name.sql`**)
+    const named = [...text.matchAll(/```sql\n-- (\S+\.sql)\n([\s\S]*?)\n```/g), ...text.matchAll(/\*\*`(\S+\.sql)`\*\*\n\n```sql\n([\s\S]*?)\n```/g)]
+    assert.ok(named.length > 0, 'the guide names the migrations it creates')
+    for (const match of named) {
       if (/INSERT INTO/i.test(match[2])) assert.match(match[1], /sample_data/, `${match[1]} inserts rows: without sample_data in its name db:migrate runs it in production`)
     }
   })
