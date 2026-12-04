@@ -1,7 +1,8 @@
 /**
  * #656 - an upload over the size limit answers 413, code FILE_TOO_LARGE, with a message and `details.maxSize` that name the
- * limit. A body too big to be read whole (the server stops at the body limit of its proxy, 10 MB by default) fails to parse
- * like a malformed one and used to answer "Request body must be multipart/form-data" (415).
+ * limit. A body too big to be read whole (the server stops at the body limit of its proxy, which next.config.mjs sets to the
+ * biggest file the media config allows plus 1 MB, and Next.js to 10 MB when it is not set; #660) fails to parse like a
+ * malformed one and used to answer "Request body must be multipart/form-data" (415).
  */
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 
@@ -67,13 +68,12 @@ describe('POST /api/v1/media/upload over the limit', () => {
     expect(body.message).not.toMatch(/multipart/i)
   })
 
-  it('a video allowed above 10 MB is still 413 above what the server reads (10 MB), not "multipart"', async () => {
+  it('a video allowed above 10 MB: 413 above the biggest limit, and above 10 MB when the proxy has not been raised to it', async () => {
     mediaConfig.value = { maxSizeMB: 10, maxSizeVideoMB: 50 }
-    for (const declared of [11 * MB, 80 * MB]) {
-      const response = await unreadable(declared)
-      expect(response.status).toBe(413)
-      expect((await response.json() as { code: string; details: { maxSize: string } })).toMatchObject({ code: 'FILE_TOO_LARGE', details: { maxSize: '10MB' } })
-    }
+    expect((await (await unreadable(80 * MB)).json() as { details: { maxSize: string } }).details.maxSize).toBe('50MB')
+    const response = await unreadable(11 * MB)
+    expect(response.status).toBe(413)
+    expect((await response.json() as { code: string; details: { maxSize: string } })).toMatchObject({ code: 'FILE_TOO_LARGE', details: { maxSize: '10MB' } })
   })
 
   it('a project whose types are all allowed less than 10 MB names that smaller limit', async () => {

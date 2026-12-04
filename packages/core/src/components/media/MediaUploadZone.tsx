@@ -31,6 +31,7 @@ interface DuplicateInfo {
 
 interface MediaUploadZoneProps {
   onUploadComplete?: (uploadedMedia: Media[]) => void
+  /** A limit of this zone alone; without it the zone states none and the upload judges each file by the limit of its type (what `GET /api/v1/media/upload` says) */
   maxSizeMB?: number
   acceptedTypes?: string[]
   className?: string
@@ -38,7 +39,7 @@ interface MediaUploadZoneProps {
 
 export function MediaUploadZone({
   onUploadComplete,
-  maxSizeMB = 10,
+  maxSizeMB,
   acceptedTypes = ['image/*', 'video/*'],
   className,
 }: MediaUploadZoneProps) {
@@ -96,9 +97,8 @@ export function MediaUploadZone({
 
     const fileArray = Array.from(files)
 
-    // Validate file sizes
-    const maxSizeBytes = maxSizeMB * 1024 * 1024
-    const oversizedFiles = fileArray.filter(f => f.size > maxSizeBytes)
+    // Validate file sizes against this zone's own limit, when it has one; the server's, per type, is checked by the upload
+    const oversizedFiles = fileArray.filter(f => maxSizeMB && f.size > maxSizeMB * 1024 * 1024)
     if (oversizedFiles.length > 0) {
       toast({
         title: t('upload.error'),
@@ -277,9 +277,11 @@ export function MediaUploadZone({
                   {t('upload.browse')}
                 </Button>
               </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                {t('upload.maxSize', { maxSize: maxSizeMB })}
-              </p>
+              {maxSizeMB && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  {t('upload.maxSize', { maxSize: maxSizeMB })}
+                </p>
+              )}
             </div>
           </div>
         )}
