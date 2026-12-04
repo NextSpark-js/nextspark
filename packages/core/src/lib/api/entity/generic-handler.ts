@@ -1589,6 +1589,28 @@ export async function handleGenericCreate(request: NextRequest): Promise<NextRes
   return runWithAuditLog(request, audit => handleGenericCreateImpl(request, audit))
 }
 
+/**
+ * Reads or writes the row of a save and, when the save carries custom fields (`store`), writes them in the same transaction
+ * once the row is there (#653): a failure of the meta write leaves the row as it was. Without custom fields it is `read` as before.
+ */
+async function inRowTransaction<T>(
+  userId: string,
+  store: ((tx: Awaited<ReturnType<typeof getTransactionClient>>) => Promise<void>) | null,
+  read: (tx: Awaited<ReturnType<typeof getTransactionClient>> | null) => Promise<T[]>
+): Promise<T[]> {
+  if (!store) return read(null)
+  const tx = await getTransactionClient(userId)
+  try {
+    const rows = await read(tx)
+    if (rows.length > 0) await store(tx)
+    await tx.commit()
+    return rows
+  } catch (error) {
+    await tx.rollback()
+    throw error
+  }
+}
+
 /** The metas of a payload without `customFields` when the handler stores those itself (#614). */
 function withoutCustomFields(metas: unknown, customFields: unknown): unknown {
   if (!customFields || !metas || typeof metas !== 'object') return metas
@@ -1669,12 +1691,6 @@ async function handleGenericCreateImpl(request: NextRequest, audit: AuditContext
       return addCorsHeaders(createApiError(slugIssue.message, 400, [slugIssue], 'VALIDATION_ERROR'), request)
     }
 
-    // The editor's custom fields (#614), checked before the row is written
-    const customFields = entityConfig.builder?.enabled ? await customFieldsToStore(resolution.entityName, metas, entityData.settings) : null
-    if (customFields && 'issue' in customFields) {
-      return addCorsHeaders(createApiError(customFields.issue.message, 400, [customFields.issue], 'VALIDATION_ERROR'), request)
-    }
-
     // Reject HTML markup in name/title fields (stored-XSS prevention)
     const xssField = checkNameFieldXss(entityConfig, validatedData as Record<string, unknown>)
     if (xssField) {
@@ -1749,6 +1765,14 @@ async function handleGenericCreateImpl(request: NextRequest, audit: AuditContext
     // fieldGuards apply to a create body as they do to an update (#325)
     const deniedCreate = await rejectDeniedFields(request, entityConfig, authResult.user!.id, teamId, entityData)
     if (deniedCreate) return deniedCreate
+
+    // The editor's custom fields (#614), checked before the row is written and after the caller is known to be allowed to
+    // create it (#653), so a caller who may not create it is not told what is wrong with its fields
+    const customFields = entityConfig.builder?.enabled ? await customFieldsToStore(resolution.entityName, metas, entityData.settings) : null
+    if (customFields && 'issue' in customFields) {
+      return addCorsHeaders(createApiError(customFields.issue.message, 400, [customFields.issue], 'VALIDATION_ERROR'), request)
+    }
+    const customList = customFields && 'list' in customFields && customFields.list.length > 0 ? customFields.list : null
 
     // #118: pre-write extension point, mirroring the beforeEntityUpdate
     // contract. Plugins registered on `entity.<slug>.before_create` receive the
@@ -1880,7 +1904,8 @@ async function handleGenericCreateImpl(request: NextRequest, audit: AuditContext
     // Without a status to check up front, the INSERT and the check of the status it stored share one transaction: a
     // row the database's default made published is rolled back unless the caller may publish.
     let insertResult: { rows: Record<string, unknown>[]; rowCount: number }
-    if (checkStoredStatus) {
+    // The custom fields are written in that same transaction (#653): a failure of theirs leaves no row behind
+    if (checkStoredStatus || customList) {
       const tx = await getTransactionClient(authResult.user!.id)
       try {
         insertResult = await tx.mutate<Record<string, unknown>>(insertQuery, values)
@@ -1891,6 +1916,7 @@ async function handleGenericCreateImpl(request: NextRequest, audit: AuditContext
             return publishDenied
           }
         }
+        if (customList) await storeCustomFields(resolution.entityName, String(insertResult.rows[0]?.id), customList, authResult.user!.id, tx)
         await tx.commit()
       } catch (error) {
         await tx.rollback().catch(() => {})
@@ -1961,7 +1987,6 @@ async function handleGenericCreateImpl(request: NextRequest, audit: AuditContext
           authResult.user!.id
       )
     }
-    if (customFields && 'list' in customFields && customFields.list.length > 0) await storeCustomFields(resolution.entityName, createdEntityId, customFields.list, authResult.user!.id)
 
     // Include taxonomies in response if applicable
     let responseItem = createdItem
@@ -2311,6 +2336,7 @@ async function handleGenericUpdateImpl(request: NextRequest, audit: AuditContext
     if (customFields && 'issue' in customFields) {
       return addCorsHeaders(createApiError(customFields.issue.message, 400, [customFields.issue], 'VALIDATION_ERROR'), request)
     }
+    const customList = customFields && 'list' in customFields ? customFields.list : null
 
     // Reject HTML markup in name/title fields (stored-XSS prevention)
     const updateXssField = checkNameFieldXss(entityConfig, validatedData as Record<string, unknown>)
@@ -2423,7 +2449,7 @@ async function handleGenericUpdateImpl(request: NextRequest, audit: AuditContext
     // Allow updates with only metas (no entity fields)
     const metadataWasProvided = Boolean(metas && typeof metas === 'object' && Object.keys(metas).length > 0)
 
-    if (updates.length === 0 && !metadataWasProvided) {
+    if (updates.length === 0 && !metadataWasProvided && !customList) {
       const response = createApiError('No fields to update', 400)
       return addCorsHeaders(response, request)
     }
@@ -2481,7 +2507,8 @@ async function handleGenericUpdateImpl(request: NextRequest, audit: AuditContext
         RETURNING *
       `
 
-      const result = { rows: await noRowOnMalformedId(mutateWithRLS(updateQuery, values, authResult.user!.id).then(r => r.rows)) }
+      const result = { rows: await inRowTransaction(authResult.user!.id, customList && ((tx) => storeCustomFields(resolution.entityName, id, customList, authResult.user!.id, tx)),
+        (tx) => noRowOnMalformedId(tx ? tx.mutate(updateQuery, values).then(r => r.rows) : mutateWithRLS(updateQuery, values, authResult.user!.id).then(r => r.rows))) }
 
       if (!result.rows || result.rows.length === 0) {
         // The status changed between the permission check and the UPDATE: the caller reloads and tries again
@@ -2531,7 +2558,8 @@ async function handleGenericUpdateImpl(request: NextRequest, audit: AuditContext
         selectValues.push(metaOwnershipFilter.value)
       }
 
-      const result = await noRowOnMalformedId(queryWithRLS(selectQuery, selectValues, authResult.user!.id))
+      const result = await inRowTransaction(authResult.user!.id, customList && ((tx) => storeCustomFields(resolution.entityName, id, customList, authResult.user!.id, tx)),
+        (tx) => noRowOnMalformedId(tx ? tx.query(selectQuery, selectValues) : queryWithRLS(selectQuery, selectValues, authResult.user!.id)))
 
       if (!result || result.length === 0) {
         const response = createApiError('Item not found', 404)
@@ -2555,7 +2583,6 @@ async function handleGenericUpdateImpl(request: NextRequest, audit: AuditContext
           authResult.user!.id
       )
     }
-    if (customFields && 'list' in customFields) await storeCustomFields(resolution.entityName, id, customFields.list, authResult.user!.id)
 
     // Include taxonomies in response if applicable
     let responseItem = updatedItem

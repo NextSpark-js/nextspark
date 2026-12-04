@@ -9,6 +9,11 @@ import {
 
 const MAX_META_VALUE_BYTES = 1048576;
 
+/** A transaction of the caller (`getTransactionClient`) to write a meta in, so it commits or rolls back with the caller's own writes. */
+export interface MetaTransaction {
+  mutate: (query: string, params?: unknown[]) => Promise<{ rows: unknown[]; rowCount: number }>;
+}
+
 /** A meta value over the 1 MiB limit, on its own or once merged with the stored value. */
 export class MetaValueTooLargeError extends Error {
   constructor(message = 'Meta value too large (max 1MB)') {
@@ -322,7 +327,8 @@ export class MetaService {
     metaKey: string,
     metaValue: unknown,
     userId: string,
-    options: Partial<CreateMetaPayload> = {}
+    options: Partial<CreateMetaPayload> = {},
+    tx?: MetaTransaction
   ): Promise<void> {
     const config = await this.getEntityConfig(entityType);
     const jsonString = this.validateMetaWrite(config, metaKey, metaValue);
@@ -347,7 +353,7 @@ export class MetaService {
       options.isSearchable || false
     ];
 
-    const result = await mutateWithRLS(query, params, userId);
+    const result = tx ? await forgetOnUndefinedColumn(() => tx.mutate(query, params)) : await mutateWithRLS(query, params, userId);
     if (result.rowCount === 0) {
       throw new MetaValueTooLargeError();
     }
@@ -506,15 +512,13 @@ export class MetaService {
     entityType: EntityType,
     entityId: string,
     metaKey: string,
-    userId: string
+    userId: string,
+    tx?: MetaTransaction
   ): Promise<void> {
     const config = await this.getEntityConfig(entityType);
-    
-    await mutateWithRLS(
-      `DELETE FROM "${config.metaTableName}" WHERE "${config.idColumn}" = $1 AND "metaKey" = $2`,
-      [entityId, metaKey],
-      userId
-    );
+    const sql = `DELETE FROM "${config.metaTableName}" WHERE "${config.idColumn}" = $1 AND "metaKey" = $2`;
+    if (tx) await forgetOnUndefinedColumn(() => tx.mutate(sql, [entityId, metaKey]));
+    else await mutateWithRLS(sql, [entityId, metaKey], userId);
   }
 
   /**

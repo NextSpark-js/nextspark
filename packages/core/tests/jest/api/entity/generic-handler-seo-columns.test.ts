@@ -162,20 +162,62 @@ describe('the custom fields', () => {
     withMetaTable(true)
     expect((await patch(editor([{ key: ' color ', value: 'red' }, { key: ' ', value: 'x' }]))).status).toBe(200)
     expect(writes('UPDATE')).toHaveLength(1)
-    expect(mockSetEntityMeta).toHaveBeenCalledWith('pages', 'row-1', 'customFields', [{ key: 'color', value: 'red' }], 'session-user-1', { isPublic: true, dataType: 'json' })
+    // in the transaction of the row (the last argument), which commits once (#653)
+    expect(mockSetEntityMeta).toHaveBeenCalledWith('pages', 'row-1', 'customFields', [{ key: 'color', value: 'red' }], 'session-user-1', { isPublic: true, dataType: 'json' }, expect.objectContaining({ mutate: expect.any(Function) }))
+    expect(mocks.txCommit).toHaveBeenCalledTimes(1)
     expect((await post({ ...editor([{ key: 'a', value: 'b' }]), slug: 'home' })).status).toBe(201)
-    expect(mockSetEntityMeta).toHaveBeenLastCalledWith('pages', expect.any(String), 'customFields', [{ key: 'a', value: 'b' }], 'session-user-1', expect.anything())
+    expect(mockSetEntityMeta).toHaveBeenLastCalledWith('pages', expect.any(String), 'customFields', [{ key: 'a', value: 'b' }], 'session-user-1', expect.anything(), expect.objectContaining({ mutate: expect.any(Function) }))
+    expect(mocks.txCommit).toHaveBeenCalledTimes(2)
   })
 
   it('an empty list removes the meta on update and writes nothing on create', async () => {
     use(entity({ enabled: true }))
     withMetaTable(true)
     expect((await patch(editor([]))).status).toBe(200)
-    expect(mockDeleteEntityMeta).toHaveBeenCalledWith('pages', 'row-1', 'customFields', 'session-user-1')
+    expect(mockDeleteEntityMeta).toHaveBeenCalledWith('pages', 'row-1', 'customFields', 'session-user-1', expect.objectContaining({ mutate: expect.any(Function) }))
     mockDeleteEntityMeta.mockClear()
     expect((await post({ ...editor([{ key: '', value: '' }]), slug: 'home' })).status).toBe(201)
     expect(mockDeleteEntityMeta).not.toHaveBeenCalled()
     expect(mockSetEntityMeta).not.toHaveBeenCalled()
+  })
+
+  // #653: the list is written with the row, not after it
+  it('rolls the row back when the custom fields cannot be written, on update and on create (a 500, nothing saved)', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    use(entity({ enabled: true }))
+    withMetaTable(true)
+    mockSetEntityMeta.mockRejectedValue(new Error('metas table down'))
+    expect((await patch(editor([{ key: 'a', value: 'b' }]))).status).toBe(500)
+    expect((await post({ ...editor([{ key: 'a', value: 'b' }]), slug: 'home' })).status).toBe(500)
+    expect(mocks.txCommit).not.toHaveBeenCalled()
+    expect(mocks.txRollback).toHaveBeenCalledTimes(2)
+    mockSetEntityMeta.mockResolvedValue(undefined)
+  })
+
+  it('a save that carries only settings.customFields works like one that carries metas.customFields (200, not "No fields to update")', async () => {
+    use(entity({ enabled: true }))
+    withMetaTable(true)
+    expect((await patch({ settings: { customFields: [{ key: 'a', value: 'b' }] } })).status).toBe(200)
+    expect((await patch({ metas: { customFields: [{ key: 'c', value: 'd' }] } })).status).toBe(200)
+    expect(writes('UPDATE')).toHaveLength(0)
+    expect(mockSetEntityMeta).toHaveBeenCalledTimes(2)
+    expect(mocks.txCommit).toHaveBeenCalledTimes(2)
+  })
+
+  it('null clears the custom fields, as an empty list does', async () => {
+    use(entity({ enabled: true }))
+    withMetaTable(true)
+    expect((await patch({ metas: { customFields: null } })).status).toBe(200)
+    expect(mockDeleteEntityMeta).toHaveBeenCalledWith('pages', 'row-1', 'customFields', 'session-user-1', expect.anything())
+    expect(mockSetEntityMeta).not.toHaveBeenCalled()
+  })
+
+  it('a caller who may not create the row is refused (403) before its custom fields are judged (not a 400)', async () => {
+    use(entity({ enabled: true }))
+    withMetaTable(true)
+    mocks.checkPermission.mockResolvedValue(false)
+    expect((await post({ title: 'Home', slug: 'home', metas: { customFields: 'text' } })).status).toBe(403)
+    expect(writes('INSERT')).toHaveLength(0)
   })
 
   it('an entity without a metas table refuses fields (400, nothing written) and saves as before without them', async () => {

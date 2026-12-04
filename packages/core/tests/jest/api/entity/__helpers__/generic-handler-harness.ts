@@ -82,6 +82,7 @@ jest.mock('@/core/lib/db', () => ({
   mutateWithRLS: (...args: unknown[]) => mockMutateWithRLS(...args),
   getTransactionClient: async () => ({
     mutate: (sql: string, params: unknown[]) => mockMutateWithRLS(sql, params),
+    query: (sql: string, params: unknown[]) => mockQueryWithRLS(sql, params),
     commit: async () => mockTxCommit(),
     rollback: async () => mockTxRollback(),
   }),

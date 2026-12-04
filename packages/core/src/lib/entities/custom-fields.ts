@@ -5,7 +5,7 @@
  */
 
 import { queryWithRLS } from '../db'
-import { MetaService } from '../services/meta.service'
+import { MetaService, type MetaTransaction } from '../services/meta.service'
 import { getEntityMetaConfig } from '../../types/meta.types'
 
 export const CUSTOM_FIELDS_META = 'customFields'
@@ -45,7 +45,8 @@ type Issue = NonNullable<ReturnType<typeof customFieldsIssue>>
  * `settings.customFields` with the rows without a key dropped and the keys trimmed. undefined when there are none to write.
  */
 export function customFieldsOfSave(metas: unknown, settings: unknown): unknown {
-  if (metas && typeof metas === 'object' && CUSTOM_FIELDS_META in metas) return (metas as Record<string, unknown>)[CUSTOM_FIELDS_META] ?? undefined
+  // `null` clears them, as the docs say: an empty list removes the meta (#653)
+  if (metas && typeof metas === 'object' && CUSTOM_FIELDS_META in metas) return (metas as Record<string, unknown>)[CUSTOM_FIELDS_META] ?? []
   const list = (settings as { customFields?: unknown } | null | undefined)?.customFields
   if (!Array.isArray(list)) return undefined
   return list
@@ -79,7 +80,7 @@ export async function customFieldsToStore(entityType: string, metas: unknown, se
 }
 
 /** Stores the list as the entity's `customFields` meta (public, so a template can read it); an empty list removes the meta. */
-export async function storeCustomFields(entityType: string, entityId: string, list: CustomField[], userId: string): Promise<void> {
-  if (list.length > 0) await MetaService.setEntityMeta(entityType, entityId, CUSTOM_FIELDS_META, list, userId, { isPublic: true, dataType: 'json' })
-  else await MetaService.deleteEntityMeta(entityType, entityId, CUSTOM_FIELDS_META, userId)
+export async function storeCustomFields(entityType: string, entityId: string, list: CustomField[], userId: string, tx?: MetaTransaction): Promise<void> {
+  if (list.length > 0) await MetaService.setEntityMeta(entityType, entityId, CUSTOM_FIELDS_META, list, userId, { isPublic: true, dataType: 'json' }, tx)
+  else await MetaService.deleteEntityMeta(entityType, entityId, CUSTOM_FIELDS_META, userId, tx)
 }

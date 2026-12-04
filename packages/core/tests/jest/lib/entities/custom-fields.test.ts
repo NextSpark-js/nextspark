@@ -38,9 +38,9 @@ describe('customFieldsOfSave', () => {
     expect(customFieldsOfSave(undefined, { customFields: [] })).toEqual([])
   })
 
-  test('the meta of the payload wins over settings; null, no list and no settings are nothing to write', () => {
+  test('the meta of the payload wins over settings; null clears them, no list and no settings are nothing to write', () => {
     expect(customFieldsOfSave({ customFields: [{ key: 'a', value: 'b' }] }, { customFields: [] })).toEqual([{ key: 'a', value: 'b' }])
-    expect(customFieldsOfSave({ customFields: null }, { customFields: [{ key: 'a', value: 'b' }] })).toBeUndefined()
+    expect(customFieldsOfSave({ customFields: null }, { customFields: [{ key: 'a', value: 'b' }] })).toEqual([]) // null clears them (#653)
     expect(customFieldsOfSave(undefined, { seo: {} })).toBeUndefined()
     expect(customFieldsOfSave(undefined, undefined)).toBeUndefined()
     expect(customFieldsOfSave(undefined, 'text')).toBeUndefined()
