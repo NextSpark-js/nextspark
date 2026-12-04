@@ -59,14 +59,14 @@ Returns a paginated list of pages.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `published` | boolean | - | Filter by published status |
+| `status` | string | - | Filter by status (`draft`, `published`, `scheduled`, `archived`) |
 | `locale` | string | `'en'` | Filter by locale |
 | `page` | number | `1` | Page number |
 | `limit` | number | `20` | Items per page |
 
 **Example Request**:
 ```bash
-GET /api/v1/pages?published=true&locale=en&page=1&limit=10
+GET /api/v1/pages?status=published&locale=en&page=1&limit=10
 ```
 
 **Example Response**:
@@ -79,7 +79,7 @@ GET /api/v1/pages?published=true&locale=en&page=1&limit=10
       "title": "About Us",
       "blocks": [...],
       "locale": "en",
-      "published": true,
+      "status": "published",
       "seo_title": "About Our Company",
       "seo_description": "Learn about our mission and values",
       "author_id": "user-123",
@@ -111,7 +111,7 @@ interface CreatePageRequest {
   title: string         // Required: Page title
   blocks?: BlockInstance[]  // Optional: Initial blocks
   locale?: string       // Optional: Default 'en'
-  published?: boolean   // Optional: Default false
+  status?: 'draft' | 'published' | 'scheduled' | 'archived'  // Optional: Default 'draft'
   seoTitle?: string     // Optional: SEO title
   seoDescription?: string  // Optional: Meta description
   seoKeywords?: string  // Optional: Meta keywords
@@ -137,7 +137,7 @@ Content-Type: application/json
       }
     }
   ],
-  "published": false
+  "status": "draft"
 }
 ```
 
@@ -149,7 +149,7 @@ Content-Type: application/json
   "title": "Contact Us",
   "blocks": [...],
   "locale": "en",
-  "published": false,
+  "status": "draft",
   "author_id": "current-user-id",
   "created_at": "2025-01-21T10:00:00Z",
   "updated_at": "2025-01-21T10:00:00Z"
@@ -203,7 +203,7 @@ GET /api/v1/pages/550e8400-e29b-41d4-a716-446655440000
     }
   ],
   "locale": "en",
-  "published": true,
+  "status": "published",
   "seo_title": "About Our Company",
   "seo_description": "Learn about our mission",
   "author_id": "user-123",
@@ -229,7 +229,7 @@ interface UpdatePageRequest {
   slug?: string
   title?: string
   blocks?: BlockInstance[]
-  published?: boolean
+  status?: 'draft' | 'published' | 'scheduled' | 'archived'
   seoTitle?: string
   seoDescription?: string
   seoKeywords?: string
@@ -246,7 +246,7 @@ Content-Type: application/json
 {
   "title": "About Us - Updated",
   "blocks": [...],
-  "published": true
+  "status": "published"
 }
 ```
 
@@ -257,7 +257,7 @@ Content-Type: application/json
   "slug": "about-us",
   "title": "About Us - Updated",
   "blocks": [...],
-  "published": true,
+  "status": "published",
   "updated_at": "2025-01-21T15:00:00Z"
 }
 ```
@@ -378,7 +378,7 @@ CREATE TABLE pages (
   nofollow BOOLEAN DEFAULT FALSE,
 
   -- Meta
-  published BOOLEAN DEFAULT FALSE,
+  status VARCHAR(50) NOT NULL DEFAULT 'draft',
   author_id TEXT REFERENCES users(id),
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW(),
@@ -474,12 +474,12 @@ await fetch(`/api/v1/pages/${page.id}`, {
     blocks: [
       { id: 'block-1', blockSlug: 'hero', props: { title: 'Hello' } }
     ],
-    published: true,
+    status: 'published',
   }),
 })
 
 // List published pages
-const listResponse = await fetch('/api/v1/pages?published=true', {
+const listResponse = await fetch('/api/v1/pages?status=published', {
   credentials: 'include',
 })
 const { pages, pagination } = await listResponse.json()
@@ -492,7 +492,7 @@ const { pages, pagination } = await listResponse.json()
 const { data, isLoading } = useQuery({
   queryKey: ['pages', { published: true }],
   queryFn: async () => {
-    const res = await fetch('/api/v1/pages?published=true', {
+    const res = await fetch('/api/v1/pages?status=published', {
       credentials: 'include',
     })
     return res.json()
