@@ -127,3 +127,25 @@ test('a template other than the starter is left alone by the pruning', async () 
     assert.deepEqual(entitiesOf(dir), ['pages', 'posts', 'tasks'])
   })
 })
+
+test('a template without an auth block keeps its app config and the wizard says the sign-in answers were not applied', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nextspark-auth-blog-'))
+  const previous = process.cwd()
+  const printed: string[] = []
+  const log = console.log
+  try {
+    fs.mkdirSync(path.join(dir, 'config'))
+    const appConfig = path.join(STARTER, '../blog/config/app.config.ts')
+    fs.copyFileSync(appConfig, path.join(dir, 'config/app.config.ts'))
+    process.chdir(dir)
+    console.log = (...args: unknown[]) => { printed.push(args.join(' ')) }
+    await updateAuthConfig({ auth: auth({ emailOtp: false, emailPassword: true }) } as WizardConfig)
+    console.log = log
+    assert.equal(fs.readFileSync(path.join(dir, 'config/app.config.ts'), 'utf8'), fs.readFileSync(appConfig, 'utf8'))
+    assert.match(printed.join('\n'), /no `auth` block, so the registration and sign-in answers were not applied/)
+  } finally {
+    console.log = log
+    process.chdir(previous)
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})

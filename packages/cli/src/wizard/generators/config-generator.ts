@@ -9,6 +9,7 @@ import fs from 'fs-extra'
 import path from 'path'
 import type { WizardConfig } from '../types.js'
 import { authMethods } from '../auth-methods.js'
+import { showWarning } from '../banner.js'
 
 /**
  * Get the target themes directory in the user's project
@@ -38,6 +39,17 @@ export async function updateAuthConfig(config: WizardConfig): Promise<void> {
 
   let content = await fs.readFile(appConfigPath, 'utf-8')
 
+  // The login methods the answers ask for. The core default is the email code plus Google, so leave `methods` out for
+  // that; any other answer is written, or a password or Google-only project would sign in with a code (#646)
+  const methods = authMethods(config.auth)
+  const isDefault = methods.join() === 'email-otp' || methods.join() === 'email-otp,google'
+
+  // The blog, crm and productivity templates have no auth block: say so instead of dropping the answers silently
+  if (!/\n[ \t]*auth:\s*\{/.test(content)) {
+    if (!isDefault || config.auth.registrationMode !== 'open') showWarning('config/app.config.ts of this template has no `auth` block, so the registration and sign-in answers were not applied: the project signs in with core\'s default (an email code, and Google when configured). Add an `auth` block as in the starter template to change it.')
+    return
+  }
+
   // Update registration mode
   content = content.replace(
     /(mode:\s*)'open'(\s*as\s*const)/,
@@ -50,10 +62,6 @@ export async function updateAuthConfig(config: WizardConfig): Promise<void> {
     `$1${config.auth.googleOAuth}`
   )
 
-  // The login methods the answers ask for. The core default is the email code plus Google, so leave `methods` out for
-  // that; any other answer is written, or a password or Google-only project would sign in with a code (#646)
-  const methods = authMethods(config.auth)
-  const isDefault = methods.join() === 'email-otp' || methods.join() === 'email-otp,google'
   if (!isDefault && methods.length > 0 && !/^\s*methods:/m.test(content)) {
     const list = `methods: [${methods.map((method) => `'${method}'`).join(', ')}],`
     content = /\/\/ methods: \['email-password', 'google'\],/.test(content)
