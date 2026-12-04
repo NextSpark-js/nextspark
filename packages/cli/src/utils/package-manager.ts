@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * How to start `pnpm` or `npx` with child_process on every platform (#450).
+ * How to start `pnpm`, `npx` or `npm` with child_process on every platform (#450).
  *
  * On Windows both are `.cmd` shims: Node will not spawn a `.cmd` without a shell
  * (EINVAL since the CVE-2024-27980 fix), and with a shell Node joins the arguments
@@ -17,7 +17,7 @@ import { join } from 'node:path';
  * checks they agree.
  */
 export function packageManagerCommand(
-  command: 'pnpm' | 'npx',
+  command: 'pnpm' | 'npx' | 'npm',
   args: string[],
   platform: string = process.platform,
 ): { command: string; args: string[]; shell: boolean; windowsHide: boolean } {
