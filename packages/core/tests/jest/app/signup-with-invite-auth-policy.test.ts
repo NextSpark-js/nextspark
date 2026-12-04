@@ -118,6 +118,22 @@ describe('signup-with-invite password policy', () => {
     expect(await signUp.json()).toMatchObject({ email: 'invitee@example.com', password: 'CorrectHorse1!' })
   })
 
+  test('with password login on an existing account answers 409 before any sign-up, and nothing is written', async () => {
+    mockAuthConfig.emailAndPassword = { enabled: true }
+    mockFindUserByEmail.mockResolvedValue({ user: { id: 'existing' } } as never)
+    // Better Auth's answer for an existing address: a stand-in user with an id that has no row
+    mockHandler.mockResolvedValue(Response.json({ token: null, user: { id: 'synthetic' } }) as never)
+
+    const response = await POST(request({ password: 'CorrectHorse1!' }))
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ code: 'USER_ALREADY_EXISTS' })
+    expect(mockFindUserByEmail).toHaveBeenCalledWith('invitee@example.com')
+    expect(mockHandler).not.toHaveBeenCalled()
+    expect(mockMutate).not.toHaveBeenCalled()
+    expect(mockTx.query).not.toHaveBeenCalled()
+  })
+
   describe('the sign-up request URL (#315)', () => {
     const keys = ['NEXT_PUBLIC_APP_URL', 'VERCEL_ENV', 'VERCEL_URL'] as const
     const saved = Object.fromEntries(keys.map(k => [k, process.env[k]]))

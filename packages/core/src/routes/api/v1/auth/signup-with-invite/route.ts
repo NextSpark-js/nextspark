@@ -132,6 +132,19 @@ export const POST = withRateLimitTier(withApiLogging(
       let userId: string | undefined
       const signupContext = { skipTeamCreation: true, invitedTeamId: invitation.teamId }
       const name = firstName && lastName ? `${firstName} ${lastName}` : firstName || ''
+      // An address that already has an account signs in and accepts the invitation from there. Asked before any
+      // sign-up: with email verification on, Better Auth answers a sign-up for an existing address with a stand-in user
+      // that has no row, and nothing here may touch the existing account.
+      const { internalAdapter } = await auth.$context
+      if (await internalAdapter.findUserByEmail(email.toLowerCase())) {
+        const response = createApiError(
+          'An account with this email already exists. Please sign in instead.',
+          409,
+          null,
+          'USER_ALREADY_EXISTS'
+        )
+        return addCorsHeaders(response, req)
+      }
       if (passwordLogin) {
         // Better Auth's sign-up creates the user and its password account
         const signUpRequest = new Request(`${resolveAppUrl()}${withBasePath('/api/auth/sign-up/email')}`, {
@@ -179,16 +192,6 @@ export const POST = withRateLimitTier(withApiLogging(
         userId = signUpData.user?.id
       } else {
         // The user row only, as the email-otp plugin creates it on a first code sign-in
-        const { internalAdapter } = await auth.$context
-        if (await internalAdapter.findUserByEmail(email.toLowerCase())) {
-          const response = createApiError(
-            'An account with this email already exists. Please sign in instead.',
-            409,
-            null,
-            'USER_ALREADY_EXISTS'
-          )
-          return addCorsHeaders(response, req)
-        }
         let user: { id: string } | null
         try {
           user = await withSignupContext(signupContext, () => internalAdapter.createUser({

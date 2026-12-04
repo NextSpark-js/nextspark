@@ -87,6 +87,18 @@ describe('lib/auth.ts session options (#125)', () => {
     expect(options.plugins.map((plugin: { id: string }) => plugin.id)).toContain('profile-input')
   })
 
+  test('a sign-up for an existing email answers with the name a new account of the same body gets', () => {
+    const build = loadBetterAuthOptions(undefined).emailAndPassword.customSyntheticUser
+    const now = new Date()
+    const core = { email: 'a@b.c', emailVerified: false, image: null, createdAt: now, updatedAt: now }
+    // the database builds name from firstName and lastName (sync_user_name), whatever name the body sent
+    expect(build({ coreFields: { ...core, name: 'X' }, additionalFields: { firstName: 'X', lastName: 'Y', language: 'en' }, id: 'i' }))
+      .toMatchObject({ id: 'i', name: 'X Y', firstName: 'X', lastName: 'Y', language: 'en', email: 'a@b.c' })
+    // a body with only name: the user.create.before hook splits it, and an empty last name keeps its space
+    expect(build({ coreFields: { ...core, name: 'Ana' }, additionalFields: {}, id: 'i' })).toMatchObject({ name: 'Ana ', firstName: 'Ana', lastName: '' })
+    expect(build({ coreFields: { ...core, name: '' }, additionalFields: { lastName: 'Diaz' }, id: 'i' })).toMatchObject({ name: 'Diaz' })
+  })
+
   test('respects expiresIn/updateAge from the theme AUTH_CONFIG', () => {
     const options = loadBetterAuthOptions({ expiresIn: 90 * DAY, updateAge: 7 * DAY })
     expect(options.session.expiresIn).toBe(90 * DAY)

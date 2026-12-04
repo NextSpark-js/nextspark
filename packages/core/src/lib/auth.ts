@@ -169,6 +169,25 @@ function resolveNonOwnerSignupRole(): string | null {
 }
 
 /**
+ * The user Better Auth answers a sign-up with when the email already has an account (nothing is created). It is the
+ * user a real sign-up of the same body would return: the name parts the user.create.before hook fills in, and `name`
+ * built from them the way the database does (sync_user_name, migration 001), so the answer does not tell the two apart.
+ */
+export function syntheticSignUpUser({ coreFields, additionalFields, id }: {
+  coreFields: Record<string, unknown>
+  additionalFields: Record<string, unknown>
+  id: string
+}): Record<string, unknown> {
+  const user: Record<string, unknown> = { ...coreFields, ...additionalFields, id }
+  const name = typeof user.name === 'string' ? user.name.trim() : ''
+  if (name && !user.firstName && !user.lastName) Object.assign(user, nameParts(undefined, undefined, name))
+  const first = typeof user.firstName === 'string' ? user.firstName : null
+  const last = typeof user.lastName === 'string' ? user.lastName : null
+  user.name = first !== null && last !== null ? `${first} ${last}` : first ?? last ?? ''
+  return user
+}
+
+/**
  * Records the resolved signup intent on the user's metadata so the application can
  * recognise a deliberately team-less account (vs a half-finished owner). Uses the
  * privileged pool — this hook runs with no user GUC. Not best-effort: without the
@@ -273,6 +292,8 @@ export const auth = betterAuth({
     resetPasswordTokenExpiresIn: 60 * 60, // 1 hour
     // A reset (link or email code) signs out every session of the account
     revokeSessionsOnPasswordReset: true,
+    // A sign-up for an email that has an account answers like a new one, name included
+    customSyntheticUser: syntheticSignUpUser,
     sendResetPassword: (params) => sendResetPasswordCallback(params, getEmailService()),
   },
   emailVerification: {
