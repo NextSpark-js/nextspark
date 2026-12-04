@@ -79,22 +79,27 @@ In NextSpark, an **entity** is a data type that automatically gets:
 📂 Entity Files Structure:
 
 entities/{entity}/
-├── config.ts           # Entity configuration (REQUIRED)
+├── {entity}.config.ts  # Entity configuration (REQUIRED)
+├── {entity}.fields.ts  # Field definitions
 ├── messages/
 │   ├── en.json         # English translations
 │   └── es.json         # Spanish translations
 └── migrations/
-    └── 001_{entity}.sql  # Database migration
+    └── 001_{entity}_table.sql  # Database migration
+
+config/permissions.config.ts  # Who can do what (entities.{entity})
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 📋 What you get automatically:
 
-• GET    /api/v1/entities/{entity}         → List all
-• GET    /api/v1/entities/{entity}/{id}    → Get one
-• POST   /api/v1/entities/{entity}         → Create
-• PATCH  /api/v1/entities/{entity}/{id}    → Update
-• DELETE /api/v1/entities/{entity}/{id}    → Delete
+• GET    /api/v1/{entity}         → List all
+• GET    /api/v1/{entity}/{id}    → Get one
+• POST   /api/v1/{entity}         → Create
+• PATCH  /api/v1/{entity}/{id}    → Update
+• DELETE /api/v1/{entity}/{id}    → Delete
+
+(every request names the active team in the x-team-id header)
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -118,97 +123,63 @@ The config.ts file defines your entity's structure:
 **📋 Entity Config Example:**
 
 ```typescript
-// entities/products/config.ts
-import type { EntityConfig } from '@nextsparkjs/core/types/entity'
-import * as z from 'zod'
-import { Package } from 'lucide-react'
+// entities/products/products.fields.ts
+import type { EntityField } from '@nextsparkjs/core/lib/entities/types'
 
-export const productsEntity: EntityConfig = {
-  // Identity
-  name: 'products',
-  slug: 'products',
-  table: 'products',
-
-  // Display
-  displayName: 'entities.products.name',
-  displayNamePlural: 'entities.products.namePlural',
-  icon: Package,
-
-  // Schema (Zod validation)
-  schema: z.object({
-    name: z.string().min(1).max(255),
-    description: z.string().max(1000).optional(),
-    price: z.number().min(0),
-    sku: z.string().min(1).max(50),
-    categoryId: z.string().uuid().optional(),
-    isActive: z.boolean().default(true),
-  }),
-
-  // Field definitions for UI
-  fields: {
-    name: {
-      type: 'text',
-      label: 'entities.products.fields.name',
-      required: true,
-      searchable: true,
-      sortable: true,
-    },
-    description: {
-      type: 'textarea',
-      label: 'entities.products.fields.description',
-    },
-    price: {
-      type: 'number',
-      label: 'entities.products.fields.price',
-      format: 'currency',
-      sortable: true,
-    },
-    sku: {
-      type: 'text',
-      label: 'entities.products.fields.sku',
-      searchable: true,
-    },
-    categoryId: {
-      type: 'relation',
-      label: 'entities.products.fields.category',
-      relation: {
-        entity: 'categories',
-        displayField: 'name',
-      },
-    },
-    isActive: {
-      type: 'boolean',
-      label: 'entities.products.fields.isActive',
-      default: true,
-    },
+export const productFields: EntityField[] = [
+  {
+    name: 'name',
+    type: 'text',
+    required: true,
+    display: { label: 'Name', showInList: true, showInDetail: true, showInForm: true, order: 1, columnWidth: 12 },
+    api: { searchable: true, sortable: true, readOnly: false },
   },
-
-  // List view configuration
-  listView: {
-    columns: ['name', 'sku', 'price', 'isActive'],
-    defaultSort: { field: 'name', direction: 'asc' },
-    searchableFields: ['name', 'sku'],
+  {
+    name: 'price',
+    type: 'number',
+    required: true,
+    defaultValue: 0,
+    display: { label: 'Price', showInList: true, showInDetail: true, showInForm: true, order: 2, columnWidth: 6 },
+    api: { searchable: false, sortable: true, readOnly: false },
   },
-
-  // Dashboard settings
-  dashboard: {
-    enabled: true,
-    showInMenu: true,
-    menuOrder: 10,
-  },
-
-  // Permissions (uses entity name)
-  // Automatically creates: products.read, products.create, etc.
-}
-
-export default productsEntity
+]
 ```
+
+```typescript
+// entities/products/products.config.ts
+import { ShoppingBag } from 'lucide-react'
+import type { EntityConfig } from '@nextsparkjs/core/lib/entities/types'
+import { productFields } from './products.fields'
+
+export const productEntityConfig: EntityConfig = {
+  slug: 'products',
+  enabled: true,
+  names: { singular: 'product', plural: 'Products' },
+  icon: ShoppingBag,
+  access: { public: false, api: true, metadata: true, shared: false },
+  ui: {
+    dashboard: { showInMenu: true, showInTopbar: true },
+    public: { hasArchivePage: false, hasSinglePage: false },
+    features: { searchable: true, sortable: true, filterable: true, bulkOperations: true, importExport: false },
+  },
+  i18n: {
+    fallbackLocale: 'en',
+    loaders: {
+      es: () => import('./messages/es.json'),
+      en: () => import('./messages/en.json'),
+    },
+  },
+  fields: productFields,
+}
+```
+
+There is no registry file to edit: `pnpm dev` (or `pnpm build`) finds `entities/*/*.config.ts` and regenerates the registries. The full walkthrough is `packages/core/docs/04-entities/02-quick-start.md`.
 
 **📋 Field Types Available:**
 
 - `text` - Single line text
 - `textarea` - Multi-line text
-- `number` - Numeric with optional format
+- `number` - Numeric
 - `boolean` - True/false toggle
 - `select` - Dropdown with options
 - `date` - Date picker
@@ -216,7 +187,8 @@ export default productsEntity
 - `email` - Email with validation
 - `url` - URL with validation
 - `relation` - Reference to another entity
-- `json` - JSON editor
+
+(all of them, with their options: `packages/core/docs/04-entities/04-field-types.md`)
 
 ```
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -244,95 +216,57 @@ The migration creates your database table with RLS:
 **📋 Migration Example:**
 
 ```sql
--- entities/products/migrations/001_products.sql
--- ============================================================================
--- Entity: products
--- Description: Products catalog for the store
--- ============================================================================
+-- entities/products/migrations/001_products_table.sql
+CREATE TABLE IF NOT EXISTS public."products" (
+  id           TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
 
--- Main Table
-CREATE TABLE IF NOT EXISTS "products" (
-  -- Primary key (UUID)
-  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-
-  -- Team ownership (REQUIRED for multi-tenant)
-  "teamId" UUID NOT NULL REFERENCES "team"("id") ON DELETE CASCADE,
+  -- Required relations: users and teams are plural, and their ids are TEXT
+  "userId"     TEXT NOT NULL REFERENCES public."users"(id) ON DELETE CASCADE,
+  "teamId"     TEXT NOT NULL REFERENCES public."teams"(id) ON DELETE CASCADE,
 
   -- Entity fields (camelCase!)
-  "name" VARCHAR(255) NOT NULL,
-  "description" TEXT,
-  "price" DECIMAL(10,2) NOT NULL DEFAULT 0,
-  "sku" VARCHAR(50) NOT NULL,
-  "categoryId" UUID REFERENCES "categories"("id") ON DELETE SET NULL,
-  "isActive" BOOLEAN DEFAULT true,
+  name         VARCHAR(255) NOT NULL,
+  price        NUMERIC(10, 2) NOT NULL DEFAULT 0,
 
-  -- Audit fields
-  "createdAt" TIMESTAMPTZ DEFAULT NOW(),
-  "updatedAt" TIMESTAMPTZ DEFAULT NOW(),
-  "createdBy" UUID REFERENCES "user"("id") ON DELETE SET NULL,
-  "updatedBy" UUID REFERENCES "user"("id") ON DELETE SET NULL
+  -- System fields (in the table, never in the entity fields)
+  "createdAt"  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "updatedAt"  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Indexes
-CREATE INDEX IF NOT EXISTS "idx_products_teamId" ON "products"("teamId");
-CREATE INDEX IF NOT EXISTS "idx_products_categoryId" ON "products"("categoryId");
-CREATE INDEX IF NOT EXISTS "idx_products_sku" ON "products"("sku");
-CREATE UNIQUE INDEX IF NOT EXISTS "idx_products_team_sku"
-  ON "products"("teamId", "sku");
+DROP TRIGGER IF EXISTS products_set_updated_at ON public."products";
+CREATE TRIGGER products_set_updated_at
+  BEFORE UPDATE ON public."products"
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
--- ============================================================================
--- Row Level Security
--- ============================================================================
+CREATE INDEX IF NOT EXISTS idx_products_user_id ON public."products"("userId");
+CREATE INDEX IF NOT EXISTS idx_products_team_id ON public."products"("teamId");
 
-ALTER TABLE "products" ENABLE ROW LEVEL SECURITY;
+-- Row Level Security: team isolation (access.shared is applied by the app)
+ALTER TABLE public."products" ENABLE ROW LEVEL SECURITY;
 
--- Team members can view their team's products
-CREATE POLICY "products_select_policy" ON "products"
-  FOR SELECT
-  USING (
-    "teamId" IN (
-      SELECT "teamId" FROM "teamMembers"
-      WHERE "userId" = current_setting('app.user_id', true)::UUID
-    )
-  );
-
--- Team members can insert products for their team
-CREATE POLICY "products_insert_policy" ON "products"
-  FOR INSERT
-  WITH CHECK (
-    "teamId" IN (
-      SELECT "teamId" FROM "teamMembers"
-      WHERE "userId" = current_setting('app.user_id', true)::UUID
-    )
-  );
-
--- Team members can update their team's products
-CREATE POLICY "products_update_policy" ON "products"
-  FOR UPDATE
-  USING (
-    "teamId" IN (
-      SELECT "teamId" FROM "teamMembers"
-      WHERE "userId" = current_setting('app.user_id', true)::UUID
-    )
-  );
-
--- Team members can delete their team's products
-CREATE POLICY "products_delete_policy" ON "products"
-  FOR DELETE
-  USING (
-    "teamId" IN (
-      SELECT "teamId" FROM "teamMembers"
-      WHERE "userId" = current_setting('app.user_id', true)::UUID
-    )
-  );
+DROP POLICY IF EXISTS "Products team can do all" ON public."products";
+CREATE POLICY "Products team can do all"
+ON public."products"
+FOR ALL TO authenticated
+USING (
+  (SELECT public.is_superadmin())
+  OR "teamId" = ANY ((SELECT public.get_user_team_ids())::text[])
+)
+WITH CHECK (
+  (SELECT public.is_superadmin())
+  OR "teamId" = ANY ((SELECT public.get_user_team_ids())::text[])
+);
 ```
+
+An entity with `access.metadata: true` also needs a `products_metas` table: copy `entities/tasks/migrations/002_task_metas.sql` and replace `tasks` with `products`.
 
 **⚠️ CRITICAL Rules:**
 
 - ALL column names use camelCase (not snake_case)
 - TIMESTAMPTZ for dates (not TIMESTAMP)
-- Always include teamId for multi-tenant
-- Always add RLS policies
+- `users` / `teams` (plural) and `TEXT` ids, never `"user"` or `UUID`
+- Always include `"teamId"`: the API filters by it
+- RLS policies use `public.get_user_team_ids()`; there is no `auth.uid()`
 
 ```
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -361,35 +295,28 @@ Add sample data for development and testing:
 
 ```sql
 -- entities/products/migrations/002_products_sample.sql
--- ============================================================================
--- Sample Data: products
--- ============================================================================
-
--- Get reference IDs (assuming default team and user exist)
 DO $$
 DECLARE
-  v_team_id UUID;
-  v_user_id UUID;
+  v_team_id TEXT;
+  v_user_id TEXT;
 BEGIN
-  SELECT id INTO v_team_id FROM "team" LIMIT 1;
-  SELECT id INTO v_user_id FROM "user" LIMIT 1;
+  -- the first team and the user that owns it
+  SELECT t.id, tm."userId" INTO v_team_id, v_user_id
+  FROM public."teams" t
+  JOIN public."team_members" tm ON tm."teamId" = t.id
+  ORDER BY t."createdAt" LIMIT 1;
 
-  -- Insert sample products
-  INSERT INTO "products" (
-    "teamId", "name", "description", "price", "sku", "isActive",
-    "createdBy", "updatedBy"
-  ) VALUES
-    (v_team_id, 'Wireless Headphones', 'Premium noise-canceling headphones', 299.99, 'WH-001', true, v_user_id, v_user_id),
-    (v_team_id, 'Mechanical Keyboard', 'RGB mechanical gaming keyboard', 149.99, 'KB-001', true, v_user_id, v_user_id),
-    (v_team_id, 'USB-C Hub', '7-in-1 USB-C dock for laptops', 79.99, 'HUB-001', true, v_user_id, v_user_id),
-    (v_team_id, 'Webcam HD', '1080p HD webcam with microphone', 89.99, 'WC-001', true, v_user_id, v_user_id),
-    (v_team_id, 'Monitor Stand', 'Adjustable monitor stand with USB', 59.99, 'MS-001', true, v_user_id, v_user_id),
-    (v_team_id, 'Laptop Sleeve', 'Protective sleeve for 15" laptops', 29.99, 'LS-001', true, v_user_id, v_user_id),
-    (v_team_id, 'Wireless Mouse', 'Ergonomic wireless mouse', 49.99, 'WM-001', true, v_user_id, v_user_id),
-    (v_team_id, 'Desk Lamp', 'LED desk lamp with adjustable brightness', 39.99, 'DL-001', false, v_user_id, v_user_id),
-    (v_team_id, 'Cable Organizer', 'Desktop cable management system', 19.99, 'CO-001', true, v_user_id, v_user_id),
-    (v_team_id, 'Screen Cleaner Kit', 'Microfiber cloth and cleaning solution', 14.99, 'SC-001', true, v_user_id, v_user_id)
-  ON CONFLICT DO NOTHING;
+  IF v_team_id IS NULL THEN RETURN; END IF;
+
+  INSERT INTO public."products" ("userId", "teamId", name, price) VALUES
+    (v_user_id, v_team_id, 'Wireless Headphones', 299.99),
+    (v_user_id, v_team_id, 'Mechanical Keyboard', 149.99),
+    (v_user_id, v_team_id, 'USB-C Hub', 79.99),
+    (v_user_id, v_team_id, 'Webcam HD', 89.99),
+    (v_user_id, v_team_id, 'Monitor Stand', 59.99),
+    (v_user_id, v_team_id, 'Laptop Sleeve', 29.99),
+    (v_user_id, v_team_id, 'Wireless Mouse', 49.99),
+    (v_user_id, v_team_id, 'Desk Lamp', 39.99);
 END $$;
 ```
 
@@ -428,40 +355,17 @@ Add i18n translations for your entity:
 ```json
 // entities/products/messages/en.json
 {
-  "entities": {
-    "products": {
-      "name": "Product",
-      "namePlural": "Products",
-      "description": "Manage your product catalog",
-
-      "fields": {
-        "name": "Name",
-        "description": "Description",
-        "price": "Price",
-        "sku": "SKU",
-        "category": "Category",
-        "isActive": "Active"
-      },
-
-      "placeholders": {
-        "name": "Enter product name...",
-        "description": "Enter product description...",
-        "sku": "Enter SKU code..."
-      },
-
-      "actions": {
-        "create": "Create Product",
-        "edit": "Edit Product",
-        "delete": "Delete Product"
-      },
-
-      "messages": {
-        "created": "Product created successfully",
-        "updated": "Product updated successfully",
-        "deleted": "Product deleted successfully",
-        "confirmDelete": "Are you sure you want to delete this product?"
-      }
-    }
+  "entity": { "singular": "product", "plural": "Products" },
+  "description": "Manage your products",
+  "actions": { "create": "Create Product", "edit": "Edit Product", "delete": "Delete Product", "view": "View Product" },
+  "fields": {
+    "name": { "label": "Name", "placeholder": "Enter the product name..." },
+    "price": { "label": "Price" }
+  },
+  "messages": {
+    "created": "Product created successfully",
+    "updated": "Product updated successfully",
+    "deleted": "Product deleted successfully"
   }
 }
 ```
@@ -471,40 +375,17 @@ Add i18n translations for your entity:
 ```json
 // entities/products/messages/es.json
 {
-  "entities": {
-    "products": {
-      "name": "Producto",
-      "namePlural": "Productos",
-      "description": "Administra tu catálogo de productos",
-
-      "fields": {
-        "name": "Nombre",
-        "description": "Descripción",
-        "price": "Precio",
-        "sku": "SKU",
-        "category": "Categoría",
-        "isActive": "Activo"
-      },
-
-      "placeholders": {
-        "name": "Ingresa el nombre del producto...",
-        "description": "Ingresa la descripción...",
-        "sku": "Ingresa el código SKU..."
-      },
-
-      "actions": {
-        "create": "Crear Producto",
-        "edit": "Editar Producto",
-        "delete": "Eliminar Producto"
-      },
-
-      "messages": {
-        "created": "Producto creado exitosamente",
-        "updated": "Producto actualizado exitosamente",
-        "deleted": "Producto eliminado exitosamente",
-        "confirmDelete": "¿Estás seguro de que deseas eliminar este producto?"
-      }
-    }
+  "entity": { "singular": "producto", "plural": "Productos" },
+  "description": "Gestiona tus productos",
+  "actions": { "create": "Crear Producto", "edit": "Editar Producto", "delete": "Eliminar Producto", "view": "Ver Producto" },
+  "fields": {
+    "name": { "label": "Nombre", "placeholder": "Ingresa el nombre del producto..." },
+    "price": { "label": "Precio" }
+  },
+  "messages": {
+    "created": "Producto creado exitosamente",
+    "updated": "Producto actualizado exitosamente",
+    "deleted": "Producto eliminado exitosamente"
   }
 }
 ```
@@ -535,35 +416,41 @@ STEP 6 OF 6: Test Your Entity
 pnpm db:migrate
 ```
 
-**2️⃣ Rebuild the entity registry:**
+**2️⃣ Give the roles their permissions** in `config/permissions.config.ts`, inside `entities`. Without an entry the API answers 403 to every role, and `list` is needed on top of `read`:
 
-```bash
-pnpm build:registries
+```typescript
+products: [
+  { action: 'create', roles: ['owner', 'admin', 'member'] },
+  { action: 'read', roles: ['owner', 'admin', 'member', 'viewer'] },
+  { action: 'list', roles: ['owner', 'admin', 'member', 'viewer'] },
+  { action: 'update', roles: ['owner', 'admin', 'member'] },
+  { action: 'delete', roles: ['owner', 'admin'], dangerous: true },
+],
 ```
 
-**3️⃣ Start the dev server:**
+**3️⃣ Start the dev server** (it regenerates the registries when the entity changes):
 
 ```bash
 pnpm dev
 ```
 
-**4️⃣ Test the API endpoints:**
+**4️⃣ Test the API endpoints** (with a session cookie or an API key, and the active team in `x-team-id`):
 
 ```bash
 # List all products
-curl http://localhost:3000/api/v1/entities/products \
-  -H "Authorization: Bearer YOUR_TOKEN"
+curl http://localhost:3000/api/v1/products \
+  -H "x-team-id: YOUR_TEAM_ID" -H "Cookie: YOUR_SESSION_COOKIE"
 
 # Create a product
-curl -X POST http://localhost:3000/api/v1/entities/products \
-  -H "Authorization: Bearer YOUR_TOKEN" \
+curl -X POST http://localhost:3000/api/v1/products \
+  -H "x-team-id: YOUR_TEAM_ID" -H "Cookie: YOUR_SESSION_COOKIE" \
   -H "Content-Type: application/json" \
-  -d '{"name":"Test Product","price":99.99,"sku":"TEST-001"}'
+  -d '{"name":"Test Product","price":99.99}'
 ```
 
 **5️⃣ Test in the Dashboard:**
 
-- Go to /dashboard/products
+- Go to /dashboard/products (the pages are generated, there is nothing to create)
 - Verify list view shows your sample data
 - Test create, edit, and delete operations
 

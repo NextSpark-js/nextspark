@@ -4,13 +4,15 @@ Esta guía te llevará paso a paso para crear tu primera entidad completamente f
 
 ## Requisitos Previos
 
-- Proyecto Next.js configurado con el boilerplate
-- PostgreSQL database activo (local o Supabase)
+- Un proyecto creado con `create-nextspark-app` (plantilla `starter`), con su `.env` y la base de datos migrada (`pnpm db:migrate`)
+- PostgreSQL activo (local o remoto) y `pnpm dev` funcionando
 - Conocimientos básicos de TypeScript
+
+Todos los comandos y rutas de esta guía son relativos a la raíz del proyecto.
 
 ## Paso 1: Crear la Estructura de Directorios
 
-Las entidades se definen dentro del tema activo. Por defecto: `entities/`
+Las entidades viven en `entities/<slug>/` en la raíz del proyecto (el starter trae `entities/tasks/` como ejemplo):
 
 ```bash
 # Crear directorio para tu entidad (ejemplo: products)
@@ -247,7 +249,9 @@ export interface ProductListResult {
 }
 ```
 
-## Paso 5: Crear el Service
+## Paso 5: Crear el Service (opcional)
+
+La API (`/api/v1/products`) y las pantallas del dashboard no usan este archivo: los genera el core a partir de la configuración. El service es para tu propio código (rutas a medida, server actions, jobs). Si no lo necesitas, sáltalo.
 
 Crea `products.service.ts`:
 
@@ -348,7 +352,7 @@ Crea `messages/en.json`:
     "name": { "label": "Product Name", "placeholder": "Enter the product name..." },
     "description": { "label": "Description" },
     "price": { "label": "Price" },
-    "status": { "label": "Status", "options": { "active": "Active", "archived": "Archived" } }
+    "status": { "label": "Status", "options": { "draft": "Draft", "published": "Published", "archived": "Archived" } }
   },
   "messages": {
     "created": "Product created successfully",
@@ -377,7 +381,7 @@ Crea `messages/es.json`:
     "name": { "label": "Nombre del producto", "placeholder": "Ingresa el nombre del producto..." },
     "description": { "label": "Descripción" },
     "price": { "label": "Precio" },
-    "status": { "label": "Estado", "options": { "active": "Activo", "archived": "Archivado" } }
+    "status": { "label": "Estado", "options": { "draft": "Borrador", "published": "Publicado", "archived": "Archivado" } }
   },
   "messages": {
     "created": "Producto creado exitosamente",
@@ -387,275 +391,205 @@ Crea `messages/es.json`:
 }
 ```
 
-## Paso 7: Registrar la Entidad en el Registry
+## Paso 7: Registrar la Entidad
 
-Edita el archivo de registro de entidades del tema:
+No hay nada que editar: no existe un archivo `entities/index.ts` ni una lista de entidades. El registro se genera solo a partir de `entities/*/*.config.ts`:
 
-```typescript
-// entities/index.ts
-
-import { taskEntityConfig } from './tasks/tasks.config'
-import { productEntityConfig } from './products/products.config'  // ← Agregar
-
-export const themeEntities = [
-  taskEntityConfig,
-  productEntityConfig,  // ← Agregar aquí
-]
-```
+- con `pnpm dev` funcionando, al guardar `products.config.ts` se regenera `src/app` y los registros (lo ves en el log: `Generated src/app ...`);
+- sin `pnpm dev`, lo hacen `pnpm build` y `pnpm exec nextspark prepare`.
 
 ## Paso 8: Crear la Tabla en la Base de Datos
 
-Crea una migración SQL para la tabla:
+Las migraciones de una entidad viven en su carpeta, `entities/products/migrations/`, y `pnpm db:migrate` las ejecuta en orden de nombre. Crea `entities/products/migrations/001_products_table.sql`.
+
+Cuatro cosas tienen que coincidir con la base del starter, o la migración falla o la API responde 500:
+
+- las tablas de Better Auth se llaman `users` y `teams` (en plural) y su `id` es **`TEXT`**, no `UUID`: las claves foráneas (`userId`, `teamId`) son `TEXT`;
+- una entidad del starter pertenece a un equipo: la tabla necesita `"teamId"` (la API filtra por él y exige el equipo activo en cada pedido);
+- la base no tiene el esquema `auth` de Supabase: las políticas RLS usan las funciones de NextSpark (`public.get_user_team_ids()`, `public.is_superadmin()`), no `auth.uid()`;
+- `updatedAt` lo mantiene el trigger `public.set_updated_at()`.
 
 > **Nota sobre System Fields**: Los campos `createdAt` y `updatedAt` son **system fields implícitos**. Deben existir en la tabla de la base de datos pero **NO** deben declararse en el array `fields` de tu configuración. El sistema los maneja automáticamente. Ver [System Fields](./04-field-types.md#system-fields-implicit) para más detalles.
 
 ```sql
--- migrations/XXX_create_products_table.sql
+-- entities/products/migrations/001_products_table.sql
 
--- Tabla principal de products
-CREATE TABLE IF NOT EXISTS "products" (
-  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  "name" VARCHAR(255) NOT NULL,
-  "description" TEXT,
-  "price" DECIMAL(10, 2) NOT NULL DEFAULT 0,
-  "status" VARCHAR(50) DEFAULT 'draft',
-  "userId" UUID NOT NULL REFERENCES "user"("id") ON DELETE CASCADE,
-  -- System fields (always required in DB, but NOT in entity fields config)
-  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT now(),
-  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT now()
+CREATE TABLE IF NOT EXISTS public."products" (
+  id           TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+
+  -- Relaciones obligatorias
+  "userId"     TEXT NOT NULL REFERENCES public."users"(id) ON DELETE CASCADE,
+  "teamId"     TEXT NOT NULL REFERENCES public."teams"(id) ON DELETE CASCADE,
+
+  -- Campos de la entidad (los mismos de products.fields.ts)
+  name         VARCHAR(255) NOT NULL,
+  description  TEXT,
+  price        NUMERIC(10, 2) NOT NULL DEFAULT 0,
+  status       TEXT NOT NULL DEFAULT 'draft',
+
+  -- System fields (siempre en la base, nunca en fields)
+  "createdAt"  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "updatedAt"  TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  CONSTRAINT products_status_check CHECK (status IN ('draft', 'published', 'archived'))
 );
+
+DROP TRIGGER IF EXISTS products_set_updated_at ON public."products";
+CREATE TRIGGER products_set_updated_at
+  BEFORE UPDATE ON public."products"
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
 -- Índices para performance
-CREATE INDEX IF NOT EXISTS "idx_products_userId" ON "products"("userId");
-CREATE INDEX IF NOT EXISTS "idx_products_status" ON "products"("status");
-CREATE INDEX IF NOT EXISTS "idx_products_createdAt" ON "products"("createdAt");
+CREATE INDEX IF NOT EXISTS idx_products_user_id ON public."products"("userId");
+CREATE INDEX IF NOT EXISTS idx_products_team_id ON public."products"("teamId");
+CREATE INDEX IF NOT EXISTS idx_products_status  ON public."products"(status);
 
--- Row Level Security (RLS)
-ALTER TABLE "products" ENABLE ROW LEVEL SECURITY;
+-- Row Level Security: aislamiento por equipo.
+-- Que cada usuario vea solo lo suyo (access.shared: false) lo resuelve la aplicación, no la RLS.
+ALTER TABLE public."products" ENABLE ROW LEVEL SECURITY;
 
--- Policy: Los usuarios solo pueden ver sus propios productos
-CREATE POLICY "products_select_own" ON "products"
-  FOR SELECT
-  USING ("userId" = auth.uid());
-
--- Policy: Los usuarios solo pueden crear sus propios productos
-CREATE POLICY "products_insert_own" ON "products"
-  FOR INSERT
-  WITH CHECK ("userId" = auth.uid());
-
--- Policy: Los usuarios solo pueden actualizar sus propios productos
-CREATE POLICY "products_update_own" ON "products"
-  FOR UPDATE
-  USING ("userId" = auth.uid())
-  WITH CHECK ("userId" = auth.uid());
-
--- Policy: Los usuarios solo pueden eliminar sus propios productos
-CREATE POLICY "products_delete_own" ON "products"
-  FOR DELETE
-  USING ("userId" = auth.uid());
-
--- Tabla de metadata (si access.metadata: true)
-CREATE TABLE IF NOT EXISTS "products_metas" (
-  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  "entityId" UUID NOT NULL REFERENCES "products"("id") ON DELETE CASCADE,
-  "metaKey" VARCHAR(255) NOT NULL,
-  "metaValue" TEXT,
-  "createdAt" TIMESTAMP DEFAULT NOW(),
-  "updatedAt" TIMESTAMP DEFAULT NOW(),
-  UNIQUE("entityId", "metaKey")
+DROP POLICY IF EXISTS "Products team can do all" ON public."products";
+CREATE POLICY "Products team can do all"
+ON public."products"
+FOR ALL TO authenticated
+USING (
+  (SELECT public.is_superadmin())
+  OR "teamId" = ANY ((SELECT public.get_user_team_ids())::text[])
+)
+WITH CHECK (
+  (SELECT public.is_superadmin())
+  OR "teamId" = ANY ((SELECT public.get_user_team_ids())::text[])
 );
-
--- Índice para metadata
-CREATE INDEX IF NOT EXISTS "idx_products_metas_entityId" ON "products_metas"("entityId");
-CREATE INDEX IF NOT EXISTS "idx_products_metas_metaKey" ON "products_metas"("metaKey");
-
--- RLS para metadata
-ALTER TABLE "products_metas" ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "products_metas_select" ON "products_metas"
-  FOR SELECT
-  USING (
-    EXISTS (
-      SELECT 1 FROM "products"
-      WHERE "products"."id" = "products_metas"."entityId"
-      AND "products"."userId" = auth.uid()
-    )
-  );
 ```
 
-Ejecuta la migración:
+Como la entidad declara `access.metadata: true`, también necesita su tabla de metadata. Crea `entities/products/migrations/002_products_metas.sql`:
+
+```sql
+-- entities/products/migrations/002_products_metas.sql
+
+CREATE TABLE IF NOT EXISTS public."products_metas" (
+  id             TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "entityId"     TEXT NOT NULL REFERENCES public."products"(id) ON DELETE CASCADE,
+  "metaKey"      TEXT NOT NULL,
+  "metaValue"    JSONB NOT NULL DEFAULT '{}'::jsonb,
+  "dataType"     TEXT DEFAULT 'json',
+  "isPublic"     BOOLEAN NOT NULL DEFAULT false,
+  "isSearchable" BOOLEAN NOT NULL DEFAULT false,
+  "createdAt"    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "updatedAt"    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT products_metas_unique_key UNIQUE ("entityId", "metaKey")
+);
+
+DROP TRIGGER IF EXISTS products_metas_set_updated_at ON public."products_metas";
+CREATE TRIGGER products_metas_set_updated_at
+  BEFORE UPDATE ON public."products_metas"
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+CREATE INDEX IF NOT EXISTS idx_products_metas_entity_id ON public."products_metas"("entityId");
+CREATE INDEX IF NOT EXISTS idx_products_metas_key       ON public."products_metas"("metaKey");
+
+ALTER TABLE public."products_metas" ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Products metas team can do all" ON public."products_metas";
+CREATE POLICY "Products metas team can do all"
+ON public."products_metas"
+FOR ALL TO authenticated
+USING (
+  (SELECT public.is_superadmin())
+  OR EXISTS (
+    SELECT 1 FROM public."products" p
+    WHERE p.id = "entityId"
+      AND p."teamId" = ANY ((SELECT public.get_user_team_ids())::text[])
+  )
+)
+WITH CHECK (
+  (SELECT public.is_superadmin())
+  OR EXISTS (
+    SELECT 1 FROM public."products" p
+    WHERE p.id = "entityId"
+      AND p."teamId" = ANY ((SELECT public.get_user_team_ids())::text[])
+  )
+);
+```
+
+Ejecuta las migraciones:
 
 ```bash
 pnpm db:migrate
 ```
 
-## Paso 9: Crear las Páginas del Dashboard
+## Paso 9: Dar Permisos a los Roles
 
-### Página de Listado
-
-Crea `templates/dashboard/(main)/products/page.tsx`:
+Los permisos de una entidad viven solo en `config/permissions.config.ts`. Una entidad sin entradas ahí **no se puede usar**: la API responde `403` a todos los roles (`Permission denied: insufficient permissions for products.list`) aunque el menú la muestre. Agrega `products` dentro de `entities`, con las cinco acciones, entre ellas `list` (la pantalla de listado la necesita además de `read`):
 
 ```typescript
-'use client'
-
-import { EntityListWrapper } from '@nextsparkjs/core/components/entities/wrappers'
-
-export default function ProductsPage() {
-  return (
-    <div className="container mx-auto py-8">
-      <EntityListWrapper 
-        entityType="products"
-      />
-    </div>
-  )
+// config/permissions.config.ts
+export const PERMISSIONS_CONFIG_OVERRIDES: ThemePermissionsConfig = {
+  entities: {
+    // ...patterns, tasks...
+    products: [
+      { action: 'create', roles: ['owner', 'admin', 'member'] },
+      { action: 'read', roles: ['owner', 'admin', 'member', 'viewer'] },
+      { action: 'list', roles: ['owner', 'admin', 'member', 'viewer'] },
+      { action: 'update', roles: ['owner', 'admin', 'member'] },
+      { action: 'delete', roles: ['owner', 'admin'], dangerous: true },
+    ],
+  },
 }
 ```
 
-### Página de Creación
+Los roles son los de `teams.availableTeamRoles` de `config/app.config.ts`. Con `pnpm dev` funcionando, el cambio se aplica al guardar.
 
-Crea `templates/dashboard/(main)/products/create/page.tsx`:
+## Paso 10: Las Pantallas Ya Existen
 
-```typescript
-'use client'
+No hay que crear páginas. El core genera para cada entidad las rutas del dashboard:
 
-import { EntityFormWrapper } from '@nextsparkjs/core/components/entities/wrappers'
-import { useRouter } from 'next/navigation'
+| Ruta | Pantalla |
+|------|----------|
+| `/dashboard/products` | listado |
+| `/dashboard/products/create` | alta |
+| `/dashboard/products/[id]` | detalle |
+| `/dashboard/products/[id]/edit` | edición |
 
-export default function CreateProductPage() {
-  const router = useRouter()
-  
-  return (
-    <div className="container mx-auto py-8">
-      <EntityFormWrapper
-        entityType="products"
-        mode="create"
-        onSuccess={(id) => {
-          router.push(`/dashboard/products/${id}`)
-        }}
-        onCancel={() => {
-          router.push('/dashboard/products')
-        }}
-      />
-    </div>
-  )
-}
-```
+Solo si necesitas una pantalla propia, crea el archivo en `templates/dashboard/(main)/products/` (tiene prioridad sobre la generada). Un archivo que repite lo que el core ya genera no aporta nada y, si es un componente de cliente que exporta `generateMetadata`, rompe el desarrollo (`Route "/dashboard/products": Next.js encountered runtime data in generateMetadata()`).
 
-### Página de Edición
+## Paso 11: Verificar que Todo Funciona
 
-Crea `templates/dashboard/(main)/products/[id]/edit/page.tsx`:
+### 1. La UI
 
-```typescript
-'use client'
+1. Inicia el servidor de desarrollo: `pnpm dev`
+2. Abre `http://localhost:3000/login` e inicia sesión con un usuario de la base (con `pnpm db:seed`, los de `devKeyring` de `config/dev.config.ts`)
+3. En el menú lateral aparece "Products"; abre `/dashboard/products`: la tabla está vacía
+4. "Create Product" abre el formulario; crea uno y vuelve a la lista
 
-import { EntityFormWrapper } from '@nextsparkjs/core/components/entities/wrappers'
-import { use } from 'react'
-import { useRouter } from 'next/navigation'
+### 2. La API
 
-export default function EditProductPage({ 
-  params 
-}: { 
-  params: Promise<{ id: string }> 
-}) {
-  const { id } = use(params) // Client Component: unwrap the Promise with use()
-  const router = useRouter()
-  
-  return (
-    <div className="container mx-auto py-8">
-      <EntityFormWrapper
-        entityType="products"
-        mode="edit"
-        id={id}
-        onSuccess={() => {
-          router.push(`/dashboard/products/${id}`)
-        }}
-        onCancel={() => {
-          router.push(`/dashboard/products/${id}`)
-        }}
-      />
-    </div>
-  )
-}
-```
-
-### Página de Detalle
-
-Crea `templates/dashboard/(main)/products/[id]/page.tsx`:
-
-```typescript
-'use client'
-
-import { use } from 'react'
-import { EntityDetailWrapper } from '@nextsparkjs/core/components/entities/wrappers'
-
-export default function ProductDetailPage({ 
-  params 
-}: { 
-  params: Promise<{ id: string }> 
-}) {
-  const { id } = use(params) // Client Component: unwrap the Promise with use()
-  return (
-    <div className="container mx-auto py-8">
-      <EntityDetailWrapper
-        entityType="products"
-        id={id}
-      />
-    </div>
-  )
-}
-```
-
-## Paso 10: Verificar que Todo Funciona
-
-### 1. Verificar el Registry
-
-Abre el navegador en modo desarrollo y verifica en la consola:
-
-```typescript
-// En DevTools Console
-// El sistema debería haber registrado tu entidad automáticamente
-```
-
-### 2. Verificar la API
-
-Tu entidad ya tiene endpoints automáticos:
+Tu entidad ya tiene endpoints automáticos. Con la sesión (o una API key con los scopes `products:*`) y el equipo activo en el header `x-team-id`:
 
 ```bash
 # Listar productos
-GET /api/v1/products
+curl -H "x-team-id: <id del equipo>" -H "Cookie: <cookie de sesión>" http://localhost:3000/api/v1/products
 
 # Crear producto
 POST /api/v1/products
 
-# Obtener producto
-GET /api/v1/products/{id}
-
-# Actualizar producto
-PATCH /api/v1/products/{id}
-
-# Eliminar producto
-DELETE /api/v1/products/{id}
+# Obtener / actualizar / eliminar
+GET | PATCH | DELETE /api/v1/products/{id}
 ```
 
-### 3. Verificar la UI
+Sin `x-team-id` la API responde `400 TEAM_CONTEXT_REQUIRED`.
 
-1. Inicia el servidor de desarrollo: `pnpm dev`
-2. Abre el dashboard: `http://localhost:3000/dashboard`
-3. Deberías ver "Products" en el menú lateral
-4. Navega a `/dashboard/products` para ver la lista
-5. Clic en "Create Product" para probar el formulario
+### 3. Qué comprobar
 
-### 4. Verificar las Funcionalidades
-
-- ✅ **Navegación**: El menú muestra "Products"
+- ✅ **Navegación**: el menú muestra "Products"
 - ✅ **Listado**: `/dashboard/products` muestra la tabla vacía
-- ✅ **Creación**: Formulario funcional con validación
-- ✅ **Edición**: Editar productos existentes
-- ✅ **Detalle**: Ver información completa del producto
-- ✅ **Eliminación**: Borrar productos con confirmación
-- ✅ **Búsqueda**: Buscar en el campo "name"
-- ✅ **Ordenamiento**: Ordenar por cualquier columna
-- ✅ **Permisos**: Solo el owner puede ver/editar sus productos
+- ✅ **Creación**: formulario funcional con validación
+- ✅ **Edición**: editar productos existentes
+- ✅ **Detalle**: ver información completa del producto
+- ✅ **Eliminación**: borrar productos con confirmación
+- ✅ **Búsqueda**: buscar en el campo "name"
+- ✅ **Permisos**: un `viewer` ve la lista y no puede crear; un `member` crea y edita pero no elimina
+- ✅ **Aislamiento**: cada equipo ve solo sus productos
 
 ## Estructura de Archivos Final
 
@@ -669,17 +603,11 @@ entities/products/
     ├── en.json                     # ✅ Traducciones inglés
     └── es.json                     # ✅ Traducciones español
 
-templates/dashboard/(main)/products/
-├── page.tsx                        # ✅ Lista de productos
-├── create/
-│   └── page.tsx                    # ✅ Crear producto
-└── [id]/
-    ├── page.tsx                    # ✅ Detalle de producto
-    └── edit/
-        └── page.tsx                # ✅ Editar producto
+entities/products/migrations/
+├── 001_products_table.sql          # ✅ Tabla, trigger, índices y RLS
+└── 002_products_metas.sql          # ✅ Tabla de metadata
 
-migrations/
-└── XXX_create_products_table.sql   # ✅ Migración de BD
+config/permissions.config.ts        # ✅ entities.products
 ```
 
 ## Lo que Obtuviste Automáticamente
@@ -690,9 +618,9 @@ Sin escribir lógica de negocio adicional, ahora tienes:
 - ✅ **APIs REST**: 5 endpoints automáticos con autenticación
 - ✅ **Validación**: Campos validados client y server side
 - ✅ **UI Completa**: Lista, formularios, detalle con diseño consistente
-- ✅ **Permisos**: RLS en base de datos + control por rol
+- ✅ **Permisos**: RLS por equipo en la base de datos + control por rol en `config/permissions.config.ts`
 - ✅ **Búsqueda**: Filtrado en campos searchable
-- ✅ **Ordenamiento**: Por cualquier campo sortable
+- ✅ **Ordenamiento**: Por los campos `sortable`, en la API (`?sortBy=price&sortOrder=asc`)
 - ✅ **Multiidioma**: Soporte español e inglés
 - ✅ **Metadata**: Sistema extensible de campos adicionales
 - ✅ **Navegación**: Integrada automáticamente en el dashboard
@@ -719,21 +647,7 @@ Edita `products.fields.ts` y agrega nuevos campos:
 
 ### Cambiar permisos
 
-Edita `config/permissions.config.ts` (no el archivo de la entidad):
-
-```typescript
-// config/permissions.config.ts
-export const PERMISSIONS_CONFIG_OVERRIDES: ThemePermissionsConfig = {
-  entities: {
-    products: [
-      { action: 'read', roles: ['owner', 'admin', 'member'] },
-      { action: 'create', roles: ['owner', 'admin'] },        // Solo owner y admin
-      { action: 'update', roles: ['owner', 'admin'] },        // Solo owner y admin pueden editar
-      { action: 'delete', roles: ['owner'], dangerous: true } // Solo owner puede eliminar
-    ]
-  }
-}
-```
+Edita `config/permissions.config.ts` (no el archivo de la entidad), la entrada `entities.products` del Paso 9: por ejemplo, para que solo `owner` y `admin` creen y editen, deja esos dos roles en `create` y `update`. `list` y `read` los necesita todo rol que deba ver la pantalla.
 
 ### Agregar relaciones
 
@@ -757,24 +671,33 @@ Agrega un campo de relación en `products.fields.ts`:
 
 ### Error: "Entity not found"
 
-- Verifica que registraste la entidad en `entities/index.ts`
-- Reinicia el servidor de desarrollo
+- Verifica que el archivo se llama `entities/products/products.config.ts` y exporta un `EntityConfig` con `slug: 'products'` y `enabled: true`
+- Con `pnpm dev` el registro se regenera solo; sin él, ejecuta `pnpm exec nextspark prepare`
 
-### Error: "Table does not exist"
+### Error: `relation "users" does not exist`, `relation "user" does not exist` o `foreign key constraint ... cannot be implemented`
 
-- Ejecuta la migración: `pnpm db:migrate`
-- Verifica la conexión a la base de datos
+- Las tablas son `users` y `teams`, y sus `id` son `TEXT` (Paso 8); una clave foránea `UUID` o hacia `"user"` no funciona
+
+### Error: `schema "auth" does not exist`
+
+- `auth.uid()` es de Supabase y no existe aquí; usa `public.get_user_team_ids()` en las políticas (Paso 8)
+
+### `GET /api/v1/products` responde 500 con `column ... "teamId" does not exist`
+
+- La tabla no tiene `"teamId"` (Paso 8)
+
+### API retorna 403 (`Permission denied: insufficient permissions for products.list`)
+
+- Falta `products` en `config/permissions.config.ts`, o no tiene la acción `list` (Paso 9)
+
+### API retorna 400 `TEAM_CONTEXT_REQUIRED`
+
+- Envía el equipo activo en el header `x-team-id`
 
 ### No aparece en el menú
 
 - Verifica `ui.dashboard.showInMenu: true` en la config
-- Verifica que el usuario tiene permisos de `read`
-
-### API retorna 403
-
-- Verifica las policies RLS en la base de datos
-- Verifica que el usuario está autenticado
-- Verifica los permisos en `permissions`
+- Verifica que `pnpm dev` regeneró el registro (mira el log) o ejecuta `pnpm exec nextspark prepare`
 
 ## Próximos Pasos
 
