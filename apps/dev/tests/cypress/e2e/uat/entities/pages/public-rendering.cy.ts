@@ -137,7 +137,7 @@ describe('Public Page Rendering', {
           title: `Draft Test ${timestamp}`,
           slug: draftSlug,
           locale: 'en',
-          published: false, // Draft
+          status: 'draft', // Draft
           blocks: []
         }
       }).then((createResponse) => {

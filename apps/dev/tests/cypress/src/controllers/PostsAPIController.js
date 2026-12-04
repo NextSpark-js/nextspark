@@ -39,7 +39,6 @@ class PostsAPIController extends BaseAPIController {
    * @param {number} [options.limit] - Results per page
    * @param {string} [options.status] - Filter by status (draft, published, scheduled, archived)
    * @param {string} [options.locale] - Filter by locale
-   * @param {boolean} [options.published] - Filter by published flag
    * @param {string} [options.search] - Search in title/excerpt
    * @param {string} [options.metas] - Metadata parameter
    * @returns {Cypress.Chainable} Cypress response
@@ -68,7 +67,6 @@ class PostsAPIController extends BaseAPIController {
    * @param {string} [postData.excerpt] - Post excerpt
    * @param {string} [postData.featuredImage] - Featured image URL
    * @param {string} [postData.status] - Status (draft, published, scheduled, archived)
-   * @param {boolean} [postData.published] - Published flag
    * @param {string[]} [postData.categoryIds] - Category IDs
    * @param {string} [postData.seoTitle] - SEO title
    * @param {string} [postData.seoDescription] - SEO description
@@ -125,7 +123,6 @@ class PostsAPIController extends BaseAPIController {
       title: `Test Post ${randomId}`,
       excerpt: `Test excerpt for post ${randomId}`,
       locale: 'en',
-      published: false,
       status: 'draft',
       blocks: [],
       categoryIds: [],
@@ -180,11 +177,6 @@ class PostsAPIController extends BaseAPIController {
     // Status field (if present)
     if (post.hasOwnProperty('status') && post.status !== null) {
       expect(post.status).to.be.oneOf(['draft', 'published', 'scheduled', 'archived'])
-    }
-
-    // Published flag (if present)
-    if (post.hasOwnProperty('published')) {
-      expect(post.published).to.be.a('boolean')
     }
 
     // Categories relation (if present)

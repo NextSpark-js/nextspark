@@ -164,7 +164,7 @@ describe('Block Editor Selectors Validation', {
           title: `Selector Test Page ${Date.now()}`,
           slug: `selector-test-${Date.now()}`,
           locale: 'en',
-          published: false,
+          status: 'draft',
           blocks: []
         }
       }).then((response) => {
@@ -679,7 +679,7 @@ describe('Block Editor Selectors Validation', {
           title: `SEO Test Page ${Date.now()}`,
           slug: `seo-test-${Date.now()}`,
           locale: 'en',
-          published: false,
+          status: 'draft',
           blocks: []
         }
       }).then((response) => {

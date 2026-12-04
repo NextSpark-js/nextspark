@@ -46,7 +46,7 @@ describe('Block Editor - Admin UI', {
         title: `Editor Test ${timestamp}`,
         slug: `editor-test-${timestamp}`,
         locale: 'en',
-        published: false,
+        status: 'draft',
         blocks: []
       }
     }).then((response) => {

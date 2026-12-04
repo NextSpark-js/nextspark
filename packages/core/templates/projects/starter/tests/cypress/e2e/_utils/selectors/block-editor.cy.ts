@@ -157,7 +157,7 @@ describe('Block Editor Selectors Validation', {
           title: `Selector Test Page ${Date.now()}`,
           slug: `selector-test-${Date.now()}`,
           locale: 'en',
-          published: false,
+          status: 'draft',
           blocks: []
         }
       }).then((response) => {

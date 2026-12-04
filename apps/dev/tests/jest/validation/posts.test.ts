@@ -28,7 +28,7 @@ const createPostSchema = z.object({
   ogImage: z.string().url().max(500).optional().or(z.literal('')),
   noindex: z.boolean().default(false),
   nofollow: z.boolean().default(false),
-  published: z.boolean().default(false),
+  status: z.enum(['draft', 'published', 'scheduled', 'archived']).default('draft'),
   categoryIds: z.array(z.string()).optional()
 })
 
@@ -48,7 +48,7 @@ describe('Posts Validation Schemas', () => {
         expect(result.data.title).toBe('Test Post')
         expect(result.data.blocks).toEqual([]) // Default value
         expect(result.data.locale).toBe('en') // Default value
-        expect(result.data.published).toBe(false) // Default value
+        expect(result.data.status).toBe('draft') // Default value
       }
     })
 
@@ -72,7 +72,7 @@ describe('Posts Validation Schemas', () => {
         ogImage: 'https://example.com/og-image.jpg',
         noindex: true,
         nofollow: true,
-        published: true,
+        status: 'published',
         categoryIds: ['cat-1', 'cat-2']
       }
 
@@ -86,7 +86,7 @@ describe('Posts Validation Schemas', () => {
         expect(result.data.featuredImage).toBe('https://example.com/image.jpg')
         expect(result.data.blocks).toHaveLength(1)
         expect(result.data.locale).toBe('es')
-        expect(result.data.published).toBe(true)
+        expect(result.data.status).toBe('published')
         expect(result.data.categoryIds).toEqual(['cat-1', 'cat-2'])
       }
     })
@@ -486,7 +486,7 @@ describe('Posts Validation Schemas', () => {
       }
     })
 
-    it('should default published to false', () => {
+    it('should default status to draft', () => {
       const data = {
         slug: 'test',
         title: 'Test'
@@ -496,7 +496,7 @@ describe('Posts Validation Schemas', () => {
 
       expect(result.success).toBe(true)
       if (result.success) {
-        expect(result.data.published).toBe(false)
+        expect(result.data.status).toBe('draft')
       }
     })
   })

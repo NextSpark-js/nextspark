@@ -285,7 +285,7 @@ And la cantidad de bloques deberia coincidir con expectativas
 ```gherkin
 Scenario: Draft pages are not publicly accessible
 
-Given I create a draft page via API with published=false
+Given I create a draft page via API with status "draft"
 When I try to access the draft page publicly
 Then the response should be 404
 And the page content should not be visible
@@ -303,7 +303,7 @@ Draft pages must never be accessible to public visitors.
 ```gherkin
 Scenario: Paginas borrador no son accesibles publicamente
 
-Given creo una pagina borrador via API con published=false
+Given creo una pagina borrador via API con status "draft"
 When intento acceder a la pagina borrador publicamente
 Then la respuesta deberia ser 404
 And el contenido de la pagina no deberia ser visible
