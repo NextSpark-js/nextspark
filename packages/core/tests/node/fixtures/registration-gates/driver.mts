@@ -38,6 +38,7 @@ const authRoute = await import(new URL('routes/api/auth/[...all]/route.ts', CORE
 const inviteRoute = await import(new URL('routes/api/v1/auth/signup-with-invite/route.ts', CORE_SRC).href)
 const { auth } = await import(new URL('lib/auth.ts', CORE_SRC).href)
 const { EmailFactory } = await import(new URL('lib/email/factory.ts', CORE_SRC).href)
+const { encryptedOtpStorage } = await import(new URL('lib/auth/otp-storage.ts', CORE_SRC).href)
 
 const ORIGIN = process.env.NEXT_PUBLIC_APP_URL!
 const PASSWORD = 'correct-horse-battery-staple'
@@ -187,9 +188,10 @@ async function run(step: Step) {
       return outcome(await authRoute.POST(json('/api/auth/change-password', { currentPassword: step.password, newPassword: step.newPassword }, { cookie })))
     }
     case 'otp': {
-      // the stored sign-in code, as send-verification-otp writes it (Better Auth stores codes in plain text by default)
+      // the stored sign-in code, as send-verification-otp writes it: encrypted with the server secret (lib/auth/otp-storage)
       const { internalAdapter } = await auth.$context
-      await internalAdapter.createVerificationValue({ identifier: `sign-in-otp-${step.email}`, value: '123456:0', expiresAt: new Date(Date.now() + 300_000) })
+      const storedCode = await encryptedOtpStorage(async () => process.env.BETTER_AUTH_SECRET!).encrypt('123456')
+      await internalAdapter.createVerificationValue({ identifier: `sign-in-otp-${step.email}`, value: `${storedCode}:0`, expiresAt: new Date(Date.now() + 300_000) })
       return outcome(await authRoute.POST(json('/api/auth/sign-in/email-otp', { email: step.email, otp: '123456' })))
     }
     case 'google': {
