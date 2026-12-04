@@ -5,36 +5,18 @@
  * a first email-code or sign-in-link sign-in) gets the limits of `PATCH /api/v1/users/:id` (lib/users/schema) before
  * it runs: the names go into the session cookie, so an unbounded one would make every request of that user too large
  * to serve. The avatar may only be an image of this app (a path, or a URL on its own origin): an outside URL would be
- * loaded by the browser of everyone who sees the user. Checked before the route, so a sign-up answers the same for an
- * address that has an account and one that has not.
+ * loaded by the browser of everyone who sees the user (isOwnAvatar, shared with every other path that writes it).
+ * Checked before the route, so a sign-up answers the same for an address that has an account and one that has not.
  */
 
 import { APIError, type BetterAuthPlugin } from 'better-auth'
-import { avatarImageSchema, updateProfileSchema } from '../users/schema'
-import { resolveAppUrl, resolveBaseUrl } from '../utils/base-url'
+import { isOwnAvatar, updateProfileSchema } from '../users/schema'
 
 const NAME_FIELDS = ['firstName', 'lastName', 'name'] as const
 const FIELDS = [...NAME_FIELDS, 'image'] as const
 
 /** Only the upper bounds of the profile schema: Better Auth and the sign-up forms decide what an empty name means. */
 const nameLimit = (field: (typeof NAME_FIELDS)[number]) => updateProfileSchema.shape[field].unwrap().maxLength ?? Infinity
-
-function originOf(url: string): string | null {
-  try {
-    return new URL(url).origin
-  } catch {
-    return null
-  }
-}
-
-/** null or '' (no avatar), a path of this app, or a URL on the app's own origin. */
-export function isOwnAvatar(value: unknown): boolean {
-  if (value === null || value === '') return true
-  if (typeof value !== 'string' || !avatarImageSchema.safeParse(value).success) return false
-  if (value.startsWith('/')) return true
-  const origin = originOf(value)
-  return origin !== null && (origin === originOf(resolveAppUrl()) || origin === originOf(resolveBaseUrl()))
-}
 
 /** The first problem with the profile fields of a request body, or null. */
 export function profileInputProblem(body: unknown): string | null {

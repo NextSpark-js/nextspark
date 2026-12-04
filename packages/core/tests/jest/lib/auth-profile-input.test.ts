@@ -4,7 +4,8 @@
  * bounds: tests/jest/api/input-validation/user-routes.test.ts).
  */
 import { describe, test, expect } from '@jest/globals'
-import { profileInputProblem, profileInputPlugin, isOwnAvatar } from '@/core/lib/auth/profile-input-plugin'
+import { profileInputProblem, profileInputPlugin } from '@/core/lib/auth/profile-input-plugin'
+import { isOwnAvatar } from '@/core/lib/users/schema'
 
 const long = (n: number) => 'A'.repeat(n)
 

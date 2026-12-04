@@ -291,7 +291,14 @@ describe('User Server Actions', () => {
   // ===========================================
 
   describe('updateAvatar', () => {
-    it('updates avatar successfully with URL', async () => {
+    const previousAppUrl = process.env.NEXT_PUBLIC_APP_URL
+    beforeAll(() => { process.env.NEXT_PUBLIC_APP_URL = 'https://example.com' })
+    afterAll(() => {
+      if (previousAppUrl === undefined) delete process.env.NEXT_PUBLIC_APP_URL
+      else process.env.NEXT_PUBLIC_APP_URL = previousAppUrl
+    })
+
+    it('updates avatar successfully with a URL on the app origin', async () => {
       const updatedUser = { ...mockUser, image: 'https://example.com/new-avatar.jpg' }
       mockUserService.updateUser.mockResolvedValue(updatedUser)
 
@@ -359,6 +366,8 @@ describe('User Server Actions', () => {
     })
 
     it.each([
+      ['a URL on another host', 'https://evil.example/p.png'],
+      ['a URL on another port of the app host', 'https://example.com:8443/p.png'],
       ['a protocol-relative URL', '//evil.example/p.png'],
       ['a javascript: URL', 'javascript:alert(1)'],
       ['a data: URL', 'data:image/png;base64,AAAA'],

@@ -20,6 +20,7 @@ import { hasAdminPermission } from '@nextsparkjs/core/lib/api/auth/permissions';
 import { ASSIGNABLE_USER_ROLES, canGrantUserRole } from '@nextsparkjs/core/lib/auth/assignable-roles';
 import * as z from 'zod';
 import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit';
+import { ownAvatarImageSchema } from '@nextsparkjs/core/lib/users/schema';
 import { containsPattern, LIKE_ESCAPE_CLAUSE } from '@nextsparkjs/core/lib/utils/like-pattern';
 import { searchTermTooLongError } from '@nextsparkjs/core/lib/api/error-response';
 
@@ -28,7 +29,7 @@ const createUserSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
   country: z.string().min(2, 'Country is required (minimum 2 characters)'),
-  image: z.string().url('Invalid image URL format').optional(),
+  image: ownAvatarImageSchema.optional(),
   language: z.string().optional().default('en'),
   timezone: z.string().optional().default('UTC'),
   role: z.enum(ASSIGNABLE_USER_ROLES).default('member'),

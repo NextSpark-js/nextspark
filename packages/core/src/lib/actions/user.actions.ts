@@ -34,7 +34,7 @@ import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { getAuthorizationSession } from '../auth/authorization-session'
 import { UserService, type UpdateUserPayload } from '../services/user.service'
-import { updateProfileSchema, avatarImageSchema } from '../users/schema'
+import { updateProfileSchema, ownAvatarImageSchema } from '../users/schema'
 import { formatZodError } from './validation'
 import { actionRateLimitError } from './rate-limit'
 import { actionErrorMessage } from './errors'
@@ -170,6 +170,7 @@ export async function updateProfile(
  *
  * Accepts FormData with an 'avatar' or 'image' field containing the image URL or file path.
  * For actual file uploads, the file should be uploaded to storage first and the URL passed here.
+ * The value must be an image of this app: a path, or a URL on the app's own origin (isOwnAvatar in lib/users/schema).
  *
  * @param formData - FormData with 'avatar' or 'image' field containing the image URL
  * @returns Updated user data wrapped in EntityActionResult
@@ -223,8 +224,8 @@ export async function updateAvatar(
       }
     }
 
-    // 3. Validate the URL
-    const parsedUrl = avatarImageSchema.safeParse(imageUrl)
+    // 3. Validate the URL: an image of this app, as on every path that writes the avatar
+    const parsedUrl = ownAvatarImageSchema.safeParse(imageUrl)
     if (!parsedUrl.success) {
       return { success: false, error: formatZodError(parsedUrl.error) }
     }

@@ -3,12 +3,13 @@
  *
  * The profile fields a user may change on their own account. `PATCH /api/v1/users/:id` and the `updateProfile` /
  * `updateAvatar` Server Actions parse their input with these, so a value is accepted or refused the same way on
- * every path.
+ * every path (the avatar: isOwnAvatar).
  *
  * @module core/lib/users/schema
  */
 
 import * as z from 'zod'
+import { resolveAppUrl, resolveBaseUrl } from '../utils/base-url'
 
 const isTimezone = (value: string) => {
   try {
@@ -47,5 +48,30 @@ export const avatarImageSchema = z
     },
     'Invalid image URL format'
   )
+
+function originOf(url: string): string | null {
+  try {
+    return new URL(url).origin
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The avatar a user, or an admin for them, may write on every path (Better Auth's routes, the `updateAvatar` action,
+ * `POST /api/v1/users`): null or '' (no avatar), a path of this app, or a URL on the app's own origin
+ * (`NEXT_PUBLIC_APP_URL` or `BETTER_AUTH_URL`). The picture an OAuth provider gives at sign-in is stored by Better
+ * Auth itself and never passes through here.
+ */
+export function isOwnAvatar(value: unknown): boolean {
+  if (value === null || value === '') return true
+  if (typeof value !== 'string' || !avatarImageSchema.safeParse(value).success) return false
+  if (value.startsWith('/')) return true
+  const origin = originOf(value)
+  return origin !== null && (origin === originOf(resolveAppUrl()) || origin === originOf(resolveBaseUrl()))
+}
+
+/** avatarImageSchema limited to what isOwnAvatar accepts. */
+export const ownAvatarImageSchema = avatarImageSchema.refine(isOwnAvatar, 'The avatar must be an image of this app')
 
 export type UpdateProfileSchema = z.infer<typeof updateProfileSchema>
