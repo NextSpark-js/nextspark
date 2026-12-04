@@ -5,6 +5,9 @@ import { useTranslations } from 'next-intl'
 import { Button } from '../../ui/button'
 import { cn } from '../../../lib/utils'
 
+// Not registry entries: the registry ships on every dashboard route. One prefix compresses better than six literals.
+const CY = 'builder-batch-bar'
+
 interface BatchActionBarProps {
   selectedCount: number
   onCopy: () => void
@@ -35,9 +38,9 @@ export function BatchActionBar({
         'flex items-center gap-3',
         'animate-in slide-in-from-bottom-4 fade-in duration-200'
       )}
-      data-cy="builder-batch-bar"
+      data-cy={CY}
     >
-      <span className="text-sm font-medium whitespace-nowrap" data-cy="builder-batch-bar-count">
+      <span className="text-sm font-medium whitespace-nowrap" data-cy={`${CY}-count`}>
         {t('selected', { count: selectedCount })}
       </span>
 
@@ -49,7 +52,7 @@ export function BatchActionBar({
         className="h-7 w-7 hover:bg-primary-foreground/20 text-primary-foreground"
         onClick={onCopy}
         title={t('copy')}
-        data-cy="builder-batch-bar-copy"
+        data-cy={`${CY}-copy`}
       >
         <Copy className="h-3.5 w-3.5" />
       </Button>
@@ -61,7 +64,7 @@ export function BatchActionBar({
           className="h-7 w-7 hover:bg-primary-foreground/20 text-primary-foreground"
           onClick={onPaste}
           title={t('paste')}
-          data-cy="builder-batch-bar-paste"
+          data-cy={`${CY}-paste`}
         >
           <ClipboardPaste className="h-3.5 w-3.5" />
         </Button>
@@ -73,7 +76,7 @@ export function BatchActionBar({
         className="h-7 w-7 hover:bg-primary-foreground/20 text-primary-foreground"
         onClick={onDuplicate}
         title={t('duplicate')}
-        data-cy="builder-batch-bar-duplicate"
+        data-cy={`${CY}-duplicate`}
       >
         <CopyPlus className="h-3.5 w-3.5" />
       </Button>
@@ -84,7 +87,7 @@ export function BatchActionBar({
         className="h-7 w-7 hover:bg-destructive/80 text-primary-foreground"
         onClick={onDelete}
         title={t('delete')}
-        data-cy="builder-batch-bar-delete"
+        data-cy={`${CY}-delete`}
       >
         <Trash2 className="h-3.5 w-3.5" />
       </Button>
@@ -97,7 +100,7 @@ export function BatchActionBar({
         className="h-7 w-7 hover:bg-primary-foreground/20 text-primary-foreground"
         onClick={onClearSelection}
         title={t('deselectAll')}
-        data-cy="builder-batch-bar-deselect"
+        data-cy={`${CY}-deselect`}
       >
         <X className="h-3.5 w-3.5" />
       </Button>

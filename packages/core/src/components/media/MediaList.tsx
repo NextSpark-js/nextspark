@@ -180,7 +180,8 @@ export function MediaList({
                     onSelect(media, { shiftKey: e.shiftKey })
                   }}>
                     <Checkbox
-                      data-cy={`media-list-checkbox-${media.id}`}
+                      // The registry's media checkbox: the grid and this list never render together.
+                      data-cy={sel('media.grid.checkbox', { id: media.id })}
                       checked={isSelected}
                       aria-label={`${t('actions.select')} ${media.filename}`}
                       className="pointer-events-none"

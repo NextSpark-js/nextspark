@@ -85,7 +85,8 @@ export function TreeViewNode({
               ? 'bg-primary border-primary text-primary-foreground'
               : 'border-muted-foreground/30 hover:border-primary'
           )}
-          data-cy={`builder-tree-node-checkbox-${block.id}`}
+          // Suffixes on the node's registry selector, not registry entries (the registry ships on every dashboard route).
+          data-cy={`${sel('blockEditor.treeView.node', { id: block.id })}-checkbox`}
         >
           {isSelected && <Check className="h-3 w-3" />}
         </div>
@@ -137,7 +138,7 @@ export function TreeViewNode({
         >
           {onCopy && (
             <button
-              data-cy={`builder-tree-node-copy-${block.id}`}
+              data-cy={`${sel('blockEditor.treeView.node', { id: block.id })}-copy`}
               className="p-1 rounded hover:bg-muted-foreground/20 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation()
@@ -149,7 +150,7 @@ export function TreeViewNode({
           )}
           {onDuplicate && (
             <button
-              data-cy={`builder-tree-node-duplicate-${block.id}`}
+              data-cy={`${sel('blockEditor.treeView.node', { id: block.id })}-duplicate`}
               className="p-1 rounded hover:bg-muted-foreground/20 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation()
@@ -161,7 +162,7 @@ export function TreeViewNode({
           )}
           {onRemove && (
             <button
-              data-cy={`builder-tree-node-remove-${block.id}`}
+              data-cy={`${sel('blockEditor.treeView.node', { id: block.id })}-remove`}
               className="p-1 rounded hover:bg-destructive/20 text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation()
