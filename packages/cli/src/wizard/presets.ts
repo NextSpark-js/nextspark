@@ -66,7 +66,9 @@ const SAAS_PRESET: PresetConfig = {
   },
   auth: {
     registrationMode: 'open',
-    emailPassword: true,
+    // the default preset keeps the passwordless sign-in decided in #202: a code by email, and Google
+    emailOtp: true,
+    emailPassword: false,
     googleOAuth: true,
     emailVerification: true,
   },
@@ -113,9 +115,10 @@ const BLOG_PRESET: PresetConfig = {
   },
   auth: {
     registrationMode: 'invitation-only',
+    emailOtp: true,
     emailPassword: true,
     googleOAuth: false,
-    emailVerification: false,
+    emailVerification: true,
   },
   dashboard: {
     search: false,
@@ -160,6 +163,7 @@ const CRM_PRESET: PresetConfig = {
   },
   auth: {
     registrationMode: 'invitation-only',
+    emailOtp: true,
     emailPassword: true,
     googleOAuth: true,
     emailVerification: true,
@@ -319,7 +323,8 @@ export function getDefaultConfig(): PresetConfig {
     },
     auth: {
       registrationMode: 'open',
-      emailPassword: true,
+      emailOtp: true,
+      emailPassword: false,
       googleOAuth: false,
       emailVerification: true,
     },

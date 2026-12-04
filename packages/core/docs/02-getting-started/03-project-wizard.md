@@ -60,14 +60,18 @@ A non-interactive run (`--yes` or a preset) takes the languages from `--locales 
 - API Access
 - Documentation Site
 
-### Step 7: Content Features (NEW)
-- **Pages with Page Builder**: Adds the `page` entity with full page builder support
-- **Blog**: Adds the `post` entity with the Post Content block
+### Step 7: Content Features
+- **Pages with Page Builder**: the `pages` entity (its API, migrations and permissions) and the page builder blocks
+- **Blog**: the `posts` entity (its API, migrations and permissions) and the Post Content block
+
+A project has the entities you choose here and no others: the starter template bundles both, and the wizard removes the one you do not choose, with its permissions. With neither, the project has the `tasks` entity only and no blocks.
 
 ### Step 8: Authentication
-- Email & Password
+- Email code (passwordless): the default
+- Email & Password: sign-up, sign-in, password reset
 - Google OAuth
-- Email Verification
+
+The methods you pick are the `auth.methods` of `config/app.config.ts`, in this order. The default (an email code, with or without Google) leaves `methods` out, as core's default is the same; any other answer writes it. Email verification is always required for password sign-in, so it is not a question.
 
 ### Step 9: Dashboard Features
 - Global Search
@@ -182,7 +186,7 @@ Optionally initialize a Git repository with an initial commit.
 1. **Content Features Step (Step 7)**
    - Optional Pages with Page Builder support
    - Optional Blog with Posts entity
-   - Intelligent entity/block copying based on selection
+   - The starter's bundled pages and posts are removed when not chosen
 
 2. **Dashboard Features**
    - All 7 topbar features now configurable

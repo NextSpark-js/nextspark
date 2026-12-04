@@ -40,6 +40,7 @@ import { showConfigPreview } from './preview.js'
 import { errorLines } from '../utils/shown-path.js'
 import { EXPERIMENTAL_TEMPLATES, experimentalNotice } from '../utils/experimental.js'
 import { writeAiOnboarding } from './generators/ai-onboarding.js'
+import { authMethods } from './auth-methods.js'
 import {
   promptProductionSignIn,
   getDefaultProductionSignIn,
@@ -477,9 +478,7 @@ function showConfigSummary(config: WizardConfig): void {
 
   console.log(chalk.white('  Authentication:'))
   console.log(chalk.gray(`    Registration: ${chalk.white(formatRegistrationMode(config.auth.registrationMode))}`))
-  const enabledAuth = Object.entries(config.auth)
-    .filter(([key, enabled]) => key !== 'registrationMode' && enabled)
-    .map(([method]) => formatAuthMethod(method))
+  const enabledAuth = [...authMethods(config.auth).map(formatAuthMethod), ...(config.auth.emailVerification ? ['Email Verification'] : [])]
   console.log(chalk.gray(`    Methods: ${chalk.white(enabledAuth.join(', ') || 'None')}`))
   console.log('')
 
@@ -514,9 +513,9 @@ function formatRegistrationMode(mode: string): string {
  */
 function formatAuthMethod(method: string): string {
   const mapping: Record<string, string> = {
-    emailPassword: 'Email/Password',
-    googleOAuth: 'Google',
-    emailVerification: 'Email Verification',
+    'email-otp': 'Email code',
+    'email-password': 'Email/Password',
+    google: 'Google',
   }
   return mapping[method] || method
 }

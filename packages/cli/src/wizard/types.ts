@@ -55,6 +55,8 @@ export type RegistrationMode = 'open' | 'domain-restricted' | 'invitation-only'
  */
 export interface AuthConfig {
   registrationMode: RegistrationMode
+  /** Sign in with a one-time code sent by email (the passwordless default) */
+  emailOtp: boolean
   emailPassword: boolean
   googleOAuth: boolean
   emailVerification: boolean

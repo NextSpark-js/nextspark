@@ -1,7 +1,7 @@
 /**
  * Authentication Configuration Prompts (Step 8)
  *
- * Collects registration mode, authentication method preferences, and security settings.
+ * Collects registration mode and the authentication methods.
  * Registration mode controls how new users can sign up.
  */
 
@@ -16,7 +16,7 @@ const REGISTRATION_MODE_OPTIONS = [
   {
     name: 'Open (anyone can register)',
     value: 'open' as RegistrationMode,
-    description: 'Email+password and Google OAuth signup available to everyone',
+    description: 'Signup open to everyone with the sign-in methods you choose',
   },
   {
     name: 'Domain-Restricted (Google OAuth only for specific domains)',
@@ -31,15 +31,21 @@ const REGISTRATION_MODE_OPTIONS = [
 ]
 
 /**
- * Authentication method options
- * Note: Only email/password and Google OAuth are currently implemented
+ * Authentication method options. The email code is the default sign-in (#202); each method chosen is one the
+ * project's `auth.methods` lists (see `authMethods`).
  */
 const AUTH_METHOD_OPTIONS = [
   {
+    name: 'Email code (passwordless)',
+    value: 'emailOtp',
+    description: 'A one-time code sent by email, no password',
+    checked: true,
+  },
+  {
     name: 'Email & Password',
     value: 'emailPassword',
-    description: 'Traditional email and password authentication',
-    checked: true,
+    description: 'Traditional email and password authentication, with sign-up and password reset',
+    checked: false,
   },
   {
     name: 'Google OAuth',
@@ -50,24 +56,13 @@ const AUTH_METHOD_OPTIONS = [
 ]
 
 /**
- * Security feature options
- */
-const SECURITY_OPTIONS = [
-  {
-    name: 'Email Verification',
-    value: 'emailVerification',
-    description: 'Require users to verify their email address',
-    checked: true,
-  },
-]
-
-/**
  * Get default auth configuration
  */
 export function getDefaultAuthConfig(): AuthConfig {
   return {
     registrationMode: 'open',
-    emailPassword: true,
+    emailOtp: true,
+    emailPassword: false,
     googleOAuth: false,
     emailVerification: true,
   }
@@ -77,7 +72,7 @@ export function getDefaultAuthConfig(): AuthConfig {
  * Run authentication configuration prompts
  */
 export async function promptAuthConfig(
-  mode: WizardMode = 'interactive',
+  _mode: WizardMode = 'interactive',
   totalSteps: number = 8
 ): Promise<Pick<WizardConfig, 'auth'>> {
   showSection('Authentication', 8, totalSteps)
@@ -95,7 +90,8 @@ export async function promptAuthConfig(
   console.log('')
 
   // Determine auth methods based on registration mode
-  let emailPassword = true
+  let emailOtp = true
+  let emailPassword = false
   let googleOAuth = false
 
   let allowedDomains: string[] | undefined
@@ -103,6 +99,7 @@ export async function promptAuthConfig(
   if (registrationMode === 'domain-restricted') {
     // Domain-restricted requires Google OAuth, email login is hidden
     googleOAuth = true
+    emailOtp = false
     emailPassword = false
     showInfo('Domain-restricted mode: Google OAuth enabled, email login hidden on login page.')
     console.log('')
@@ -125,31 +122,21 @@ export async function promptAuthConfig(
     const selectedMethods = await checkbox({
       message: 'Which authentication methods do you want to enable?',
       choices: AUTH_METHOD_OPTIONS,
+      validate: (chosen) => chosen.length > 0 || 'Choose at least one way to sign in',
     })
 
+    emailOtp = selectedMethods.includes('emailOtp')
     emailPassword = selectedMethods.includes('emailPassword')
     googleOAuth = selectedMethods.includes('googleOAuth')
   }
 
-  // In expert mode, also ask about security features
-  let selectedSecurity: string[] = ['emailVerification']
-
-  if (mode === 'expert') {
-    console.log('')
-    showInfo('Configure additional security features.')
-    console.log('')
-
-    selectedSecurity = await checkbox({
-      message: 'Which security features do you want to enable?',
-      choices: SECURITY_OPTIONS,
-    })
-  }
-
+  // Core always requires a verified email for password sign-in, so there is nothing to ask about it
   const auth: AuthConfig = {
     registrationMode,
+    emailOtp,
     emailPassword,
     googleOAuth,
-    emailVerification: selectedSecurity.includes('emailVerification'),
+    emailVerification: true,
     allowedDomains,
   }
 

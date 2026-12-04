@@ -8,6 +8,7 @@ import crypto from 'crypto'
 import fs from 'fs-extra'
 import path from 'path'
 import type { WizardConfig } from '../types.js'
+import { authMethods } from '../auth-methods.js'
 
 /**
  * Get the target themes directory in the user's project
@@ -22,6 +23,7 @@ function getProjectRoot(): string {
  * Updates:
  * - auth.registration.mode (open/domain-restricted/invitation-only/closed)
  * - auth.providers.google.enabled (true/false)
+ * - auth.methods, when the answers are not the passwordless default (an email code, with or without Google)
  */
 export async function updateAuthConfig(config: WizardConfig): Promise<void> {
   const appConfigPath = path.join(
@@ -47,6 +49,17 @@ export async function updateAuthConfig(config: WizardConfig): Promise<void> {
     /(google:\s*{\s*enabled:\s*)(?:true|false)/s,
     `$1${config.auth.googleOAuth}`
   )
+
+  // The login methods the answers ask for. The core default is the email code plus Google, so leave `methods` out for
+  // that; any other answer is written, or a password or Google-only project would sign in with a code (#646)
+  const methods = authMethods(config.auth)
+  const isDefault = methods.join() === 'email-otp' || methods.join() === 'email-otp,google'
+  if (!isDefault && methods.length > 0 && !/^\s*methods:/m.test(content)) {
+    const list = `methods: [${methods.map((method) => `'${method}'`).join(', ')}],`
+    content = /\/\/ methods: \['email-password', 'google'\],/.test(content)
+      ? content.replace(/\/\/ methods: \['email-password', 'google'\],/, list)
+      : content.replace(/(\n([ \t]*)auth:\s*\{)/, `$1\n$2  ${list}`)
+  }
 
   // For domain-restricted mode, uncomment allowedDomains with user-provided values
   if (config.auth.registrationMode === 'domain-restricted') {
@@ -340,6 +353,34 @@ export function addEntityPermissions(
   const block = ['', `${indent}// ${slug.toUpperCase()} (added with the ${origin})`, `${indent}${key}: [`, ...lines, `${indent}],`, ''].join('\n')
   const at = open.index! + open[0].length
   return content.slice(0, at) + block + content.slice(at)
+}
+
+/**
+ * Take the permissions of an entity out of `entities` in the project's permissions config: its list and the comment
+ * lines right above it, and no more. Content that has no such entry comes back as it was.
+ */
+export function removeEntityPermissions(content: string, slug: string): string {
+  const code = codeOnly(content)
+  const found = code.match(keyedBy(slug, '\\['))
+  if (!found) return content
+  let depth = 0
+  let end = found.index! + found[0].length - 1
+  for (; end < code.length; end++) {
+    if (code[end] === '[') depth++
+    else if (code[end] === ']' && --depth === 0) break
+  }
+  if (depth !== 0) return content
+  const lines = content.split('\n')
+  const startLine = content.slice(0, found.index!).split('\n').length - 1
+  const endLine = content.slice(0, end).split('\n').length - 1
+  // only a list that has its lines to itself is taken out whole
+  if (!new RegExp(`^\\s*(?:${slug}|'${slug}'|"${slug}")\\s*:\\s*\\[\\s*$`).test(lines[startLine]) || !/^\s*\]\s*,?\s*$/.test(lines[endLine])) return content
+  let first = startLine
+  while (first > 0 && lines[first - 1].trim().startsWith('//')) first--
+  let count = endLine - first + 1
+  if (lines[first + count]?.trim() === '' && lines[first - 1]?.trim() === '') count++
+  lines.splice(first, count)
+  return lines.join('\n')
 }
 
 /**

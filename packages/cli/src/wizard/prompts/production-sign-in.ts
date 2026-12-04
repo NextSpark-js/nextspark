@@ -21,6 +21,7 @@
 import { password, input, select } from '@inquirer/prompts'
 import chalk from '../../utils/colors.js'
 import type { AuthConfig } from '../types.js'
+import { authMethods } from '../auth-methods.js'
 import {
   validateEnvSafeValue,
   validateGoogleClientId,
@@ -127,7 +128,7 @@ export function getProductionSignInChoices(
 ): ProductionSignInChoiceOption[] {
   const choices: ProductionSignInChoiceOption[] = [
     {
-      name: 'Resend (transactional email for the sign-in code)',
+      name: 'Resend (transactional email: sign-in codes, verification, reset)',
       value: 'resend',
       description: 'Sets RESEND_API_KEY and EMAIL_FROM',
     },
@@ -225,13 +226,14 @@ async function promptGoogleCredentials(): Promise<GoogleCredentials> {
  * quick mode, and preset runs, using `getDefaultProductionSignIn()` instead.
  */
 export async function promptProductionSignIn(
-  auth: Pick<AuthConfig, 'googleOAuth'>
+  auth: Pick<AuthConfig, 'googleOAuth' | 'emailOtp' | 'emailPassword'>
 ): Promise<ProductionSignInResult> {
   console.log('')
   console.log(chalk.cyan('  Production Sign-In'))
   console.log(chalk.gray('  ' + '-'.repeat(40)))
   console.log('')
-  console.log(chalk.gray('  Your login is passwordless by default (email code + Google).'))
+  const labels: Record<string, string> = { 'email-otp': 'email code', 'email-password': 'email and password', google: 'Google' }
+  console.log(chalk.gray(`  Your login: ${authMethods(auth).map((method) => labels[method]).join(' + ')}.`))
   console.log(chalk.gray('  Production needs at least one working provider — a password is'))
   console.log(chalk.gray('  never used as an automatic fallback.'))
   console.log('')

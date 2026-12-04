@@ -33,7 +33,7 @@ import {
   copyEnvExampleToEnv,
 } from './config-generator.js'
 import { processI18n } from './messages-generator.js'
-import { copyContentFeatures } from './content-features-generator.js'
+import { copyContentFeatures, pruneUnselectedContentFeatures } from './content-features-generator.js'
 import { getTemplatesDir } from './templates-dir.js'
 import { setPackageEntries } from './workspace-yaml.js'
 // Theme & Plugin installation
@@ -531,7 +531,8 @@ export async function generateProject(
       'utf-8'
     )
 
-    // 3. Copy optional content features (pages entity, blog entity + block)
+    // 3. Take out the bundled content features that were not chosen, and copy the chosen ones the template lacks
+    await pruneUnselectedContentFeatures(config, projectTemplate)
     await copyContentFeatures(config, templatesDir)
 
     // 3.1 The mobile samples whose entity this web project does not have keep hand-written types
