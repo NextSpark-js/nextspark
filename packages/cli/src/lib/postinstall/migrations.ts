@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, cpSync } from 'fs'
 import { join, basename } from 'path'
 import chalk from '../../utils/colors.js'
+import { packageText } from '../../utils/shown-path.js'
 
 export async function registerMigrations(
   migrations: string[],
@@ -18,7 +19,7 @@ export async function registerMigrations(
     const sourcePath = join(installedPath, migration)
 
     if (!existsSync(sourcePath)) {
-      console.log(chalk.yellow(`  Warning: Migration not found: ${migration}`))
+      console.log(chalk.yellow(`  Warning: Migration not found: ${packageText(migration)}`))
       continue
     }
 
@@ -26,7 +27,7 @@ export async function registerMigrations(
     const targetPath = join(migrationsDir, fileName)
 
     if (existsSync(targetPath)) {
-      console.log(chalk.gray(`  Migration ${fileName} already exists, skipping`))
+      console.log(chalk.gray(`  Migration ${packageText(fileName)} already exists, skipping`))
       continue
     }
 

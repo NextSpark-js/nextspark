@@ -2,6 +2,7 @@ import { existsSync, cpSync, mkdirSync } from 'fs'
 import { join, dirname } from 'path'
 import chalk from '../../utils/colors.js'
 import { strictlyInside } from '../installer.js'
+import { packageText } from '../../utils/shown-path.js'
 import type { PostinstallContext } from '../../types/nextspark-package.js'
 
 interface TemplateConfig {
@@ -26,13 +27,13 @@ export async function processTemplates(
     }
 
     if (!existsSync(from)) {
-      console.log(chalk.yellow(`  Warning: Template source not found: ${template.from}`))
+      console.log(chalk.yellow(`  Warning: Template source not found: ${packageText(template.from)}`))
       continue
     }
 
     const targetExists = existsSync(to)
     const condition = template.condition || '!exists'
-    const desc = template.description || template.to
+    const desc = packageText(template.description || template.to)
 
     switch (condition) {
       case '!exists':

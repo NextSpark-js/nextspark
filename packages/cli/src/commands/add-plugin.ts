@@ -8,6 +8,7 @@ import { installWorkspaceDependencies, dependencyInstallNotice } from '../lib/wo
 import { existsSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { printExperimentalNotice } from '../utils/experimental.js'
+import { packageText } from '../utils/shown-path.js'
 import type { DependencyOwner, InstallOptions, PeerDepIssue, PostinstallContext } from '../types/nextspark-package.js'
 
 interface AddPluginOptions extends InstallOptions {
@@ -22,12 +23,12 @@ interface AddPluginOptions extends InstallOptions {
 /** Prints a missing peer as a warning; an installed one outside the range throws, before anything is written. */
 export function reportPeerDepIssues(issues: PeerDepIssue[]): void {
   for (const issue of issues.filter(i => i.severity !== 'error')) {
-    console.log(chalk.yellow(`  ⚠ Peer dependency ${issue.name}@${issue.required} is not installed in this project`))
+    console.log(chalk.yellow(`  ⚠ Peer dependency ${packageText(issue.name)}@${packageText(issue.required)} is not installed in this project`))
   }
   const errors = issues.filter(i => i.severity === 'error')
   if (errors.length > 0) {
     throw new Error(
-      `Incompatible peer dependencies:\n${errors.map(i => `  ✗ ${i.name}: the plugin requires ${i.required}, installed ${i.installed}`).join('\n')}`
+      `Incompatible peer dependencies:\n${errors.map(i => `  ✗ ${packageText(i.name)}: the plugin requires ${packageText(i.required)}, installed ${packageText(i.installed)}`).join('\n')}`
     )
   }
 }
@@ -65,7 +66,7 @@ export async function addPlugin(
     }
 
     if (validation.warnings.length > 0) {
-      validation.warnings.forEach(w => console.log(chalk.yellow(`  ⚠ ${w}`)))
+      validation.warnings.forEach(w => console.log(chalk.yellow(`  ⚠ ${packageText(w)}`)))
     }
     reportPeerDepIssues(validation.peerDepIssues)
 
@@ -80,10 +81,10 @@ export async function addPlugin(
     if (options.dryRun) {
       const hooks = options.skipPostinstall ? undefined : packageJson.nextspark?.postinstall
       const steps = hooks && [
-        hooks.envVars?.length && `environment variables (${hooks.envVars.map(v => v.key).join(', ')})`,
+        hooks.envVars?.length && `environment variables (${hooks.envVars.map(v => packageText(v.key)).join(', ')})`,
         hooks.templates?.length && `templates (${hooks.templates.length})`,
         hooks.migrations?.length && `migrations (${hooks.migrations.length})`,
-        hooks.requiredPlugins?.length && `required plugins (${hooks.requiredPlugins.join(', ')})`,
+        hooks.requiredPlugins?.length && `required plugins (${hooks.requiredPlugins.map(packageText).join(', ')})`,
         hooks.script && 'a custom script',
       ].filter(Boolean)
       if (steps?.length) console.log(chalk.cyan(`\n  [Dry Run] A real install would also run these postinstall steps, skipped here: ${steps.join('; ')}.`))

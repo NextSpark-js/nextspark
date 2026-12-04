@@ -3,6 +3,7 @@ import { isAbsolute, join, relative, resolve, sep } from 'path'
 import chalk from '../utils/colors.js'
 import type { NextSparkPackageJson, InstallOptions, InstallResult } from '../types/nextspark-package.js'
 import { updateTsConfig } from './config-updater.js'
+import { packageText } from '../utils/shown-path.js'
 
 export async function installPlugin(
   extractedPath: string,
@@ -18,7 +19,7 @@ export async function installPlugin(
     console.log(chalk.cyan('\n  [Dry Run] Would perform:'))
     console.log(`    - Copy to: plugins/${pluginName}/`)
     if (packageJson.dependencies && Object.keys(packageJson.dependencies).length > 0) {
-      console.log(`    - Install deps: ${Object.keys(packageJson.dependencies).join(', ')}`)
+      console.log(`    - Install deps: ${Object.keys(packageJson.dependencies).map(packageText).join(', ')}`)
     }
     console.log(`    - Update tsconfig.json paths`)
     console.log(`    - Register in nextspark.config.ts`)

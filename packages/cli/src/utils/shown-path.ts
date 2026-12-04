@@ -16,6 +16,15 @@ export function breaksALine(text: string): boolean {
 }
 
 /**
+ * A string a package controls (its name, dependency and variable names, messages) as the CLI prints it: every
+ * character that breaks or reorders a line - ESC and the sequences it starts included - becomes `?`, so the text
+ * reads as one plain line and cannot rewrite what is around it.
+ */
+export function packageText(value: unknown): string {
+  return String(value).replace(new RegExp(BREAKS_A_LINE.source, 'g'), '?');
+}
+
+/**
  * Text as a line of output shows it - a path, or a line another process
  * printed: as it is, or, when it holds a character that breaks or reorders the
  * line, quoted, with each such character escaped. JSON escapes the C0 controls
