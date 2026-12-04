@@ -533,7 +533,7 @@ export async function generateProject(
 
     // 3. Take out the bundled content features that were not chosen, and copy the chosen ones the template lacks
     await pruneUnselectedContentFeatures(config, projectTemplate)
-    await copyContentFeatures(config, templatesDir)
+    await copyContentFeatures(config, templatesDir, projectTemplate)
 
     // 3.1 The mobile samples whose entity this web project does not have keep hand-written types
     if (isMonorepoProject(config)) {

@@ -124,6 +124,24 @@ test('a content feature leaves an entity the project template already ships as i
   }
 })
 
+test('the content features leave the starter as its template is: its hero, its blocks and nothing added (#646)', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nextspark-feature-starter-'))
+  const previous = process.cwd()
+  const starter = path.join(TEMPLATES, 'projects/starter')
+  try {
+    fs.cpSync(starter, dir, { recursive: true })
+    process.chdir(dir)
+    await copyContentFeatures({ contentFeatures: { pages: true, blog: true } } as WizardConfig, TEMPLATES, 'starter')
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'blocks')).sort(), fs.readdirSync(path.join(starter, 'blocks')).sort())
+    for (const file of fs.readdirSync(path.join(starter, 'blocks/hero'))) {
+      assert.equal(fs.readFileSync(path.join(dir, 'blocks/hero', file), 'utf8'), fs.readFileSync(path.join(starter, 'blocks/hero', file), 'utf8'), file)
+    }
+  } finally {
+    process.chdir(previous)
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('the template package.json dependencies reach the generated package.json', async () => {
   const declared = await generatedDependencies('blog')
   for (const pkg of ['dompurify', '@tailwindcss/container-queries']) assert.ok(declared.has(pkg), pkg)

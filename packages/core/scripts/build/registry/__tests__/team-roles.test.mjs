@@ -222,10 +222,11 @@ test('generated registry: entity permissions come from the imported config, with
   const entities = {
     tasks: [{ action: 'create', roles: ['owner', 'admin', 'member'] }, { action: 'delete', roles: ['owner'], dangerous: true }],
     'ai-history': [{ action: 'list', label: 'See the AI log', description: 'Own text', roles: ['owner', 'admin', 'member', 'viewer'] }, { action: 'seal' }],
+    campaign_members: [{ action: 'create', roles: ['owner', 'member'] }, { action: 'list', roles: ['owner', 'member'] }],
   }
   const out = await generatePermissionsRegistry(
     { themeName: 'test', importPath: 'overrides-config', teams: [], features: [], roles: null, teamRoles: null, entities },
-    [{ name: 'tasks', displayName: 'Tasks' }, { name: 'ai-history' }], { outputDir: '/tmp/nextspark-test', isNpmMode: false },
+    [{ name: 'tasks', displayName: 'Tasks' }, { name: 'ai-history' }, { name: 'campaign_members', displayName: 'Campaign Members' }], { outputDir: '/tmp/nextspark-test', isNpmMode: false },
   )
   assert.doesNotMatch(out, /Can create tasks|See the AI log/, 'no entity text is written into the module')
   const js = ts.transpileModule(out, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
@@ -241,4 +242,6 @@ test('generated registry: entity permissions come from the imported config, with
   assert.deepEqual(byId['ai-history.seal'].roles, ['owner', 'admin'])
   assert.equal(mod.exports.PERMISSIONS_BY_ROLE.member.has('tasks.create'), true)
   assert.equal(mod.exports.PERMISSIONS_BY_ROLE.member.has('tasks.delete'), false)
+  // an underscore slug resolves like any other (the prepare test of contracts.test.mjs only sees the generated source)
+  for (const id of ['campaign_members.create', 'campaign_members.list']) assert.equal(mod.exports.PERMISSIONS_BY_ROLE.member.has(id), true, id)
 })

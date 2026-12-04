@@ -130,12 +130,16 @@ export async function pruneUnselectedContentFeatures(config: WizardConfig, templ
  *
  * @param templatesDir - The core templates to copy from; see copyStarterTheme
  *   for why the generator passes it.
+ * @param template - The project template; the starter already has both features.
  */
-export async function copyContentFeatures(config: WizardConfig, templatesDir?: string): Promise<void> {
+export async function copyContentFeatures(config: WizardConfig, templatesDir?: string, template?: string): Promise<void> {
   // Skip if no content features are enabled
   if (!config.contentFeatures.pages && !config.contentFeatures.blog) {
     return
   }
+  // The starter ships both entities and its own blocks, and pruneUnselectedContentFeatures takes out what was not
+  // chosen: the features' older hero would replace the starter's, and post-content would be a block it never had (#646)
+  if (template === 'starter') return
 
   const sourceTemplatesDir = templatesDir ?? getTemplatesDir()
 
