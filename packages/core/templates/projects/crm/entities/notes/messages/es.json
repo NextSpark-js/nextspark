@@ -25,12 +25,12 @@
     "title": {
       "label": "Título",
       "description": "Título o asunto de la nota",
-      "placeholder": "Ingrese título..."
+      "placeholder": "Ingresa título..."
     },
     "content": {
       "label": "Contenido",
       "description": "Contenido de la nota",
-      "placeholder": "Ingrese contenido..."
+      "placeholder": "Ingresa contenido..."
     },
     "type": {
       "label": "Tipo",
@@ -57,7 +57,7 @@
     "tags": {
       "label": "Etiquetas",
       "description": "Etiquetas para categorización",
-      "placeholder": "Ingrese etiquetas..."
+      "placeholder": "Ingresa etiquetas..."
     },
     "attachments": {
       "label": "Adjuntos",

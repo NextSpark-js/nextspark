@@ -8,7 +8,7 @@
     "name": {
       "label": "Nombre de Campaña",
       "description": "Nombre o título de la campaña",
-      "placeholder": "Ingrese nombre..."
+      "placeholder": "Ingresa nombre..."
     },
     "type": {
       "label": "Tipo",
@@ -63,7 +63,7 @@
     "targetAudience": {
       "label": "Audiencia Objetivo",
       "description": "Descripción de la audiencia",
-      "placeholder": "Ingrese audiencia objetivo..."
+      "placeholder": "Ingresa audiencia objetivo..."
     },
     "startDate": {
       "label": "Fecha de Inicio",
@@ -111,12 +111,12 @@
     },
     "objective": {
       "label": "Objetivo",
-      "placeholder": "Ingrese objetivo...",
+      "placeholder": "Ingresa objetivo...",
       "description": "Objetivo de la campaña"
     },
     "description": {
       "label": "Descripción",
-      "placeholder": "Ingrese descripción...",
+      "placeholder": "Ingresa descripción...",
       "description": "Descripción detallada de la campaña"
     },
     "actualCost": {

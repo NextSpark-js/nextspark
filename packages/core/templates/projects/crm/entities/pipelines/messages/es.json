@@ -8,12 +8,12 @@
     "name": {
       "label": "Nombre del Pipeline",
       "description": "Nombre o título del pipeline",
-      "placeholder": "Ingrese nombre..."
+      "placeholder": "Ingresa nombre..."
     },
     "description": {
       "label": "Descripción",
       "description": "Descripción del pipeline",
-      "placeholder": "Ingrese descripción..."
+      "placeholder": "Ingresa descripción..."
     },
     "type": {
       "label": "Tipo",

@@ -8,27 +8,27 @@
     "firstName": {
       "label": "Nombre",
       "description": "Nombre del contacto",
-      "placeholder": "Ingrese nombre..."
+      "placeholder": "Ingresa nombre..."
     },
     "lastName": {
       "label": "Apellido",
       "description": "Apellido del contacto",
-      "placeholder": "Ingrese apellido..."
+      "placeholder": "Ingresa apellido..."
     },
     "email": {
       "label": "Email",
       "description": "Dirección de correo electrónico",
-      "placeholder": "Ingrese email..."
+      "placeholder": "Ingresa email..."
     },
     "phone": {
       "label": "Teléfono",
       "description": "Número de teléfono de oficina",
-      "placeholder": "Ingrese teléfono..."
+      "placeholder": "Ingresa teléfono..."
     },
     "mobile": {
       "label": "Móvil",
       "description": "Número de teléfono móvil",
-      "placeholder": "Ingrese móvil..."
+      "placeholder": "Ingresa móvil..."
     },
     "companyId": {
       "label": "Empresa",
@@ -38,12 +38,12 @@
     "position": {
       "label": "Cargo",
       "description": "Posición o título de trabajo",
-      "placeholder": "Ingrese cargo..."
+      "placeholder": "Ingresa cargo..."
     },
     "department": {
       "label": "Departamento",
       "description": "Departamento en la empresa",
-      "placeholder": "Ingrese departamento..."
+      "placeholder": "Ingresa departamento..."
     },
     "isPrimary": {
       "label": "Contacto Principal",

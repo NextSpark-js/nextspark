@@ -8,17 +8,17 @@
     "name": {
       "label": "Nombre de Empresa",
       "description": "Nombre comercial de la empresa",
-      "placeholder": "Ingrese nombre de empresa..."
+      "placeholder": "Ingresa nombre de empresa..."
     },
     "legalName": {
       "label": "Razón Social",
       "description": "Nombre legal registrado",
-      "placeholder": "Ingrese razón social..."
+      "placeholder": "Ingresa razón social..."
     },
     "taxId": {
       "label": "RFC/NIT",
       "description": "Número de identificación fiscal",
-      "placeholder": "Ingrese RFC/NIT..."
+      "placeholder": "Ingresa RFC/NIT..."
     },
     "website": {
       "label": "Sitio Web",
@@ -33,12 +33,12 @@
     "phone": {
       "label": "Teléfono",
       "description": "Teléfono principal",
-      "placeholder": "Ingrese teléfono..."
+      "placeholder": "Ingresa teléfono..."
     },
     "industry": {
       "label": "Industria",
       "description": "Sector industrial",
-      "placeholder": "Ingrese industria..."
+      "placeholder": "Ingresa industria..."
     },
     "type": {
       "label": "Tipo de Empresa",
@@ -73,17 +73,17 @@
     "address": {
       "label": "Dirección",
       "description": "Dirección postal",
-      "placeholder": "Ingrese dirección..."
+      "placeholder": "Ingresa dirección..."
     },
     "city": {
       "label": "Ciudad",
       "description": "Ciudad",
-      "placeholder": "Ingrese ciudad..."
+      "placeholder": "Ingresa ciudad..."
     },
     "state": {
       "label": "Estado",
       "description": "Estado o provincia",
-      "placeholder": "Ingrese estado..."
+      "placeholder": "Ingresa estado..."
     },
     "country": {
       "label": "País",
@@ -93,7 +93,7 @@
     "postalCode": {
       "label": "Código Postal",
       "description": "Código postal",
-      "placeholder": "Ingrese código postal..."
+      "placeholder": "Ingresa código postal..."
     },
     "logo": {
       "label": "Logo",

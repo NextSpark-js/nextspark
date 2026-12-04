@@ -6,7 +6,7 @@
       "title": "Widget de {{PLUGIN_DISPLAY_NAME}}",
       "description": "Widget de ejemplo que demuestra la funcionalidad del plugin.",
       "input": {
-        "placeholder": "Ingrese entrada...",
+        "placeholder": "Ingresa entrada...",
         "label": "Entrada"
       },
       "buttons": {

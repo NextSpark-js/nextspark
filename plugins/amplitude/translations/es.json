@@ -5,7 +5,7 @@
   },
   "consent": {
     "title": "Preferencias de Privacidad",
-    "description": "Utilizamos cookies y otras tecnologías de seguimiento para mejorar su experiencia. Por favor, revise sus preferencias.",
+    "description": "Utilizamos cookies y otras tecnologías de seguimiento para mejorar tu experiencia. Por favor, revisa tus preferencias.",
     "category": {
       "analytics": "Análisis (recopila datos de uso anónimos)",
       "sessionReplay": "Grabación de Sesiones (registra sesiones de usuario para depuración)",
@@ -22,7 +22,7 @@
     "description": "Resumen de los datos analíticos recopilados y el rendimiento del plugin.",
     "loading": "Cargando datos analíticos...",
     "error": "Error al cargar el panel: {{error}}",
-    "notInitialized": "El plugin de Amplitude no está inicializado. Verifique la configuración.",
+    "notInitialized": "El plugin de Amplitude no está inicializado. Verifica la configuración.",
     "performanceMetrics": "Métricas de Rendimiento"
   },
   "experiments": {

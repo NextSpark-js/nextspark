@@ -45,6 +45,10 @@ const voseo = (text: string): string[] => {
   return found ?? []
 }
 
+// "usted" imperatives and the pronoun itself, as whole words (verbs that read as a subjunctive too, "que configure", stay out) ("Ingrese nombre..." is "Ingresa nombre...")
+const USTED = /(?<![\p{L}])(?:usted|ustedes|ingrese|seleccione|elija|escriba|introduzca|verifique|revise|intente|contacte|vuelva|utilice|espere|pruebe|añada|asegúrese|compruebe|reintente|proporcione|arrastre|oprima)(?![\p{L}])/giu
+const usted = (text: string): string[] => text.replace(/\{[^}]*\}/g, ' ').match(USTED) ?? []
+
 describe('the Spanish catalogs use tuteo', () => {
   const files = PLACES.flatMap(place => esCatalogs(path.join(ROOT, place)))
 
@@ -56,6 +60,15 @@ describe('the Spanish catalogs use tuteo', () => {
     expect(voseo('Revisá tu bandeja y hacé clic')).toEqual(['Revisá', 'hacé'])
     expect(voseo('¿Ya tenés una cuenta? Iniciá sesión')).toEqual(['tenés', 'Iniciá'])
     expect(voseo('Revisa tu bandeja, ya puedes ver lo que está pendiente y cambiará mañana')).toEqual([])
+  })
+
+  test('the scanner tells usted forms apart', () => {
+    expect(usted('Ingrese nombre... y seleccione una opción')).toEqual(['Ingrese', 'seleccione'])
+    expect(usted('Ingresa nombre... Ingreso mensual recurrente, selecciona una opción')).toEqual([])
+  })
+
+  test.each(files.map(file => [path.relative(ROOT, file), file]))('%s has no usted forms', (_name, file) => {
+    expect(strings(JSON.parse(readFileSync(file, 'utf8'))).flatMap(usted)).toEqual([])
   })
 
   test.each(files.map(file => [path.relative(ROOT, file), file]))('%s has no vos forms', (_name, file) => {

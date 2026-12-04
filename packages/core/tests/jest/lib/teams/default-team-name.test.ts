@@ -26,6 +26,11 @@ describe('defaultTeamName', () => {
     expect(defaultTeamName(' ', 'es')).toBe('Mi equipo')
   })
 
+  test('a regional locale uses the text of its base language', () => {
+    expect(defaultTeamName('Ada', 'es-MX')).toBe('Equipo de Ada')
+    expect(defaultTeamName(null, 'pt_BR')).toBe('Minha equipe')
+  })
+
   test('a language with no text falls back to English', () => {
     expect(defaultTeamName('Ada', 'ja')).toBe("Ada's Team")
   })
