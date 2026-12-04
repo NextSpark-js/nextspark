@@ -82,6 +82,11 @@ describe('lib/auth.ts session options (#125)', () => {
     expect(options.emailAndPassword.revokeSessionsOnPasswordReset).toBe(true)
   })
 
+  test('the profile input limits run on every Better Auth route', () => {
+    const options = loadBetterAuthOptions(undefined)
+    expect(options.plugins.map((plugin: { id: string }) => plugin.id)).toContain('profile-input')
+  })
+
   test('respects expiresIn/updateAge from the theme AUTH_CONFIG', () => {
     const options = loadBetterAuthOptions({ expiresIn: 90 * DAY, updateAge: 7 * DAY })
     expect(options.session.expiresIn).toBe(90 * DAY)

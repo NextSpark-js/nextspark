@@ -21,6 +21,7 @@ import {
 } from './teams/helpers';
 import { isDomainAllowed } from './auth/registration-helpers';
 import { registrationGuardPlugin } from './auth/registration-guard-plugin';
+import { profileInputPlugin } from './auth/profile-input-plugin';
 import { accountThemePlugin, readAccountThemeFrom } from './auth/account-theme-plugin';
 import { registrationError } from './auth/registration-errors';
 import { resolveSessionConfig } from './auth/session-config';
@@ -319,6 +320,7 @@ export const auth = betterAuth({
   },
   plugins: [
     registrationGuardPlugin(), // Intercept OAuth signup attempts
+    profileInputPlugin(), // The name and avatar a request writes get the profile limits
     // Passwordless preset: one-time code by email (AUTH_CONFIG.methods
     // 'email-otp', on by default). Registered only when runtime readiness
     // confirms a usable provider; the route gate independently re-checks each

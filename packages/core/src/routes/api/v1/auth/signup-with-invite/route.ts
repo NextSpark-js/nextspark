@@ -29,8 +29,9 @@ const signupWithInviteSchema = z.object({
   email: z.string().max(254).optional(),
   /** Ignored when password login is off: the account then signs in with an email code. */
   password: z.string().optional(),
-  firstName: z.string().optional(),
-  lastName: z.string().optional(),
+  // The upper bounds of PATCH /api/v1/users/:id: the names go into the session cookie
+  firstName: z.string().max(100).optional(),
+  lastName: z.string().max(100).optional(),
   inviteToken: z.string().optional(),
 })
 
