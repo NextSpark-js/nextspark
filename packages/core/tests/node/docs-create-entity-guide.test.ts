@@ -41,6 +41,12 @@ for (const guide of GUIDES) {
     }
   })
 
+  test(`${guide} names a migration that inserts rows as sample data, which db:migrate skips`, () => {
+    for (const match of text.matchAll(/```sql\n-- (\S+\.sql)\n([\s\S]*?)\n```/g)) {
+      if (/INSERT INTO/i.test(match[2])) assert.match(match[1], /sample_data/, `${match[1]} inserts rows: without sample_data in its name db:migrate runs it in production`)
+    }
+  })
+
   test(`${guide} gives the entity its permissions, with list`, () => {
     assert.match(code, /\{ action: 'list', roles: \[/)
     assert.match(text, /permissions\.config\.ts/)

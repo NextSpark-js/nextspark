@@ -258,7 +258,7 @@ WITH CHECK (
 );
 ```
 
-An entity with `access.metadata: true` also needs a `products_metas` table: copy `entities/tasks/migrations/002_task_metas.sql` and replace `tasks` with `products`.
+An entity with `access.metadata: true` also needs a `products_metas` table: copy `entities/tasks/migrations/002_task_metas.sql` to `entities/products/migrations/002_products_metas.sql` and replace `tasks` with `products`.
 
 **⚠️ CRITICAL Rules:**
 
@@ -294,7 +294,7 @@ Add sample data for development and testing:
 **📋 Sample Data Migration:**
 
 ```sql
--- entities/products/migrations/002_products_sample.sql
+-- entities/products/migrations/003_products_sample_data.sql
 DO $$
 DECLARE
   v_team_id TEXT;
@@ -319,6 +319,8 @@ BEGIN
     (v_user_id, v_team_id, 'Desk Lamp', 39.99);
 END $$;
 ```
+
+The file name must contain `sample_data`: `pnpm db:migrate` skips such a file (so it never reaches production) and `pnpm db:seed` applies it. A name without it is a schema migration, and every `db:migrate`, production included, would insert these rows.
 
 **📋 Sample Data Guidelines:**
 
@@ -410,10 +412,11 @@ STEP 6 OF 6: Test Your Entity
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 
-**1️⃣ Run the migration:**
+**1️⃣ Run the migrations, then the sample data (development only):**
 
 ```bash
 pnpm db:migrate
+pnpm db:seed
 ```
 
 **2️⃣ Give the roles their permissions** in `config/permissions.config.ts`, inside `entities`. Without an entry the API answers 403 to every role, and `list` is needed on top of `read`:
