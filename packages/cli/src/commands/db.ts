@@ -175,3 +175,19 @@ export function dbDemoResetCommand(options: { status?: boolean; envFile?: boolea
   });
   process.exit(run.status ?? 1);
 }
+
+/**
+ * Print the current email code of an address (`nextspark auth:otp <email>`), for testing the code flows without a
+ * mailbox. scripts/db/read-otp.mjs reads it and decrypts it with the project's secret; this only hands it the
+ * project's environment. It prints the code and nothing else.
+ */
+export function authOtpCommand(email: string, options: { envFile?: boolean } = {}): void {
+  const coreDir = getCoreDir();
+  const projectRoot = getProjectRoot();
+  const run = spawnSync('node', [join(coreDir, 'scripts', 'db', 'read-otp.mjs'), email], {
+    cwd: projectRoot,
+    stdio: 'inherit',
+    env: resolveDbEnv(projectRoot, process.env, options),
+  });
+  process.exit(run.status ?? 1);
+}

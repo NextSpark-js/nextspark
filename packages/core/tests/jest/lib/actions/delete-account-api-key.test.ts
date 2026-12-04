@@ -23,7 +23,7 @@ const mockQueryOne = jest.fn(async (sql: string) => {
   if (sql.includes('WHERE "keyHash"')) {
     return { id: 'key-1', userId: 'user-1', scopes: ['tasks:read'], status: keyActive ? 'active' : 'inactive', expiresAt: null, failedAttempts: 0, lockedUntil: null }
   }
-  if (sql.includes('FROM "users"')) return { role: 'member' }
+  if (sql.includes('FROM "api_key" k')) return { status: keyActive ? 'active' : 'inactive', role: 'member' }
   return null
 })
 jest.mock('@/core/lib/actions/rate-limit', () => ({ actionRateLimitError: jest.fn().mockResolvedValue(null) }))

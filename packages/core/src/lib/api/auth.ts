@@ -132,10 +132,15 @@ export async function validateApiKey(request: NextRequest): Promise<ApiKeyAuth |
       return null;
     }
     
-    // The owner's role is read on every request, never from the key cache: a suspension (lib/auth/suspension.ts)
-    // counts at once on every server instance, not when this process's cached entry expires.
-    const owner = await queryOne<{ role: string }>('SELECT role FROM "users" WHERE id = $1', [keyData.userId]);
-    if (owner?.role === 'suspended') {
+    // The key's status and its owner's role are read on every request, never from the key cache (one indexed join, the
+    // read this check already made): a revocation or a suspension (lib/auth/suspension.ts) counts at once on every
+    // server instance, not when this process's cached entry expires.
+    const current = await queryOne<{ status: string; role: string | null }>(
+      'SELECT k.status, u.role FROM "api_key" k LEFT JOIN "users" u ON u.id = k."userId" WHERE k.id = $1',
+      [keyData.id]
+    );
+    if (!current || current.status !== 'active' || current.role === 'suspended') {
+      if (current?.status !== 'active') invalidateApiKeyCache(keyHash);
       await constantTimeDelay(startTime);
       return null;
     }

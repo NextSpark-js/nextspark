@@ -22,6 +22,7 @@ import {
 import { isDomainAllowed } from './auth/registration-helpers';
 import { registrationGuardPlugin } from './auth/registration-guard-plugin';
 import { profileInputPlugin } from './auth/profile-input-plugin';
+import { encryptedOtpStorage } from './auth/otp-storage';
 import { accountThemePlugin, readAccountThemeFrom } from './auth/account-theme-plugin';
 import { registrationError } from './auth/registration-errors';
 import { resolveSessionConfig } from './auth/session-config';
@@ -376,6 +377,8 @@ export const auth = betterAuth({
           },
           otpLength: otpConfig.otpLength,
           expiresIn: otpConfig.expiresIn,
+          // Codes are stored encrypted with the server secret, never in the clear (lib/auth/otp-storage)
+          storeOTP: encryptedOtpStorage(async () => (await auth.$context).secretConfig),
           ...e2eFixedOtpOptions,
           sendVerificationOnSignUp: false,
           disableSignUp: false, // auto-create user on first OTP sign-in

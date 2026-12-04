@@ -90,3 +90,11 @@ describe('emailOTP sendVerificationOTP forwards the resolved expiresIn (#186)', 
     expect(pluginOptions.expiresIn).toBe(120)
   })
 })
+
+describe('emailOTP code storage', () => {
+  test('codes are stored with the encrypted storage of lib/auth/otp-storage, not in the clear', () => {
+    const otpOptions = loadWithThemeAuth(undefined) as unknown as { storeOTP?: { encrypt?: unknown; decrypt?: unknown } }
+    expect(typeof otpOptions.storeOTP?.encrypt).toBe('function')
+    expect(typeof otpOptions.storeOTP?.decrypt).toBe('function')
+  })
+})

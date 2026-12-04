@@ -30,7 +30,7 @@ import { addPluginCommand } from './commands/add-plugin.js';
 import { addThemeCommand } from './commands/add-theme.js';
 import { addMobileCommand } from './commands/add-mobile.js';
 import { doctorCommand } from './commands/doctor.js';
-import { dbMigrateCommand, dbSeedCommand, dbDemoResetCommand, type DbRunOptions } from './commands/db.js';
+import { dbMigrateCommand, dbSeedCommand, dbDemoResetCommand, authOtpCommand, type DbRunOptions } from './commands/db.js';
 import { setupAICommand } from './commands/setup-ai.js';
 import { syncAICommand } from './commands/sync-ai.js';
 import { skillsGetCommand, skillsListCommand } from './commands/skills.js';
@@ -254,6 +254,12 @@ program
   .option('--status', 'Print the last reset and change nothing')
   .option('--no-env-file', 'Ignore the project .env; use only the exported environment')
   .action((opts: { status?: boolean; envFile: boolean }) => dbDemoResetCommand({ status: opts.status, envFile: opts.envFile }));
+
+program
+  .command('auth:otp <email>')
+  .description('Print the current email code of an address, for testing (reads the database, decrypts with the project secret)')
+  .option('--no-env-file', 'Ignore the project .env; use only the exported environment')
+  .action((email: string, opts: { envFile: boolean }) => authOtpCommand(email, { envFile: opts.envFile }));
 
 // Optional pg-boss worker (a second process; off unless jobs.enabled)
 program

@@ -77,7 +77,7 @@ describe('withApiLogging', () => {
 
   it('attributes the audit row to the owner of the key the handler validated', async () => {
     const { key } = await ApiKeyManager.generateApiKey()
-    mockedQueryOne.mockImplementation(async (sql: unknown) => (String(sql).includes('WHERE "keyHash"') ? keyRow('key-owner') : null))
+    mockedQueryOne.mockImplementation(async (sql: unknown) => (String(sql).includes('WHERE "keyHash"') ? keyRow('key-owner') : String(sql).includes('FROM "api_key" k') ? { status: 'active', role: 'member' } : null))
     const route = withApiLogging(async (req: NextRequest) => {
       const auth = await validateApiKey(req)
       return NextResponse.json({ ok: Boolean(auth) })
@@ -100,7 +100,7 @@ describe('withApiLogging', () => {
 describe('withRateLimitTier(withApiLogging(...))', () => {
   it('attributes the row to the key owner for a cookie write from another origin that presents a valid key', async () => {
     const { key } = await ApiKeyManager.generateApiKey()
-    mockedQueryOne.mockImplementation(async (sql: unknown) => (String(sql).includes('WHERE "keyHash"') ? keyRow('key-owner') : null))
+    mockedQueryOne.mockImplementation(async (sql: unknown) => (String(sql).includes('WHERE "keyHash"') ? keyRow('key-owner') : String(sql).includes('FROM "api_key" k') ? { status: 'active', role: 'member' } : null))
     const seen: Array<string | null> = []
     const route = withRateLimitTier(withApiLogging(async (req: NextRequest) => {
       seen.push(req.headers.get('cookie') ?? null)
@@ -139,7 +139,7 @@ describe('getApiAuth', () => {
 
   it('returns the key validateApiKey accepted for the request', async () => {
     const { key } = await ApiKeyManager.generateApiKey()
-    mockedQueryOne.mockImplementation(async (sql: unknown) => (String(sql).includes('WHERE "keyHash"') ? keyRow('key-owner') : null))
+    mockedQueryOne.mockImplementation(async (sql: unknown) => (String(sql).includes('WHERE "keyHash"') ? keyRow('key-owner') : String(sql).includes('FROM "api_key" k') ? { status: 'active', role: 'member' } : null))
     const request = new NextRequest('https://app.example.com/api/v1/x', { headers: { 'x-api-key': key, ...IDENTITY_HEADERS } })
     await validateApiKey(request)
     expect(getApiAuth(request)).toEqual({ userId: 'key-owner', keyId: 'key-1', scopes: ['users:read'] })
@@ -156,7 +156,7 @@ describe('withRateLimit', () => {
 
   it('limits a validated key under its own id', async () => {
     const { key } = await ApiKeyManager.generateApiKey()
-    mockedQueryOne.mockImplementation(async (sql: unknown) => (String(sql).includes('WHERE "keyHash"') ? keyRow('key-owner') : null))
+    mockedQueryOne.mockImplementation(async (sql: unknown) => (String(sql).includes('WHERE "keyHash"') ? keyRow('key-owner') : String(sql).includes('FROM "api_key" k') ? { status: 'active', role: 'member' } : null))
     const response = await withRateLimit(async () => NextResponse.json({ ok: true }))(
       new NextRequest('https://app.example.com/api/v1/x', { headers: { 'x-api-key': key } })
     )
