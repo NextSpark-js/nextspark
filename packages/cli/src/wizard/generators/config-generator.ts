@@ -572,8 +572,12 @@ ${oauthSection}`
  * The README of a new project: how to run it, its environment, its database and where to start.
  * (The README a template ships describes the template, so the copy leaves it out.)
  */
-export function projectReadme(config: WizardConfig): string {
+export function projectReadme(config: WizardConfig, root: string = getProjectRoot()): string {
   const description = config.projectDescription?.trim()
+  // Only the folders this project has: `blocks/` comes with the pages or blog content (or the starter), `docs/` with the starter
+  const has = (folder: string) => fs.pathExistsSync(path.join(root, folder))
+  const pages = has('blocks') ? '- `templates/` and `blocks/`: the pages and page-builder blocks of the project.' : '- `templates/`: the pages of the project.'
+  const docs = has('docs') ? '- `docs/` and `AGENTS.md`: the documentation of the project.' : '- `AGENTS.md`: guidance for AI assistants working on the project.'
   return `# ${config.projectName}
 
 ${description ? `${description}\n\n` : ''}Built with NextSpark.
@@ -598,9 +602,9 @@ For production, \`pnpm build\` and then \`pnpm start\`. \`pnpm exec nextspark do
 
 - \`config/app.config.ts\`: the name, languages, teams, authentication and billing of the app.
 - \`entities/\`: the data models; each one gets its API and its screens from its config.
-- \`templates/\` and \`blocks/\`: the pages and page-builder blocks of the project.
+${pages}
 - \`messages/\`: the texts, one folder per language.
-- \`docs/\` and \`AGENTS.md\`: the documentation of the project.
+${docs}
 `
 }
 
