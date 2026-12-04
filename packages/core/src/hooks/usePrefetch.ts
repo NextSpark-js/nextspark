@@ -12,13 +12,13 @@ import { useCallback } from 'react'
 import { TEAMS_QUERY_KEY, fetchUserTeams } from '../contexts/TeamContext'
 import { useAuth } from './useAuth'
 import { withBasePath } from '../lib/base-path'
+import { USER_PROFILE_WITH_META_QUERY_KEY } from './useUserSettings'
 
 // Query keys (matching the hooks)
-const USER_PROFILE_QUERY_KEY = ['user-profile'] as const
 
 // Fetch functions for prefetching
 async function fetchUserProfile() {
-  const response = await fetch(withBasePath('/api/user/profile'))
+  const response = await fetch(withBasePath('/api/user/profile?includeMeta=true'), { credentials: 'include' })
   if (!response.ok) {
     throw new Error('Failed to fetch profile')
   }
@@ -52,11 +52,11 @@ export function usePrefetchSettings() {
 
   const prefetchProfile = useCallback(() => {
     queryClient.prefetchQuery({
-      queryKey: USER_PROFILE_QUERY_KEY,
+      queryKey: USER_PROFILE_WITH_META_QUERY_KEY(user?.id),
       queryFn: fetchUserProfile,
       staleTime: 1000 * 60 * 5, // 5 minutes
     })
-  }, [queryClient])
+  }, [queryClient, user?.id])
 
   const prefetchTeams = useCallback(() => {
     if (!user) return

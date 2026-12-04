@@ -3,6 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from './useAuth'
 import { withBasePath } from '../lib/base-path'
+import { USER_PROFILE_WITH_META_QUERY_KEY } from './useUserSettings'
 
 export interface UserProfile {
   id: string
@@ -28,9 +29,10 @@ export function useUserProfile() {
   
   // Fetch complete user profile data
   const { data: profile, isLoading: profileLoading, error } = useQuery<UserProfile>({
-    queryKey: ['user-profile'],
+    // The query useEnsureUserMetadata runs on every dashboard load: one request for both (#655)
+    queryKey: USER_PROFILE_WITH_META_QUERY_KEY(authUser?.id),
     queryFn: async () => {
-      const response = await fetch(withBasePath('/api/user/profile'))
+      const response = await fetch(withBasePath('/api/user/profile?includeMeta=true'), { credentials: 'include' })
       if (!response.ok) {
         throw new Error('Failed to fetch profile')
       }

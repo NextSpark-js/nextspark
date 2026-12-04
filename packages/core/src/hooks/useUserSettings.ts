@@ -25,10 +25,11 @@ interface UseUserSettingsOptions {
   includeMeta?: boolean
 }
 
-// Shared query key for user profile with metadata
-// This MUST match the key in useEnsureUserMetadata for proper deduplication
+// Shared query key for user profile with metadata. useUserProfile, useEnsureUserMetadata and the prefetch of the
+// settings pages use it too, so a dashboard load asks for the profile once (#655). It starts with 'user-profile', so
+// invalidating ['user-profile'] reaches it.
 export const USER_PROFILE_WITH_META_QUERY_KEY = (userId: string | undefined) =>
-  ['user-profile-with-meta', userId] as const
+  ['user-profile', userId, 'meta'] as const
 
 export function useUserSettings(options: UseUserSettingsOptions = {}) {
   const { user } = useAuth()

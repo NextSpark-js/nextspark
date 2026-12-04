@@ -3,8 +3,10 @@ import { inferAdditionalFields } from "better-auth/client/plugins";
 import { emailOTPClient, magicLinkClient } from "better-auth/client/plugins";
 import type { auth } from "./auth";
 import { withBasePath } from "./base-path";
+import { sessionFetch } from "./auth/session-fetch";
 
 export const authClient = createAuthClient({
+  fetchOptions: { customFetchImpl: sessionFetch },
   // In the browser, always talk to the origin the page was actually served
   // from — better-auth falls back to `window.location.origin` when baseURL
   // is undefined (see its getBaseURL()). NEXT_PUBLIC_APP_URL is inlined at
