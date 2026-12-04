@@ -1,6 +1,7 @@
 import { existsSync, cpSync, mkdirSync } from 'fs'
 import { join, dirname } from 'path'
 import chalk from '../../utils/colors.js'
+import { strictlyInside } from '../installer.js'
 import type { PostinstallContext } from '../../types/nextspark-package.js'
 
 interface TemplateConfig {
@@ -16,8 +17,13 @@ export async function processTemplates(
   context: PostinstallContext
 ): Promise<void> {
   for (const template of templates) {
-    const from = join(sourcePath, template.from)
-    const to = resolveVariables(template.to, context)
+    // A template reads from inside the package and writes inside the project, never anywhere else
+    const from = typeof template.from === 'string' ? strictlyInside(sourcePath, template.from) : null
+    const resolvedTo = typeof template.to === 'string' && !isAbsoluteSpec(template.to) ? resolveVariables(template.to, context) : null
+    const to = resolvedTo === null ? null : strictlyInside(context.projectRoot, resolvedTo)
+    if (!from || !to) {
+      throw new Error(`Refusing template ${JSON.stringify({ from: template.from, to: template.to })}: "from" must be inside the package and "to" inside the project (no absolute paths or "..").`)
+    }
 
     if (!existsSync(from)) {
       console.log(chalk.yellow(`  Warning: Template source not found: ${template.from}`))
@@ -63,6 +69,11 @@ export async function processTemplates(
     console.log(chalk.gray(`  Copying ${desc}...`))
     cpSync(from, to, { recursive: true })
   }
+}
+
+/** An absolute `to` as the package wrote it (before ${projectRoot} and the other variables are filled in). */
+function isAbsoluteSpec(path: string): boolean {
+  return path.startsWith('/') || path.startsWith('\\') || /^[A-Za-z]:/.test(path)
 }
 
 function resolveVariables(path: string, context: PostinstallContext): string {
