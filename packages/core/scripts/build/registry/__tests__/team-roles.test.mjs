@@ -215,3 +215,30 @@ test('generated registry: a permission declared with roles: [] is in no role set
   for (const role of ['admin', 'member', 'viewer']) assert.equal(reg.PERMISSIONS_BY_ROLE[role].has('posts.seal'), false)
   assert.equal(reg.PERMISSIONS_BY_ROLE.admin.has('posts.edit'), true)
 })
+
+// The entity permissions are derived from the config object the module already imports, not written out a second time
+test('generated registry: entity permissions come from the imported config, with the default texts, and are not inlined', async () => {
+  const ts = (await import('typescript')).default
+  const entities = {
+    tasks: [{ action: 'create', roles: ['owner', 'admin', 'member'] }, { action: 'delete', roles: ['owner'], dangerous: true }],
+    'ai-history': [{ action: 'list', label: 'See the AI log', description: 'Own text', roles: ['owner', 'admin', 'member', 'viewer'] }, { action: 'seal' }],
+  }
+  const out = await generatePermissionsRegistry(
+    { themeName: 'test', importPath: 'overrides-config', teams: [], features: [], roles: null, teamRoles: null, entities },
+    [{ name: 'tasks', displayName: 'Tasks' }, { name: 'ai-history' }], { outputDir: '/tmp/nextspark-test', isNpmMode: false },
+  )
+  assert.doesNotMatch(out, /Can create tasks|See the AI log/, 'no entity text is written into the module')
+  const js = ts.transpileModule(out, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+  const fakeRequire = (id) => (id.includes('overrides-config')
+    ? { PERMISSIONS_CONFIG_OVERRIDES: { entities } }
+    : { CORE_PERMISSIONS_CONFIG: { systemPermissions: [], roleDefaults: {}, uiSections: [] } })
+  const mod = { exports: {} }
+  new Function('require', 'module', 'exports', js)(fakeRequire, mod, mod.exports)
+  const byId = Object.fromEntries(mod.exports.ALL_RESOLVED_PERMISSIONS.map((p) => [p.id, p]))
+  assert.deepEqual(byId['tasks.create'], { id: 'tasks.create', label: 'Create Tasks', description: 'Can create tasks', category: 'Tasks', roles: ['owner', 'admin', 'member'], dangerous: false, source: 'theme', disabled: false })
+  assert.equal(byId['tasks.delete'].dangerous, true)
+  assert.deepEqual([byId['ai-history.list'].label, byId['ai-history.list'].description, byId['ai-history.list'].category], ['See the AI log', 'Own text', 'Ai-history'])
+  assert.deepEqual(byId['ai-history.seal'].roles, ['owner', 'admin'])
+  assert.equal(mod.exports.PERMISSIONS_BY_ROLE.member.has('tasks.create'), true)
+  assert.equal(mod.exports.PERMISSIONS_BY_ROLE.member.has('tasks.delete'), false)
+})

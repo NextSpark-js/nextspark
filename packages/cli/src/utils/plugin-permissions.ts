@@ -7,7 +7,9 @@ import { ALL_ROLES, addEntityPermissions, type EntityPermissionEntry } from '../
  * with no entry there is denied to every team role while the dashboard menu still lists it: a member who opened
  * "AI History" got a 403 (#645). Installing a plugin adds an entry for each entity it ships:
  * - everyone may list and read an entity the menu shows (the menu lists it to everyone), otherwise owner and admin;
- * - owner, admin and member create and update, owner and admin delete, unless the API is read-only.
+ * - owner and admin delete, unless the API is read-only;
+ * - nobody creates or updates through the entity API: the plugin's own code writes its rows (the AI history, an
+ *   audit log), so a member does not write a record of what the AI did. A project grants more by editing the entry.
  */
 export function pluginEntities(pluginDir: string): Array<{ slug: string; entries: EntityPermissionEntry[] }> {
   const entitiesDir = join(pluginDir, 'entities')
@@ -25,15 +27,9 @@ export function pluginEntities(pluginDir: string): Array<{ slug: string; entries
       found.push({
         slug,
         entries: [
-          ...(readOnly ? [] : [{ action: 'create', roles: ['owner', 'admin', 'member'] }]),
           { action: 'read', roles: seen },
           { action: 'list', roles: seen },
-          ...(readOnly
-            ? []
-            : [
-                { action: 'update', roles: ['owner', 'admin', 'member'] },
-                { action: 'delete', roles: ['owner', 'admin'], dangerous: true },
-              ]),
+          ...(readOnly ? [] : [{ action: 'delete', roles: ['owner', 'admin'], dangerous: true }]),
         ],
       })
     }

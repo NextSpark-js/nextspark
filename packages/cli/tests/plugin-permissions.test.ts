@@ -41,6 +41,9 @@ test('the AI plugin entity gets permissions its menu entry can be listed with by
   assert.deepEqual(rolesOf(config, 'ai-history', 'list'), ['owner', 'admin', 'member', 'viewer'])
   assert.deepEqual(rolesOf(config, 'ai-history', 'read'), ['owner', 'admin', 'member', 'viewer'])
   assert.deepEqual(rolesOf(config, 'ai-history', 'delete'), ['owner', 'admin'])
+  // the plugin writes the rows: nobody creates or edits a record of the AI history by hand
+  assert.equal(rolesOf(config, 'ai-history', 'create'), undefined)
+  assert.equal(rolesOf(config, 'ai-history', 'update'), undefined)
 })
 
 test('a plugin entity keeps the entry the project has, and installing twice adds it once', () => {
@@ -61,8 +64,8 @@ test('the roles of the project limit the roles of the entry', () => {
   const config = inProject(['owner', 'admin'], project => {
     addPluginEntityPermissions(project, path.join(PLUGINS, 'ai'), 'ai')
   })
-  assert.deepEqual(rolesOf(config, 'ai-history', 'create'), ['owner', 'admin'])
   assert.deepEqual(rolesOf(config, 'ai-history', 'list'), ['owner', 'admin'])
+  assert.deepEqual(rolesOf(config, 'ai-history', 'read'), ['owner', 'admin'])
 })
 
 test('a read-only entity that is not in the menu is listed to owner and admin only', () => {
