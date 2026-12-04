@@ -25,6 +25,7 @@
 
 import { DashboardPOM } from '../../../src/features/DashboardPOM'
 import { loginAsDefaultDeveloper } from '../../../src/session-helpers'
+import { itWithEntity } from '../../../src/project-content'
 
 describe('Dashboard Navigation Selectors Validation', { tags: ['@ui-selectors', '@dashboard'] }, () => {
   const dashboard = DashboardPOM.create()
@@ -56,15 +57,12 @@ describe('Dashboard Navigation Selectors Validation', { tags: ['@ui-selectors', 
       cy.get(dashboard.selectors.navEntity('tasks')).should('exist')
     })
 
-    it('should find customers entity link', () => {
-      cy.get(dashboard.selectors.navEntity('customers')).should('exist')
-    })
-
-    it('should find posts entity link', () => {
+    // pages and posts are optional in a new project: they have a link only where the project has the entity
+    itWithEntity('posts')('should find posts entity link', () => {
       cy.get(dashboard.selectors.navEntity('posts')).should('exist')
     })
 
-    it('should find pages entity link', () => {
+    itWithEntity('pages')('should find pages entity link', () => {
       cy.get(dashboard.selectors.navEntity('pages')).should('exist')
     })
   })

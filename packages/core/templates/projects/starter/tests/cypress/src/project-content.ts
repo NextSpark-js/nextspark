@@ -1,0 +1,18 @@
+/**
+ * What the project has, read from the entity registry the build generates (fixtures/entities.json).
+ *
+ * The starter's pages and posts entities are optional: `create-nextspark-app` leaves them out of a project that
+ * chose no content, and with them go their dashboard entries, their blocks and the page builder. A spec that
+ * needs one picks `it` with these (or defines its `describe` only where `hasEntity` says so, as a skipped `describe` still
+ * runs its body), so it runs where the entity exists and shows as skipped where it does not, instead of failing on a
+ * screen the project never had (#662).
+ */
+import entitiesConfig from '../fixtures/entities.json'
+
+const entities = (entitiesConfig as { entities: Record<string, unknown> }).entities
+
+/** Whether the project has the entity `slug`. */
+export const hasEntity = (slug: string): boolean => slug in entities
+
+/** `it` when the project has the entity, `it.skip` when it does not. */
+export const itWithEntity = (slug: string): Mocha.TestFunction | Mocha.PendingTestFunction => (hasEntity(slug) ? it : it.skip)

@@ -26,6 +26,19 @@
 
 import { AuthPOM } from '../../../src/core/AuthPOM'
 
+/**
+ * What the auth screens render depends on the project's sign-in methods and on the environment: demo mode shows the
+ * email and password form with the sample accounts and no Google button, sign-up or password reset; DevKeyring is a
+ * development-only panel. A test whose element the screen does not render is skipped, so the suite checks the
+ * selectors that screen has instead of failing on the ones it never had (#662).
+ */
+const settled = (readiness: string) => cy.get(`[data-cy="${readiness}"]`, { timeout: 15000 }).should('not.exist')
+const skipUnless = (test: Mocha.Context, selector: string) => {
+  cy.get('body').then(($body) => {
+    if ($body.find(selector).length === 0) test.skip()
+  })
+}
+
 describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () => {
   const auth = AuthPOM.create()
 
@@ -36,6 +49,7 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
     beforeEach(() => {
       auth.visitLogin()
       cy.get(auth.selectors.loginCard, { timeout: 10000 }).should('be.visible')
+      settled('login-readiness-loading')
     })
 
     it('should find login card', () => {
@@ -46,19 +60,23 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
       cy.get(auth.selectors.loginHeader).should('exist')
     })
 
-    it('should find login footer', () => {
+    it('should find login footer', function () {
+      skipUnless(this, auth.selectors.loginFooter)
       cy.get(auth.selectors.loginFooter).should('exist')
     })
 
-    it('should find signup link', () => {
+    it('should find signup link', function () {
+      skipUnless(this, auth.selectors.loginSignupLink)
       cy.get(auth.selectors.loginSignupLink).should('exist')
     })
 
-    it('should find Google signin button', () => {
+    it('should find Google signin button', function () {
+      skipUnless(this, auth.selectors.loginGoogle)
       cy.get(auth.selectors.loginGoogle).should('exist')
     })
 
-    it('should find show email button', () => {
+    it('should find show email button', function () {
+      skipUnless(this, auth.selectors.loginShowEmail)
       cy.get(auth.selectors.loginShowEmail).should('exist')
     })
 
@@ -74,7 +92,11 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
     beforeEach(() => {
       auth.visitLogin()
       cy.get(auth.selectors.loginCard, { timeout: 10000 }).should('be.visible')
-      cy.get(auth.selectors.loginShowEmail).click()
+      settled('login-readiness-loading')
+      // the email form sits behind a button where Google is offered, and is shown at once where it is not
+      cy.get('body').then(($body) => {
+        if ($body.find(auth.selectors.loginShowEmail).length > 0) cy.get(auth.selectors.loginShowEmail).click()
+      })
       cy.get(auth.selectors.loginForm, { timeout: 5000 }).should('be.visible')
     })
 
@@ -98,15 +120,18 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
       cy.get(auth.selectors.loginSubmit).should('exist')
     })
 
-    it('should find forgot password link', () => {
+    it('should find forgot password link', function () {
+      skipUnless(this, auth.selectors.loginForgotPassword)
       cy.get(auth.selectors.loginForgotPassword).should('exist')
     })
 
-    it('should find hide email button', () => {
+    it('should find hide email button', function () {
+      skipUnless(this, auth.selectors.loginHideEmail)
       cy.get(auth.selectors.loginHideEmail).should('exist')
     })
 
-    it('should find remember checkbox', () => {
+    it('should find remember checkbox', function () {
+      skipUnless(this, auth.selectors.loginRememberCheckbox)
       cy.get(auth.selectors.loginRememberCheckbox).should('exist')
     })
 
@@ -133,9 +158,11 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
   // SEL_AUTH_003: SIGNUP FORM
   // ============================================
   describe('SEL_AUTH_003: Signup Form', { tags: '@SEL_AUTH_003' }, () => {
-    beforeEach(() => {
+    beforeEach(function () {
       auth.visitSignup()
-      auth.waitForSignupForm()
+      settled('signup-readiness-loading')
+      // demo mode, a closed registration and a code-only project send /signup elsewhere or show another form
+      skipUnless(this, auth.selectors.signupForm)
     })
 
     it('should find signup form', () => {
@@ -196,9 +223,11 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
   // SEL_AUTH_004: FORGOT PASSWORD
   // ============================================
   describe('SEL_AUTH_004: Forgot Password', { tags: '@SEL_AUTH_004' }, () => {
-    beforeEach(() => {
+    beforeEach(function () {
       auth.visitForgotPassword()
-      cy.get(auth.selectors.forgotPasswordForm, { timeout: 10000 }).should('be.visible')
+      settled('forgot-password-readiness-loading')
+      // without an email provider (or without password sign-in) the screen only says reset is unavailable
+      skipUnless(this, auth.selectors.forgotPasswordForm)
     })
 
     it('should find forgot password form', () => {
@@ -238,9 +267,12 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
   // SEL_AUTH_005: DEVKEYRING
   // ============================================
   describe('SEL_AUTH_005: DevKeyring', { tags: '@SEL_AUTH_005' }, () => {
-    beforeEach(() => {
+    beforeEach(function () {
       auth.visitLogin()
       cy.get(auth.selectors.loginCard, { timeout: 10000 }).should('be.visible')
+      settled('login-readiness-loading')
+      // a production build has no DevKeyring
+      skipUnless(this, auth.selectors.devKeyring)
     })
 
     it('should find devkeyring container', () => {

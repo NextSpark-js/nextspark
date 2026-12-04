@@ -163,7 +163,9 @@ describe('DevTools - Page Content', {
     it('should display copy buttons in config viewer', () => {
       allure.severity('medium')
 
-      // 1. Visit /devtools/config
+      // 1. Visit /devtools/config. The entities tab lists the registry the entity API routes load on their first
+      // request, so a server that has served none yet answers with no entities: make one request first
+      cy.request({ url: '/api/v1/patterns', failOnStatusCode: false })
       devtools.visitConfig()
 
       // 2. Verify copy buttons exist for theme config
@@ -172,7 +174,7 @@ describe('DevTools - Page Content', {
 
       // 3. Verify copy buttons exist for entities config
       devtools.clickConfigTabEntities()
-      cy.get(devtools.selectors.configCopyEntities).should('be.visible')
+      cy.get(devtools.selectors.configCopyEntities, { timeout: 20000 }).should('be.visible')
 
       cy.log(`✅ Copy buttons displayed correctly`)
     })

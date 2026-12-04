@@ -140,8 +140,8 @@ describe('Dashboard Topnav Selectors Validation', { tags: ['@ui-selectors', '@da
 
     it.skip('should find quick create link for entity when opened (requires entity with create permission)', () => {
       cy.get(dashboard.selectors.topnavQuickCreateTrigger).click()
-      // Test with 'customers' entity (common in default theme)
-      cy.get(dashboard.selectors.topnavQuickCreateLink('customers')).should('exist')
+      // the starter's own entity
+      cy.get(dashboard.selectors.topnavQuickCreateLink('tasks')).should('exist')
     })
   })
 

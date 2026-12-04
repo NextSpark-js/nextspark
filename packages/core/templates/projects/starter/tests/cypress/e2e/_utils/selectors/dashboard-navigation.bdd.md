@@ -58,9 +58,8 @@ Scenario: Dashboard navigation has entity links
 Given I am logged in as developer
 And I navigate to the dashboard
 Then I should find the tasks entity link
-And I should find the customers entity link
-And I should find the posts entity link
-And I should find the pages entity link
+And, when the project has the posts entity, I should find the posts entity link
+And, when the project has the pages entity, I should find the pages entity link
 ```
 
 ```gherkin:es
@@ -69,16 +68,14 @@ Scenario: Navegacion del dashboard tiene links de entidades
 Given estoy logueado como developer
 And navego al dashboard
 Then deberia encontrar el link de entidad tasks
-And deberia encontrar el link de entidad customers
-And deberia encontrar el link de entidad posts
-And deberia encontrar el link de entidad pages
+And, si el proyecto tiene la entidad posts, deberia encontrar el link de entidad posts
+And, si el proyecto tiene la entidad pages, deberia encontrar el link de entidad pages
 ```
 
 ### Expected Results
 - `dashboard.navigation.entityLink` with slug `tasks` exists (nav-link-entity-tasks)
-- `dashboard.navigation.entityLink` with slug `customers` exists (nav-link-entity-customers)
-- `dashboard.navigation.entityLink` with slug `posts` exists (nav-link-entity-posts)
-- `dashboard.navigation.entityLink` with slug `pages` exists (nav-link-entity-pages)
+- `dashboard.navigation.entityLink` with slug `posts` exists (nav-link-entity-posts) when the project has the posts entity
+- `dashboard.navigation.entityLink` with slug `pages` exists (nav-link-entity-pages) when the project has the pages entity
 
 ### Notes
 Entity links are dynamic based on:

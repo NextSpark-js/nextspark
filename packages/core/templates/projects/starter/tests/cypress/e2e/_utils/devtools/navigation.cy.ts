@@ -143,9 +143,9 @@ describe('DevTools - Navigation', {
       // 2. Click "Go to Admin" link
       devtools.clickGoToAdmin()
 
-      // 3. Verify navigation to /admin
+      // 3. Verify navigation to /superadmin
       devtools.assertOnAdmin()
-      cy.get('[data-cy="admin-container"]').should('be.visible')
+      cy.get('[data-cy="superadmin-container"]').should('be.visible')
 
       cy.log(`✅ Go to Admin works`)
     })

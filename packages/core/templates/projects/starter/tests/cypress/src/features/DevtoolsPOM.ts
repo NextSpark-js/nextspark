@@ -200,7 +200,7 @@ export class DevtoolsPOM extends BasePOM {
    * Click on Home navigation item in sidebar
    */
   clickNavHome() {
-    cy.get(this.selectors.navHome).click()
+    cy.get(this.selectors.navHome).filter(':visible').first().click()
     return this
   }
 
@@ -208,7 +208,7 @@ export class DevtoolsPOM extends BasePOM {
    * Click on Style Gallery navigation item in sidebar
    */
   clickNavStyleGallery() {
-    cy.get(this.selectors.navStyleGallery).click()
+    cy.get(this.selectors.navStyleGallery).filter(':visible').first().click()
     return this
   }
 
@@ -216,7 +216,7 @@ export class DevtoolsPOM extends BasePOM {
    * Click on Test Cases navigation item in sidebar
    */
   clickNavTestCases() {
-    cy.get(this.selectors.navTestCases).click()
+    cy.get(this.selectors.navTestCases).filter(':visible').first().click()
     return this
   }
 
@@ -224,7 +224,7 @@ export class DevtoolsPOM extends BasePOM {
    * Click on Config navigation item in sidebar
    */
   clickNavConfig() {
-    cy.get(this.selectors.navConfig).click()
+    cy.get(this.selectors.navConfig).filter(':visible').first().click()
     return this
   }
 
@@ -232,7 +232,7 @@ export class DevtoolsPOM extends BasePOM {
    * Click on "Exit to Dashboard" link
    */
   clickExitToDashboard() {
-    cy.get(this.selectors.exitToDashboard).click()
+    cy.get(this.selectors.exitToDashboard).filter(':visible').first().click()
     return this
   }
 
@@ -240,7 +240,7 @@ export class DevtoolsPOM extends BasePOM {
    * Click on "Go to Admin" link
    */
   clickGoToAdmin() {
-    cy.get(this.selectors.goToAdmin).click()
+    cy.get(this.selectors.goToAdmin).filter(':visible').first().click()
     return this
   }
 
@@ -387,6 +387,13 @@ export class DevtoolsPOM extends BasePOM {
     cy.url().should('include', '/dashboard')
     cy.url().should('not.include', '/devtools')
     return this
+  }
+
+  /**
+   * Assert user is on /superadmin (the "Go to Admin" link of the sidebar goes there)
+   */
+  assertOnAdmin() {
+    return this.assertOnSuperadmin()
   }
 
   /**

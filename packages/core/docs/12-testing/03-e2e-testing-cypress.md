@@ -127,6 +127,9 @@ pnpm cy:run --spec "uat/_core/auth/login-logout.cy.ts"
 pnpm cy:run --browser chrome
 ```
 
+Start the server the suite runs against with `DISABLE_RATE_LIMITING=true` (a test server only, never
+production): the specs create and delete records through the API, and with the limits on some of them get `429`.
+
 The root wrapper already loads the project's Cypress configuration. Do not
 pass `tests/cypress.config.ts`: that path is not a
 configuration file in the monorepo.

@@ -24,11 +24,6 @@
  *
  * NOTE: API Keys page requires 'api-keys' permission (colaborator role minimum).
  * Many selectors are dynamic with {id} placeholders.
- *
- * SELECTOR MISMATCHES:
- * - CORE_SELECTORS uses 'api-keys-create-dialog' but component uses 'api-keys-dialog'
- * - CORE_SELECTORS uses 'api-key-name' but component uses 'api-keys-dialog-name'
- * Tests use direct selectors based on actual implementation where mismatches exist.
  */
 
 import { SettingsPOM } from '../../../src/features/SettingsPOM'
@@ -41,7 +36,7 @@ describe('Settings API Keys Selectors Validation', { tags: ['@ui-selectors', '@s
     loginAsDefaultDeveloper()
     settings.visitApiKeys()
     // Wait for API keys page to load
-    cy.get(settings.selectors.apiKeysPage, { timeout: 15000 }).should('exist')
+    cy.get(settings.selectors.apiKeysContainer, { timeout: 15000 }).should('exist')
   })
 
   // ============================================
@@ -49,24 +44,19 @@ describe('Settings API Keys Selectors Validation', { tags: ['@ui-selectors', '@s
   // ============================================
   describe('SEL_API_001: API Keys Page Structure', { tags: '@SEL_API_001' }, () => {
     it('should find api keys page container', () => {
-      cy.get(settings.selectors.apiKeysPage).should('exist')
-    })
-
-    it('should find api keys title', () => {
-      cy.get(settings.selectors.apiKeysTitle).should('exist')
-    })
-
-    // NOTE: CORE_SELECTORS defines 'settings-api-keys' but component doesn't have this selector
-    it.skip('should find api keys container (selector not implemented in component)', () => {
       cy.get(settings.selectors.apiKeysContainer).should('exist')
     })
 
+    it('should find api keys title', () => {
+      cy.get(settings.selectors.apiKeysHeader).should('exist')
+    })
+
     it('should find create button', () => {
-      cy.get(settings.selectors.apiKeysCreate).should('exist')
+      cy.get(settings.selectors.apiKeysCreateButton).should('exist')
     })
 
     it('should find api keys list', () => {
-      cy.get(settings.selectors.apiKeysList).should('exist')
+      cy.get(settings.selectors.apiKeysListContainer).should('exist')
     })
   })
 
@@ -76,12 +66,12 @@ describe('Settings API Keys Selectors Validation', { tags: ['@ui-selectors', '@s
   describe('SEL_API_002: Empty State / Skeleton Selectors', { tags: '@SEL_API_002' }, () => {
     // Note: Skeleton only visible during loading
     it.skip('should find skeleton (only visible during loading)', () => {
-      cy.get(settings.selectors.apiKeysSkeleton).should('exist')
+      cy.get(settings.selectors.apiKeysListSkeleton).should('exist')
     })
 
     // Note: Empty state only visible when no API keys exist
     it.skip('should find empty state (only when no API keys)', () => {
-      cy.get(settings.selectors.apiKeysEmpty).should('exist')
+      cy.get(settings.selectors.apiKeysListEmpty).should('exist')
     })
 
     it.skip('should find empty state create button (only when no API keys)', () => {
@@ -91,32 +81,27 @@ describe('Settings API Keys Selectors Validation', { tags: ['@ui-selectors', '@s
 
   // ============================================
   // SEL_API_003: CREATE DIALOG SELECTORS
-  // NOTE: Component uses different selectors than CORE_SELECTORS
   // ============================================
   describe('SEL_API_003: Create Dialog Selectors', { tags: '@SEL_API_003' }, () => {
     beforeEach(() => {
-      cy.get(settings.selectors.apiKeysCreate).click()
-      // Component uses 'api-keys-dialog' not 'api-keys-create-dialog'
-      cy.get('[data-cy="api-keys-dialog"]', { timeout: 5000 }).should('be.visible')
+      cy.get(settings.selectors.apiKeysCreateButton).first().click()
+      cy.get(settings.selectors.apiKeysCreateDialogContainer, { timeout: 5000 }).should('be.visible')
     })
 
     it('should find create dialog', () => {
-      cy.get('[data-cy="api-keys-dialog"]').should('exist')
+      cy.get(settings.selectors.apiKeysCreateDialogContainer).should('exist')
     })
 
     it('should find key name input', () => {
-      // Component uses 'api-keys-dialog-name' not 'api-key-name'
-      cy.get('[data-cy="api-keys-dialog-name"]').should('exist')
+      cy.get(settings.selectors.apiKeysCreateDialogNameInput).should('exist')
     })
 
     it('should find key scopes', () => {
-      // Component uses 'api-keys-dialog-scopes' not 'api-key-scopes'
-      cy.get('[data-cy="api-keys-dialog-scopes"]').should('exist')
+      cy.get(settings.selectors.apiKeysCreateDialogScopesContainer).should('exist')
     })
 
     it('should find create submit button', () => {
-      // Component uses 'api-keys-dialog-submit' not 'api-key-create-submit'
-      cy.get('[data-cy="api-keys-dialog-submit"]').should('exist')
+      cy.get(settings.selectors.apiKeysCreateDialogSubmit).should('exist')
     })
   })
 
@@ -127,7 +112,7 @@ describe('Settings API Keys Selectors Validation', { tags: ['@ui-selectors', '@s
     it('should find api key rows if any exist', () => {
       cy.get('body').then(($body) => {
         const hasRows = $body.find(settings.selectors.apiKeyRowGeneric).length > 0
-        const isEmpty = $body.find('[data-cy="api-keys-empty"]').length > 0
+        const isEmpty = $body.find(settings.selectors.apiKeysListEmpty).length > 0
 
         // Either we have rows, or empty state
         if (hasRows) {

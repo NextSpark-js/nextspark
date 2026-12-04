@@ -231,7 +231,7 @@ BEGIN
   SELECT t.id, tm."userId" INTO v_team_id, v_user_id
   FROM public."teams" t
   JOIN public."team_members" tm ON tm."teamId" = t.id
-  ORDER BY t."createdAt" LIMIT 1;
+  ORDER BY t."createdAt", tm."createdAt" LIMIT 1;
 
   IF v_team_id IS NULL THEN RETURN; END IF;
 
@@ -321,5 +321,7 @@ curl -H "x-team-id: <team id>" -H "Cookie: <session cookie>" "http://localhost:3
 
 - [Quick Start: your first entity in 15 minutes](../04-entities/02-quick-start.md): the same flow with a `products` entity, plus the metadata table.
 - [Field types](../04-entities/04-field-types.md) and [relationships](../04-entities/05-relationships.md).
-- [Configuration reference](../04-entities/03-configuration-reference.md).
+- [Configuration reference](../04-entities/03-configuration-reference.md): list filters (`ui.dashboard.filters`), page size and the rest of the config.
+- [Custom API endpoints](../05-api/04-custom-endpoints.md): a route of your own when `/api/v1/projects` is not enough.
+- Tests: [unit tests with Jest](../12-testing/02-unit-testing-jest.md) and [E2E tests with Cypress](../12-testing/03-e2e-testing-cypress.md).
 - [Deployment](./08-deployment.md): `pnpm db:migrate` applies your entity migrations, never the sample data.
