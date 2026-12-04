@@ -14,13 +14,16 @@ import { encryptedOtpStorage } from '../../src/lib/auth/otp-storage'
 const SECRET = 'a-test-secret-of-at-least-thirty-two-characters'
 const SCRIPT = path.join(CORE, 'scripts/db/read-otp.mjs')
 
-test('encrypted storage: the digits are not stored, the same secret reads them, a plain or foreign value reads as no code', async () => {
+test('encrypted storage: the digits are not stored, the same secret reads them, a plain or foreign value matches no code', async () => {
   const storage = encryptedOtpStorage(async () => SECRET)
   const stored = await storage.encrypt('482913')
   assert.ok(!stored.includes('482913'))
   assert.equal(await storage.decrypt(stored), '482913')
-  assert.equal(await storage.decrypt('482913'), '')
-  assert.equal(await encryptedOtpStorage(async () => `${SECRET}-other`).decrypt(stored), '')
+  // Better Auth compares the decrypted value with the submitted code: an unreadable value equals no code a person can submit
+  for (const unreadable of [await storage.decrypt('482913'), await encryptedOtpStorage(async () => `${SECRET}-other`).decrypt(stored)]) {
+    assert.ok(unreadable.length > 0 && !['', '482913'].includes(unreadable))
+  }
+  assert.notEqual(await storage.decrypt('482913'), await storage.decrypt('482913'))
 })
 
 test('nextspark auth:otp reads the current code', { skip: !HAS_POSTGRES && 'initdb/pg_ctl not on PATH', timeout: 240000 }, async (t) => {

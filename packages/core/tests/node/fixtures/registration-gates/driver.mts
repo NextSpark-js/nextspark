@@ -12,6 +12,9 @@ import { NextRequest } from 'next/server'
 type Step =
   | { op: 'password'; email: string; inviteToken?: string; name?: string; firstName?: string }
   | { op: 'otp'; email: string }
+  // Plants a code for <type>-otp-<email> as it would be stored (right: encrypted with the app's secret; plain: the digits, as
+  // before codes were encrypted; other-secret: encrypted with a secret the app does not have), then posts `otp` to `path`
+  | { op: 'otp-try'; email: string; path: string; type: 'sign-in' | 'email-verification' | 'forget-password'; stored: 'right' | 'plain' | 'other-secret'; otp: unknown }
   | { op: 'signin'; email: string; password: string }
   // POST /change-password with the session of a sign-in
   | { op: 'change-password'; email: string; password: string; newPassword: string }
@@ -182,6 +185,14 @@ async function run(step: Step) {
     }
     case 'signin':
       return outcome(await authRoute.POST(json('/api/auth/sign-in/email', { email: step.email, password: step.password })))
+    case 'otp-try': {
+      const { internalAdapter } = await auth.$context
+      const secret = step.stored === 'other-secret' ? `${process.env.BETTER_AUTH_SECRET}-rotated` : process.env.BETTER_AUTH_SECRET!
+      const value = step.stored === 'plain' ? '123456' : await encryptedOtpStorage(async () => secret).encrypt('123456')
+      await internalAdapter.createVerificationValue({ identifier: `${step.type}-otp-${step.email}`, value: `${value}:0`, expiresAt: new Date(Date.now() + 300_000) })
+      const body = { email: step.email, otp: step.otp, type: step.type, ...(step.path.endsWith('reset-password') ? { password: 'Another-Passw0rd!' } : {}) }
+      return outcome(await authRoute.POST(json(step.path, body)))
+    }
     case 'change-password': {
       const signedIn = await authRoute.POST(json('/api/auth/sign-in/email', { email: step.email, password: step.password }))
       const cookie = signedIn.headers.getSetCookie().map((c: string) => c.split(';')[0]).join('; ')

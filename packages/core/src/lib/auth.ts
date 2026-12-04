@@ -22,6 +22,7 @@ import {
 import { isDomainAllowed } from './auth/registration-helpers';
 import { registrationGuardPlugin } from './auth/registration-guard-plugin';
 import { profileInputPlugin } from './auth/profile-input-plugin';
+import { otpInputPlugin } from './auth/otp-input-plugin';
 import { encryptedOtpStorage, type OtpSecretKey } from './auth/otp-storage';
 import { accountThemePlugin, readAccountThemeFrom } from './auth/account-theme-plugin';
 import { registrationError } from './auth/registration-errors';
@@ -343,6 +344,7 @@ export const auth = betterAuth({
   plugins: [
     registrationGuardPlugin(), // Intercept OAuth signup attempts
     profileInputPlugin(), // The name and avatar a request writes get the profile limits
+    otpInputPlugin(otpConfig.otpLength), // An email code that is not otpLength digits is refused before any comparison
     // Passwordless preset: one-time code by email (AUTH_CONFIG.methods
     // 'email-otp', on by default). Registered only when runtime readiness
     // confirms a usable provider; the route gate independently re-checks each

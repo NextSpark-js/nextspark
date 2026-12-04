@@ -84,7 +84,7 @@ describe('lib/auth.ts session options (#125)', () => {
 
   test('the profile input limits run on every Better Auth route', () => {
     const options = loadBetterAuthOptions(undefined)
-    expect(options.plugins.map((plugin: { id: string }) => plugin.id)).toContain('profile-input')
+    expect(options.plugins.map((plugin: { id: string }) => plugin.id)).toEqual(expect.arrayContaining(['profile-input', 'otp-input']))
   })
 
   test('a sign-up for an existing email answers with the name a new account of the same body gets', () => {
