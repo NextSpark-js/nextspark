@@ -180,7 +180,7 @@ The reason in each row is one of `template-import` (a stable template imports it
 | Subpath | Why it is public |
 | --- | --- |
 | `./i18n` | template-import — Re-exported by the i18n.ts the scaffold writes. |
-| `./lib/i18n/client-messages` | template-import |
+| `./lib/i18n/client-messages` | documented — `selectMessages`, which the internationalization guide uses in a route group's layout to send extra namespaces to the browser. |
 
 ### Styles
 

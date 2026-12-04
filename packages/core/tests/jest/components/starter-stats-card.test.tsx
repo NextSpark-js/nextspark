@@ -35,5 +35,5 @@ test.each(LANGS)('%s has stats.fromLastPeriod', (lang) => {
 test('the starter analytics route is inside the (main) group', () => {
   const dir = path.join(STARTER, 'templates/dashboard')
   expect(existsSync(path.join(dir, 'analytics'))).toBe(false)
-  for (const file of ['page.tsx', 'layout.tsx', 'loading.tsx']) expect(existsSync(path.join(dir, '(main)/analytics', file))).toBe(true)
+  for (const file of ['page.tsx', 'loading.tsx']) expect(existsSync(path.join(dir, '(main)/analytics', file))).toBe(true)
 })

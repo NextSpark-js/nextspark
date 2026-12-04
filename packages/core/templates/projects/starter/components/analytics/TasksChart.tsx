@@ -1,6 +1,4 @@
-'use client'
-
-import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
 import { Card, CardContent, CardHeader, CardTitle } from '@nextsparkjs/core/components/ui/card'
 import { cn } from '@nextsparkjs/core/lib/utils'
 
@@ -18,8 +16,8 @@ const weeklyData = [
 // Calculate max value for scaling
 const maxValue = Math.max(...weeklyData.flatMap((d) => [d.completed, d.created]))
 
-export function TasksChart() {
-  const t = useTranslations('analytics')
+export async function TasksChart() {
+  const t = await getTranslations('analytics')
 
   return (
     <Card data-cy="tasks-chart">

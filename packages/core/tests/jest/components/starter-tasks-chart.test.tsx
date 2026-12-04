@@ -7,16 +7,16 @@ import { render } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
-jest.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+jest.mock('next-intl/server', () => ({
+  getTranslations: async () => (key: string) => key,
 }))
 
 import { TasksChart } from '../../../templates/projects/starter/components/analytics/TasksChart'
 
 const days = () => [...document.querySelectorAll('[data-cy="tasks-chart"] span.text-xs')].map(el => el.textContent)
 
-test('the days are the catalog\'s, Monday to Sunday', () => {
-  render(<TasksChart />)
+test('the days are the catalog\'s, Monday to Sunday', async () => {
+  render(await TasksChart())
   expect(days()).toEqual([0, 1, 2, 3, 4, 5, 6].map(i => `chart.days.${i}`))
 })
 

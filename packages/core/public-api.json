@@ -373,8 +373,9 @@
     },
     {
       "subpath": "./lib/i18n/client-messages",
-      "reason": "template-import",
-      "area": "Internationalization"
+      "reason": "documented",
+      "area": "Internationalization",
+      "note": "selectMessages, which the internationalization guide uses in a route group's layout to send extra namespaces to the browser."
     },
     {
       "subpath": "./styles/utilities.css",

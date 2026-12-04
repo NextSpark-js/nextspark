@@ -12,16 +12,16 @@ const LANGS = ['en', 'es', 'de', 'fr', 'it', 'pt']
 const catalog = (lang: string) => JSON.parse(readFileSync(path.join(STARTER, 'messages', lang, 'analytics.json'), 'utf8'))
 
 let mockLang = 'es'
-jest.mock('next-intl', () => ({
-  useTranslations: () => (key: string) =>
+jest.mock('next-intl/server', () => ({
+  getTranslations: async () => (key: string) =>
     key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], catalog(mockLang)) as string,
 }))
 
 import { RecentActivity } from '../../../templates/projects/starter/components/analytics/RecentActivity'
 
-test('the six items show their task and time from the catalog of the language', () => {
+test('the six items show their task and time from the catalog of the language', async () => {
   mockLang = 'es'
-  const { container } = render(<RecentActivity />)
+  const { container } = render(await RecentActivity())
   const items = [...container.querySelectorAll('[data-cy="activity-item"]')]
   expect(items).toHaveLength(6)
   expect(items[0].textContent).toContain('Actualizar el flujo de autenticación de usuarios')

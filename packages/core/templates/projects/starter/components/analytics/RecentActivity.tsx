@@ -1,6 +1,4 @@
-'use client'
-
-import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
 import { Card, CardContent, CardHeader, CardTitle } from '@nextsparkjs/core/components/ui/card'
 import { cn } from '@nextsparkjs/core/lib/utils'
 import { CheckCircle, Plus, Pencil, type LucideIcon } from 'lucide-react'
@@ -35,8 +33,8 @@ const actionConfig: Record<ActivityItem['action'], { icon: LucideIcon; color: st
   },
 }
 
-export function RecentActivity() {
-  const t = useTranslations('analytics')
+export async function RecentActivity() {
+  const t = await getTranslations('analytics')
 
   return (
     <Card data-cy="recent-activity">
