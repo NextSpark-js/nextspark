@@ -194,6 +194,17 @@ describe('the custom fields', () => {
     mockSetEntityMeta.mockResolvedValue(undefined)
   })
 
+  it('stores no custom fields for a row that is not found, on a save with fields and on one with only metas (#651)', async () => {
+    use(entity({ enabled: true }))
+    mocks.queryWithRLS.mockImplementation(async (sql: string) => (sql.includes('to_regclass') ? [{ found: true }] : []))
+    mocks.mutateWithRLS.mockResolvedValue({ rows: [] })
+    expect((await patch(editor([{ key: 'a', value: 'b' }]))).status).toBe(404)
+    expect((await patch({ metas: { customFields: [{ key: 'a', value: 'b' }] } })).status).toBe(404)
+    expect((await patch({ metas: { customFields: [] } })).status).toBe(404)
+    expect(mockSetEntityMeta).not.toHaveBeenCalled()
+    expect(mockDeleteEntityMeta).not.toHaveBeenCalled()
+  })
+
   it('a save that carries only settings.customFields works like one that carries metas.customFields (200, not "No fields to update")', async () => {
     use(entity({ enabled: true }))
     withMetaTable(true)

@@ -52,15 +52,27 @@ test('a subcommand without a --version option rejects it, and nextspark --versio
   }
 })
 
-/** A plugin tarball (the `package/` folder npm packs) whose postinstall asks for an environment variable. */
-function pluginTarball(t: TestContext) {
+/**
+ * A plugin tarball (the `package/` folder npm packs) whose postinstall asks for an environment variable and, with
+ * `allSteps`, runs the other four steps too: a template, a migration, a required plugin and a script (that leaves `script-ran.txt`).
+ */
+function pluginTarball(t: TestContext, allSteps = false) {
   const dir = mkdtempSync(join(tmpdir(), 'nextspark-plugin-src-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   mkdirSync(join(dir, 'package'))
   writeFileSync(join(dir, 'package', 'plugin.config.ts'), 'export default {}\n')
+  const envVars = [{ key: 'DEMO_PLUGIN_KEY', description: 'Demo key', required: false }]
+  if (allSteps) {
+    writeFileSync(join(dir, 'package', 'welcome.txt'), 'hello\n')
+    writeFileSync(join(dir, 'package', '001_demo.sql'), 'SELECT 1;\n')
+    writeFileSync(join(dir, 'package', 'postinstall.js'), "require('fs').writeFileSync('script-ran.txt', 'ran')\n")
+  }
+  const postinstall = allSteps
+    ? { envVars, templates: [{ from: 'welcome.txt', to: 'welcome.txt', condition: 'always' }], migrations: ['001_demo.sql'], requiredPlugins: ['@nextsparkjs/plugin-needed'], script: 'postinstall.js' }
+    : { envVars }
   writeFileSync(join(dir, 'package', 'package.json'), JSON.stringify({
     name: '@nextsparkjs/plugin-demo', version: '1.0.0',
-    nextspark: { type: 'plugin', displayName: 'Demo', description: 'Demo', postinstall: { envVars: [{ key: 'DEMO_PLUGIN_KEY', description: 'Demo key', required: false }] } },
+    nextspark: { type: 'plugin', displayName: 'Demo', description: 'Demo', postinstall },
   }))
   const tgz = join(dir, 'plugin-demo.tgz')
   const packed = spawnSync('tar', ['-czf', tgz, '-C', dir, 'package'], { encoding: 'utf8' })
@@ -84,6 +96,20 @@ test('add:plugin --dry-run says what it would do, writes nothing and does not ru
   assert.equal(existsSync(join(root, 'plugins')), false)
   assert.equal(existsSync(join(root, '.env.example')), false, 'the postinstall hooks wrote the env example')
   assert.equal(readFileSync(join(root, 'nextspark.config.ts'), 'utf8'), 'export default { plugins: [] }\n')
+})
+
+// #651: the message names every step a real install would run, and none of them runs under --dry-run
+test('add:plugin --dry-run names the five postinstall steps and runs none of them (#651)', (t) => {
+  const root = project({ 'nextspark.config.ts': 'export default { plugins: [] }\n', 'package.json': '{}\n' })
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+
+  const result = cli(root, ['add:plugin', pluginTarball(t, true), '--dry-run'])
+  assert.equal(result.status, 0, result.output)
+  assert.match(result.output, /skipped here: environment variables \(DEMO_PLUGIN_KEY\); templates \(1\); migrations \(1\); required plugins \(@nextsparkjs\/plugin-needed\); a custom script\./)
+  assert.equal(existsSync(join(root, 'script-ran.txt')), false, 'the plugin script ran')
+  assert.equal(existsSync(join(root, 'welcome.txt')), false, 'the template was copied')
+  assert.equal(existsSync(join(root, 'plugins')), false)
+  assert.equal(existsSync(join(root, '.env.example')), false)
 })
 
 /** What updateTsConfig prints and leaves in tsconfig.json for a project whose tsconfig.json is `content`. */

@@ -98,3 +98,25 @@ describe('write-denied SEO columns', () => {
     expect(res.body.code).toBe('FIELD_MODIFICATION_DENIED')
   })
 })
+
+// #651: the rows above come from a mock that already has the columns, so they cannot say whether the SELECT asks for them
+describe('the SELECT of the SEO columns', () => {
+  const sqls = () => [...mocks.queryWithRLS.mock.calls, ...mocks.queryOneWithRLS.mock.calls].map(([sql]: [string]) => sql).filter(sql => /^\s*SELECT/i.test(sql))
+  const asksForSeo = () => sqls().some(sql => sql.includes('t."seoTitle"') && sql.includes('t."seoDescription"') && sql.includes('t."seoKeywords"') && sql.includes('t."ogImage"') && sql.includes('t.noindex') && sql.includes('t.nofollow'))
+
+  it.each([
+    ['list', () => list()],
+    ['read', () => read()],
+    ['create', () => create({ title: 'Home', slug: 'home' })],
+  ])('%s asks the database for the six columns when the entity has the SEO panel, and for none without it', async (_op, run) => {
+    use(ENTITY({}), 'owner')
+    await run()
+    expect(asksForSeo()).toBe(true)
+
+    mocks.queryWithRLS.mockClear()
+    mocks.queryOneWithRLS.mockClear()
+    use({ ...ENTITY({}), builder: { enabled: true, seo: false } } as unknown as EntityConfig, 'owner')
+    await run()
+    expect(sqls().some(sql => sql.includes('t.noindex') || sql.includes('t."seoTitle"'))).toBe(false)
+  })
+})

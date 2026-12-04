@@ -16,7 +16,7 @@ const mockToastSuccess = jest.fn()
 jest.mock('sonner', () => ({ toast: { error: (...args: unknown[]) => mockToastError(...args), success: (...args: unknown[]) => mockToastSuccess(...args) } }))
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('next/link', () => ({ __esModule: true, default: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }))
-jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+jest.mock('next-intl', () => ({ useTranslations: () => (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key) }))
 jest.mock('@/core/contexts/sidebar-context', () => ({ useSidebar: () => ({ isCollapsed: false }) }))
 jest.mock('@/core/lib/services/block.service', () => ({ BlockService: { getForScope: () => [] } }))
 jest.mock('@/core/lib/test', () => ({ sel: (path: string) => path.split('.').pop() }))
@@ -132,7 +132,7 @@ describe('builder SEO columns', () => {
     await waitFor(() => expect(screen.getByTestId('held')).toHaveTextContent('Stored title'))
     fireEvent.click(screen.getByTestId('hide'))
     save()
-    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('messages.fieldDenied'))
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('messages.fieldDenied:{"fields":"seoTitle"}')) // the field travels in the message (#651)
   })
 
   test('a new page sends the SEO columns set in the panel and no other (#633)', async () => {

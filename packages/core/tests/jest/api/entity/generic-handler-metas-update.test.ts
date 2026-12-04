@@ -1,6 +1,6 @@
 /**
  * Metadata updates apply the same filters as other updates: a request that only carries `metas` selects the row with
- * the team and owner filters of the UPDATE, and stores nothing when no row matches.
+ * the team and owner filters of the UPDATE, and stores nothing when no row matches (#651: the writer is a spy, not a no-op).
  */
 
 import { harness, makeRequest, SESSION_AUTH } from './__helpers__/generic-handler-harness'
@@ -28,7 +28,6 @@ const patchMetas = () =>
   ) as unknown as Promise<{ status: number }>
 
 const rowSelect = () => mocks.queryWithRLS.mock.calls.find(([sql]: [string]) => /FROM "notes" WHERE id = \$1/.test(sql)) as [string, unknown[]] | undefined
-const metaWrites = () => mocks.mutateWithRLS.mock.calls.filter(([sql]: [string]) => sql.includes('notes_metas'))
 
 beforeEach(() => {
   harness.reset()
@@ -81,6 +80,15 @@ describe('an update that carries only metas', () => {
     mocks.resolveEntityFromUrl.mockResolvedValue({ isValidEntity: true, entityConfig: entity({}), entityName: 'notes' })
     mocks.queryWithRLS.mockResolvedValue([])
     expect((await patchMetas()).status).toBe(404)
-    expect(metaWrites()).toHaveLength(0)
+    // the metadata writer itself is the spy (the harness no longer replaces it with a no-op): it is never asked
+    expect(mocks.processEntityMetadata).not.toHaveBeenCalled()
+  })
+
+  it('stores the metas of the row it found, for the signed-in user', async () => {
+    mocks.resolveEntityFromUrl.mockResolvedValue({ isValidEntity: true, entityConfig: entity({}), entityName: 'notes' })
+    mocks.queryWithRLS.mockResolvedValue([{ id: 'row-1', title: 'T' }])
+    expect((await patchMetas()).status).toBe(200)
+    expect(mocks.processEntityMetadata).toHaveBeenCalledTimes(1)
+    expect(mocks.processEntityMetadata).toHaveBeenCalledWith('notes', 'row-1', { label: 'x' }, 'session-user-1')
   })
 })
