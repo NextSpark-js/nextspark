@@ -170,6 +170,9 @@ async function uploadThroughServer(files: File[], { onProgress, signal }: MediaU
     const errorData = await res.json().catch(() => ({
       error: `${t('upload.failed')} (${res.status})`
     }))
+    // A file over the limit says the limit in the language of the interface (#656)
+    const max = parseInt(errorData.details?.maxSize, 10)
+    if (errorData.code === 'FILE_TOO_LARGE' && max) throw new Error(t('upload.tooLargeMax', { max }))
     throw new Error(errorData.error || t('upload.failed'))
   }
 

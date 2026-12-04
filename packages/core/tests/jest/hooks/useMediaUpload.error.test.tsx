@@ -29,4 +29,19 @@ describe('useMediaUpload', () => {
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect(result.current.error?.message).toBe(message)
   })
+
+  it('a file over the limit (413 FILE_TOO_LARGE) says the limit from the message catalog (#656)', async () => {
+    global.fetch = jest.fn().mockResolvedValue(
+      Response.json({ success: false, error: 'File too large. English text of the API.', code: 'FILE_TOO_LARGE', details: { maxSize: '10MB' } }, { status: 413 })
+    ) as never
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+    )
+    const { result } = renderHook(() => useMediaUpload(), { wrapper })
+
+    result.current.mutate([new File(['x'], 'x.png', { type: 'image/png' })])
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.error?.message).toBe('The file is too large. The maximum size is 10MB.')
+  })
 })
