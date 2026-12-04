@@ -21,7 +21,8 @@ import {
   getClientIp,
   getClientIpSource,
   getClientIpSourceOrigin,
-  getBetterAuthIpHeaders,
+  AUTH_CLIENT_IP_HEADER,
+  withAuthClientIp,
   warnClientIpSourceAtStartup,
 } from '@/core/lib/api/client-ip'
 import { withRateLimitTier } from '@/core/lib/api/rate-limit'
@@ -97,15 +98,27 @@ describe('source modes', () => {
     }
   })
 
-  it('names the same header to Better Auth for the single-header modes, none for none, and keeps its default otherwise', () => {
-    expect(getBetterAuthIpHeaders({ NEXTSPARK_CLIENT_IP_SOURCE: 'vercel' })).toEqual(['x-vercel-forwarded-for', 'x-real-ip'])
-    expect(getBetterAuthIpHeaders({ NEXTSPARK_CLIENT_IP_SOURCE: 'cloudflare' })).toEqual(['cf-connecting-ip'])
-    expect(getBetterAuthIpHeaders({ NEXTSPARK_CLIENT_IP_SOURCE: 'header:x-real-ip' })).toEqual(['x-real-ip'])
-    // An empty list: Better Auth resolves no address and counts every request to a path together
-    expect(getBetterAuthIpHeaders({ NEXTSPARK_CLIENT_IP_SOURCE: 'none' })).toEqual([])
-    for (const source of [undefined, 'xff', 'nonsense']) {
-      expect(getBetterAuthIpHeaders({ NEXTSPARK_CLIENT_IP_SOURCE: source })).toBeUndefined()
-    }
+  it('hands Better Auth the address of every mode in its own header, replacing the one a client sends', () => {
+    const forged = { ...ALL, [AUTH_CLIENT_IP_HEADER]: '203.0.113.250' }
+    const sent = (env: Record<string, string>) =>
+      withAuthClientIp(new Request('https://example.com/api/auth/sign-in/email', { headers: forged }), undefined, env).headers.get(AUTH_CLIENT_IP_HEADER)
+    expect(sent({ NEXTSPARK_CLIENT_IP_SOURCE: 'vercel' })).toBe('198.51.100.7')
+    expect(sent({ NEXTSPARK_CLIENT_IP_SOURCE: 'cloudflare' })).toBe('198.51.100.1')
+    expect(sent({ NEXTSPARK_CLIENT_IP_SOURCE: 'header:x-client-address' })).toBe('198.51.100.8')
+    // A list of several addresses: Better Auth's default would trust none and count every client together
+    expect(sent({ NEXTSPARK_CLIENT_IP_SOURCE: 'xff', NEXTSPARK_TRUSTED_PROXY_HOPS: '2' })).toBe('198.51.100.3')
+    expect(sent({})).toBe('198.51.100.4')
+    // No address: not an IP, so Better Auth counts these requests together, as every other limit does
+    expect(sent({ NEXTSPARK_CLIENT_IP_SOURCE: 'none' })).toBe('unknown')
+    expect(sent({ NEXTSPARK_CLIENT_IP_SOURCE: 'nonsense' })).toBe('unknown')
+  })
+
+  it('keeps the method and the body of the request it hands on', async () => {
+    const request = new Request('https://example.com/api/auth/sign-in/email', { method: 'POST', body: '{"email":"a@b.c"}', headers: { 'x-forwarded-for': '198.51.100.2' } })
+    const handed = withAuthClientIp(request, undefined, {})
+    expect(handed.method).toBe('POST')
+    expect(await handed.text()).toBe('{"email":"a@b.c"}')
+    expect(handed.headers.get('x-forwarded-for')).toBe('198.51.100.2')
   })
 })
 
@@ -121,7 +134,6 @@ describe('nothing set on Vercel (VERCEL=1)', () => {
     }
     expect(getClientIpSource(vercel)).toEqual({ kind: 'vercel' })
     expect(getClientIpSourceOrigin(vercel)).toBe('vercel')
-    expect(getBetterAuthIpHeaders(vercel)).toEqual(['x-vercel-forwarded-for', 'x-real-ip'])
   })
 
   it('only VERCEL=1 counts as Vercel', () => {
@@ -136,8 +148,6 @@ describe('nothing set on Vercel (VERCEL=1)', () => {
     expect(ip({ ...vercel, NEXTSPARK_CLIENT_IP_SOURCE: 'xff' }, ALL)).toBe('198.51.100.4')
     expect(ip({ ...vercel, NEXTSPARK_CLIENT_IP_SOURCE: 'none' }, ALL)).toBe('unknown')
     expect(getClientIpSourceOrigin({ ...vercel, NEXTSPARK_CLIENT_IP_SOURCE: 'vercel' })).toBe('variable')
-    expect(getBetterAuthIpHeaders({ ...vercel, NEXTSPARK_CLIENT_IP_SOURCE: 'cloudflare' })).toEqual(['cf-connecting-ip'])
-    expect(getBetterAuthIpHeaders({ ...vercel, NEXTSPARK_CLIENT_IP_SOURCE: 'xff' })).toBeUndefined()
     expect(() => getClientIpSource({ ...vercel, NEXTSPARK_CLIENT_IP_SOURCE: 'vercell' })).toThrow(/NEXTSPARK_CLIENT_IP_SOURCE/)
   })
 })

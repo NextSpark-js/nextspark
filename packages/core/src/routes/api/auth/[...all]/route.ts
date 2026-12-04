@@ -8,7 +8,7 @@ import { isPublicSignupRestricted } from "@nextsparkjs/core/lib/teams/helpers";
 import { TeamService } from "@nextsparkjs/core/lib/services";
 import { wrapAuthHandlerWithCors, handleCorsPreflightRequest, addCorsHeaders } from "@nextsparkjs/core/lib/api/helpers";
 import { checkDistributedRateLimit, resetDistributedRateLimit } from "@nextsparkjs/core/lib/api/rate-limit";
-import { getClientIp } from "@nextsparkjs/core/lib/api/client-ip";
+import { getClientIp, withAuthClientIp } from "@nextsparkjs/core/lib/api/client-ip";
 import { withSignupContext } from "@nextsparkjs/core/lib/auth-context";
 import { dispatchSecurityNotificationsForRequest } from "@nextsparkjs/core/lib/auth/security-notifications";
 import { verifyEmailPageUrl } from "@nextsparkjs/core/lib/auth/verify-email-link";
@@ -66,8 +66,8 @@ export async function GET(req: NextRequest, context: { params: Promise<{ all: st
     ? (req.cookies.get('signup-intent')?.value || undefined)
     : undefined;
 
-  // Better Auth matches its routes with the base path in the URL
-  const authReq = withBasePathRequest(req);
+  // Better Auth matches its routes with the base path in the URL, and keys its own limiter by the address core resolved
+  const authReq = withAuthClientIp(withBasePathRequest(req), req.headers);
 
   // Wrap with CORS headers for cross-origin requests (mobile apps, etc.)
   const response = await wrapAuthHandlerWithCors(
@@ -215,8 +215,8 @@ export async function POST(req: NextRequest) {
   // handlers.POST(req) reads req's body exactly once.
   const securityReq = req.clone() as NextRequest;
 
-  // Better Auth matches its routes with the base path in the URL
-  const authReq = withBasePathRequest(req);
+  // Better Auth matches its routes with the base path in the URL, and keys its own limiter by the address core resolved
+  const authReq = withAuthClientIp(withBasePathRequest(req), req.headers);
 
   // Wrap with CORS headers for cross-origin requests (mobile apps, etc.)
   // A sign-in code that could not be emailed answers EMAIL_SEND_FAILED instead of Better Auth's 200

@@ -118,6 +118,16 @@ describe('signup-with-invite password policy', () => {
     expect(await signUp.json()).toMatchObject({ email: 'invitee@example.com', password: 'CorrectHorse1!' })
   })
 
+  test("the sign-up it hands Better Auth carries the invitee's client address, so Better Auth's limiter counts that client", async () => {
+    mockAuthConfig.emailAndPassword = { enabled: true }
+    mockHandler.mockResolvedValue(Response.json({ user: { id: 'user-2' } }) as never)
+    const incoming = request({ password: 'CorrectHorse1!' })
+    incoming.headers.set('x-forwarded-for', '198.51.100.40')
+
+    expect((await POST(incoming)).status).toBe(201)
+    expect((mockHandler.mock.calls[0][0] as Request).headers.get('x-nextspark-client-ip')).toBe('198.51.100.40')
+  })
+
   test('with password login on an existing account answers 409 before any sign-up, and nothing is written', async () => {
     mockAuthConfig.emailAndPassword = { enabled: true }
     mockFindUserByEmail.mockResolvedValue({ user: { id: 'existing' } } as never)

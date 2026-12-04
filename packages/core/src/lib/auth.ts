@@ -38,7 +38,7 @@ import { nameParts, resolveSocialProviders, socialSignUpProvider } from './auth/
 import { getTrustedOrigins } from './utils/cors';
 import { withBasePath } from './base-path';
 import { resolveBaseUrl } from './utils/base-url';
-import { getBetterAuthIpHeaders } from './api/client-ip';
+import { AUTH_CLIENT_IP_HEADER } from './api/client-ip';
 import { isRateLimitingDisabled } from './api/rate-limit-disabled';
 import { runAfterResponse } from './auth/background-tasks';
 
@@ -87,7 +87,6 @@ export interface UserWithEmail {
 }
 
 const isProd = process.env.NODE_ENV === 'production';
-const betterAuthIpHeaders = getBetterAuthIpHeaders();
 const baseUrl = resolveBaseUrl();
 
 // Providers are created only inside callbacks that actually send email. This
@@ -671,9 +670,10 @@ export const auth = betterAuth({
   advanced: {
     // Emails and other deferred work run after the database transaction, not inside it (lib/auth/background-tasks)
     backgroundTasks: { handler: runAfterResponse },
-    // Better Auth's own rate limiter reads the client address from the header NEXTSPARK_CLIENT_IP_SOURCE
-    // names (lib/api/client-ip), Vercel's headers when unset on Vercel; unset elsewhere and 'xff' keep Better Auth's default.
-    ...(betterAuthIpHeaders ? { ipAddress: { ipAddressHeaders: betterAuthIpHeaders } } : {}),
+    // Better Auth's own rate limiter (and the address it records on a session) reads the client address core resolved
+    // from NEXTSPARK_CLIENT_IP_SOURCE: the auth route and the invitation sign-up set this header on every request
+    // they hand to Better Auth (withAuthClientIp in lib/api/client-ip), replacing the one a client sends.
+    ipAddress: { ipAddressHeaders: [AUTH_CLIENT_IP_HEADER] },
     // Cross-subdomain session cookies (opt-in via env).
     //
     // When an app serves tenants on subdomains (e.g. `<tenant>.example.com`)

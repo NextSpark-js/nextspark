@@ -82,6 +82,18 @@ describe('lib/auth.ts session options (#125)', () => {
     expect(options.emailAndPassword.revokeSessionsOnPasswordReset).toBe(true)
   })
 
+  test("Better Auth reads the client address only from the header core sets, in every mode", () => {
+    for (const source of [undefined, 'xff', 'none', 'cloudflare']) {
+      if (source === undefined) delete process.env.NEXTSPARK_CLIENT_IP_SOURCE
+      else process.env.NEXTSPARK_CLIENT_IP_SOURCE = source
+      try {
+        expect(loadBetterAuthOptions(undefined).advanced.ipAddress).toEqual({ ipAddressHeaders: ['x-nextspark-client-ip'] })
+      } finally {
+        delete process.env.NEXTSPARK_CLIENT_IP_SOURCE
+      }
+    }
+  })
+
   test('the profile input limits run on every Better Auth route', () => {
     const options = loadBetterAuthOptions(undefined)
     expect(options.plugins.map((plugin: { id: string }) => plugin.id)).toEqual(expect.arrayContaining(['profile-input', 'otp-input']))

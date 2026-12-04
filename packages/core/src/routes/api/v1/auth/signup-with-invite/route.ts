@@ -17,6 +17,7 @@ import { withSignupContext } from '@nextsparkjs/core/lib/auth-context'
 import { isRegistrationRefusal } from '@nextsparkjs/core/lib/auth/registration-errors'
 import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit'
 import { withBasePath } from '@nextsparkjs/core/lib/base-path'
+import { withAuthClientIp } from '@nextsparkjs/core/lib/api/client-ip'
 import { resolveAppUrl } from '@nextsparkjs/core/lib/utils/base-url'
 
 // Handle CORS preflight
@@ -162,7 +163,7 @@ export const POST = withRateLimitTier(withApiLogging(
           }),
         })
 
-        const signUpResponse = await withSignupContext(signupContext, () => auth.handler(signUpRequest)) as Response
+        const signUpResponse = await withSignupContext(signupContext, () => auth.handler(withAuthClientIp(signUpRequest, req.headers))) as Response
 
         if (!signUpResponse.ok) {
           const errorData = await signUpResponse.json() as { message?: string; code?: string }

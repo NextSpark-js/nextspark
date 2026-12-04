@@ -12,9 +12,10 @@ const LIMITS: Record<string, number> = { auth: 60, authIdentifier: 5, authAccoun
 const counts = new Map<string, number>()
 let betterAuthStatus = 401
 const mockPost = jest.fn(async (req: Request) => new Response(await req.text(), { status: betterAuthStatus }))
+const mockGet = jest.fn(async (_req: Request) => new Response(null, { status: 200 }))
 
 jest.mock('@nextsparkjs/core/lib/auth', () => ({ auth: {} }))
-jest.mock('better-auth/next-js', () => ({ toNextJsHandler: () => ({ GET: jest.fn(), POST: mockPost }) }))
+jest.mock('better-auth/next-js', () => ({ toNextJsHandler: () => ({ GET: mockGet, POST: mockPost }) }))
 jest.mock('@nextsparkjs/core/lib/config', () => ({
   AUTH_CONFIG: { registration: { mode: 'open' } },
   TEAMS_CONFIG: { mode: 'multi-tenant' },
@@ -43,7 +44,7 @@ jest.mock('@nextsparkjs/core/lib/auth/verify-email-link', () => ({ verifyEmailPa
 jest.mock('@nextsparkjs/core/lib/base-path', () => ({ withBasePathRequest: (request: Request) => request }))
 jest.mock('@nextsparkjs/core/lib/auth/runtime-readiness', () => ({ getAuthReadinessResponse: async () => null }))
 
-import { POST } from '@/app/api/auth/[...all]/route'
+import { GET, POST } from '@/app/api/auth/[...all]/route'
 
 // jest's NextRequest has no working clone(): give each clone its own copy of the body, as a real one has
 function makeRequest(path: string, text: string, ip: string, type = 'application/json'): NextRequest {
@@ -188,4 +189,47 @@ describe('auth route rate limit (#364)', () => {
     for (let i = 0; i < 5; i++) expect(passed(await post('/api/auth/send-verification-email', { email: 'ana@example.com' }))).toBe(true)
     expect((await post('/api/auth/send-verification-email', { email: 'ana@example.com' })).status).toBe(429)
   })
+})
+
+describe("Better Auth's own limiter keys by the address core resolves", () => {
+  const sentToBetterAuth = () => (mockPost.mock.calls.at(-1) as [Request])[0].headers.get('x-nextspark-client-ip')
+
+  test('behind two proxies (xff, 2 trusted hops), each client gets its own address, whatever it sends in the header', async () => {
+    process.env.NEXTSPARK_CLIENT_IP_SOURCE = 'xff'
+    process.env.NEXTSPARK_TRUSTED_PROXY_HOPS = '2'
+    try {
+      await post('/api/auth/sign-in/email', { email: 'ana@example.com', password: 'x' }, '198.51.100.10, 10.0.0.1')
+      expect(sentToBetterAuth()).toBe('198.51.100.10')
+      await post('/api/auth/sign-in/email', { email: 'ana@example.com', password: 'x' }, '198.51.100.20, 10.0.0.1')
+      expect(sentToBetterAuth()).toBe('198.51.100.20')
+      const forged = makeRequest('/api/auth/sign-in/email', JSON.stringify({ email: 'ana@example.com', password: 'x' }), '198.51.100.30, 10.0.0.1')
+      forged.headers.set('x-nextspark-client-ip', '203.0.113.250')
+      await POST(forged)
+      expect(sentToBetterAuth()).toBe('198.51.100.30')
+    } finally {
+      delete process.env.NEXTSPARK_CLIENT_IP_SOURCE
+      delete process.env.NEXTSPARK_TRUSTED_PROXY_HOPS
+    }
+  })
+
+  test('a route that is not charged gets the header too', async () => {
+    betterAuthStatus = 200
+    await post('/api/auth/sign-out', {}, '203.0.113.8')
+    expect(sentToBetterAuth()).toBe('203.0.113.8')
+  })
+})
+
+test('a GET (session read, OAuth callback, sign-in link) reaches Better Auth with the resolved address, never the one the client sends', async () => {
+  process.env.NEXTSPARK_CLIENT_IP_SOURCE = 'xff'
+  process.env.NEXTSPARK_TRUSTED_PROXY_HOPS = '2'
+  try {
+    const req = new NextRequest('https://example.com/api/auth/get-session', {
+      headers: { 'x-forwarded-for': '198.51.100.40, 10.0.0.1', 'x-nextspark-client-ip': '203.0.113.250' },
+    })
+    await GET(req, { params: Promise.resolve({ all: ['get-session'] }) })
+    expect((mockGet.mock.calls.at(-1) as [Request])[0].headers.get('x-nextspark-client-ip')).toBe('198.51.100.40')
+  } finally {
+    delete process.env.NEXTSPARK_CLIENT_IP_SOURCE
+    delete process.env.NEXTSPARK_TRUSTED_PROXY_HOPS
+  }
 })

@@ -112,21 +112,22 @@ export function getRecordedClientIp(headers: Headers, env: Env = process.env): s
 }
 
 /**
- * The headers Better Auth's own rate limiter should read (advanced.ipAddress.ipAddressHeaders), or undefined
- * to keep its default. Better Auth trusts only a single-valued header, so 'xff' keeps its default; 'none' names no
- * header, so Better Auth counts every request to a path in one shared bucket.
+ * The only header Better Auth reads the client address from (advanced.ipAddress.ipAddressHeaders): for its own rate
+ * limiter and the address it records on a session. Core sets it on every request it hands to Better Auth
+ * (withAuthClientIp), so Better Auth keys by the same address as every other reader, in every mode.
  */
-export function getBetterAuthIpHeaders(env: Env = process.env): string[] | undefined {
-  try {
-    const source = getClientIpSource(env)
-    if (source.kind === 'vercel') return ['x-vercel-forwarded-for', 'x-real-ip']
-    if (source.kind === 'cloudflare') return ['cf-connecting-ip']
-    if (source.kind === 'header') return [source.header]
-    if (source.kind === 'none') return []
-  } catch {
-    // An invalid setting is reported by warnClientIpSourceAtStartup and fails every request that reads it.
-  }
-  return undefined
+export const AUTH_CLIENT_IP_HEADER = 'x-nextspark-client-ip'
+
+/**
+ * `request` with AUTH_CLIENT_IP_HEADER set to the client address of `from` (the incoming request's headers), replacing
+ * whatever a client sent in it. UNKNOWN_CLIENT_IP is not an address, so Better Auth counts those requests together, as
+ * every other limit does. An invalid setting records UNKNOWN_CLIENT_IP here; the limits of the auth route report it.
+ */
+export function withAuthClientIp(request: Request, from: Headers = request.headers, env: Env = process.env): Request {
+  // The request as RequestInit, as withBasePathRequest does: Next.js's request is not a Request the constructor can copy
+  const handed = new Request(request.url, request)
+  handed.headers.set(AUTH_CLIENT_IP_HEADER, getRecordedClientIp(from, env))
+  return handed
 }
 
 const WARNED = Symbol.for('nextspark.clientIpSourceWarned')
