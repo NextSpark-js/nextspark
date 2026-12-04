@@ -7,17 +7,7 @@
 import { input } from '@inquirer/prompts'
 import { showSection } from '../banner.js'
 import type { WizardConfig } from '../types.js'
-
-/**
- * Convert a string to a URL-safe slug
- */
-function toSlug(str: string): string {
-  return str
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-}
+import { toSlug } from '../../utils/slug.js'
 
 /**
  * Validate project name

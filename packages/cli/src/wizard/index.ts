@@ -39,8 +39,9 @@ import { installProjectDependencies, setupAIWorkflow } from './install-dependenc
 import { showConfigPreview } from './preview.js'
 import { errorLines } from '../utils/shown-path.js'
 import { EXPERIMENTAL_TEMPLATES, experimentalNotice } from '../utils/experimental.js'
-import { writeAiOnboarding } from './generators/ai-onboarding.js'
+import { noteLegacyPackInstalled, writeAiOnboarding } from './generators/ai-onboarding.js'
 import { authMethods } from './auth-methods.js'
+import { toSlug } from '../utils/slug.js'
 import {
   promptProductionSignIn,
   getDefaultProductionSignIn,
@@ -126,11 +127,7 @@ function getProjectInfoFromOptions(options: CLIOptions): ProjectInfo | null {
 
 /** Directory names are the fallback source for a project name, so normalise them. */
 function slugify(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'nextspark-app'
+  return toSlug(value) || 'nextspark-app'
 }
 
 /**
@@ -235,7 +232,7 @@ export async function runWizard(
     showConfigSummary(config)
 
     // Show interactive preview of files to be created
-    showConfigPreview(config)
+    showConfigPreview(config, selectedTheme ?? 'starter')
 
     // Ask for confirmation before proceeding (skip with --yes flag)
     if (!options.yes) {
@@ -359,6 +356,7 @@ export async function runWizard(
     // otherwise throw on a missing TTY and abort the wizard after the project
     // has already been generated.
     const aiChoice = options.yes ? 'skip' : await promptAIWorkflowSetup(config)
+    if (aiChoice === 'claude') noteLegacyPackInstalled(getWebDir(process.cwd(), config))
 
     // Show next steps
     showNextSteps(config, selectedTheme, aiChoice, signInProvider)
@@ -650,11 +648,13 @@ async function promptAIWorkflowSetup(config: WizardConfig): Promise<string> {
 
   const choice = await select({
     message: 'Install the legacy AI-assisted development workflow pack?',
+    // Skip first and the default: pressing Enter installs nothing, as the generated AGENTS.md says (#648)
+    default: 'skip',
     choices: [
+      { name: 'Skip for now', value: 'skip' },
       { name: 'Legacy Claude Code workflow pack (optional)', value: 'claude' },
       { name: 'Cursor (Coming soon)', value: 'cursor' },
       { name: 'Antigravity (Coming soon)', value: 'antigravity' },
-      { name: 'Skip for now', value: 'skip' },
     ],
   })
 

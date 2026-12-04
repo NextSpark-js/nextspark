@@ -1,4 +1,4 @@
-import { existsSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export type OnboardingFileState = 'created' | 'preserved'
@@ -6,6 +6,9 @@ export interface AiOnboardingResult {
   agents: OnboardingFileState
   claude: OnboardingFileState
 }
+
+const NOT_INSTALLED = 'The legacy Claude workflow pack is optional: install it explicitly with `pnpm nextspark setup:ai`; it is not installed by project creation.'
+const INSTALLED = 'The legacy Claude workflow pack was installed with this project, in `.claude/`; `pnpm nextspark setup:ai` installs it again.'
 
 const AGENTS = `# NextSpark project guidance
 
@@ -17,7 +20,7 @@ Use the project-local CLI so guidance matches this project: \`pnpm nextspark ski
 
 Edit project source and configuration, not generated/framework output such as \`.nextspark/\` registries. Regenerate derived output through the documented CLI workflow.
 
-The legacy Claude workflow pack is optional: install it explicitly with \`pnpm nextspark setup:ai\`; it is not installed by project creation.
+${NOT_INSTALLED}
 `
 
 const CLAUDE = `# Claude Code
@@ -39,4 +42,12 @@ export function writeAiOnboarding(projectRoot: string): AiOnboardingResult {
     agents: writeIfAbsent(join(projectRoot, 'AGENTS.md'), AGENTS),
     claude: writeIfAbsent(join(projectRoot, 'CLAUDE.md'), CLAUDE),
   }
+}
+
+/** The wizard installed the legacy pack after writing AGENTS.md: the note there says so, when the file is the one the wizard wrote. */
+export function noteLegacyPackInstalled(projectRoot: string): void {
+  const file = join(projectRoot, 'AGENTS.md')
+  if (!existsSync(file)) return
+  const text = readFileSync(file, 'utf8')
+  if (text.includes(NOT_INSTALLED)) writeFileSync(file, text.replace(NOT_INSTALLED, INSTALLED), 'utf8')
 }
