@@ -69,11 +69,11 @@ describe('Dashboard Topnav Selectors Validation', { tags: ['@ui-selectors', '@da
       cy.get(dashboard.selectors.topnavNotificationsTrigger).should('exist')
     })
 
-    it('should find help button', () => {
+    itWithTopbar('support')('should find help button', () => {
       cy.get(dashboard.selectors.topnavHelp).should('exist')
     })
 
-    it('should find theme toggle button', () => {
+    itWithTopbar('themeToggle')('should find theme toggle button', () => {
       cy.get(dashboard.selectors.topnavThemeToggle).should('exist')
     })
   })
@@ -88,7 +88,7 @@ describe('Dashboard Topnav Selectors Validation', { tags: ['@ui-selectors', '@da
       cy.get(dashboard.selectors.topnavSuperadmin).should('exist')
     })
 
-    it('should find devtools link (developer role)', () => {
+    itWithTopbar('devtoolsAccess')('should find devtools link (developer role)', () => {
       // Config: devtoolsAccess.enabled && isDeveloper
       cy.get(dashboard.selectors.topnavDevtools).should('exist')
     })

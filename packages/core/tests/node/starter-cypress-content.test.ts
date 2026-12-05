@@ -56,14 +56,18 @@ test('the DevTools config spec does not warm the entity registry by hand: the ro
   assert.doesNotMatch(read('e2e/_utils/devtools/pages.cy.ts'), /api\/v1\/patterns/)
 })
 
-// #668: the wizard leaves Global Search and Notifications off unless they are ticked, so their specs run only where the project has them on
-test('the topbar specs for search and notifications run only where config/dashboard.config.ts enables the feature', () => {
+// #668: the wizard leaves Global Search and Notifications off unless they are ticked, and lets you untick the help button, the theme
+// toggle and the devtools link, so their specs run only where the project has them on
+test('the topbar specs run only where config/dashboard.config.ts enables the feature', () => {
   const helper = read('src/project-content.ts')
   assert.match(helper, /from '\.\.\/\.\.\/\.\.\/config\/dashboard\.config'/)
-  assert.match(helper, /DASHBOARD_CONFIG\.topbar\[feature\]\.enabled \? it : it\.skip/)
+  assert.match(helper, /\[feature\]\?\.enabled \?\? TOPBAR_DEFAULTS\[feature\]\) \? it : it\.skip/)
   const topnav = read('e2e/_utils/selectors/dashboard-topnav.cy.ts')
   assert.match(topnav, /itWithTopbar\('search'\)\('should find topnav search container'/)
   assert.match(topnav, /itWithTopbar\('notifications'\)\('should find notifications trigger'/)
+  assert.match(topnav, /itWithTopbar\('support'\)\('should find help button'/)
+  assert.match(topnav, /itWithTopbar\('themeToggle'\)\('should find theme toggle button'/)
+  assert.match(topnav, /itWithTopbar\('devtoolsAccess'\)\('should find devtools link/)
   assert.match(read('e2e/_utils/selectors/global-search.cy.ts'), /itWithTopbar\('search'\)\('should find search input'/)
 })
 
