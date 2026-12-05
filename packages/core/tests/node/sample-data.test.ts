@@ -122,6 +122,13 @@ async function value(client: pg.Client, sql: string, params: unknown[] = []) {
 
 const SAMPLE_USERS = ['test-superadmin-001', 'test-developer-001']
 
+// #673: `nextspark db:migrate` has no --sample-data option, so the notice names only what works
+test('the notice for a run without the opt-in names pnpm db:seed and the variable, not an option db:migrate does not take (#673)', () => {
+  const { notice } = sampleDataPolicy({})
+  assert.match(notice, /run `pnpm db:seed` \(or set NEXTSPARK_SEED_SAMPLE_DATA=1\)/)
+  assert.doesNotMatch(notice, /--sample-data/)
+})
+
 test('without the opt-in, or in production, db:migrate applies no sample data and records none', { skip: !HAS_POSTGRES, timeout: 240000 }, async t => {
   const { url, client } = await throwawayDatabase(t)
   const { root } = project(t)

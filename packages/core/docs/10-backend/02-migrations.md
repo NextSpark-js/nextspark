@@ -280,7 +280,7 @@ pnpm db:migrate --dry-run
 pnpm db:migrate --expect-database app --expect-host db.example.com
 ```
 
-`--dry-run` connects with the same connection a real run would use and prints `Dry run against host H, database D`, then the migrations it would apply, numbered in run order and tagged with where each comes from: core, then the project and plugin files, then the entities, and last the sample data when the run would apply it (`db:seed --dry-run`, or `--sample-data`):
+`--dry-run` connects with the same connection a real run would use and prints `Dry run against host H, database D`, then the migrations it would apply, numbered in run order and tagged with where each comes from: core, then the project and plugin files, then the entities, and last the sample data when the run would apply it (`db:seed --dry-run`):
 
 ```text
 Pending migrations, in the order a real run applies them (3):
