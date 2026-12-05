@@ -56,7 +56,7 @@ export function customFieldsOfSave(metas: unknown, settings: unknown): unknown {
 
 // ponytail: positive results only, so a metas table created while the server runs is found on the next save
 const metaTables = new Set<string>()
-async function hasMetaTable(entityType: string): Promise<boolean> {
+export async function hasMetaTable(entityType: string): Promise<boolean> {
   const table = getEntityMetaConfig(entityType)?.metaTableName
   if (!table) return false
   if (metaTables.has(table)) return true

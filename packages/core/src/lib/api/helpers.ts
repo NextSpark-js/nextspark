@@ -7,6 +7,7 @@ import { getApplicationConfig } from '../config';
 import { auth } from '../auth';
 import { isSuspendedRole } from '../auth/suspension';
 import { MetaService } from '../services/meta.service';
+import { hasMetaTable } from '../entities/custom-fields';
 import { ScopeService } from '../services/scope.service';
 import { getEntityConfig } from '../entities/registry';
 import { getChildEntities, getEntity } from '../entities/queries';
@@ -590,6 +591,8 @@ export async function includeEntityMetadata<T extends { id: string }>(
   }
 
   try {
+    // an entity without a metas table has none to read (#666)
+    if (!(await hasMetaTable(entityType))) return entities;
     const entityIds = entities.map(entity => entity.id);
     
     let bulkMetadata: Record<string, Record<string, unknown>>;
@@ -706,6 +709,8 @@ export async function includeEntityMetadataForSingle<T extends { id: string }>(
   }
 
   try {
+    // an entity without a metas table has none to read (#666)
+    if (!(await hasMetaTable(entityType))) return entity;
     let metadata: Record<string, unknown>;
     
     if (metaParams.includeAll) {
