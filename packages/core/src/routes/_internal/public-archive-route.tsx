@@ -14,6 +14,7 @@ import { PublicEntityGrid } from '@nextsparkjs/core/components/public/entities/P
 import type { EntityConfig } from '@nextsparkjs/core/lib/entities/types'
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
 import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
+import { localizeEntityConfig, type EntityTextTranslator } from '@nextsparkjs/core/lib/entities/entity-text'
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>
 
@@ -28,10 +29,25 @@ async function ArchiveGrid({ config, searchParams }: { config: EntityConfig; sea
   return <PublicEntityGrid entityType={config.slug} entitySlug={config.slug} basePath={basePath} searchParams={await searchParams} />
 }
 
-/** The line under the title of an archive page; async, so the route itself keeps its synchronous guards. */
-async function ArchiveIntro({ config }: { config: EntityConfig }) {
-  const t = await getPublicTranslations('public.route')
-  return <p className="text-lg text-muted-foreground">{t('browseAll', { entities: config.names.plural.toLowerCase() })}</p>
+/**
+ * The plural name of the entity as the catalog has it (`<slug>.entity.plural`, #680), and the line under the title, in
+ * the locale the public pages render in; the config's own name stays the fallback of an entity without a catalog.
+ */
+async function archiveTexts(config: EntityConfig) {
+  const t = await getPublicTranslations()
+  const name = localizeEntityConfig(config, t as unknown as EntityTextTranslator).names.plural
+  return { name, intro: t('public.route.browseAll', { entities: name.toLowerCase() }) }
+}
+
+/** The title and the line under it; async, so the route itself keeps its synchronous guards. */
+async function ArchiveHeading({ config }: { config: EntityConfig }) {
+  const { name, intro } = await archiveTexts(config)
+  return (
+    <div className="mb-8">
+      <h1 className="text-4xl font-bold text-foreground mb-4">{name}</h1>
+      <p className="text-lg text-muted-foreground">{intro}</p>
+    </div>
+  )
 }
 
 /** @param config - the entity's config (`access.public: true` and `ui.public.hasArchivePage` decide whether the archive is served) */
@@ -44,10 +60,7 @@ export function createPublicArchiveRoute(config: EntityConfig) {
     if (!hasBasePath && !config.enabled) notFound()
     return (
       <div className="container mx-auto px-4 py-8" data-cy="public-archive-page">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-foreground mb-4">{config.names.plural}</h1>
-          <ArchiveIntro config={config} />
-        </div>
+        <ArchiveHeading config={config} />
 
         <Suspense fallback={null}>
           <ArchiveGrid config={config} searchParams={searchParams} />
@@ -62,10 +75,10 @@ export function createPublicArchiveMetadata(config: EntityConfig) {
   return async function generatePublicArchiveMetadata(): Promise<Metadata> {
     // The archive is served at the entity's basePath, or at /<slug> without one (see the host's entity routes)
     const path = config.access?.basePath ?? config.builder?.public?.basePath ?? `/${config.slug}`
-    const t = await getPublicTranslations('public.route')
+    const { name, intro } = await archiveTexts(config)
     return pageMetadata({
-      title: config.names.plural,
-      description: t('browseAll', { entities: config.names.plural.toLowerCase() }),
+      title: name,
+      description: intro,
       path,
     })
   }
