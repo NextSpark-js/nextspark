@@ -9,7 +9,7 @@ import {
   Code,
 } from "lucide-react";
 import { cn } from '../../lib/utils';
-import { FEATURES } from '../../lib/config/build-features';
+import { useShowSuperadminLink } from '../app/guards/SuperAdminGuard';
 import { Button } from '../ui/button';
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -29,6 +29,7 @@ export function DevtoolsSidebar({ pluginItems: pluginItemsProp }: { pluginItems?
   const t = useTranslations('devtools');
   const tCommon = useTranslations('common');
   const pluginItems = pluginItemsProp ?? getPluginNavItems('devtools');
+  const showSuperadmin = useShowSuperadminLink();
 
   return (
     <div
@@ -93,8 +94,8 @@ export function DevtoolsSidebar({ pluginItems: pluginItemsProp }: { pluginItems?
           )}
         </Link>
 
-        {/* Link to Superadmin Panel (if user is also superadmin); with `features.superadmin: false` the area is not served (#425) */}
-        {FEATURES.superadmin && <Link
+        {/* Link to Superadmin Panel: the rule of the top bar (`features.superadmin`, `topbar.superadminAccess`) (#425, #679) */}
+        {showSuperadmin && <Link
           href="/superadmin"
           className={cn(
             "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors",
