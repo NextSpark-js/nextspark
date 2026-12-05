@@ -83,7 +83,7 @@ describe('Dashboard Topnav Selectors Validation', { tags: ['@ui-selectors', '@da
   // NOTE: Developer user has access (showToDevelopers: true by default)
   // ============================================
   describe('SEL_TNAV_003: Topnav Admin Links', { tags: '@SEL_TNAV_003' }, () => {
-    it('should find superadmin link (developer sees with showToDevelopers)', () => {
+    itWithTopbar('superadminAccess')('should find superadmin link (developer sees with showToDevelopers)', () => {
       // Config: superadminAccess.enabled && (isSuperAdmin || (isDeveloper && showToDevelopers))
       cy.get(dashboard.selectors.topnavSuperadmin).should('exist')
     })

@@ -67,6 +67,7 @@ test('the topbar specs run only where config/dashboard.config.ts enables the fea
   assert.match(topnav, /itWithTopbar\('notifications'\)\('should find notifications trigger'/)
   assert.match(topnav, /itWithTopbar\('support'\)\('should find help button'/)
   assert.match(topnav, /itWithTopbar\('themeToggle'\)\('should find theme toggle button'/)
+  assert.match(topnav, /itWithTopbar\('superadminAccess'\)\('should find superadmin link/)
   assert.match(topnav, /itWithTopbar\('devtoolsAccess'\)\('should find devtools link/)
   assert.match(read('e2e/_utils/selectors/global-search.cy.ts'), /itWithTopbar\('search'\)\('should find search input'/)
 })

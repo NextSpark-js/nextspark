@@ -129,9 +129,9 @@ export async function updateDashboardUIConfig(config: WizardConfig): Promise<voi
     `$1${config.dashboard.quickCreate}`
   )
 
-  // Update adminAccess enabled (mapped from wizard's superadminAccess)
+  // Update superadminAccess enabled (the key core reads, #676)
   content = content.replace(
-    /(adminAccess:\s*{[^}]*enabled:\s*)(?:true|false)/gs,
+    /(superadminAccess:\s*{[^}]*enabled:\s*)(?:true|false)/gs,
     `$1${config.dashboard.superadminAccess}`
   )
 

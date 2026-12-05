@@ -68,9 +68,9 @@ export const DASHBOARD_CONFIG = {
     },
 
     /**
-     * Admin access button (Super Admin area)
+     * Superadmin access button (Super Admin area)
      */
-    adminAccess: {
+    superadminAccess: {
       enabled: true,
       showToDevelopers: true,
     },
