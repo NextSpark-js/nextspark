@@ -36,3 +36,27 @@ test('the helper reads the entity registry the build generates, and skips what t
   assert.match(helper, /from '\.\.\/fixtures\/entities\.json'/)
   assert.match(helper, /hasEntity\(slug\) \? it : it\.skip/)
 })
+
+// #662, round two: the specs do not decide what to test from the element they test, or from what data happens to exist
+test("the auth specs skip by the server's readiness answer and the kind of build, not by the selector under test", () => {
+  const auth = withoutComments(read('e2e/_utils/selectors/auth.cy.ts'))
+  assert.doesNotMatch(auth, /skipUnless|\$body\.find\(selector\)/, 'a test that skips when its own selector is missing hides a renamed data-cy')
+  assert.match(auth, /cy\.request\('\/api\/auth\/readiness'\)/)
+  assert.match(auth, /Cypress\.env\('PRODUCTION_BUILD'\)/)
+})
+
+test('the patterns spec makes its own pattern and opens the usages quick action, not a menu item', () => {
+  const patterns = read('e2e/_utils/selectors/patterns.cy.ts')
+  assert.doesNotMatch(patterns, /data-dependent|No patterns found/, 'a branch that returns when there are no rows passes without testing')
+  assert.match(patterns, /method: 'POST',\n\s+url: '\/api\/v1\/patterns'/)
+  assert.doesNotMatch(patterns, /rowMenu\(patternId\)\)\.click\(\)\n\s+cy\.get\(patterns\.selectors\.rowAction\('usages'/)
+})
+
+test('the DevTools config spec does not warm the entity registry by hand: the route sets it (#665)', () => {
+  assert.doesNotMatch(read('e2e/_utils/devtools/pages.cy.ts'), /api\/v1\/patterns/)
+})
+
+test('cy:run:prod tells the specs it runs against a production build', () => {
+  const script = fs.readFileSync(path.join(REPO_ROOT, 'packages/core/templates/scripts/cy-run-prod.cjs'), 'utf8')
+  assert.match(script, /CYPRESS_PRODUCTION_BUILD: 'true'/)
+})
