@@ -1,10 +1,16 @@
 import { getAuthorizationSession } from "@nextsparkjs/core/lib/auth/authorization-session";
 import { NextResponse } from "next/server";
 import { createApiError } from '@nextsparkjs/core/lib/api/error-response';
-import { getEntityRegistry } from "@nextsparkjs/core/lib/entities/queries";
+import { getEntityRegistry, setEntityRegistry } from "@nextsparkjs/core/lib/entities/queries";
 import type { EntityConfig, ChildEntityDefinition } from "@nextsparkjs/core/lib/entities/types";
 import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit';
 import { corsPreflight } from '@nextsparkjs/core/lib/api/cors-response';
+// Import registry directly - webpack resolves @nextsparkjs/registries alias at compile time
+import { ENTITY_REGISTRY, ENTITY_METADATA } from '@nextsparkjs/registries/entity-registry';
+
+// Initialize registry at module load time, as the entity routes do: without it this route reads an empty registry
+// until a request reaches one of them (#665)
+setEntityRegistry(ENTITY_REGISTRY, ENTITY_METADATA);
 
 // Type guard to check if entity is a full EntityConfig
 function isEntityConfig(entity: EntityConfig | ChildEntityDefinition): entity is EntityConfig {
