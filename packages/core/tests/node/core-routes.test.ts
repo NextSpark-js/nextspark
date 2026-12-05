@@ -606,6 +606,12 @@ test('the public archive page reads the search parameters behind Suspense (reque
   assert.doesNotMatch(archive.replace(/async function ArchiveGrid[\s\S]*?\n}\n/, ''), /await searchParams/)
 })
 
+test('the team permissions page reads the catalog behind Suspense (#678: `pnpm dev` reports an async page that awaits outside one)', () => {
+  const page = fs.readFileSync(path.join(ROUTES, 'dashboard/settings/teams/permissions/page.tsx'), 'utf8')
+  assert.match(page, /<Suspense fallback=\{null\}>\s*<TeamPermissions \/>\s*<\/Suspense>/)
+  assert.doesNotMatch(page.replace(/async function TeamPermissions\(\)[\s\S]*?\n}\n/, ''), /await\s/, 'the page itself awaits nothing')
+})
+
 test('the dashboard auth gate renders the page while the session loads (a skeleton in its place drops the route segments from the server render)', () => {
   const gate = fs.readFileSync(path.join(CORE, 'src/components/dashboard/layouts/AuthenticatedDashboardLayout.tsx'), 'utf8')
   assert.doesNotMatch(gate, /if \(isLoading\) return/)

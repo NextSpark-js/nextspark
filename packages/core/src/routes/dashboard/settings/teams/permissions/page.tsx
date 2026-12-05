@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { useTranslations } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { PermissionsMatrix } from '@nextsparkjs/core/components/permissions'
@@ -14,7 +15,7 @@ import { localizePermissionTexts } from '@nextsparkjs/core/lib/permissions/permi
  * Displays a visual permissions matrix showing what each team role can do.
  * Organized by categories with tabs for easy navigation.
  */
-async function TeamPermissionsPage() {
+async function TeamPermissions() {
   const [t, root, locale] = await Promise.all([getTranslations('permissions'), getTranslations(), getLocale()])
 
   // Get all unique categories from registry
@@ -93,6 +94,16 @@ function RoleCard({ role }: { role: 'owner' | 'admin' | 'member' | 'viewer' }) {
       <h3 className="font-semibold">{t(`roles.${role}.title`)}</h3>
       <p className="text-sm text-muted-foreground">{t(`roles.${role}.description`)}</p>
     </div>
+  )
+}
+
+// The texts are read behind a boundary of their own (the catalog loads the project's messages at request time), so the
+// page's shell does not wait for them and `pnpm dev` does not report a blocking route (#678)
+function TeamPermissionsPage() {
+  return (
+    <Suspense fallback={null}>
+      <TeamPermissions />
+    </Suspense>
   )
 }
 

@@ -94,6 +94,12 @@ describe('the matrix of the dashboard', () => {
   })
 })
 
+/** The page is a Suspense around an async server component (#678): resolve that component the way the server does. */
+async function renderServerPage(Page: () => { props: { children: { type: (props: object) => Promise<React.ReactElement>; props: object } } }) {
+  const content = Page().props.children
+  return content.type(content.props)
+}
+
 describe('the team permissions page', () => {
   test('resolves the texts on the server and gives the tabs and the matrices the Spanish ones', async () => {
     permissions = core
@@ -106,7 +112,7 @@ describe('the team permissions page', () => {
       getTranslations: async (namespace?: string) => (namespace ? Object.assign((key: string) => `${namespace}.${key}`, { has: () => false }) : es),
     }))
     const { default: Page } = require('../../../src/routes/dashboard/settings/teams/permissions/page')
-    render(await Page())
+    render(await renderServerPage(Page))
     expect(screen.getByRole('tab', { name: 'Equipo' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Medios' })).toBeInTheDocument()
     expect(screen.getAllByText('Quitar miembros').length).toBeGreaterThan(0)
@@ -122,7 +128,7 @@ describe('the team permissions page', () => {
       getTranslations: async (namespace?: string) => (namespace ? Object.assign((key: string) => `${namespace}.${key}`, { has: () => false }) : translator('es')),
     }))
     const { default: Page } = require('../../../src/routes/dashboard/settings/teams/permissions/page')
-    render(await Page())
+    render(await renderServerPage(Page))
     const tabs = screen.getByRole('tablist')
     // an inline-flex list as wide as its tabs (668 px in English, 852 in Spanish) pushed the page sideways at 375 px
     expect(tabs.className).toContain('flex-wrap')
