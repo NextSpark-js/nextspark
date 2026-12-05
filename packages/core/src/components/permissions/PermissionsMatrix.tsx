@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 // Use PermissionService which reads from the build-time generated registry
 import { PermissionService } from '../../lib/services/permission.service'
@@ -126,9 +126,9 @@ export function PermissionsMatrix({
           </TableHeader>
           <TableBody>
             {Object.entries(groupedPermissions).map(([cat, perms]) => (
-              <>
+              <Fragment key={cat}>
                 {/* Category Header */}
-                <TableRow key={`cat-${cat}`} className="bg-muted/50">
+                <TableRow className="bg-muted/50">
                   <TableCell colSpan={roles.length + 1} className="font-semibold">
                     {texts?.categories[cat] ?? cat}
                   </TableCell>
@@ -174,7 +174,7 @@ export function PermissionsMatrix({
                     ))}
                   </TableRow>
                 ))}
-              </>
+              </Fragment>
             ))}
           </TableBody>
         </Table>
