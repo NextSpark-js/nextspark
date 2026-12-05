@@ -95,13 +95,11 @@ export function useUrlFilters<S extends FilterSchema>(
     writtenFilters.current = debouncedFilters
 
     const newParams = serializeFiltersToUrl(schema, debouncedFilters)
-    const newUrl = `${pathname}${newParams ? `?${newParams}` : ''}`
-    const currentUrl = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`
-
-    // Only update if URL actually changed
-    if (newUrl !== currentUrl) {
+    // Compared with what the URL will hold once the router answers: the last write in flight, else the URL now. A
+    // filter cleared back to the URL's value while the write that set it is still in flight must still be written
+    if (newParams !== (pendingWrites.current.at(-1) ?? searchParams.toString())) {
       pendingWrites.current.push(newParams)
-      router.replace(newUrl, { scroll })
+      router.replace(`${pathname}${newParams ? `?${newParams}` : ''}`, { scroll })
     }
   }, [debouncedFilters, pathname, router, schema, scroll, searchParams])
 
