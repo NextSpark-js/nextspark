@@ -138,7 +138,8 @@ for (const flag of FLAGS) {
     for (const [file, source] of sources) {
       const relative = path.relative(SRC, file).split(path.sep).join('/')
       if (unreachable.has(file) || FILTERED_CONFIGS.has(relative)) continue
-      const guarded = source.text.includes(`FEATURES.${flag}`) || source.text.includes('isServedPath(')
+      // `useShowSuperadminLink` checks the flag for the file that asks it (#679)
+      const guarded = source.text.includes(`FEATURES.${flag}`) || source.text.includes('isServedPath(') || (flag === 'superadmin' && source.text.includes('useShowSuperadminLink()'))
       for (const [link, line] of linksOf(source)) {
         if (isServedPathWith(off(flag), link)) continue
         checked++

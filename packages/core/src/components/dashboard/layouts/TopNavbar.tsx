@@ -27,7 +27,7 @@ import { withBasePathIfInApp } from '../../../lib/base-path'
 import { sel } from '../../../lib/test'
 import { CONSENT_OPEN_EVENT } from '../../../lib/consent/cookie'
 import { useTranslations } from 'next-intl'
-import { useIsSuperAdmin } from '../../app/guards/SuperAdminGuard'
+import { useShowSuperadminLink } from '../../app/guards/SuperAdminGuard'
 import { useIsDeveloper } from '../../app/guards/DeveloperGuard'
 import { DynamicNavigation } from '../navigation/DynamicNavigation'
 import { isTopbarFeatureEnabled, getTopbarFeatureConfig, TOPBAR_CONFIG, APP_NAME, APP_CONFIG_MERGED } from '../../../lib/config/config-client'
@@ -49,11 +49,9 @@ export function TopNavbar({ entities, className }: TopNavbarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
   const t = useTranslations('common')
-  const isSuperAdmin = useIsSuperAdmin()
   const isDeveloper = useIsDeveloper()
 
   // Get topbar feature configs
-  const superadminConfig = getTopbarFeatureConfig<{ enabled: boolean; showToDevelopers?: boolean }>('superadminAccess')
   const devtoolsConfig = getTopbarFeatureConfig<{ enabled: boolean }>('devtoolsAccess')
   // The help button opens the help center (`/support`) when the project lists it in `topbar.support.links`, else the
   // first link with a url; with none, there is no button
@@ -61,8 +59,7 @@ export function TopNavbar({ entities, className }: TopNavbarProps) {
   const helpHref = (supportLinks.find(link => link.url === '/support') ?? supportLinks.find(link => link.url))?.url
 
   // Determine visibility
-  // With `features.superadmin: false` the area is not served (#425)
-  const showSuperadmin = FEATURES.superadmin && superadminConfig?.enabled && (isSuperAdmin || (isDeveloper && superadminConfig?.showToDevelopers))
+  const showSuperadmin = useShowSuperadminLink()
   const showDevZone = devtoolsConfig?.enabled && isDeveloper
 
   // Icon mapping for user menu items and settings menu

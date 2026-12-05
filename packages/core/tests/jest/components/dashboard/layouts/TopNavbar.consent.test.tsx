@@ -15,7 +15,7 @@ jest.mock('@/core/hooks/useAuth', () => ({
 }))
 jest.mock('@/core/lib/permissions/hooks', () => ({ usePermission: () => true }))
 jest.mock('@/core/contexts/sidebar-context', () => ({ useSidebar: () => ({ isCollapsed: false, toggleSidebar: jest.fn() }) }))
-jest.mock('@/core/components/app/guards/SuperAdminGuard', () => ({ useIsSuperAdmin: () => false }))
+jest.mock('@/core/components/app/guards/SuperAdminGuard', () => ({ useShowSuperadminLink: () => false }))
 jest.mock('@/core/components/app/guards/DeveloperGuard', () => ({ useIsDeveloper: () => false }))
 jest.mock('@/core/components/app/misc/ThemeToggle', () => ({ ThemeToggle: () => null }))
 jest.mock('@/core/components/dashboard/misc/NotificationsDropdown', () => ({ NotificationsDropdown: () => null }))
