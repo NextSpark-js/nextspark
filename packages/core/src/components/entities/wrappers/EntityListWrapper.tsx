@@ -32,6 +32,7 @@ import { SearchInput } from '../../shared/SearchInput'
 import { MultiSelectFilter } from '../../shared/MultiSelectFilter'
 import { useEntityConfig } from '../../../hooks/useEntityConfig'
 import { useAuth } from '../../../hooks/useAuth'
+import { useDebounce } from '../../../hooks/useDebounce'
 import { useUrlFilters, type FilterSchema, type EntityFiltersReturn } from '../../../hooks/useUrlFilters'
 import { listEntityData, deleteEntityData, duplicateEntityData, entityMutations } from '../../../lib/api/entities'
 import { useTeam } from '../../../hooks/useTeam'
@@ -105,6 +106,8 @@ export function EntityListWrapper({
   // EntityFiltersReturn provides documented type interface for runtime-built schemas
   // The 'as unknown as' is required because TypeScript cannot verify runtime-built schema types
   const { filters, setFilter } = useUrlFilters(filterSchema) as unknown as EntityFiltersReturn
+  // The rows follow the search once its typing pauses, like the URL write does, not every key (#667); the other filters at once
+  const search = useDebounce(filters.search, 300)
 
   // The server's first page, once: the route reads it only for a document request (never for a client navigation or a
   // prefetch), and a page this document already showed comes back only from the router cache, possibly old
@@ -132,8 +135,8 @@ export function EntityListWrapper({
     const apiFilters: Record<string, string> = {}
 
     // Add search filter
-    if (filters.search && typeof filters.search === 'string' && filters.search.trim()) {
-      apiFilters.search = filters.search
+    if (typeof search === 'string' && search.trim()) {
+      apiFilters.search = search
     }
 
     // Add field filters from entity config
@@ -148,7 +151,7 @@ export function EntityListWrapper({
     })
 
     return apiFilters
-  }, [filters, entityConfig?.ui.dashboard.filters])
+  }, [filters, search, entityConfig?.ui.dashboard.filters])
 
   // Entity mutations seen when the rows were requested: the list Next keeps hidden is not unmounted, and when it is
   // shown again (this effect runs again) it loads only if something was created, edited or deleted meanwhile
@@ -208,7 +211,7 @@ export function EntityListWrapper({
   }, [entityConfig, entityType, buildApiFilters, text, page, pageSize, sort])
 
   // Track previous filters and schema to detect changes
-  const filtersKey = JSON.stringify(filters)
+  const filtersKey = JSON.stringify({ ...filters, search })
   // What the rows are asked for: the filters, the page, its size and the order
   const queryKey = `${filtersKey}|${page}|${pageSize}|${sort?.field}|${sort?.direction}`
   const prevFiltersKeyRef = useRef<string>('')
@@ -279,11 +282,6 @@ export function EntityListWrapper({
     }
   }, [entityConfig?.slug, queryKey, filtersKey, page, filtersMatchUrl, loadData, signedIn, teamReady, firstPage, teamId, placeholder])
 
-  // Handle search input change
-  const handleSearch = useCallback((query: string) => {
-    setFilter('search', query)
-  }, [setFilter])
-
   // Handle single item delete - deletes item and reloads data
   const handleDelete = useCallback(async (id: string) => {
     try {
@@ -345,11 +343,6 @@ export function EntityListWrapper({
   // Handle clear selection
   const handleClearSelection = useCallback(() => {
     setSelectedIds(new Set())
-  }, [])
-
-  // Get item name for confirmations
-  const getItemName = useCallback((item: Record<string, unknown>): string => {
-    return String(item.name || item.title || item.id)
   }, [])
 
   if (isLoading) {
@@ -417,7 +410,7 @@ export function EntityListWrapper({
             <SearchInput
               placeholder={ui('searchEntities', { entities: entityNameInText(entityConfig.names.plural, locale) })}
               value={searchValue}
-              onChange={(e) => handleSearch(e.target.value)}
+              onChange={(e) => setFilter('search', e.target.value)}
               containerClassName="flex-1 max-w-md"
               data-cy={sel('entities.list.search.container', { slug: entityConfig.slug })}
             />
@@ -467,10 +460,8 @@ export function EntityListWrapper({
         onSelectionChange={setSelectedIds}
         enableSearch={false}
         searchQuery={searchValue}
-        onSearch={handleSearch}
         onDelete={handleDelete}
         onDuplicate={entityConfig.builder ? handleDuplicate : undefined}
-        getItemName={getItemName}
         className={className}
         teamId={teamId}
         useDefaultActions={true}
