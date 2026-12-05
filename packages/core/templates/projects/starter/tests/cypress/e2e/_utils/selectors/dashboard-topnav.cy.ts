@@ -28,6 +28,7 @@
 
 import { DashboardPOM } from '../../../src/features/DashboardPOM'
 import { loginAsDefaultDeveloper } from '../../../src/session-helpers'
+import { itWithTopbar } from '../../../src/project-content'
 
 describe('Dashboard Topnav Selectors Validation', { tags: ['@ui-selectors', '@dashboard', '@topnav'] }, () => {
   const dashboard = DashboardPOM.create()
@@ -51,7 +52,7 @@ describe('Dashboard Topnav Selectors Validation', { tags: ['@ui-selectors', '@da
       cy.get(dashboard.selectors.topnavActions).should('exist')
     })
 
-    it('should find topnav search container', () => {
+    itWithTopbar('search')('should find topnav search container', () => {
       cy.get(dashboard.selectors.topnavSearchContainer).should('exist')
     })
   })
@@ -64,7 +65,7 @@ describe('Dashboard Topnav Selectors Validation', { tags: ['@ui-selectors', '@da
       cy.get(dashboard.selectors.topnavSidebarToggle).should('exist')
     })
 
-    it('should find notifications trigger', () => {
+    itWithTopbar('notifications')('should find notifications trigger', () => {
       cy.get(dashboard.selectors.topnavNotificationsTrigger).should('exist')
     })
 

@@ -24,6 +24,7 @@
 
 import { cySelector } from '../../../src/selectors'
 import { loginAsDefaultDeveloper } from '../../../src/session-helpers'
+import { itWithTopbar } from '../../../src/project-content'
 
 describe('Global Search Selectors Validation', { tags: ['@ui-selectors', '@search'] }, () => {
   // Define selectors locally since globalSearch might not be in selectors.ts
@@ -66,7 +67,7 @@ describe('Global Search Selectors Validation', { tags: ['@ui-selectors', '@searc
       cy.get(selectors.modal).should('exist')
     })
 
-    it('should find search input', () => {
+    itWithTopbar('search')('should find search input', () => {
       cy.get(selectors.input).should('exist')
     })
 
