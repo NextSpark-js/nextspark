@@ -82,7 +82,7 @@ export function SuperAdminGuard({ children, fallback, serverChecked = false }: S
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button onClick={() => router.push('/login')} className="w-full">
+            <Button onClick={() => location.reload()} className="w-full">
               {t('superadmin.guard.signIn')}
             </Button>
           </CardContent>
