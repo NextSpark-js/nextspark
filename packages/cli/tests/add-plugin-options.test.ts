@@ -1,7 +1,7 @@
 import { test, before, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -56,7 +56,7 @@ test('a subcommand without a --version option rejects it, and nextspark --versio
  * A plugin tarball (the `package/` folder npm packs) whose postinstall asks for an environment variable and, with
  * `allSteps`, runs the other four steps too: a template, a migration, a required plugin and a script (that leaves `script-ran.txt`).
  */
-function pluginTarball(t: TestContext, allSteps = false) {
+function pluginTarball(t: TestContext, allSteps = false, templateTo = 'welcome.txt') {
   const dir = mkdtempSync(join(tmpdir(), 'nextspark-plugin-src-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   mkdirSync(join(dir, 'package'))
@@ -68,7 +68,7 @@ function pluginTarball(t: TestContext, allSteps = false) {
     writeFileSync(join(dir, 'package', 'postinstall.js'), "require('fs').writeFileSync('script-ran.txt', 'ran')\n")
   }
   const postinstall = allSteps
-    ? { envVars, templates: [{ from: 'welcome.txt', to: 'welcome.txt', condition: 'always' }], migrations: ['001_demo.sql'], requiredPlugins: ['@nextsparkjs/plugin-needed'], script: 'postinstall.js' }
+    ? { envVars, templates: [{ from: 'welcome.txt', to: templateTo, condition: 'always' }], migrations: ['001_demo.sql'], requiredPlugins: ['@nextsparkjs/plugin-needed'], script: 'postinstall.js' }
     : { envVars }
   writeFileSync(join(dir, 'package', 'package.json'), JSON.stringify({
     name: '@nextsparkjs/plugin-demo', version: '1.0.0',
@@ -110,6 +110,22 @@ test('add:plugin --dry-run names the five postinstall steps and runs none of the
   assert.equal(existsSync(join(root, 'welcome.txt')), false, 'the template was copied')
   assert.equal(existsSync(join(root, 'plugins')), false)
   assert.equal(existsSync(join(root, '.env.example')), false)
+})
+
+// #669: a template that leaves the project was refused after the plugin was copied and registered, so the project was left half installed
+test('add:plugin refuses a template that leaves the project before it copies or registers anything (#669)', (t) => {
+  const config = 'export default { plugins: [] }\n'
+  const root = project({ 'nextspark.config.ts': config, 'package.json': '{}\n' })
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+
+  for (const args of [[], ['--force']]) {
+    const result = cli(root, ['add:plugin', pluginTarball(t, true, '../outside.txt'), ...args])
+    assert.equal(result.status, 1, result.output)
+    assert.match(result.output, /Refusing template/)
+    assert.equal(existsSync(join(root, 'plugins')), false, 'the plugin was copied')
+    assert.equal(readFileSync(join(root, 'nextspark.config.ts'), 'utf8'), config, 'the plugin was registered')
+    assert.deepEqual(readdirSync(root).sort(), ['nextspark.config.ts', 'package.json'])
+  }
 })
 
 /** What updateTsConfig prints and leaves in tsconfig.json for a project whose tsconfig.json is `content`. */

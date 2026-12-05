@@ -2,8 +2,9 @@ import chalk from '../utils/colors.js'
 import ora from 'ora'
 import { fetchPackage } from '../lib/package-fetcher.js'
 import { validatePlugin } from '../lib/validator.js'
-import { installPlugin } from '../lib/installer.js'
+import { installPlugin, extractPluginName } from '../lib/installer.js'
 import { runPostinstall } from '../lib/postinstall/index.js'
+import { checkTemplates } from '../lib/postinstall/templates.js'
 import { installWorkspaceDependencies, dependencyInstallNotice } from '../lib/workspace-dependencies.js'
 import { existsSync, readFileSync } from 'fs'
 import { join } from 'path'
@@ -71,6 +72,20 @@ export async function addPlugin(
     }
     reportPeerDepIssues(validation.peerDepIssues)
 
+    // What postinstall can refuse is refused now, before the plugin is copied or registered: a rejection leaves the project as it was (#669)
+    const coreVersion = getCoreVersion()
+    const context: PostinstallContext = {
+      projectRoot: process.cwd(),
+      pluginName: extractPluginName(packageJson.name),
+      coreVersion,
+      timestamp: Date.now(),
+      installingPlugins: options.installingPlugins || new Set([packageSpec]),
+      pendingDependencies,
+      pluginVersion: isLockstepSpec(packageSpec) ? version : undefined
+    }
+    const templates = options.skipPostinstall ? undefined : packageJson.nextspark?.postinstall?.templates
+    if (templates?.length) checkTemplates(templates, extractedPath, context)
+
     // Install
     spinner.text = 'Installing plugin...'
     spinner.stop()
@@ -95,17 +110,6 @@ export async function addPlugin(
 
     // Postinstall
     if (!options.skipPostinstall) {
-      const coreVersion = getCoreVersion()
-      const context: PostinstallContext = {
-        projectRoot: process.cwd(),
-        pluginName: result.name,
-        coreVersion,
-        timestamp: Date.now(),
-        installingPlugins: options.installingPlugins || new Set([packageSpec]),
-        pendingDependencies,
-        pluginVersion: isLockstepSpec(packageSpec) ? version : undefined
-      }
-
       await runPostinstall(packageJson, result.installedPath, context)
     }
 
