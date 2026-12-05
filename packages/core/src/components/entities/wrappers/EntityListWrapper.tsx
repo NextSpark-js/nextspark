@@ -233,6 +233,10 @@ export function EntityListWrapper({
       return false // Wait for next render
     }
 
+    // Once the rows have loaded, a filter the URL has and the state lacks is the user's change on its way to the URL
+    // (the hook writes it after a debounce), not a sync still pending (#664)
+    if (hasLoadedRef.current) return true
+
     const urlParams = new URLSearchParams(window.location.search)
 
     // Check each filter field defined in entity config
