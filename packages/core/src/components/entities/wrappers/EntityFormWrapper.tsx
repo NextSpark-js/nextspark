@@ -23,7 +23,7 @@ import { SkeletonEntityForm } from '../../ui/skeleton-form'
 import { useAuth } from '../../../hooks/useAuth'
 import { useEntityConfig } from '../../../hooks/useEntityConfig'
 import { useTeam } from '../../../hooks/useTeam'
-import { useOptionalTeamContext } from '../../../contexts/TeamContext'
+import { useRoleHiddenFields } from '../../../hooks/useRoleHiddenFields'
 import { getEntityData, createEntityData, updateEntityData } from '../../../lib/api/entities'
 
 export interface EntityFormWrapperProps {
@@ -70,11 +70,8 @@ export function EntityFormWrapper({
   const [absentFields, setAbsentFields] = useState<string[]>([])
   // A create has no record to read that from: the fields access.fieldVisibility hides from the team role, which the API
   // refuses on a write (#671), so the form neither shows them nor sends their initial value
-  const team = useOptionalTeamContext()
-  const role = team?.userTeams.find(member => member.team.id === team.currentTeam?.id)?.role
-  const hiddenFields = mode === 'create'
-    ? (entityConfig?.access?.fieldVisibility ?? []).filter(rule => role && rule.roles.includes(role)).flatMap(rule => rule.hideFields)
-    : absentFields
+  const roleHidden = useRoleHiddenFields(entityConfig)
+  const hiddenFields = mode === 'create' ? roleHidden : absentFields
   // Last failed save, shown inside the form (#97 follow-up). Before, a 400 from
   // the API only reached console.error/onError and the Save button looked inert.
   const [submitError, setSubmitError] = useState<string | null>(null)

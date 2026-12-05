@@ -10,6 +10,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { entityMutations } from '@/core/lib/api/entities'
 import { BuilderEditorView } from '@/core/components/dashboard/block-editor/builder-editor-view'
 
+let mockTeam: unknown
+jest.mock('@/core/contexts/TeamContext', () => ({ useOptionalTeamContext: () => mockTeam }))
 jest.mock('uuid', () => ({ v4: () => 'uuid' }))
 const mockToastError = jest.fn()
 const mockToastSuccess = jest.fn()
@@ -57,6 +59,27 @@ beforeEach(() => {
   mockToastSuccess.mockClear()
   fetchMock.mockReset()
   global.fetch = fetchMock
+})
+
+describe('builder create with fields hidden from the role (#677)', () => {
+  const rule = { fieldVisibility: [{ roles: ['member'], hideFields: ['seoDescription'] }, { roles: ['owner'], hideFields: ['ogImage'] }] }
+  const renderCreate = (access: unknown) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><BuilderEditorView entitySlug="pages" entityConfig={{ ...base, access, builder: { enabled: true } } as never} mode="create" /></QueryClientProvider>)
+  }
+  afterEach(() => { mockTeam = undefined })
+
+  test('the panel is told to hide what the rule hides from the team role', () => {
+    mockTeam = { currentTeam: { id: 't1' }, userTeams: [{ team: { id: 't1' }, role: 'member' }] }
+    renderCreate({ basePath: '/', ...rule })
+    expect(JSON.parse(screen.getByTestId('hidden').textContent as string)).toEqual(['seoDescription'])
+  })
+
+  test('another role, no team or no rule hides nothing', () => {
+    mockTeam = { currentTeam: { id: 't1' }, userTeams: [{ team: { id: 't1' }, role: 'viewer' }] }
+    renderCreate({ basePath: '/', ...rule })
+    expect(JSON.parse(screen.getByTestId('hidden').textContent as string)).toEqual([])
+  })
 })
 
 describe('builder SEO columns', () => {

@@ -12,6 +12,7 @@ import { THEME_REGISTRY } from '@nextsparkjs/registries/theme-registry.client'
 import { BuilderEditorView } from '@/core/components/dashboard/block-editor/builder-editor-view'
 import type { BuilderHook, EditorHooks } from '@/core/components/dashboard/block-editor/editor-extensions'
 
+jest.mock('@/core/contexts/TeamContext', () => ({ useOptionalTeamContext: () => undefined }))
 jest.mock('uuid', () => ({ v4: () => 'uuid' }))
 const mockToastError = jest.fn()
 jest.mock('sonner', () => ({ toast: { error: (...args: unknown[]) => mockToastError(...args), success: jest.fn() } }))

@@ -30,6 +30,7 @@ import { BatchActionBar } from './batch-action-bar'
 import { EntityFieldsSidebar } from './entity-fields-sidebar'
 import { StatusSelector, type StatusOption } from './status-selector'
 import { BlockService } from '../../../lib/services/block.service'
+import { useRoleHiddenFields } from '../../../hooks/useRoleHiddenFields'
 import { ViewportToggle, type ViewportMode } from './viewport-toggle'
 import { ConfigPanel as DefaultConfigPanel } from './config-panel'
 import {
@@ -239,7 +240,9 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
   const sentSnapshot = useRef<string | null>(null)
   // The fields the API left out of the loaded record: it returns every column, null included, so an absent one is hidden
   // from this role (access.fieldVisibility, #325) and the panel does not show it (#671)
-  const hiddenFields = [...(entityConfig.builder?.sidebarFields ?? []), ...SEO_COLUMNS].filter(field => entityData?.data && !(field in entityData.data))
+  // A create has no record: the rule of the role is read from the config, as the generic create form does (#677)
+  const roleHidden = useRoleHiddenFields(entityConfig)
+  const hiddenFields = mode === 'create' ? roleHidden : [...(entityConfig.builder?.sidebarFields ?? []), ...SEO_COLUMNS].filter(field => entityData?.data && !(field in entityData.data))
   // The fields sent only when they changed: the taxonomies and the SEO columns (see sentFields)
   const comparedFields = useMemo(() => new Set([...taxonomyFieldsOf(entityConfig), ...SEO_COLUMNS]), [entityConfig])
   // The values the server holds since a save of this editor, until the entity is applied again (#650): `entityData` is the

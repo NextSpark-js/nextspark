@@ -180,8 +180,9 @@ export function generateEntityRegistryClient(entities, config) {
     themeContext: ${entity.themeContext ? `{ themeName: '${entity.themeContext.themeName}' }` : 'null'},
     isCore: ${entity.isCore || false},
     source: ${entity.source ? `'${entity.source}'` : `'project'`},
-    access: ${entity.exportName}.access?.basePath ? {
-      basePath: ${entity.exportName}.access.basePath
+    access: ${entity.exportName}.access ? {
+      basePath: ${entity.exportName}.access.basePath,
+      fieldVisibility: ${entity.exportName}.access.fieldVisibility
     } : undefined,
     features: {
       enabled: ${entity.exportName}.enabled !== false,
@@ -260,6 +261,7 @@ export interface ClientEntityConfig {
   source: 'core' | 'project' | 'theme' | 'plugin'
   access?: {
     basePath?: string
+    fieldVisibility?: { roles: string[]; hideFields: string[] }[]
   }
   features: {
     enabled: boolean

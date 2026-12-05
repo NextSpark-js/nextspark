@@ -10,6 +10,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BuilderEditorView } from '@/core/components/dashboard/block-editor/builder-editor-view'
 
+jest.mock('@/core/contexts/TeamContext', () => ({ useOptionalTeamContext: () => undefined }))
 jest.mock('uuid', () => ({ v4: () => 'uuid' }))
 jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn() } }))
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }))
