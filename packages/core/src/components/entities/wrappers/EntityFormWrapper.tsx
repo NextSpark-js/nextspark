@@ -23,6 +23,7 @@ import { SkeletonEntityForm } from '../../ui/skeleton-form'
 import { useAuth } from '../../../hooks/useAuth'
 import { useEntityConfig } from '../../../hooks/useEntityConfig'
 import { useTeam } from '../../../hooks/useTeam'
+import { useOptionalTeamContext } from '../../../contexts/TeamContext'
 import { getEntityData, createEntityData, updateEntityData } from '../../../lib/api/entities'
 
 export interface EntityFormWrapperProps {
@@ -67,6 +68,13 @@ export function EntityFormWrapper({
   // Fields the API left out of the loaded record (hidden from this role by access.fieldVisibility, #325): the API
   // returns every column of the entity, null included, so an absent key can only be a hidden field.
   const [absentFields, setAbsentFields] = useState<string[]>([])
+  // A create has no record to read that from: the fields access.fieldVisibility hides from the team role, which the API
+  // refuses on a write (#671), so the form neither shows them nor sends their initial value
+  const team = useOptionalTeamContext()
+  const role = team?.userTeams.find(member => member.team.id === team.currentTeam?.id)?.role
+  const hiddenFields = mode === 'create'
+    ? (entityConfig?.access?.fieldVisibility ?? []).filter(rule => role && rule.roles.includes(role)).flatMap(rule => rule.hideFields)
+    : absentFields
   // Last failed save, shown inside the form (#97 follow-up). Before, a 400 from
   // the API only reached console.error/onError and the Save button looked inert.
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -119,13 +127,14 @@ export function EntityFormWrapper({
     try {
       if (process.env.NODE_ENV === 'development') console.log(`[EntityFormWrapper] submit (${mode}) ${entityType}:`, data)
 
+      // Hidden fields are neither rendered nor sent: their empty initial value would overwrite the stored one, or be refused
+      const sent = Object.fromEntries(Object.entries(data).filter(([name]) => !hiddenFields.includes(name)))
       if (mode === 'create') {
-        const created = await createEntityData(entityType, data)
+        const created = await createEntityData(entityType, sent)
         
         onSuccess?.(created?.id)
       } else if (mode === 'edit' && id) {
-        // Fields the API left out of the record are neither rendered nor sent: their empty initial value would overwrite the stored one
-        await updateEntityData(entityType, id, Object.fromEntries(Object.entries(data).filter(([name]) => !absentFields.includes(name))))
+        await updateEntityData(entityType, id, sent)
         
         onSuccess?.(id)
       }
@@ -135,7 +144,7 @@ export function EntityFormWrapper({
       setSubmitError(failure.message)
       onError?.(failure)
     }
-  }, [entityType, mode, id, absentFields, onSuccess, onError, text])
+  }, [entityType, mode, id, hiddenFields, onSuccess, onError, text])
 
   // An edit form waits for its record: rendered earlier it would show fields the record turns out not to have.
   // Only when it will load one (config known and enabled, signed in), so a config error still reaches the Alert below.
@@ -198,7 +207,7 @@ export function EntityFormWrapper({
           error={submitError}
           className={className}
           teamId={teamId}
-          hiddenFields={absentFields}
+          hiddenFields={hiddenFields}
         />
       </div>
     </div>

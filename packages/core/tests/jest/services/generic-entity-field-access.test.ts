@@ -46,6 +46,17 @@ beforeEach(() => {
   mockMutate.mockResolvedValue({ rows: [{ ...ROW }], rowCount: 1 })
 })
 
+describe('GenericEntityService writes of a hidden field (#671)', () => {
+  it('create and update throw for the role it is hidden from, and write for another role', async () => {
+    use(VISIBILITY, 'member')
+    await expect(GenericEntityService.create('pets', 'u1', 'team-1', { name: 'Rex', secret: 'x' })).rejects.toThrow(/not allowed to modify field\(s\): secret/)
+    await expect(GenericEntityService.update('pets', 'pet-1', 'u1', { secret: 'x' }, 'team-1')).rejects.toThrow(/secret/)
+    expect(mockMutate).not.toHaveBeenCalled()
+    use(VISIBILITY, 'owner')
+    await expect(GenericEntityService.update('pets', 'pet-1', 'u1', { secret: 'x' }, 'team-1')).resolves.toBeTruthy()
+  })
+})
+
 describe('GenericEntityService fieldVisibility', () => {
   it.each([
     ['getById', () => GenericEntityService.getById('pets', 'pet-1', 'u1', 'team-1')],

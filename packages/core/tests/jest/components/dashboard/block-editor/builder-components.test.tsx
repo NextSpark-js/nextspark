@@ -60,7 +60,7 @@ describe('editor panels', () => {
     expect(screen.queryByTestId('default-config')).not.toBeInTheDocument()
     expect(screen.getByTestId('custom-config')).toHaveAttribute(
       'data-keys',
-      'entityConfig,entityFields,onEntityFieldChange,onPageSettingsChange,pageSettings'
+      'entityConfig,entityFields,hiddenFields,onEntityFieldChange,onPageSettingsChange,pageSettings'
     )
     expect(Config.mock.calls[0][0]).toMatchObject({ entityConfig, entityFields: {}, pageSettings: { seo: {}, customFields: [] } })
   })

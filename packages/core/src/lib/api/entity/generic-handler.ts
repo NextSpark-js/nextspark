@@ -23,7 +23,7 @@ import { publicSlugIssue, otherBasePathSegments } from '../../entities/public-sl
 import { getAllEntityConfigs } from '../../entities/registry'
 import { bindFieldValue, findInvalidRelationField } from '../../entities/relation-references'
 import { getChildEntities } from '../../entities/queries'
-import { roleForFieldRules, hiddenFieldsForRole, deniedWriteFields, omitHiddenFields } from '../../entities/field-access'
+import { hasRoleFieldRules, roleForFieldRules, hiddenFieldsForRole, deniedWriteFields, omitHiddenFields } from '../../entities/field-access'
 import { customFieldsToStore, storeCustomFields } from '../../entities/custom-fields'
 import { builderSeoColumns, entityResponseSystemColumns, taxonomyResponseFields } from '../../entities/portable/response-shape'
 import { queryWithRLS, mutateWithRLS, queryOneWithRLS, getTransactionClient } from '../../db'
@@ -100,8 +100,8 @@ function checkNameFieldXss(
 // ==========================================
 
 /**
- * `access.ownershipFilter.fieldGuards` on a create or update body: 403 when the caller's team role may not send a
- * field in it. Runs for session and API-key auth alike, keyed on the identity's real team role. Returns null when
+ * `access.ownershipFilter.fieldGuards` and `access.fieldVisibility` on a create or update body: 403 when the caller's team
+ * role may not send a field in it (a guarded field, or one hidden from that role). Runs for session and API-key auth alike, keyed on the identity's real team role. Returns null when
  * allowed (and without a query when the entity declares no guard).
  */
 async function rejectDeniedFields(
@@ -111,7 +111,7 @@ async function rejectDeniedFields(
   teamId: string,
   body: Record<string, unknown>
 ): Promise<NextResponse | null> {
-  if (!entityConfig.access?.ownershipFilter?.fieldGuards?.length) return null
+  if (!hasRoleFieldRules(entityConfig)) return null
   const role = await roleForFieldRules(entityConfig, userId, teamId)
   const forbidden = deniedWriteFields(entityConfig, role, body)
   if (forbidden.length === 0) return null

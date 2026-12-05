@@ -294,6 +294,7 @@ Campos que un rol del equipo no recibe de la API de la entidad.
 
 **Comportamiento:**
 - Los campos de `hideFields` no aparecen en las respuestas de listar, leer, crear y actualizar, ni por REST, ni por MCP ni por server actions (`GenericEntityService`)
+- Tampoco se pueden enviar: un `POST` o `PATCH` con un campo oculto para el rol responde `403 FIELD_MODIFICATION_DENIED` y no escribe nada (las server actions lanzan el mismo mensaje)
 - Tampoco sirven para filtrar, ordenar, buscar ni pedir valores distintos (`distinct`): para ese rol se tratan como campos que no existen (`INVALID_FILTER`, `INVALID_SORT_FIELD`, `INVALID_SEARCH_FIELD`, `INVALID_FIELD`)
 - Solo aplica a pedidos autenticados con un rol en el equipo: un pedido público se rige por `access.publicFields`, y el bypass de administrador ve todos los campos. Si un campo está en `publicFields` y en `hideFields`, un pedido público lo recibe y un miembro con ese rol no
 - Los roles que no figuran ven todos los campos; sin la opción, no cambia nada

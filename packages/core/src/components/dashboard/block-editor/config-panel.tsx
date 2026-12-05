@@ -50,6 +50,8 @@ interface TaxonomyItem {
 export interface ConfigPanelProps {
   entityConfig: ClientEntityConfig
   entityFields: Record<string, unknown>
+  /** Fields hidden from the user's role (#671): not shown, so nothing is typed in them */
+  hiddenFields?: string[]
   onEntityFieldChange: (field: string, value: unknown) => void
   pageSettings: PageSettings
   onPageSettingsChange: (settings: PageSettings) => void
@@ -64,6 +66,7 @@ export interface ConfigPanelProps {
 export function ConfigPanel({
   entityConfig,
   entityFields,
+  hiddenFields = [],
   onEntityFieldChange,
   pageSettings,
   onPageSettingsChange
@@ -99,9 +102,11 @@ export function ConfigPanel({
 
   // Show SEO section?
   const showSeoSection = entityConfig.builder?.seo !== false
+  const shown = (field: string) => !hiddenFields.includes(field)
 
   // Field renderer for entity fields
   const renderField = (fieldName: string) => {
+    if (!shown(fieldName)) return null
     const value = entityFields[fieldName] as string | undefined
 
     // Check for explicit field config (relation/select support)
@@ -406,62 +411,70 @@ export function ConfigPanel({
               >
                 <div className="space-y-6 px-4 pb-4 pt-2 border-t">
                   {/* Meta Title */}
-                  <div className="space-y-2">
-                    <Label htmlFor="meta-title">{tSettings('seo.metaTitle')}</Label>
-                    <Input
-                      id="meta-title"
-                      value={(entityFields.seoTitle as string) || ''}
-                      onChange={(e) => onEntityFieldChange('seoTitle', e.target.value)}
-                      placeholder={tSettings('seo.metaTitlePlaceholder')}
-                      data-cy={sel('blockEditor.configPanel.seoSection.metaTitle')}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      {tSettings('seo.metaTitleHint')}
-                    </p>
-                  </div>
+                  {shown('seoTitle') && (
+                    <div className="space-y-2">
+                      <Label htmlFor="meta-title">{tSettings('seo.metaTitle')}</Label>
+                      <Input
+                        id="meta-title"
+                        value={(entityFields.seoTitle as string) || ''}
+                        onChange={(e) => onEntityFieldChange('seoTitle', e.target.value)}
+                        placeholder={tSettings('seo.metaTitlePlaceholder')}
+                        data-cy={sel('blockEditor.configPanel.seoSection.metaTitle')}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        {tSettings('seo.metaTitleHint')}
+                      </p>
+                    </div>
+                  )}
 
                   {/* Meta Description */}
-                  <div className="space-y-2">
-                    <Label htmlFor="meta-description">{tSettings('seo.metaDescription')}</Label>
-                    <Textarea
-                      id="meta-description"
-                      value={(entityFields.seoDescription as string) || ''}
-                      onChange={(e) => onEntityFieldChange('seoDescription', e.target.value)}
-                      placeholder={tSettings('seo.metaDescriptionPlaceholder')}
-                      rows={3}
-                      data-cy={sel('blockEditor.configPanel.seoSection.metaDescription')}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      {(entityFields.seoDescription as string)?.length || 0}/160 {tSettings('seo.characters')}
-                    </p>
-                  </div>
+                  {shown('seoDescription') && (
+                    <div className="space-y-2">
+                      <Label htmlFor="meta-description">{tSettings('seo.metaDescription')}</Label>
+                      <Textarea
+                        id="meta-description"
+                        value={(entityFields.seoDescription as string) || ''}
+                        onChange={(e) => onEntityFieldChange('seoDescription', e.target.value)}
+                        placeholder={tSettings('seo.metaDescriptionPlaceholder')}
+                        rows={3}
+                        data-cy={sel('blockEditor.configPanel.seoSection.metaDescription')}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        {(entityFields.seoDescription as string)?.length || 0}/160 {tSettings('seo.characters')}
+                      </p>
+                    </div>
+                  )}
 
                   {/* Meta Keywords */}
-                  <div className="space-y-2">
-                    <Label htmlFor="meta-keywords">{tSettings('seo.metaKeywords')}</Label>
-                    <Input
-                      id="meta-keywords"
-                      value={(entityFields.seoKeywords as string) || ''}
-                      onChange={(e) => onEntityFieldChange('seoKeywords', e.target.value)}
-                      placeholder={tSettings('seo.metaKeywordsPlaceholder')}
-                      data-cy={sel('blockEditor.configPanel.seoSection.metaKeywords')}
-                    />
-                  </div>
+                  {shown('seoKeywords') && (
+                    <div className="space-y-2">
+                      <Label htmlFor="meta-keywords">{tSettings('seo.metaKeywords')}</Label>
+                      <Input
+                        id="meta-keywords"
+                        value={(entityFields.seoKeywords as string) || ''}
+                        onChange={(e) => onEntityFieldChange('seoKeywords', e.target.value)}
+                        placeholder={tSettings('seo.metaKeywordsPlaceholder')}
+                        data-cy={sel('blockEditor.configPanel.seoSection.metaKeywords')}
+                      />
+                    </div>
+                  )}
 
                   {/* OG Image */}
-                  <div className="space-y-2">
-                    <Label htmlFor="og-image">{tSettings('seo.ogImage')}</Label>
-                    <Input
-                      id="og-image"
-                      value={(entityFields.ogImage as string) || ''}
-                      onChange={(e) => onEntityFieldChange('ogImage', e.target.value)}
-                      placeholder={tSettings('seo.ogImagePlaceholder')}
-                      data-cy={sel('blockEditor.configPanel.seoSection.ogImage')}
-                    />
-                  </div>
+                  {shown('ogImage') && (
+                    <div className="space-y-2">
+                      <Label htmlFor="og-image">{tSettings('seo.ogImage')}</Label>
+                      <Input
+                        id="og-image"
+                        value={(entityFields.ogImage as string) || ''}
+                        onChange={(e) => onEntityFieldChange('ogImage', e.target.value)}
+                        placeholder={tSettings('seo.ogImagePlaceholder')}
+                        data-cy={sel('blockEditor.configPanel.seoSection.ogImage')}
+                      />
+                    </div>
+                  )}
 
                   {/* data-cy: builder-config-seo-noindex, builder-config-seo-nofollow (written out here, not in the shared selector registry, so the dashboard routes carry no extra bytes) */}
-                  {(['noindex', 'nofollow'] as const).map((flag) => (
+                  {(['noindex', 'nofollow'] as const).filter(shown).map((flag) => (
                     <div key={flag} className="flex items-start gap-3">
                       <Checkbox
                         id={`seo-${flag}`}

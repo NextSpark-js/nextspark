@@ -38,7 +38,7 @@ import {
 import type { EntityConfig, EntityField } from '../entities/types'
 import { bindFieldValue, findInvalidRelationField } from '../entities/relation-references'
 import { textValueIssue } from '../entities/portable/schema-generator'
-import { roleForFieldRules, hiddenFieldsForRole, deniedWriteFields, omitHiddenFields } from '../entities/field-access'
+import { hasRoleFieldRules, roleForFieldRules, hiddenFieldsForRole, deniedWriteFields, omitHiddenFields } from '../entities/field-access'
 import { checkPermission, declaredPublishPermission, publishPermissionFor } from '../permissions/check'
 import { LIKE_ESCAPE_CLAUSE, containsPattern, nullsLast } from '../utils/like-pattern'
 
@@ -383,9 +383,9 @@ async function hiddenFieldsAcrossTeams(entityConfig: EntityConfig, userId: strin
   return new Set(roles.flatMap(({ role }) => [...hiddenFieldsForRole(entityConfig, role)]))
 }
 
-/** `access.ownershipFilter.fieldGuards`: throws when the caller's team role may not send a field in `data`. */
+/** `access.ownershipFilter.fieldGuards` and `access.fieldVisibility`: throws when the caller's team role may not send a field in `data`. */
 async function assertWritableFields(entityConfig: EntityConfig, userId: string, teamId: string | null | undefined, data: Record<string, unknown>): Promise<void> {
-  if (!entityConfig.access?.ownershipFilter?.fieldGuards?.length) return
+  if (!hasRoleFieldRules(entityConfig)) return
   const role = await roleForFieldRules(entityConfig, userId, teamId)
   const forbidden = deniedWriteFields(entityConfig, role, data)
   if (forbidden.length > 0) {

@@ -99,6 +99,28 @@ describe('write-denied SEO columns', () => {
   })
 })
 
+// #671: a column hidden from the role is not one it writes either
+describe('hidden SEO columns on writes', () => {
+  it.each(SEO.map((column) => [column]))('%s: a role it is hidden from gets 403 on create and update, and nothing is written', async (column) => {
+    use(ENTITY({ hide: [column] }), 'member')
+    const body = { [column]: column === 'noindex' || column === 'nofollow' ? true : column === 'ogImage' ? '/x.png' : 'x' }
+    for (const res of [await update(body), await create({ title: 'Home', slug: 'home', ...body })]) {
+      expect(res.status).toBe(403)
+      expect(res.body.code).toBe('FIELD_MODIFICATION_DENIED')
+      expect(res.body.details).toEqual({ fields: [column] })
+    }
+    expect(entityWrites()).toHaveLength(0)
+  })
+
+  it('another role, and a body without the column, still write', async () => {
+    use(ENTITY({ hide: ['seoDescription'] }), 'owner')
+    expect((await update({ seoDescription: 'x' })).status).toBe(200)
+    use(ENTITY({ hide: ['seoDescription'] }), 'member')
+    expect((await update({ seoTitle: 'x' })).status).toBe(200)
+    expect(entityWrites()).toHaveLength(2)
+  })
+})
+
 // #651: the rows above come from a mock that already has the columns, so they cannot say whether the SELECT asks for them
 describe('the SELECT of the SEO columns', () => {
   const sqls = () => [...mocks.queryWithRLS.mock.calls, ...mocks.queryOneWithRLS.mock.calls].map(([sql]: [string]) => sql).filter(sql => /^\s*SELECT/i.test(sql))

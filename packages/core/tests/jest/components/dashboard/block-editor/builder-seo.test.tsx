@@ -29,9 +29,10 @@ jest.mock('@/core/components/dashboard/block-editor/batch-action-bar', () => new
 jest.mock('@/core/components/dashboard/block-editor/entity-fields-sidebar', () => new Proxy({}, { get: () => () => null }))
 // The settings panel stands in for the SEO controls: it shows what the editor holds and sets the two flags
 jest.mock('@/core/components/dashboard/block-editor/config-panel', () => ({
-  ConfigPanel: ({ entityFields, onEntityFieldChange }: { entityFields: Record<string, unknown>; onEntityFieldChange: (field: string, value: unknown) => void }) => (
+  ConfigPanel: ({ entityFields, hiddenFields, onEntityFieldChange }: { entityFields: Record<string, unknown>; hiddenFields?: string[]; onEntityFieldChange: (field: string, value: unknown) => void }) => (
     <div>
       <span data-testid="held">{JSON.stringify(entityFields)}</span>
+      <span data-testid="hidden">{JSON.stringify(hiddenFields)}</span>
       <button data-testid="restore" onClick={() => onEntityFieldChange('seoTitle', 'Stored title')} />
       <button data-testid="hide" onClick={() => { onEntityFieldChange('noindex', true); onEntityFieldChange('nofollow', true); onEntityFieldChange('seoTitle', 'Meta') }} />
     </div>
@@ -66,6 +67,15 @@ describe('builder SEO columns', () => {
     save()
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(true))
     for (const column of ['seoTitle', 'seoDescription', 'seoKeywords', 'ogImage', 'noindex', 'nofollow']) expect(saved()).not.toHaveProperty(column)
+  })
+
+  test('the columns the API left out of the stored row are the ones the panel is told to hide (#671)', async () => {
+    const { seoDescription: _hidden, ...withoutDescription } = { ...stored, seoKeywords: 'k', ogImage: null }
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ success: true, data: withoutDescription }), { status: 200 }))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><BuilderEditorView entitySlug="pages" entityConfig={{ ...base, builder: { enabled: true } } as never} mode="edit" id="p1" /></QueryClientProvider>)
+    await waitFor(() => expect(screen.getByTestId('held')).toHaveTextContent('Stored title'))
+    expect(JSON.parse(screen.getByTestId('hidden').textContent as string)).toEqual(['seoDescription'])
   })
 
   test('what the panel sets is what a save writes', async () => {

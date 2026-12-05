@@ -3,7 +3,7 @@
  * GenericEntityService (server actions). An entity that declares neither `access.fieldVisibility` nor
  * `access.ownershipFilter.fieldGuards` never reaches the database from here.
  *
- * - `access.fieldVisibility: [{ roles, hideFields }]`: fields a team role does not get back in list, read, create and update responses
+ * - `access.fieldVisibility: [{ roles, hideFields }]`: fields a team role does not get back in list, read, create and update responses, and cannot send either
  * - `access.ownershipFilter.fieldGuards: [{ roles, denyFields }]`: fields a team role cannot send on create or update
  */
 
@@ -36,14 +36,17 @@ export function hiddenFieldsForRole(entityConfig: EntityConfig, role: string | n
   return hidden
 }
 
-/** The keys of a create or update body that `fieldGuards` do not allow `role` to send. */
+/**
+ * The keys of a create or update body that `role` may not send: the `fieldGuards` deny list, and the fields
+ * `fieldVisibility` hides from it (a field the role cannot read is not one it writes, #671).
+ */
 export function deniedWriteFields(entityConfig: EntityConfig, role: string | null, body: Record<string, unknown>): string[] {
   if (!role) return []
-  const denied: string[] = []
+  const denied = new Set<string>(hiddenFieldsForRole(entityConfig, role))
   for (const guard of entityConfig.access?.ownershipFilter?.fieldGuards ?? []) {
-    if (guard.roles.includes(role)) denied.push(...guard.denyFields.filter(field => field in body && !denied.includes(field)))
+    if (guard.roles.includes(role)) guard.denyFields.forEach(field => denied.add(field))
   }
-  return denied
+  return [...denied].filter(field => field in body)
 }
 
 /** `data` (one record or a list) without the hidden fields; the same object when nothing is hidden. */

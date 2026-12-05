@@ -13,12 +13,13 @@ jest.mock('@/core/lib/test', () => ({ sel: (path: string) => path.split('.').pop
 jest.mock('@/core/hooks/useTaxonomyOptions', () => ({ useTaxonomyOptions: () => ({ data: undefined, isLoading: false }) }))
 jest.mock('@/core/components/ui/simple-relation-select', () => ({ SimpleRelationSelect: () => null }))
 
-const panel = (builder: Record<string, unknown>, entityFields: Record<string, unknown>) => {
+const panel = (builder: Record<string, unknown>, entityFields: Record<string, unknown>, hiddenFields?: string[]) => {
   const onEntityFieldChange = jest.fn()
   render(
     <ConfigPanel
       entityConfig={{ builder: { enabled: true, ...builder } } as never}
       entityFields={entityFields}
+      hiddenFields={hiddenFields}
       onEntityFieldChange={onEntityFieldChange}
       pageSettings={{ seo: {}, customFields: [] }}
       onPageSettingsChange={jest.fn()}
@@ -47,5 +48,13 @@ describe('ConfigPanel SEO columns', () => {
   test('an entity without the SEO panel has neither', () => {
     panel({ seo: false }, {})
     expect(screen.queryByRole('checkbox', { name: 'seo.noindex' })).toBeNull()
+  })
+
+  test('a column hidden from the role is not shown (#671)', () => {
+    panel({}, { seoTitle: 'T' }, ['seoDescription', 'nofollow'])
+    expect(screen.getByLabelText('seo.metaTitle')).toBeTruthy()
+    expect(screen.queryByLabelText('seo.metaDescription')).toBeNull()
+    expect(screen.getByRole('checkbox', { name: 'seo.noindex' })).toBeTruthy()
+    expect(screen.queryByRole('checkbox', { name: 'seo.nofollow' })).toBeNull()
   })
 })
