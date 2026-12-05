@@ -12,7 +12,7 @@ import Link from 'next/link'
 import { sel } from '@nextsparkjs/core/selectors/teams'
 import { withBasePath } from '@nextsparkjs/core/lib/base-path'
 
-type InvitationStatus = 'loading' | 'valid' | 'accepting' | 'accepted' | 'error' | 'expired' | 'not_found' | 'email_mismatch' | 'already_member' | 'requires_auth'
+type InvitationStatus = 'loading' | 'accepting' | 'accepted' | 'error' | 'expired' | 'not_found' | 'email_mismatch' | 'already_member' | 'requires_auth'
 
 interface InvitationInfo {
   teamName: string
@@ -125,48 +125,6 @@ function AcceptInvitePage() {
     validateAndAccept()
   }, [token, user, authLoading, router])
 
-  // Accept invitation (manual fallback)
-  const handleAccept = async () => {
-    setStatus('accepting')
-
-    try {
-      const response = await fetch(withBasePath(`/api/v1/team-invitations/${token}/accept`), {
-        method: 'POST',
-        credentials: 'include'
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        if (data.code === 'ALREADY_MEMBER') {
-          setStatus('already_member')
-        } else if (data.code === 'EMAIL_MISMATCH') {
-          setStatus('email_mismatch')
-          setErrorMessage(data.error)
-        } else if (data.code === 'INVITATION_EXPIRED') {
-          setStatus('expired')
-        } else {
-          setStatus('error')
-          setErrorMessage(data.error || t('errors.accept'))
-        }
-        return
-      }
-
-      setStatus('accepted')
-      toast.success(t('welcomeToast', { team: invitationInfo?.teamName ?? '' }), {
-        description: t('toastDescription')
-      })
-
-      // Redirect to dashboard after a short delay
-      setTimeout(() => {
-        router.push('/dashboard/settings/teams')
-      }, 1500)
-    } catch {
-      setStatus('error')
-      setErrorMessage(t('errors.accept'))
-    }
-  }
-
   // Build auth URLs with invitation context
   const buildAuthUrl = (path: string) => {
     const params = new URLSearchParams({
@@ -251,28 +209,6 @@ function AcceptInvitePage() {
               </Link>
             </Button>
           </div>
-        </div>
-      )}
-
-      {/* Valid - Ready to Accept */}
-      {status === 'valid' && invitationInfo && (
-        <div data-cy={sel('teams.acceptInvite.valid')}>
-          <div className="rounded-lg border p-4 space-y-2 bg-muted/50">
-            <p className="text-sm text-muted-foreground">
-              {t.rich('inviteSummary', {
-                inviter: (chunks) => <strong>{chunks}</strong>,
-                team: (chunks) => <strong>{chunks}</strong>,
-                role: (chunks) => <strong>{chunks}</strong>,
-                inviterName: invitationInfo.inviterName,
-                teamName: invitationInfo.teamName,
-                roleName: roleLabel,
-              })}
-            </p>
-          </div>
-
-          <Button onClick={handleAccept} className="w-full mt-6" data-cy={sel('teams.acceptInvite.accept')}>
-            {t('accept')}
-          </Button>
         </div>
       )}
 

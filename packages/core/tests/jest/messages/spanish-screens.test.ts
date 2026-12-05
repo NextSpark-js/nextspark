@@ -35,7 +35,7 @@ describe('the invitation page', () => {
   test('shows the role of the catalog, not its key', () => {
     const page = read('routes/(auth)/accept-invite/[token]/page.tsx')
     expect(page).not.toContain('roleName: invitationInfo.role')
-    expect(page.match(/roleName: roleLabel/g)).toHaveLength(2)
+    expect(page.match(/roleName: roleLabel/g)).toHaveLength(1) // the summary of the sign-in state: the manual accept state is gone (#674)
   })
 })
 
