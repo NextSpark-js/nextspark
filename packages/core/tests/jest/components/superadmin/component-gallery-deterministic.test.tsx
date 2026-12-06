@@ -26,4 +26,17 @@ describe('ComponentGallery sample bars (#684)', () => {
     expect(random).not.toHaveBeenCalled()
     random.mockRestore()
   })
+
+  it('shows the sample calendar on a fixed day, whatever today is (#686)', () => {
+    jest.useFakeTimers().setSystemTime(new Date(2031, 6, 9))
+    try {
+      const { container } = render(<ComponentGallery />)
+      const cell = container.querySelector('[role="grid"] [aria-selected="true"], [role="gridcell"][aria-selected="true"]')
+      expect(container.textContent).toContain('January 2025')
+      expect(cell?.textContent).toContain('15')
+      expect(container.textContent).not.toContain('July 2031')
+    } finally {
+      jest.useRealTimers()
+    }
+  })
 })

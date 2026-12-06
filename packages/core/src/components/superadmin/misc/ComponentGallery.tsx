@@ -46,10 +46,13 @@ import { useTranslations } from "next-intl";
  * Displays comprehensive UI components showcasing both basic elements and 
  * real-world usage patterns inspired by TweakCN.com - perfect for theme testing.
  */
+// A fixed day, so the sample calendar renders the same on the server and in the browser (#686)
+const SAMPLE_DATE = new Date(2025, 0, 15)
+
 export function ComponentGallery() {
   const t = useTranslations("devtools.gallery.components");
   const [goalValue, setGoalValue] = useState(350);
-  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [date, setDate] = useState<Date | undefined>(SAMPLE_DATE);
 
   return (
     <div className="space-y-8">
@@ -418,6 +421,7 @@ export function ComponentGallery() {
               <div className="border rounded-lg p-3 bg-card">
                 <Calendar
                   mode="single"
+                  today={SAMPLE_DATE}
                   selected={date}
                   onSelect={setDate}
                   className="rounded-md mx-auto"
