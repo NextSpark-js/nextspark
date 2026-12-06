@@ -20,23 +20,24 @@ import { hasAdminPermission } from '@nextsparkjs/core/lib/api/auth/permissions';
 import { ASSIGNABLE_USER_ROLES, canGrantUserRole } from '@nextsparkjs/core/lib/auth/assignable-roles';
 import * as z from 'zod';
 import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit';
-import { ownAvatarImageSchema } from '@nextsparkjs/core/lib/users/schema';
+import { ownAvatarImageSchema, updateProfileSchema } from '@nextsparkjs/core/lib/users/schema';
 import { containsPattern, LIKE_ESCAPE_CLAUSE } from '@nextsparkjs/core/lib/utils/like-pattern';
 import { searchTermTooLongError } from '@nextsparkjs/core/lib/api/error-response';
 
-const createUserSchema = z.object({
-  email: z.string().email('Invalid email format'),
-  firstName: z.string().min(1, 'First name is required'),
-  lastName: z.string().min(1, 'Last name is required'),
-  country: z.string().min(2, 'Country is required (minimum 2 characters)'),
-  image: ownAvatarImageSchema.optional(),
-  language: z.string().optional().default('en'),
-  timezone: z.string().optional().default('UTC'),
-  role: z.enum(ASSIGNABLE_USER_ROLES).default('member'),
-  metas: z.record(z.string(), z.any()).optional()
-});
-
-
+// The profile fields take the limits of updating a user (`updateProfileSchema`); a new user needs a first and a last name
+const createUserSchema = updateProfileSchema
+  .pick({ firstName: true, lastName: true, country: true, language: true, timezone: true })
+  .extend({
+    email: z.string().email('Invalid email format'),
+    firstName: updateProfileSchema.shape.firstName.unwrap(),
+    lastName: updateProfileSchema.shape.lastName.unwrap().min(1, 'Last name is required'),
+    country: updateProfileSchema.shape.country.unwrap(),
+    image: ownAvatarImageSchema.optional(),
+    language: updateProfileSchema.shape.language.unwrap().default('en'),
+    timezone: updateProfileSchema.shape.timezone.unwrap().default('UTC'),
+    role: z.enum(ASSIGNABLE_USER_ROLES).default('member'),
+    metas: z.record(z.string(), z.any()).optional()
+  });
 
 /** The columns `?search=` matches, and the only names `?searchField=` accepts (a relation select asks for its titleField). */
 const USER_SEARCH_FIELDS = ['email', 'name', 'firstName', 'lastName'] as const;

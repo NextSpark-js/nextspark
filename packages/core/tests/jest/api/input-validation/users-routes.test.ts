@@ -36,7 +36,18 @@ describe('POST /api/v1/users — values', () => {
     ['a role outside the assignable roles', { ...VALID_USER, role: 'owner-of-everything' }],
     ['a role given a number', { ...VALID_USER, role: 7 }],
     ['language given an object', { ...VALID_USER, language: { code: 'es' } }],
+    // The limits of PATCH /api/v1/users/:id (updateProfileSchema)
+    ['a first name of 101 characters', { ...VALID_USER, firstName: 'a'.repeat(101) }],
+    ['a last name of 101 characters', { ...VALID_USER, lastName: 'a'.repeat(101) }],
+    ['a language that is not a language tag', { ...VALID_USER, language: 'x'.repeat(5000) }],
+    ['a timezone that is not one', { ...VALID_USER, timezone: 'Not/AZone' }],
   ], { code: 'VALIDATION_ERROR' })
+
+  test('a first and a last name of 100 characters are stored', async () => {
+    mocks.mutateWithRLS.mockImplementation(async (_sql: string, params: unknown[]) => ({ rows: [{ id: params[0] }], rowCount: 1 }))
+    const response = await invoke(asJson({ ...VALID_USER, firstName: 'a'.repeat(100), lastName: 'b'.repeat(100) }))
+    expect(response.status).toBe(201)
+  })
 
   test('extra fields are ignored and never written', async () => {
     const response = await invoke(asJson({ ...VALID_USER, id: 'forced-id', emailVerified: false, password: 'x', colour: 'brown' }))
