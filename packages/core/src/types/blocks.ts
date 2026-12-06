@@ -453,7 +453,7 @@ export interface BlockExample {
 
 /**
  * A text that is the same in every language (a string), or one text per locale. A locale without an entry uses the
- * text of the default locale, then the first one (resolveLocalizedText).
+ * English text, then the default locale's, then the first one (resolveLocalizedText).
  */
 export type LocalizedText = string | Record<string, string>
 

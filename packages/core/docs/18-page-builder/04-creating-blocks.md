@@ -122,7 +122,7 @@ export const config: Omit<BlockConfig, 'fieldDefinitions'> = {
 }
 ```
 
-**Translating the name and description**: `name` and `description` accept a string (the same in every language) or a text per locale. The block picker, the layout tree, the settings panel and the DevTools viewers show the text of the editor's active locale; a locale with no entry uses its language (`es-MX` uses `es`), then the app's default locale, then `en`, then the first entry. A plain string keeps working everywhere.
+**Translating the name and description**: `name` and `description` accept a string (the same in every language) or a text per locale. The block picker, the layout tree, the settings panel and the DevTools viewers show the text of the editor's active locale; a locale with no entry uses its language (`es-MX` uses `es`), then `en` (the same rule as the message catalogs), then the app's default locale, then the first entry. A plain string keeps working everywhere.
 
 ```typescript
 export const config: Omit<BlockConfig, 'fieldDefinitions'> = {
