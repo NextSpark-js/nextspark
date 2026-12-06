@@ -231,3 +231,20 @@ test('the registry carries a text per locale as an object literal and a string a
   assert.match(out, /name: 'cta-section',/)
   assert.match(out, /description: 'cta-section block',/)
 })
+
+test('the block descriptions of the starter and shared templates carry en and es (#683)', () => {
+  const templates = join(import.meta.dirname, '../../../../templates')
+  const dirs = [join(templates, 'blocks'), join(templates, 'projects/starter/blocks'), join(templates, 'features/pages/blocks')]
+  let checked = 0
+  for (const dir of dirs) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const file = join(dir, entry.name, 'config.ts')
+      if (!entry.isDirectory() || !existsSync(file)) continue
+      const text = readBlockText(readFileSync(file, 'utf8'), 'description')
+      assert.equal(typeof text, 'object', `${file}: description per locale`)
+      assert.ok(text.en && text.es && text.es !== text.en, `${file}: en and es differ`)
+      checked++
+    }
+  }
+  assert.equal(checked, 11)
+})
