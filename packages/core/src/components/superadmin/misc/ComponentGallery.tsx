@@ -464,9 +464,9 @@ export function ComponentGallery() {
                         <div
                           key={i}
                           className="bg-primary rounded-sm flex-1"
-                          style={{ 
-                            height: `${Math.random() * 60 + 20}%`,
-                            opacity: Math.random() * 0.4 + 0.6 
+                          style={{
+                            height: `${20 + ((i * 37) % 60)}%`,
+                            opacity: 0.6 + ((i * 13) % 40) / 100
                           }}
                         />
                       ))}
