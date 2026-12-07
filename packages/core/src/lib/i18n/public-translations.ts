@@ -1,4 +1,4 @@
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { PUBLIC_IN_DEFAULT_LOCALE } from '@nextsparkjs/registries/request-locale'
 import { I18N_CONFIG } from '../config'
 
@@ -13,4 +13,9 @@ export function getPublicTranslations(namespace?: string) {
   return PUBLIC_IN_DEFAULT_LOCALE
     ? getTranslations({ locale: I18N_CONFIG.defaultLocale, namespace })
     : getTranslations(namespace)
+}
+
+/** The locale `getPublicTranslations` reads its messages in. */
+export function getPublicLocale() {
+  return PUBLIC_IN_DEFAULT_LOCALE ? Promise.resolve(I18N_CONFIG.defaultLocale) : getLocale()
 }

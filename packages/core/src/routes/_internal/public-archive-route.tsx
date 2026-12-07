@@ -13,8 +13,8 @@ import { notFound } from 'next/navigation'
 import { PublicEntityGrid } from '@nextsparkjs/core/components/public/entities/PublicEntityGrid'
 import type { EntityConfig } from '@nextsparkjs/core/lib/entities/types'
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
-import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
-import { localizeEntityConfig, type EntityTextTranslator } from '@nextsparkjs/core/lib/entities/entity-text'
+import { getPublicLocale, getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
+import { entityNameInText, localizeEntityConfig, type EntityTextTranslator } from '@nextsparkjs/core/lib/entities/entity-text'
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>
 
@@ -34,9 +34,9 @@ async function ArchiveGrid({ config, searchParams }: { config: EntityConfig; sea
  * the locale the public pages render in; the config's own name stays the fallback of an entity without a catalog.
  */
 async function archiveTexts(config: EntityConfig) {
-  const t = await getPublicTranslations()
+  const [t, locale] = await Promise.all([getPublicTranslations(), getPublicLocale()])
   const name = localizeEntityConfig(config, t as unknown as EntityTextTranslator).names.plural
-  return { name, intro: t('public.route.browseAll', { entities: name.toLowerCase() }) }
+  return { name, intro: t('public.route.browseAll', { entities: entityNameInText(name, locale) }) }
 }
 
 /** The title and the line under it; async, so the route itself keeps its synchronous guards. */
