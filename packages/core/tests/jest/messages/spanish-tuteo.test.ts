@@ -102,5 +102,5 @@ describe('the Spanish catalogs use tuteo', () => {
   test('no code comment, doc or template has a vos form', () => {
     const hits = codeFiles.flatMap(file => (readFileSync(file, 'utf8').match(VOS_FORMS) ?? []).map(word => `${path.relative(ROOT, file)}: ${word}`))
     expect(hits).toEqual([])
-  })
+  }, 30_000) // reads thousands of files synchronously; the 5 s default is tight on a loaded machine
 })
