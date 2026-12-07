@@ -262,16 +262,18 @@ export async function executeAction(action: ScheduledAction): Promise<void> {
 /**
  * Execute a promise with timeout
  */
-async function executeWithTimeout<T>(
+export async function executeWithTimeout<T>(
   promise: Promise<T>,
   timeoutMs: number,
   timeoutMessage: string
 ): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>
   const timeoutPromise = new Promise<never>((_, reject) => {
-    setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs)
+    timer = setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs)
   })
 
-  return Promise.race([promise, timeoutPromise])
+  // Clear the timer once the action settles, or a one-off cron/script process stays alive until timeoutMs
+  return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timer))
 }
 
 /**
