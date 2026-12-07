@@ -9,7 +9,7 @@ import {
   Code,
 } from "lucide-react";
 import { cn } from '../../lib/utils';
-import { useShowSuperadminLink } from '../app/guards/SuperAdminGuard';
+import { useShowSuperadminLink } from '../app/guards/superadmin-link';
 import { Button } from '../ui/button';
 import { useState } from "react";
 import { useTranslations } from "next-intl";

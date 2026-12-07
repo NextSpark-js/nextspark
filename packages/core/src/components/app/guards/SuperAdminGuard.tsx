@@ -165,6 +165,7 @@ export function useCanAccessAdmin(): boolean {
   return session?.user?.role === 'superadmin' || session?.user?.role === 'developer';
 }
 
+// #690: this hook is duplicated in ./superadmin-link.ts (the DevTools sidebar must not load this whole module). Keep both identical.
 /**
  * Whether the link to the superadmin area is shown (#679): the top bar and the mobile "more" sheet follow this one rule.
  * With `features.superadmin: false` the area is not served (#425); `topbar.superadminAccess` says whether the link is

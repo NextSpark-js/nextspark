@@ -5,6 +5,8 @@
 import { render } from '@testing-library/react'
 
 let access: { enabled: boolean; showToDevelopers?: boolean } | undefined = { enabled: true, showToDevelopers: true }
+// #690: the sidebar loads only the small hook module, never the whole guard (Card, Button, router...)
+jest.mock('@/core/components/app/guards/SuperAdminGuard', () => { throw new Error('DevtoolsSidebar must not load SuperAdminGuard') })
 jest.mock('@/core/lib/auth-client', () => ({ useSession: () => ({ data: { user: { role: 'developer' } }, isPending: false }) }))
 jest.mock('@/core/lib/config/config-client', () => ({ MOBILE_NAV_CONFIG: { moreSheetItems: [] }, getTopbarFeatureConfig: () => access }))
 jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
