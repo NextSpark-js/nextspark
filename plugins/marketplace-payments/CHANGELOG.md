@@ -4,6 +4,8 @@ All notable changes to `@nextsparkjs/plugin-marketplace-payments` will be docume
 
 ## [Unreleased]
 
+## [0.1.0-beta.207] - 2026-12-06
+
 ### Fixed
 
 - **The Spanish texts of the plugin speak with "tú" (#649).** Six texts said "Conectá", "Probá", "Empezá", "No tenés" and "Recibís"; they say "Conecta", "Prueba", "Empieza", "No tienes" and "Recibes".

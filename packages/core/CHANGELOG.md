@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-beta.207] - 2026-12-06
+
 ### Upgrading from 0.1.0-beta.206
 
 - **A project created from the starter template (the default preset) with 0.1.0-beta.206 or older shows the block descriptions in its own language (#683).** The page editor's block palette and `/devtools/blocks` showed the descriptions of `blocks/*/config.ts` in English in every language. To take the fix, replace the `description` of each block config you have not edited with the per-language form the template now uses, for example `description: { en: 'Full-width hero section with title, subtitle, CTA button, and background image', es: 'Sección hero de ancho completo con título, subtítulo, botón de acción e imagen de fondo' }`, and add the languages of your project; the texts are in `node_modules/@nextsparkjs/core/templates/projects/starter/blocks/*/config.ts`. A language without a text falls back to English, then to the default language (#685). After the change, `GET /api/v1/blocks`, `GET /api/v1/blocks/[slug]` and `GET /api/v1/devtools/blocks` return those descriptions as the per-language object instead of a string (see Fixed).
