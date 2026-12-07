@@ -1,6 +1,6 @@
 /**
  * The cleanup timers of the in-memory caches must not keep a Node process alive: a `next dev` static-paths worker
- * that imports the caches otherwise outlives Next's 500 ms grace and is killed with SIGTERM (#ISSUE).
+ * that imports the caches otherwise outlives Next's 500 ms grace and is killed with SIGTERM (#688).
  */
 describe('api cache cleanup timers', () => {
   const env = process.env.NODE_ENV
