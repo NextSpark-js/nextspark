@@ -4,7 +4,7 @@ All notable changes to `@nextsparkjs/plugin-marketplace-payments` will be docume
 
 ## [Unreleased]
 
-## [0.1.0-beta.207] - 2026-12-07
+## [0.1.0-beta.207] - 2026-12-08
 
 ### Fixed
 
