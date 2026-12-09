@@ -73,7 +73,7 @@ function literalKeys(file: string): string[] {
   const visit = (node: ts.Node): void => {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
       const call = ts.isAwaitExpression(node.initializer) ? node.initializer.expression : node.initializer
-      if (ts.isCallExpression(call) && /^(useTranslations|getTranslations)$/.test(call.expression.getText(source))) {
+      if (ts.isCallExpression(call) && /^(useTranslations|getTranslations|getPublicTranslations)$/.test(call.expression.getText(source))) {
         const [arg] = call.arguments
         if (arg && ts.isStringLiteralLike(arg)) namespaces.set(node.name.text, arg.text)
         else namespaces.delete(node.name.text)

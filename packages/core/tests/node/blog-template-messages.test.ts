@@ -34,6 +34,8 @@ test('the /authors heading and intro come from the template messages, in en and 
   assert.ok(es.title && es.subtitle && es.title !== en.title && es.subtitle !== en.subtitle)
   const page = fs.readFileSync(path.join(BLOG, 'templates/(public)/authors/page.tsx'), 'utf8')
   assert.match(page, /t\('authors\.title'\)/)
+  assert.doesNotMatch(page, /['"]use client['"]/, 'the heading is rendered on the server')
+  assert.match(page, /getPublicTranslations\('blog'\)/)
   assert.doesNotMatch(page, /Our Authors|Meet the writers/)
 })
 
@@ -42,6 +44,8 @@ test('the author page gets its <title> from a server layout that reads the autho
   assert.doesNotMatch(layout, /['"]use client['"]/)
   assert.match(layout, /export async function generateMetadata/)
   assert.match(layout, /getAuthorName\(username\)/)
+  assert.match(layout, /t\('author\.notFound'\)/)
+  assert.doesNotMatch(layout, /Author not found|Posts by/)
   assert.match(layout, /pageMetadata\(\{ title: name/)
   const lib = fs.readFileSync(path.join(BLOG, 'lib/public-posts.ts'), 'utf8')
   assert.match(lib, /export async function getAuthorName[\s\S]*?'use cache'/)
