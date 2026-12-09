@@ -26,7 +26,7 @@ pnpm update-core --help                     # Help
 
 `update-core` goes straight to the target: it does not stop at the versions in between. A project that skips versions (`0.1.0-beta.205` to `0.1.0-beta.207`, say) applies the "Upgrading from" section of every version in between, oldest first, from the `CHANGELOG.md` of `@nextsparkjs/core` (`node_modules/@nextsparkjs/core/CHANGELOG.md`), after the update and before the build.
 
-The rewrites of project code (the "Project code" row below) of every version in between run by themselves: `update-core` applies each code migration of the releases it crosses, so those do not need to be done by hand.
+The rewrites of project code (the "Project code" row below) of every version in between run by themselves: `update-core` applies each code migration of the releases it crosses, so those do not need to be done by hand. That holds when the installed version is 0.1.0-beta.200 or later: the updater that runs is the installed one, and an older one has no such step (run `code-migrations.mjs` as that row says).
 
 Run it where the `package.json` that depends on `@nextsparkjs/core` is: the project root, or `web/` in a web-mobile project. `pnpm install` runs where `pnpm-lock.yaml` is, which in a web-mobile project is the directory above `web/`.
 
