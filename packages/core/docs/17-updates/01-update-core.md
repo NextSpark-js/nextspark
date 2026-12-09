@@ -244,6 +244,8 @@ Registry lookups go through `pnpm view`, so they use the registry your project's
 
 `New core migrations` and the `db:migrate` step only appear when the new core brings migrations the previous one didn't have.
 
+The steps are printed in this order, but follow the order of this guide and of the upgrade notes: notes, backup, `pnpm db:migrate`, then build. Building first also works.
+
 When core raises the version line of a dependency your project also declares, the update raises it for core's peer dependencies (`next`, `react`, `react-dom`, and the optional ones the project declares) and for `better-auth` and `zod`, because `nextspark prepare` stops on a `next` below what core supports and a second copy of those two cannot work. The new core is only known once it is installed, so after the first `pnpm install` the update compares your declared ranges with core's, writes core's range for each of those below it, and runs `pnpm install` again before `prepare`. It never adds a dependency the project does not declare, never lowers one, and leaves `workspace:`, `catalog:`, git and tag specs alone:
 
 ```
@@ -282,7 +284,7 @@ The comparison is between the lowest version your declared range allows and the 
 `pnpm update-core` runs the updater installed in your project. An update that starts on `0.1.0-beta.198` or earlier therefore runs that release's updater, which sets the `@nextsparkjs` pins and installs but neither raises nor lists the third-party versions the new core needs, and its `nextspark prepare` stops (`NS_HOST_UNSUPPORTED_NEXT_VERSION` for `next`). Raise them yourself first, then update:
 
 1. Read what the target needs: `pnpm view @nextsparkjs/core@<target> dependencies peerDependencies`. It declares many dependencies; the ones that stop a build or a start are the ones in the command below.
-2. For `0.1.0-beta.199`, run `pnpm add next@~16.4.2 better-auth@~1.7.7 @better-fetch/fetch@1.3.2 zod@^4.5.4 @vercel/blob@^2.8.2` and `pnpm add -D eslint-config-next@~16.4.2` (the same command as the `0.1.0-beta.199` release notes, "Upgrading from 0.1.0-beta.198"), For `0.1.0-beta.204` or later, use `next@~16.4.5` and `eslint-config-next@~16.4.5` in those two commands instead (an earlier 16.4 patch makes `nextspark prepare` stop with `NS_HOST_UNSUPPORTED_NEXT_VERSION`). Then commit: `update-core` starts only from a clean git tree.
+2. For `0.1.0-beta.199`, run `pnpm add next@~16.4.2 better-auth@~1.7.13 @better-fetch/fetch@1.3.3 zod@^4.5.4 @vercel/blob@^2.8.2` and `pnpm add -D eslint-config-next@~16.4.2` (the `0.1.0-beta.199` release notes, "Upgrading from 0.1.0-beta.198", give `better-auth@~1.7.7` and `@better-fetch/fetch@1.3.2`; a `~1.7.7` range installs the latest 1.7 release, whose Better Auth depends on `@better-fetch/fetch` 1.3.3, so use the pair above), For `0.1.0-beta.204` or later, use `next@~16.4.5` and `eslint-config-next@~16.4.5` in those two commands instead (an earlier 16.4 patch makes `nextspark prepare` stop with `NS_HOST_UNSUPPORTED_NEXT_VERSION`). Then commit: `update-core` starts only from a clean git tree.
 3. `pnpm update-core --version <target>`.
 
 From the target onward, later updates raise these themselves, and no manual step is needed.
