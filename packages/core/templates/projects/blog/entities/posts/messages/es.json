@@ -52,7 +52,7 @@
     "publishedAt": {
       "label": "Fecha de Publicación",
       "placeholder": "Seleccionar fecha...",
-      "description": "Cuándo se publicó o se publicará la publicación"
+      "description": "Cuándo se publicó o se publicará"
     },
     "createdAt": {
       "label": "Creado",
@@ -80,7 +80,7 @@
     "created": "Publicación creada exitosamente",
     "updated": "Publicación actualizada exitosamente",
     "deleted": "Publicación eliminada exitosamente",
-    "published": "Publicación publicada exitosamente",
+    "published": "Se publicó con éxito",
     "unpublished": "Publicación despublicada",
     "confirmDelete": "¿Estás seguro de que quieres eliminar esta publicación? Esta acción no se puede deshacer."
   },

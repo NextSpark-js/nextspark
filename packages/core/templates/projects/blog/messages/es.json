@@ -39,8 +39,8 @@
 
     "author": {
       "profileTitle": "Perfil de {name}",
-      "postsCount": "{count} publicaciones publicadas",
-      "postsCountSingular": "{count} publicación publicada",
+      "postsCount": "{count} publicaciones",
+      "postsCountSingular": "{count} publicación",
       "viewAllPosts": "Ver todas las publicaciones",
       "followOn": "Seguir en {platform}",
       "visitWebsite": "Visitar sitio web",
@@ -60,8 +60,8 @@
       "editProfile": "Editar Perfil",
       "publishPost": "Publicar",
       "unpublishPost": "Despublicar",
-      "confirmPublish": "¿Estás seguro de que quieres publicar esta publicación?",
-      "confirmUnpublish": "¿Estás seguro de que quieres despublicar esta publicación?",
+      "confirmPublish": "¿Estás seguro de que quieres publicarla?",
+      "confirmUnpublish": "¿Estás seguro de que quieres despublicarla?",
       "statusDraft": "Borrador",
       "statusPublished": "Publicado"
     },
