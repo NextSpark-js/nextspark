@@ -5,7 +5,7 @@
  * a `send-code` step replaces the email provider with one that sends, answers { success: false } or throws.
  * Started by registration-gates.test.ts and social-providers.test.ts under tsx with this folder's tsconfig.
  */
-import { createPrivateKey, createPublicKey, sign } from 'node:crypto'
+import { generateKeyPairSync, sign } from 'node:crypto'
 import { createServer } from 'node:net'
 import { NextRequest } from 'next/server'
 
@@ -62,6 +62,8 @@ let googleEmailVerified = true
 let googleName = 'Google User'
 let github: Extract<Step, { op: 'github' }> | null = null
 let apple: Extract<Step, { op: 'apple' }> | null = null
+// Apple signs its id tokens with RS256 and Better Auth accepts only that (the client secret of the web flow is the ES256 one)
+const appleIdTokenKeys = generateKeyPairSync('rsa', { modulusLength: 2048 })
 // What Apple's token endpoint received as client_secret
 let appleClientSecret: string | undefined
 const part = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
@@ -94,8 +96,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     return jsonResponse({ access_token: 'stub-apple-access', id_token: idToken, token_type: 'Bearer', expires_in: 600 })
   }
   if (url === 'https://appleid.apple.com/auth/keys') {
-    const jwk = createPublicKey(createPrivateKey(process.env.APPLE_PRIVATE_KEY!)).export({ format: 'jwk' })
-    return jsonResponse({ keys: [{ ...jwk, kid: 'stub-apple-kid', alg: 'ES256', use: 'sig' }] })
+    return jsonResponse({ keys: [{ ...appleIdTokenKeys.publicKey.export({ format: 'jwk' }), kid: 'stub-apple-kid', alg: 'RS256', use: 'sig' }] })
   }
   if (url.startsWith('https://oauth2.googleapis.com/token')) {
     const idToken = `${part({ alg: 'none', typ: 'JWT' })}.${part({ sub: `google-${googleEmail}`, email: googleEmail, email_verified: googleEmailVerified, name: googleName, iss: 'https://accounts.google.com', aud: process.env.GOOGLE_CLIENT_ID, exp: Math.floor(Date.now() / 1000) + 600, iat: Math.floor(Date.now() / 1000) })}.`
@@ -247,8 +248,8 @@ async function run(step: Step) {
     }
     case 'apple-id-token': {
       const now = Math.floor(Date.now() / 1000)
-      const input = `${part({ alg: 'ES256', kid: 'stub-apple-kid', typ: 'JWT' })}.${part({ iss: 'https://appleid.apple.com', aud: process.env.APPLE_CLIENT_ID, sub: `apple-native-${step.email}`, email: step.email, email_verified: step.emailVerified, iat: now, exp: now + 600 })}`
-      const signature = sign('sha256', Buffer.from(input), { key: createPrivateKey(process.env.APPLE_PRIVATE_KEY!), dsaEncoding: 'ieee-p1363' }).toString('base64url')
+      const input = `${part({ alg: 'RS256', kid: 'stub-apple-kid', typ: 'JWT' })}.${part({ iss: 'https://appleid.apple.com', aud: process.env.APPLE_CLIENT_ID, sub: `apple-native-${step.email}`, email: step.email, email_verified: step.emailVerified, iat: now, exp: now + 600 })}`
+      const signature = sign('sha256', Buffer.from(input), appleIdTokenKeys.privateKey).toString('base64url')
       const res = await authRoute.POST(json('/api/auth/sign-in/social', { provider: 'apple', idToken: { token: `${input}.${signature}` } }))
       const text = await res.clone().text()
       return { ...(await outcome(res)), body: text.slice(0, 300), setsSession: res.headers.getSetCookie().some(c => c.includes('session_token')) }
