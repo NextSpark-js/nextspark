@@ -23,6 +23,7 @@ import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit';
 import { ownAvatarImageSchema, updateProfileSchema } from '@nextsparkjs/core/lib/users/schema';
 import { containsPattern, LIKE_ESCAPE_CLAUSE } from '@nextsparkjs/core/lib/utils/like-pattern';
 import { searchTermTooLongError } from '@nextsparkjs/core/lib/api/error-response';
+import { I18N_CONFIG } from '@nextsparkjs/core/lib/config';
 
 // The profile fields take the limits of updating a user (`updateProfileSchema`); a new user needs a first and a last name
 const createUserSchema = updateProfileSchema
@@ -33,7 +34,7 @@ const createUserSchema = updateProfileSchema
     lastName: updateProfileSchema.shape.lastName.unwrap().min(1, 'Last name is required'),
     country: updateProfileSchema.shape.country.unwrap(),
     image: ownAvatarImageSchema.optional(),
-    language: updateProfileSchema.shape.language.unwrap().default('en'),
+    language: updateProfileSchema.shape.language, // no default here: the route falls back to the project default locale (#697)
     timezone: updateProfileSchema.shape.timezone.unwrap().default('UTC'),
     role: z.enum(ASSIGNABLE_USER_ROLES).default('member'),
     metas: z.record(z.string(), z.any()).optional()
@@ -198,7 +199,7 @@ export const POST = withRateLimitTier(withApiLogging(async (req: NextRequest): P
         validatedData.lastName,
         validatedData.country,
         validatedData.image || null,
-        validatedData.language,
+        validatedData.language ?? I18N_CONFIG.defaultLocale, // the project's default language, as a sign-up gets (#697)
         validatedData.timezone,
         validatedData.role
       ],
