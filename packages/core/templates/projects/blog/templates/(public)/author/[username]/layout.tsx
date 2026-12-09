@@ -14,7 +14,8 @@ interface LayoutProps {
 
 export async function generateMetadata({ params }: Pick<LayoutProps, 'params'>): Promise<Metadata> {
   const { username } = await params
-  const [name, t] = await Promise.all([getAuthorName(username), getPublicTranslations('blog')])
+  const t = await getPublicTranslations('blog')
+  const name = await getAuthorName(username)
   if (!name) return { title: t('author.notFound'), robots: { index: false } }
   return pageMetadata({ title: name, description: t('author.moreFrom', { name }), path: `/author/${encodeURIComponent(username)}` })
 }
