@@ -24,6 +24,8 @@ pnpm update-core --help                     # Help
 
 `update-core` is a command of `@nextsparkjs/core` itself, so `pnpm update-core` works in any project that installs a release of core that ships it, whether or not its `package.json` has an `update-core` script.
 
+`update-core` goes straight to the target: it does not stop at the versions in between. A project that skips versions (`0.1.0-beta.205` to `0.1.0-beta.207`, say) applies the "Upgrading from" section of every version in between, oldest first, from the `CHANGELOG.md` of `@nextsparkjs/core` (`node_modules/@nextsparkjs/core/CHANGELOG.md`), after the update and before the build.
+
 Run it where the `package.json` that depends on `@nextsparkjs/core` is: the project root, or `web/` in a web-mobile project. `pnpm install` runs where `pnpm-lock.yaml` is, which in a web-mobile project is the directory above `web/`.
 
 In a web-mobile project `update-core` writes `web/package.json` and, for the floors, the project's other workspace packages (see the table below), not their `@nextsparkjs` pins. `@nextsparkjs` pins in `mobile/package.json` or in the workspace root's `package.json` (`@nextsparkjs/ai-workflow`, say) stay where they were; the run ends by listing each one that is not at the target, and the `pnpm install` to run after you set them.
