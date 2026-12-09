@@ -154,7 +154,9 @@ for (const template of fs.readdirSync(TEMPLATES)) {
     const own = templateMessages(template)
     const locales = Object.keys(own)
     assert.ok(locales.length > 0, `${template} ships no messages`)
-    const byLocale = Object.fromEntries(locales.map(l => [l, merge(coreMessages(LOCALES.includes(l) ? l : 'en'), own[l])]))
+    // The template's locale over its own English, as the runtime reads it (fallback chain locale -> en): a key only
+    // en and es hold renders in English in fr, de, it and pt (#694).
+    const byLocale = Object.fromEntries(locales.map(l => [l, merge(merge(coreMessages(LOCALES.includes(l) ? l : 'en'), l === 'en' ? {} : own.en ?? {}), own[l])]))
     const files = ['components', 'templates', 'blocks', 'lib'].flatMap(d => walk(path.join(TEMPLATES, template, d)))
     assert.deepEqual(missing(files, byLocale), [])
   })

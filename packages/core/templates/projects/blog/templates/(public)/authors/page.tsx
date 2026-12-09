@@ -8,6 +8,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import Image from 'next/image'
 import { User } from 'lucide-react'
 import { withBasePath, withBasePathIfInApp } from '@nextsparkjs/core/lib/base-path'
@@ -22,6 +23,7 @@ interface Author {
 }
 
 export default function AuthorsPage() {
+  const t = useTranslations('blog')
   const [authors, setAuthors] = useState<Author[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -91,10 +93,10 @@ export default function AuthorsPage() {
       {/* Page Header */}
       <section className="py-12 border-b border-border">
         <h1 className="font-serif text-3xl md:text-4xl font-bold mb-4">
-          Our Authors
+          {t('authors.title')}
         </h1>
         <p className="text-lg text-muted-foreground">
-          Meet the writers who share their stories, ideas, and expertise on our platform.
+          {t('authors.subtitle')}
         </p>
       </section>
 

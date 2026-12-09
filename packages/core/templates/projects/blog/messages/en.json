@@ -32,6 +32,11 @@
       "subscribe": "Subscribe"
     },
 
+    "authors": {
+      "title": "Our Authors",
+      "subtitle": "Meet the writers who share their stories, ideas, and expertise on our platform."
+    },
+
     "author": {
       "profileTitle": "{name}'s Profile",
       "postsCount": "{count} published posts",

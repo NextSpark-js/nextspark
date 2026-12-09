@@ -57,6 +57,20 @@ export async function getPublishedPostBySlug(slug: string): Promise<PublicPost |
   return rows[0] ?? null
 }
 
+/**
+ * The display name of the author with this username, for the author page's `<title>`. Same lifetime and tag as the post
+ * reads, so a renamed author shows within the hour (the tag is expired by post writes, not by profile edits).
+ */
+export async function getAuthorName(username: string): Promise<string | null> {
+  'use cache'
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 })
+  cacheTag(POSTS_TAG)
+  if (typeof username !== 'string' || username.length === 0 || username.length > MAX_SLUG_LENGTH) return null
+
+  const rows = await queryWithRLS<{ name: string | null }>(`SELECT name FROM users WHERE username = $1`, [username])
+  return rows[0]?.name?.trim() || null
+}
+
 /** The latest published posts other than `postId`. */
 export async function getRelatedPosts(postId: string, limit = 3): Promise<RelatedPost[]> {
   'use cache'

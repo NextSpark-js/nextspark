@@ -32,6 +32,11 @@
       "subscribe": "Suscribirse"
     },
 
+    "authors": {
+      "title": "Nuestros autores",
+      "subtitle": "Conoce a las personas que comparten sus historias, ideas y experiencia en nuestra plataforma."
+    },
+
     "author": {
       "profileTitle": "Perfil de {name}",
       "postsCount": "{count} publicaciones publicadas",

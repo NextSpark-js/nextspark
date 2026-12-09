@@ -19,3 +19,30 @@ test('the es posts entity is named in Spanish (#693)', () => {
   assert.equal(es.entity.singular, 'publicación')
   assert.doesNotMatch(JSON.stringify(es), /\bposts?\b/i)
 })
+
+// #694: the post page renders the title as its h1, so a sample body that opens with `# Title` made two h1.
+test('no sample post body opens with its own h1 (#694)', () => {
+  const sql = fs.readFileSync(path.join(BLOG, 'migrations/999_theme_sample_data.sql'), 'utf8')
+  assert.match(sql, /E'[A-Z][^\n]*\\n\\n## /, 'the sample posts are still there')
+  assert.doesNotMatch(sql, /E'#\s/)
+})
+
+test('the /authors heading and intro come from the template messages, in en and es (#694)', () => {
+  const en = read('messages/en.json').blog.authors
+  const es = read('messages/es.json').blog.authors
+  assert.equal(en.title, 'Our Authors')
+  assert.ok(es.title && es.subtitle && es.title !== en.title && es.subtitle !== en.subtitle)
+  const page = fs.readFileSync(path.join(BLOG, 'templates/(public)/authors/page.tsx'), 'utf8')
+  assert.match(page, /t\('authors\.title'\)/)
+  assert.doesNotMatch(page, /Our Authors|Meet the writers/)
+})
+
+test('the author page gets its <title> from a server layout that reads the author name (#694)', () => {
+  const layout = fs.readFileSync(path.join(BLOG, 'templates/(public)/author/[username]/layout.tsx'), 'utf8')
+  assert.doesNotMatch(layout, /['"]use client['"]/)
+  assert.match(layout, /export async function generateMetadata/)
+  assert.match(layout, /getAuthorName\(username\)/)
+  assert.match(layout, /pageMetadata\(\{ title: name/)
+  const lib = fs.readFileSync(path.join(BLOG, 'lib/public-posts.ts'), 'utf8')
+  assert.match(lib, /export async function getAuthorName[\s\S]*?'use cache'/)
+})
