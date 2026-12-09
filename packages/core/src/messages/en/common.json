@@ -133,7 +133,7 @@
   },
   "a11y": {
     "accessDeveloperArea": "Access Developer area",
-    "accessSuperAdminArea": "Access Super Admin area",
+    "accessSuperAdminArea": "Super Admin Panel",
     "actions": "Actions",
     "actionsAndSettings": "Actions and settings",
     "allNotificationsMarkedRead": "All notifications marked as read",

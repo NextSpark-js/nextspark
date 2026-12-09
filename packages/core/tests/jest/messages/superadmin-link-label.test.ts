@@ -10,6 +10,8 @@ describe.each([['en', en], ['es', es]] as const)('superadmin link label (%s)', (
   test('the top bar reads the heading of the superadmin page', () => {
     expect(m.common.a11y.superAdminArea).toBe(panel)
     expect(m.common.a11y.superAdminAreaTitle).toBe(panel)
+    // The link's accessible name (aria-label) contains its tooltip (WCAG 2.5.3, label in name)
+    expect(m.common.a11y.accessSuperAdminArea).toBe(panel)
   })
   test('the other surfaces read it too', () => {
     expect(m.dashboard.mobileNav.superAdminPanel).toBe(panel)
