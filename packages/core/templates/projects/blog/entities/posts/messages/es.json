@@ -1,43 +1,43 @@
 {
-  "title": "Posts",
-  "singular": "Post",
-  "plural": "Posts",
-  "description": "Gestiona tus posts del blog",
+  "title": "Publicaciones",
+  "singular": "Publicación",
+  "plural": "Publicaciones",
+  "description": "Gestiona las publicaciones de tu blog",
   "fields": {
     "title": {
       "label": "Título",
       "placeholder": "Escribe un título atractivo...",
-      "description": "El título de tu post"
+      "description": "El título de tu publicación"
     },
     "slug": {
       "label": "Slug",
-      "placeholder": "mi-post-del-blog",
+      "placeholder": "mi-publicacion-del-blog",
       "description": "Versión amigable para URL del título"
     },
     "excerpt": {
       "label": "Extracto",
-      "placeholder": "Escribe un breve resumen de tu post...",
+      "placeholder": "Escribe un breve resumen de tu publicación...",
       "description": "Un resumen corto que se muestra en los listados"
     },
     "content": {
       "label": "Contenido",
-      "placeholder": "Comienza a escribir tu post...",
-      "description": "El contenido principal de tu post"
+      "placeholder": "Comienza a escribir tu publicación...",
+      "description": "El contenido principal de tu publicación"
     },
     "featuredImage": {
       "label": "Imagen Destacada",
       "placeholder": "Sube una imagen...",
-      "description": "Imagen principal que se muestra con el post"
+      "description": "Imagen principal que se muestra con la publicación"
     },
     "category": {
       "label": "Categoría",
       "placeholder": "ej., Tecnología, Viajes, Comida",
-      "description": "Categoría principal del post"
+      "description": "Categoría principal de la publicación"
     },
     "tags": {
       "label": "Etiquetas",
       "placeholder": "Agregar etiquetas...",
-      "description": "Palabras clave para ayudar a encontrar este post"
+      "description": "Palabras clave para ayudar a encontrar esta publicación"
     },
     "status": {
       "label": "Estado",
@@ -52,11 +52,11 @@
     "publishedAt": {
       "label": "Fecha de Publicación",
       "placeholder": "Seleccionar fecha...",
-      "description": "Cuándo se publicó/publicará el post"
+      "description": "Cuándo se publicó o se publicará la publicación"
     },
     "createdAt": {
       "label": "Creado",
-      "description": "Cuándo se creó el post"
+      "description": "Cuándo se creó la publicación"
     },
     "updatedAt": {
       "label": "Actualizado",
@@ -64,39 +64,39 @@
     },
     "featured": {
       "label": "Destacado",
-      "description": "Muestra este post en la sección de destacados de la página de inicio"
+      "description": "Muestra esta publicación en la sección de destacados de la página de inicio"
     }
   },
   "actions": {
-    "create": "Nuevo Post",
-    "edit": "Editar Post",
-    "delete": "Eliminar Post",
+    "create": "Nueva Publicación",
+    "edit": "Editar Publicación",
+    "delete": "Eliminar Publicación",
     "publish": "Publicar",
     "unpublish": "Despublicar",
     "saveDraft": "Guardar Borrador",
     "preview": "Vista Previa"
   },
   "messages": {
-    "created": "Post creado exitosamente",
-    "updated": "Post actualizado exitosamente",
-    "deleted": "Post eliminado exitosamente",
-    "published": "Post publicado exitosamente",
-    "unpublished": "Post despublicado",
-    "confirmDelete": "¿Estás seguro de que quieres eliminar este post? Esta acción no se puede deshacer."
+    "created": "Publicación creada exitosamente",
+    "updated": "Publicación actualizada exitosamente",
+    "deleted": "Publicación eliminada exitosamente",
+    "published": "Publicación publicada exitosamente",
+    "unpublished": "Publicación despublicada",
+    "confirmDelete": "¿Estás seguro de que quieres eliminar esta publicación? Esta acción no se puede deshacer."
   },
   "empty": {
-    "title": "Aún no hay posts",
-    "description": "Comienza escribiendo tu primer post del blog.",
-    "action": "Escribe tu primer post"
+    "title": "Aún no hay publicaciones",
+    "description": "Comienza escribiendo tu primera publicación del blog.",
+    "action": "Escribe tu primera publicación"
   },
   "filters": {
-    "all": "Todos los Posts",
+    "all": "Todas las Publicaciones",
     "published": "Publicados",
     "draft": "Borradores",
     "scheduled": "Programados"
   },
   "entity": {
-    "singular": "post",
-    "plural": "Posts"
+    "singular": "publicación",
+    "plural": "Publicaciones"
   }
 }

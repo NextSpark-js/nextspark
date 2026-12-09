@@ -12,16 +12,16 @@
     "publishedOn": "Publicado el",
     "readMore": "Leer más",
     "backToHome": "Volver al Inicio",
-    "backToPosts": "Volver a Posts",
-    "noPosts": "Aún no hay posts",
+    "backToPosts": "Volver a Publicaciones",
+    "noPosts": "Aún no hay publicaciones",
     "noPostsDescription": "Vuelve pronto para ver nuevo contenido.",
 
     "publicFeed": {
       "title": "Últimas Historias",
       "subtitle": "Pensamientos, historias e ideas de nuestra comunidad de escritores",
-      "recentPosts": "Posts Recientes",
+      "recentPosts": "Publicaciones Recientes",
       "loadMore": "Cargar Más",
-      "noResults": "No se encontraron posts",
+      "noResults": "No se encontraron publicaciones",
       "filterByCategory": "Filtrar por Categoría"
     },
 
@@ -34,9 +34,9 @@
 
     "author": {
       "profileTitle": "Perfil de {name}",
-      "postsCount": "{count} posts publicados",
-      "postsCountSingular": "{count} post publicado",
-      "viewAllPosts": "Ver todos los posts",
+      "postsCount": "{count} publicaciones publicadas",
+      "postsCountSingular": "{count} publicación publicada",
+      "viewAllPosts": "Ver todas las publicaciones",
       "followOn": "Seguir en {platform}",
       "visitWebsite": "Visitar sitio web",
       "moreFrom": "Más de {name}",
@@ -45,18 +45,18 @@
     },
 
     "category": {
-      "title": "Posts en {category}",
-      "noResults": "Aún no hay posts en esta categoría"
+      "title": "Publicaciones en {category}",
+      "noResults": "Aún no hay publicaciones en esta categoría"
     },
 
     "dashboard": {
-      "myPosts": "Mis Posts",
-      "newPost": "Nuevo Post",
+      "myPosts": "Mis Publicaciones",
+      "newPost": "Nueva Publicación",
       "editProfile": "Editar Perfil",
       "publishPost": "Publicar",
       "unpublishPost": "Despublicar",
-      "confirmPublish": "¿Estás seguro de que quieres publicar este post?",
-      "confirmUnpublish": "¿Estás seguro de que quieres despublicar este post?",
+      "confirmPublish": "¿Estás seguro de que quieres publicar esta publicación?",
+      "confirmUnpublish": "¿Estás seguro de que quieres despublicar esta publicación?",
       "statusDraft": "Borrador",
       "statusPublished": "Publicado"
     },
@@ -76,7 +76,7 @@
 
 
     "quickActions": {
-      "writePost": "Escribir un nuevo post"
+      "writePost": "Escribir una nueva publicación"
     },
 
     "categories": {
@@ -85,8 +85,8 @@
     },
 
     "search": {
-      "placeholder": "Buscar posts...",
-      "noResults": "No se encontraron posts",
+      "placeholder": "Buscar publicaciones...",
+      "noResults": "No se encontraron publicaciones",
       "resultsFor": "Resultados para"
     },
 
