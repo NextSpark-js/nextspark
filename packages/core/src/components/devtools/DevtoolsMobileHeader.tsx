@@ -4,10 +4,11 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, Code, Menu, X } from "lucide-react";
+import { ArrowLeft, Code, Menu, Shield, X } from "lucide-react";
 import { getPluginNavItems } from "@nextsparkjs/registries/plugin-registry.client";
 import type { PluginNavItem } from "../../types/plugin";
 import { useCommonText } from "../../lib/i18n/common-text";
+import { useShowSuperadminLink } from "../app/guards/superadmin-link";
 import { Button } from "../ui/button";
 import { DevtoolsNav } from "./DevtoolsNav";
 
@@ -26,6 +27,7 @@ export function DevtoolsMobileHeader({ pluginItems: pluginItemsProp }: { pluginI
   const closeText = useCommonText('buttons', 'close', 'Close');
   const pluginItems = pluginItemsProp ?? getPluginNavItems('devtools');
   const pathname = usePathname();
+  const showSuperadmin = useShowSuperadminLink();
   const drawer = useRef<HTMLDialogElement>(null);
 
   // a link of the menu navigates: the drawer closes with it
@@ -87,6 +89,17 @@ export function DevtoolsMobileHeader({ pluginItems: pluginItemsProp }: { pluginI
               <ArrowLeft className="h-5 w-5 flex-shrink-0" />
               {t('exitToDashboard')}
             </Link>
+            {/* the sidebar's rule (#425, #679, #695) */}
+            {showSuperadmin && (
+              <Link
+                href="/superadmin"
+                className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                data-cy="devtools-mobile-go-to-superadmin"
+              >
+                <Shield className="h-5 w-5 flex-shrink-0" />
+                {t('goToSuperadmin')}
+              </Link>
+            )}
           </div>
         </dialog>
       </div>

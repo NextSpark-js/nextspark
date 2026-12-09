@@ -8,6 +8,7 @@ import React from 'react'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 
 let mockPathname = '/devtools'
+let mockShowSuperadmin = false
 
 jest.mock('next-intl', () => {
   const read = (namespace: string, key: string) =>
@@ -22,6 +23,7 @@ jest.mock('next-intl', () => {
     },
   }
 })
+jest.mock('@/core/components/app/guards/superadmin-link', () => ({ useShowSuperadminLink: () => mockShowSuperadmin }))
 jest.mock('next/navigation', () => ({ usePathname: () => mockPathname }))
 jest.mock('@nextsparkjs/registries/plugin-registry.client', () => ({ getPluginNavItems: () => [] }))
 jest.mock('next/link', () => ({ __esModule: true, default: ({ href, children, ...rest }: React.ComponentProps<'a'>) => <a href={href as string} {...rest}>{children}</a> }))
@@ -39,6 +41,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup()
   mockPathname = '/devtools'
+  mockShowSuperadmin = false
 })
 
 const menu = () => document.querySelector('[data-cy="devtools-mobile-menu"]') as HTMLDialogElement
@@ -53,6 +56,16 @@ describe('DevtoolsMobileHeader (#505)', () => {
     expect(menu().open).toBe(true)
     const hrefs = within(menu()).getAllByRole('link').map((link) => link.getAttribute('href'))
     for (const item of DEVTOOLS_NAV_ITEMS) expect(hrefs).toContain(item.href)
+  })
+
+  test('the drawer links to the superadmin area when the sidebar does (#695), and not otherwise', () => {
+    const { unmount } = render(<DevtoolsMobileHeader pluginItems={[]} />)
+    expect(within(menu()).queryByText(en.devtools.goToSuperadmin)).toBeNull()
+    unmount()
+
+    mockShowSuperadmin = true
+    render(<DevtoolsMobileHeader pluginItems={[]} />)
+    expect(within(menu()).getByText(en.devtools.goToSuperadmin).closest('a')).toHaveAttribute('href', '/superadmin')
   })
 
   test('plugin pages are in the menu too', () => {

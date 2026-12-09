@@ -28,7 +28,7 @@
   },
   "exitToDashboard": "Salir de DevTools",
   "exitToDashboardDescription": "Volver al panel principal",
-  "goToSuperadmin": "Panel Super Admin",
+  "goToSuperadmin": "Panel de Super Admin",
   "goToSuperadminDescription": "Ir al área de super administrador",
   "restrictedArea": "Área de Desarrollador",
   "developerAccessOnly": "Solo acceso de desarrollador",
