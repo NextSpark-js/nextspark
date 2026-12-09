@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-beta.208] - 2026-12-09
+
 ### Upgrading from 0.1.0-beta.207
 
 Order of the steps: `pnpm update-core`, review and commit the result, the notes below that apply to your project (some copy migration files into it), a backup of the database if it holds real data, `pnpm db:migrate`, `pnpm build`. The procedure is in the core docs, "Core Update Command" (`docs/17-updates/01-update-core.md`). `update-core` goes straight to the latest version (or the one in `--version`), so a project that skips versions reads the "Upgrading from" sections of every version in between, oldest first.
