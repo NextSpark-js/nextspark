@@ -244,7 +244,7 @@ Registry lookups go through `pnpm view`, so they use the registry your project's
 
 `New core migrations` and the `db:migrate` step only appear when the new core brings migrations the previous one didn't have.
 
-The steps are printed in this order, but follow the order of this guide and of the upgrade notes: notes, backup, `pnpm db:migrate`, then build. Building first also works.
+The steps are printed in this order, but follow the order of this guide and of the upgrade notes: notes, backup, `pnpm db:migrate`, then build.
 
 When core raises the version line of a dependency your project also declares, the update raises it for core's peer dependencies (`next`, `react`, `react-dom`, and the optional ones the project declares) and for `better-auth` and `zod`, because `nextspark prepare` stops on a `next` below what core supports and a second copy of those two cannot work. The new core is only known once it is installed, so after the first `pnpm install` the update compares your declared ranges with core's, writes core's range for each of those below it, and runs `pnpm install` again before `prepare`. It never adds a dependency the project does not declare, never lowers one, and leaves `workspace:`, `catalog:`, git and tag specs alone:
 
