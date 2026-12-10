@@ -96,5 +96,75 @@ export function createPool(label: string, config: PoolConfig): Pool {
   });
   // The pool re-emits an idle client's error; the client listener above already logged it. Needed so it is not thrown.
   pool.on('error', () => {});
+  retryStalledConnect(pool, label);
+  const registry = poolRegistry();
+  registry.pools.push({ pool, label });
+  for (const hook of registry.hooks) runPoolHook(hook, pool, label);
   return pool;
+}
+
+export type PoolHook = (pool: Pool, label: string) => void;
+
+/**
+ * On globalThis, not in module scope: Next.js can bundle instrumentation.ts and the routes with separate copies of
+ * this module, and a hook registered from one must still reach the pools created by the other.
+ * ponytail: keeps every pool created for the life of the process; core creates a handful, all long-lived.
+ */
+function poolRegistry(): { hooks: PoolHook[]; pools: Array<{ pool: Pool; label: string }> } {
+  const g = globalThis as unknown as Record<symbol, ReturnType<typeof poolRegistry> | undefined>;
+  return (g[Symbol.for('nextspark.db-pool.registry')] ??= { hooks: [], pools: [] });
+}
+
+function runPoolHook(hook: PoolHook, pool: Pool, label: string): void {
+  try {
+    hook(pool, label);
+  } catch (err) {
+    console.warn(`[DB] ${label} pool: an onPoolCreated hook failed (${describePoolError(err)}); the pool works without it.`);
+  }
+}
+
+/**
+ * Runs `hook` on every pool core creates: the ones already created and the ones to come. Core does not depend on any
+ * platform; a project wires its own, e.g. on Vercel, from its instrumentation.ts before core's register():
+ *   onPoolCreated(attachDatabasePool) // from '@vercel/functions'
+ * which keeps the function alive until idle connections close, so none is left open when the instance is frozen.
+ * A hook registered twice runs once; a hook that throws is logged and the pool works without it.
+ */
+export function onPoolCreated(hook: PoolHook): void {
+  const registry = poolRegistry();
+  if (registry.hooks.includes(hook)) return;
+  registry.hooks.push(hook);
+  for (const { pool, label } of registry.pools) runPoolHook(hook, pool, label);
+}
+
+/**
+ * A connect can fail on a socket that never finished its handshake: on serverless the function is frozen mid-connect
+ * and, once thawed, the connection timeout fires at once on a handshake that is long dead. A fresh socket usually
+ * works, so retry once. Only failures before the server answered are retried (no SQLSTATE: not a bad password or a
+ * full server), and never pg-pool's own wait for a free slot. No query has run yet, so nothing can execute twice.
+ */
+function isRetryableConnectError(err: unknown): boolean {
+  const e = err as { code?: unknown; message?: unknown } | null | undefined;
+  if (typeof e?.code === 'string' && /^[0-9A-Z]{5}$/.test(e.code)) return false;
+  return !/timeout exceeded when trying to connect/.test(String(e?.message ?? ''));
+}
+
+function retryStalledConnect(pool: Pool, label: string): void {
+  type Done = (err: Error | undefined, client?: PoolClient, release?: (err?: Error | boolean) => void) => void;
+  const connect = pool.connect as unknown as (this: Pool) => Promise<PoolClient>;
+  const connectRetrying = async (): Promise<PoolClient> => {
+    try {
+      return await connect.call(pool);
+    } catch (err) {
+      if (!isRetryableConnectError(err)) throw err;
+      console.warn(`[DB] ${label} pool: connect failed (${describePoolError(err)}); retrying once.`);
+      return connect.call(pool);
+    }
+  };
+  // pool.query() calls this.connect(cb), so the override covers it as well as pool.connect()
+  (pool as unknown as { connect: (cb?: Done) => Promise<PoolClient> | void }).connect = (cb?: Done) => {
+    const connecting = connectRetrying();
+    if (!cb) return connecting;
+    connecting.then(client => cb(undefined, client, (err?: Error | boolean) => client.release(err)), err => cb(err as Error));
+  };
 }

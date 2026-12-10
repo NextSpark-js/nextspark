@@ -3,14 +3,16 @@
  */
 import { describe, test, expect, jest, beforeEach } from '@jest/globals'
 
-const poolInstances: Array<{ options: Record<string, unknown>; on: jest.Mock }> = []
+const poolInstances: Array<{ options: Record<string, unknown>; on: jest.Mock; connect: () => Promise<unknown> }> = []
+/** What the mocked pg-pool connect answers, one entry per attempt. */
+let connectResults: unknown[] = []
 
 /** The handler registered for a pool event. */
 const handlerFor = (pool: { on: jest.Mock }, event: string) =>
   (pool.on.mock.calls.find(([name]) => name === event) as [string, (...args: unknown[]) => void])[1]
 jest.mock('pg', () => ({
   Pool: jest.fn((options: Record<string, unknown>) => {
-    const pool = { options, on: jest.fn() }
+    const pool = { options, on: jest.fn(), connect: jest.fn(() => { const err = connectResults.shift(); return err ? Promise.reject(err) : Promise.resolve({ id: 'client' }) }) }
     poolInstances.push(pool)
     return pool
   }),
@@ -18,6 +20,7 @@ jest.mock('pg', () => ({
 
 import {
   createPool,
+  onPoolCreated,
   describePoolError,
   parseTimeoutMs,
   poolTimeouts,
@@ -28,6 +31,7 @@ import {
 describe('createPool', () => {
   beforeEach(() => {
     poolInstances.length = 0
+    connectResults = []
     delete process.env.DB_QUERY_TIMEOUT_MS
     delete process.env.DB_STATEMENT_TIMEOUT_MS
   })
@@ -111,6 +115,65 @@ describe('createPool', () => {
     failing.query('SELECT 1', () => {})
     expect(failing._queryable).toBe(true)
     expect(destroy).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('createPool connect retry', () => {
+  beforeEach(() => { poolInstances.length = 0; connectResults = [] })
+  const connectWith = async (...results: unknown[]) => {
+    connectResults = [...results]
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    const pool = createPool('app', {}) as unknown as { connect: () => Promise<unknown> }
+    const outcome = await pool.connect().then(client => ({ client }), (error: Error) => ({ error }))
+    const attempts = results.length - connectResults.length
+    const warned = warn.mock.calls.map(c => String(c[0]))
+    warn.mockRestore()
+    return { ...outcome, attempts, warned }
+  }
+
+  test('a connect that failed before the server answered is retried once, and logged without the message', async () => {
+    const r = await connectWith(new Error('Connection terminated due to connection timeout'), undefined)
+    expect(r).toMatchObject({ client: { id: 'client' }, attempts: 2 })
+    expect(r.warned).toEqual(['[DB] app pool: connect failed (Error); retrying once.'])
+  })
+
+  test('only once: a second failure reaches the caller', async () => {
+    const r = await connectWith(new Error('first'), new Error('second'))
+    expect(r).toMatchObject({ attempts: 2, error: { message: 'second' } })
+  })
+
+  test('a server answer (SQLSTATE) and the wait for a free slot are not retried', async () => {
+    expect(await connectWith(Object.assign(new Error('password'), { code: '28P01' }), undefined)).toMatchObject({ attempts: 1, error: { code: '28P01' } })
+    expect(await connectWith(Object.assign(new Error('too many'), { code: '53300' }), undefined)).toMatchObject({ attempts: 1 })
+    expect(await connectWith(new Error('timeout exceeded when trying to connect'), undefined)).toMatchObject({ attempts: 1 })
+  })
+})
+
+describe('onPoolCreated', () => {
+  beforeEach(() => {
+    poolInstances.length = 0
+    delete (globalThis as Record<symbol, unknown>)[Symbol.for('nextspark.db-pool.registry')]
+  })
+
+  test('runs the hook on the pools created before and after it, with their label, once per hook', () => {
+    const before = createPool('app', {})
+    const hook = jest.fn()
+    onPoolCreated(hook)
+    onPoolCreated(hook)
+    const after = createPool('auth', {})
+    expect(hook.mock.calls).toEqual([[before, 'app'], [after, 'auth']])
+  })
+
+  test('a hook that throws is logged with its class only, and the pool and later hooks still work', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    const later = jest.fn()
+    onPoolCreated(() => { throw new TypeError('secret detail') })
+    onPoolCreated(later)
+    const pool = createPool('app', {})
+    expect(pool).toBe(poolInstances[0])
+    expect(later).toHaveBeenCalledWith(pool, 'app')
+    expect(warn.mock.calls.map(c => String(c[0]))).toEqual(['[DB] app pool: an onPoolCreated hook failed (TypeError); the pool works without it.'])
+    warn.mockRestore()
   })
 })
 

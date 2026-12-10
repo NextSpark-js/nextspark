@@ -17,6 +17,8 @@ type MockClient = {
 };
 type MockPool = {
   connect: jest.Mock;
+  /** createPool wraps connect (retry); the mock pg-pool connect it calls. */
+  __connect: jest.Mock;
   query: jest.Mock;
   end: jest.Mock;
   on: jest.Mock;
@@ -40,8 +42,10 @@ function loadDb(): {
         query: jest.fn().mockResolvedValue({ rows: [], rowCount: 0 }),
         release: jest.fn(),
       };
+      const connect = jest.fn().mockResolvedValue(client);
       const inst: MockPool = {
-        connect: jest.fn().mockResolvedValue(client),
+        connect,
+        __connect: connect,
         query: jest.fn().mockResolvedValue({ rows: [], rowCount: 0 }),
         end: jest.fn().mockResolvedValue(undefined),
         on: jest.fn(),
@@ -99,8 +103,8 @@ describe('db.ts service-context routing', () => {
     const { db, pools } = loadDb();
     await db.queryWithRLS('SELECT 1', [], USER_ID);
 
-    expect(pools[APP].connect).toHaveBeenCalledTimes(1);
-    expect(pools[SVC].connect).not.toHaveBeenCalled();
+    expect(pools[APP].__connect).toHaveBeenCalledTimes(1);
+    expect(pools[SVC].__connect).not.toHaveBeenCalled();
     expect(setLocalCalls(pools[APP].__client)).toHaveLength(1);
   });
 
@@ -117,8 +121,8 @@ describe('db.ts service-context routing', () => {
     const { db, pools } = loadDb();
     await db.queryWithRLS('SELECT 1', [], null);
 
-    expect(pools[SVC].connect).toHaveBeenCalledTimes(1);
-    expect(pools[APP].connect).not.toHaveBeenCalled();
+    expect(pools[SVC].__connect).toHaveBeenCalledTimes(1);
+    expect(pools[APP].__connect).not.toHaveBeenCalled();
     expect(setLocalCalls(pools[SVC].__client)).toHaveLength(0);
   });
 
@@ -126,8 +130,8 @@ describe('db.ts service-context routing', () => {
     const { db, pools } = loadDb();
     await db.queryWithRLS('SELECT 1', [], USER_ID, { service: true });
 
-    expect(pools[SVC].connect).toHaveBeenCalledTimes(1);
-    expect(pools[APP].connect).not.toHaveBeenCalled();
+    expect(pools[SVC].__connect).toHaveBeenCalledTimes(1);
+    expect(pools[APP].__connect).not.toHaveBeenCalled();
     // bypass pool must NOT set the GUC
     expect(setLocalCalls(pools[SVC].__client)).toHaveLength(0);
   });
@@ -135,10 +139,10 @@ describe('db.ts service-context routing', () => {
   test('mutateWithRLS routes the same way (userId -> app, service flag -> service)', async () => {
     const { db, pools } = loadDb();
     await db.mutateWithRLS('UPDATE t SET x=1', [], USER_ID);
-    expect(pools[APP].connect).toHaveBeenCalledTimes(1);
+    expect(pools[APP].__connect).toHaveBeenCalledTimes(1);
 
     await db.mutateWithRLS('UPDATE t SET x=1', [], USER_ID, { service: true });
-    expect(pools[SVC].connect).toHaveBeenCalledTimes(1);
+    expect(pools[SVC].__connect).toHaveBeenCalledTimes(1);
   });
 
   test('getServiceTransactionClient uses the service pool with no GUC', async () => {
@@ -147,8 +151,8 @@ describe('db.ts service-context routing', () => {
     await tx.query('INSERT INTO team_members VALUES (1)');
     await tx.commit();
 
-    expect(pools[SVC].connect).toHaveBeenCalledTimes(1);
-    expect(pools[APP].connect).not.toHaveBeenCalled();
+    expect(pools[SVC].__connect).toHaveBeenCalledTimes(1);
+    expect(pools[APP].__connect).not.toHaveBeenCalled();
     expect(setLocalCalls(pools[SVC].__client)).toHaveLength(0);
   });
 

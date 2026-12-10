@@ -146,3 +146,48 @@ test('a client released in the same tick as its timeout is discarded, and the ne
     assert.equal((await pool.query('SELECT 1 AS ok')).rows[0].ok, 1, `${form}: the next query works`)
   }
 })
+
+/** A TCP relay to Postgres that swallows the first `stalled` connections, like a handshake left half-done by a frozen function. */
+async function stallingProxy(target: URL, stalled: number, t: { after: (fn: () => void) => void }) {
+  const state = { accepted: 0 }
+  const sockets = new Set<net.Socket>()
+  const server = net.createServer(client => {
+    sockets.add(client)
+    client.on('error', () => {})
+    if (++state.accepted <= stalled) return
+    const upstream = net.connect(Number(target.port), target.hostname)
+    sockets.add(upstream)
+    upstream.on('error', () => {})
+    client.pipe(upstream).pipe(client)
+    client.on('close', () => upstream.destroy())
+    upstream.on('close', () => client.destroy())
+  })
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => { for (const socket of sockets) socket.destroy(); server.close() })
+  return { state, url: `postgresql://owner@127.0.0.1:${(server.address() as net.AddressInfo).port}/postgres?sslmode=disable` }
+}
+
+test('a connect that stalls past the connection timeout is retried once on a fresh socket', { skip: !HAS_POSTGRES }, async (t) => {
+  const direct = new URL(await throwawayUrl(t))
+  const proxy = await stallingProxy(direct, 1, t)
+  const pool = createPool('test', { connectionString: proxy.url, connectionTimeoutMillis: 300 })
+  t.after(() => pool.end())
+  assert.equal((await pool.query('SELECT 1 AS ok')).rows[0].ok, 1, 'pool.query got through on the retry')
+  assert.equal(proxy.state.accepted, 2)
+
+  const stalledAgain = await stallingProxy(direct, 1, t)
+  const pool2 = createPool('test', { connectionString: stalledAgain.url, connectionTimeoutMillis: 300 })
+  t.after(() => pool2.end())
+  const client = await pool2.connect()
+  assert.equal((await client.query('SELECT 1 AS ok')).rows[0].ok, 1, 'pool.connect() got through on the retry')
+  client.release()
+})
+
+test('a connect that keeps stalling fails after one retry, not forever', { skip: !HAS_POSTGRES }, async (t) => {
+  const direct = new URL(await throwawayUrl(t))
+  const proxy = await stallingProxy(direct, Infinity, t)
+  const pool = createPool('test', { connectionString: proxy.url, connectionTimeoutMillis: 300 })
+  t.after(() => pool.end())
+  await assert.rejects(pool.query('SELECT 1'), /connection timeout/)
+  assert.equal(proxy.state.accepted, 2, 'one attempt and one retry')
+})
