@@ -30,7 +30,7 @@ Order of the steps: `pnpm update-core`, review and commit the result, the notes 
 
 ### Added
 
-- **`onPoolCreated(hook)` runs a project's hook on every pool core creates (#700).** Core does not depend on any platform; on Vercel a project calls `onPoolCreated(attachDatabasePool)` (from `@vercel/functions`) in its `instrumentation.ts` before core's `register()`, so the function stays alive until idle connections close and none is left open when the instance is frozen. The hook reaches pools created before and after it, runs once if registered twice, and one that throws is logged with its error class and skipped.
+- **`onPoolCreated(hook)` runs a project's hook on every pool core creates (#700).** Core does not depend on any platform; on Vercel a project calls it from its `instrumentation.ts`, inside `if (process.env.NEXT_RUNTIME === 'nodejs')` and with dynamic imports so `pg` stays out of the edge build: `const { onPoolCreated } = await import('@nextsparkjs/core/lib/db-pool'); const { attachDatabasePool } = await import('@vercel/functions'); onPoolCreated(attachDatabasePool)`, before or after `await registerNextSpark()` (see the comment in the generated file), so the function stays alive until idle connections close and none is left open when the instance is frozen. The hook reaches pools created before and after it, runs once if registered twice, and one that throws is logged with its error class and skipped.
 
 ### Fixed
 

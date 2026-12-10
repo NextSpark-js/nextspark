@@ -147,6 +147,10 @@ describe('createPool connect retry', () => {
     expect(await connectWith(Object.assign(new Error('too many'), { code: '53300' }), undefined)).toMatchObject({ attempts: 1 })
     expect(await connectWith(new Error('timeout exceeded when trying to connect'), undefined)).toMatchObject({ attempts: 1 })
   })
+
+  test('a Node errno code of five capitals (EPIPE) is not mistaken for a SQLSTATE: retried', async () => {
+    expect(await connectWith(Object.assign(new Error('write EPIPE'), { code: 'EPIPE' }), undefined)).toMatchObject({ attempts: 2, client: { id: 'client' } })
+  })
 })
 
 describe('onPoolCreated', () => {

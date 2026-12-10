@@ -145,7 +145,8 @@ export function onPoolCreated(hook: PoolHook): void {
  */
 function isRetryableConnectError(err: unknown): boolean {
   const e = err as { code?: unknown; message?: unknown } | null | undefined;
-  if (typeof e?.code === 'string' && /^[0-9A-Z]{5}$/.test(e.code)) return false;
+  // a SQLSTATE is five digits or capitals; Node's errno codes (EPIPE, EPERM...) also fit, but no SQLSTATE class starts with E
+  if (typeof e?.code === 'string' && /^[0-9A-DF-Z][0-9A-Z]{4}$/.test(e.code)) return false;
   return !/timeout exceeded when trying to connect/.test(String(e?.message ?? ''));
 }
 
