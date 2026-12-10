@@ -16,7 +16,7 @@ export default async function AuthorsPage() {
         <h1 className="font-serif text-3xl md:text-4xl font-bold mb-4">{t('authors.title')}</h1>
         <p className="text-lg text-muted-foreground">{t('authors.subtitle')}</p>
       </section>
-      <AuthorsList />
+      <AuthorsList loadingText={t('authors.loading')} />
     </div>
   )
 }

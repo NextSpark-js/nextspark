@@ -19,7 +19,7 @@ interface Author {
   postCount: number
 }
 
-export function AuthorsList() {
+export function AuthorsList({ loadingText = 'Loading authors...' }: { /** The loading text, read on the server in the page's locale */ loadingText?: string }) {
   const [authors, setAuthors] = useState<Author[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -60,7 +60,7 @@ export function AuthorsList() {
         <div className="flex items-center justify-center py-16">
           <div className="text-center">
             <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-            <p className="text-muted-foreground">Loading authors...</p>
+            <p className="text-muted-foreground">{loadingText}</p>
           </div>
         </div>
       </div>

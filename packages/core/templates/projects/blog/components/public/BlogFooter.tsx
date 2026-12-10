@@ -21,6 +21,8 @@ interface BlogFooterProps {
   authorName?: string
   socialLinks?: SocialLink[]
   showNewsletter?: boolean
+  /** The line under the title, read on the server in the page's locale (#702) */
+  description: string
   /** The copyright year, rendered by the server layout (`<CopyrightYear />`): a client component must not read the clock while the page is prerendered */
   year?: React.ReactNode
 }
@@ -37,6 +39,7 @@ export function BlogFooter({
   authorName = 'Author',
   socialLinks = [],
   showNewsletter = false,
+  description,
   year
 }: BlogFooterProps) {
 
@@ -48,7 +51,7 @@ export function BlogFooter({
           <div data-cy="blog-footer-about">
             <h3 data-cy="blog-footer-title" className="font-serif text-lg font-bold mb-3">{blogTitle}</h3>
             <p data-cy="blog-footer-description" className="text-sm text-muted-foreground leading-relaxed">
-              Thoughts, stories, and ideas about technology, life, and everything in between.
+              {description}
             </p>
           </div>
 

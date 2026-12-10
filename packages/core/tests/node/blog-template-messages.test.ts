@@ -50,3 +50,18 @@ test('the author page gets its <title> from a server layout that reads the autho
   const lib = fs.readFileSync(path.join(BLOG, 'lib/public-posts.ts'), 'utf8')
   assert.match(lib, /export async function getAuthorName[\s\S]*?'use cache'/)
 })
+
+// #702: the texts of the public pages that a client component used to hold in English come from the server.
+test('the /authors loading text and the footer line are read on the server, in en and es (#702)', () => {
+  for (const file of ['messages/en.json', 'messages/es.json']) {
+    const blog = read(file).blog
+    assert.ok(blog.authors.loading && blog.footer.description, file)
+  }
+  assert.notEqual(read('messages/es.json').blog.footer.description, read('messages/en.json').blog.footer.description)
+  assert.notEqual(read('messages/es.json').blog.authors.loading, read('messages/en.json').blog.authors.loading)
+  const page = fs.readFileSync(path.join(BLOG, 'templates/(public)/authors/page.tsx'), 'utf8')
+  assert.match(page, /loadingText=\{t\('authors\.loading'\)\}/)
+  const layout = fs.readFileSync(path.join(BLOG, 'templates/(public)/layout.tsx'), 'utf8')
+  assert.match(layout, /description=\{t\('footer\.description'\)\}/)
+  assert.match(layout, /getPublicTranslations\('blog'\)/)
+})

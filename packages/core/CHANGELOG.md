@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrading from 0.1.0-beta.208
+
+- **A project created from the blog template with 0.1.0-beta.208 or older takes the translated footer line and `/authors` loading text by copying files (#702).** Copy `components/public/BlogFooter.tsx`, `components/public/AuthorsList.tsx`, `templates/(public)/layout.tsx` and `templates/(public)/authors/page.tsx` from `node_modules/@nextsparkjs/core/templates/projects/blog/` over the same paths of your project (if you changed them: `BlogFooter` takes a `description` prop that the layout, now an async server component, reads with `getPublicTranslations('blog')` as `footer.description`; `AuthorsList` takes `loadingText`, which the page reads as `authors.loading`), and add `blog.footer.description` and `blog.authors.loading` to `messages/en.json` and `messages/es.json` (copy the two files from the same folder if you have not changed them). Other languages show the English text. The archive texts (sort label, name on a card) come with the core update and need no step in the project.
+
+### Fixed
+
+- **The public archive of an entity names its cards and its sort list in the page's language (#702).** In a project with Spanish as the default, `/posts` still showed "Created At" in the sort list and the slug "Posts" on every card, because the archive grid reads no entity config in the browser. The server route now resolves the singular name of the entity (`<slug>.entity.singular`) and the labels of the creation and update dates (`<slug>.fields.createdAt.label`, `updatedAt`) from the entity's catalog and passes them to the grid as props, so no JavaScript is added. A card names its type with a capital ("Post") where it used the slug ("Posts").
+- **The blog template's footer line and the `/authors` loading text are read on the server (#702).** "Thoughts, stories, and ideas about technology..." and "Loading authors..." were fixed English text in client components, present in the server HTML of every page of an es blog. They are now `blog.footer.description` and `blog.authors.loading` in the template's `en` and `es` messages (the other languages show the English text). The sample posts of the template keep their English titles.
+
 ## [0.1.0-beta.208] - 2026-12-10
 
 ### Upgrading from 0.1.0-beta.207

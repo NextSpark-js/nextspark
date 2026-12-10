@@ -32,7 +32,12 @@
       "subscribe": "Subscribe"
     },
 
+    "footer": {
+      "description": "Thoughts, stories, and ideas about technology, life, and everything in between."
+    },
+
     "authors": {
+      "loading": "Loading authors...",
       "title": "Our Authors",
       "subtitle": "Meet the writers who share their stories, ideas, and expertise on our platform."
     },

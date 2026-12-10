@@ -32,7 +32,12 @@
       "subscribe": "Suscribirse"
     },
 
+    "footer": {
+      "description": "Pensamientos, historias e ideas sobre tecnología, la vida y todo lo que hay en medio."
+    },
+
     "authors": {
+      "loading": "Cargando autores...",
       "title": "Nuestros Autores",
       "subtitle": "Conoce a las personas que comparten sus historias, ideas y experiencia en nuestra plataforma."
     },

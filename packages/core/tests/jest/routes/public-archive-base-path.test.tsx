@@ -5,7 +5,7 @@
 jest.mock('next/navigation', () => ({ notFound: () => { throw new Error('NEXT_NOT_FOUND') } }))
 jest.mock('@nextsparkjs/core/components/public/entities/PublicEntityGrid', () => ({ PublicEntityGrid: () => null }))
 jest.mock('@nextsparkjs/core/lib/seo/page-metadata', () => ({ pageMetadata: jest.fn() }))
-jest.mock('@nextsparkjs/core/lib/i18n/public-translations', () => ({ getPublicTranslations: jest.fn() }))
+jest.mock('@nextsparkjs/core/lib/i18n/public-translations', () => ({ getPublicLocale: async () => 'en', getPublicTranslations: async () => Object.assign((key: string) => key, { has: () => false }) }))
 
 import { Suspense, type ReactElement } from 'react'
 import { createPublicArchiveRoute } from '../../../src/routes/_internal/public-archive-route'

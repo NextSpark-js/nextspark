@@ -13,8 +13,9 @@ import { notFound } from 'next/navigation'
 import { PublicEntityGrid } from '@nextsparkjs/core/components/public/entities/PublicEntityGrid'
 import type { EntityConfig } from '@nextsparkjs/core/lib/entities/types'
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
+import { SYSTEM_TIMESTAMP_FIELDS } from '@nextsparkjs/core/lib/entities/system-fields'
 import { getPublicLocale, getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
-import { entityNameInText, localizeEntityConfig, type EntityTextTranslator } from '@nextsparkjs/core/lib/entities/entity-text'
+import { entityNameInText, localizeEntityConfig, localizeEntityField, type EntityTextTranslator } from '@nextsparkjs/core/lib/entities/entity-text'
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>
 
@@ -26,7 +27,24 @@ type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>
 async function ArchiveGrid({ config, searchParams }: { config: EntityConfig; searchParams: SearchParams }) {
   const base = config.access?.basePath ?? config.builder?.public?.basePath
   const basePath = base === '/' ? '' : base // the item's URL is `${basePath}/<slug>`
-  return <PublicEntityGrid entityType={config.slug} entitySlug={config.slug} basePath={basePath} searchParams={await searchParams} />
+  // The grid reads no entity config in the browser on a public page: what it shows of the entity's catalog (the name on
+  // a card, the sort labels) is resolved here, in the locale the page renders in, and passed as props (#702).
+  const [translations, locale] = await Promise.all([getPublicTranslations(), getPublicLocale()])
+  const t = translations as unknown as EntityTextTranslator
+  const localized = localizeEntityConfig(config, t)
+  const sortLabels = Object.fromEntries(
+    SYSTEM_TIMESTAMP_FIELDS.map(field => [field.name, localizeEntityField(t, config.slug, field).display.label]),
+  )
+  return (
+    <PublicEntityGrid
+      entityType={config.slug}
+      entitySlug={config.slug}
+      basePath={basePath}
+      searchParams={await searchParams}
+      entityName={localized.names.singular.charAt(0).toLocaleUpperCase(locale) + localized.names.singular.slice(1)}
+      sortLabels={sortLabels}
+    />
+  )
 }
 
 /**

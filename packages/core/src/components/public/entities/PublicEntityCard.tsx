@@ -22,9 +22,11 @@ interface PublicEntityCardProps {
   basePath?: string
   data: Record<string, unknown>
   className?: string
+  /** The entity's singular name in the page's locale (#702); the config's name, else the slug, when not given. */
+  entityName?: string
 }
 
-export function PublicEntityCard({ entityConfig, entitySlug, basePath, data, className }: PublicEntityCardProps) {
+export function PublicEntityCard({ entityConfig, entitySlug, basePath, data, className, entityName }: PublicEntityCardProps) {
   const text = useTranslations('public.entities')
   const locale = useLocale()
   const entityId = data.id as string
@@ -65,6 +67,8 @@ export function PublicEntityCard({ entityConfig, entitySlug, basePath, data, cla
     description = data.description as string | undefined
     entityDisplayName = entitySlug.charAt(0).toUpperCase() + entitySlug.slice(1)
   }
+
+  if (entityName) entityDisplayName = entityName
 
   const createdAt = data.createdAt as string
 

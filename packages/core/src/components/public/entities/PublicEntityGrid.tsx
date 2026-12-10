@@ -29,9 +29,13 @@ interface PublicEntityGridProps {
   basePath?: string
   searchParams: { [key: string]: string | string[] | undefined }
   className?: string
+  /** The entity's singular name in the page's locale, resolved by the server route (#702); shown on a card. */
+  entityName?: string
+  /** The sort labels of the implicit timestamp fields in the page's locale, by field name (#702). */
+  sortLabels?: Record<string, string>
 }
 
-export function PublicEntityGrid({ entityType, entitySlug, basePath, searchParams, className }: PublicEntityGridProps) {
+export function PublicEntityGrid({ entityType, entitySlug, basePath, searchParams, className, entityName, sortLabels }: PublicEntityGridProps) {
   const text = useTranslations('public.entities')
   const [data, setData] = useState<EntityListResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -156,7 +160,7 @@ export function PublicEntityGrid({ entityType, entitySlug, basePath, searchParam
               <SelectContent>
                 {sortableFields.map((field) => (
                   <SelectItem key={field.name} value={field.name}>
-                    {field.display.label}
+                    {sortLabels?.[field.name] ?? field.display.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -219,6 +223,7 @@ export function PublicEntityGrid({ entityType, entitySlug, basePath, searchParam
               entityConfig={entityConfig}
               entitySlug={entitySlug}
               basePath={basePath}
+              entityName={entityName}
               data={item}
               className={viewMode === 'list' ? 'flex-row' : ''}
             />

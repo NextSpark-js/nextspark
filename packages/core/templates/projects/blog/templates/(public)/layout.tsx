@@ -8,6 +8,7 @@
  * the server (cached), so the layout renders into the prerendered HTML of every public page (#493).
  */
 
+import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
 import { BlogNavbar } from '@/components/public/BlogNavbar'
 import { BlogFooter } from '@/components/public/BlogFooter'
 import { CopyrightYear } from '@/components/public/CopyrightYear'
@@ -21,7 +22,8 @@ const NAV_LINKS = [
   { name: 'Authors', href: '/authors' }
 ]
 
-export default function BlogLayout({ children }: BlogLayoutProps) {
+export default async function BlogLayout({ children }: BlogLayoutProps) {
+  const t = await getPublicTranslations('blog')
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Navigation */}
@@ -40,6 +42,7 @@ export default function BlogLayout({ children }: BlogLayoutProps) {
         blogTitle="My Blog"
         authorName="Your Name"
         showNewsletter={false}
+        description={t('footer.description')}
         year={<CopyrightYear />}
       />
     </div>
