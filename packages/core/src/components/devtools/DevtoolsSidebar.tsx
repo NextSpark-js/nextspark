@@ -79,6 +79,7 @@ export function DevtoolsSidebar({ pluginItems: pluginItemsProp }: { pluginItems?
         {/* Link to Dashboard */}
         <Link
           href="/dashboard"
+          prefetch={false} // #699: a prefetch downloads the dashboard layout, whose top bar holds the superadmin guard
           className={cn(
             "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors",
             "hover:bg-accent hover:text-accent-foreground text-muted-foreground",
@@ -97,6 +98,7 @@ export function DevtoolsSidebar({ pluginItems: pluginItemsProp }: { pluginItems?
         {/* Link to Superadmin Panel: the rule of the top bar (`features.superadmin`, `topbar.superadminAccess`) (#425, #679) */}
         {showSuperadmin && <Link
           href="/superadmin"
+          prefetch={false} // #699: a prefetch downloads the superadmin layout and its guard on every /devtools* page
           className={cn(
             "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors",
             "hover:bg-accent hover:text-accent-foreground text-muted-foreground",

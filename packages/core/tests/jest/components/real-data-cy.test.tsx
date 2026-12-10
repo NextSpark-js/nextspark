@@ -19,6 +19,7 @@ jest.mock('@nextsparkjs/registries/block-registry', () => ({
   BLOCK_REGISTRY: { 'hero-section': { name: 'Hero Section', slug: 'hero-section', category: 'hero', description: 'Hero' } },
 }))
 jest.mock('@/core/lib/services/block.service', () => ({ BlockService: { get: () => ({ name: 'Hero', icon: 'Layout' }) } }))
+jest.mock('@/core/hooks/useLocalizedText', () => ({ useLocalizedText: () => (value: unknown) => String(value) }))
 jest.mock('@/core/components/ui/dynamic-icon', () => ({ DynamicIcon: () => null }))
 
 import { FloatingBlockToolbar } from '@/core/components/dashboard/block-editor/floating-block-toolbar'
