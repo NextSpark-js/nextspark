@@ -43,6 +43,7 @@
     },
 
     "author": {
+      "loading": "Loading author profile...",
       "profileTitle": "{name}'s Profile",
       "postsCount": "{count} published posts",
       "postsCountSingular": "{count} published post",

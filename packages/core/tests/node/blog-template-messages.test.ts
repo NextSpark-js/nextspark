@@ -65,3 +65,16 @@ test('the /authors loading text and the footer line are read on the server, in e
   assert.match(layout, /description=\{t\('footer\.description'\)\}/)
   assert.match(layout, /getPublicTranslations\('blog'\)/)
 })
+
+// #703: the server already knows whether the author exists, so the page does not fetch for one that does not.
+test('the author page answers an unknown author on the server and only a known one gets the fetching profile (#703)', () => {
+  const page = fs.readFileSync(path.join(BLOG, 'templates/(public)/author/[username]/page.tsx'), 'utf8')
+  assert.doesNotMatch(page, /['"]use client['"]/)
+  assert.match(page, /getAuthorName\(username\)/)
+  assert.match(page, /if \(name\) return <AuthorProfile/)
+  assert.match(page, /t\('author\.notFound'\)/)
+  const profile = fs.readFileSync(path.join(BLOG, 'components/public/AuthorProfile.tsx'), 'utf8')
+  assert.match(profile, /^'use client'/m)
+  assert.match(profile, /fetch\(withBasePath\(`\/api\/authors\//)
+  for (const file of ['messages/en.json', 'messages/es.json']) assert.ok(read(file).blog.author.loading, file)
+})

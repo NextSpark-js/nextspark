@@ -68,7 +68,8 @@ export async function getAuthorName(username: string): Promise<string | null> {
   if (typeof username !== 'string' || username.length === 0 || username.length > MAX_SLUG_LENGTH) return null
 
   const rows = await queryWithRLS<{ name: string | null }>(`SELECT name FROM users WHERE username = $1`, [username])
-  return rows[0]?.name?.trim() || null
+  // A user with a username is an author even when the name is empty (core writes '' when first and last name are null)
+  return rows.length ? (rows[0].name?.trim() || username) : null
 }
 
 /** The latest published posts other than `postId`. */

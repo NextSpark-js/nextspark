@@ -15,7 +15,7 @@ const cacheLife = jest.fn()
 jest.mock('@nextsparkjs/core/lib/db', () => ({ queryWithRLS: (...args: unknown[]) => queryWithRLS(...args) }))
 jest.mock('next/cache', () => ({ cacheTag: (...a: unknown[]) => cacheTag(...a), cacheLife: (...a: unknown[]) => cacheLife(...a) }))
 
-import { getPublishedPostBySlug, getRelatedPosts } from '../../../templates/projects/blog/lib/public-posts'
+import { getAuthorName, getPublishedPostBySlug, getRelatedPosts } from '../../../templates/projects/blog/lib/public-posts'
 
 beforeEach(() => {
   queryWithRLS.mockReset().mockResolvedValue([])
@@ -80,4 +80,13 @@ test('an argument that is not a plain value is not a cache key and reads nothing
   expect(await getPublishedPostBySlug('x'.repeat(201))).toBeNull()
   expect(await getRelatedPosts('p1', 10_000)).toEqual([])
   expect(queryWithRLS).not.toHaveBeenCalled()
+})
+
+test('an author with an empty name is still an author, named by the username; a username with no user is none (#703)', async () => {
+  queryWithRLS.mockResolvedValueOnce([{ name: '' }])
+  expect(await getAuthorName('lucia_lifestyle')).toBe('lucia_lifestyle')
+  queryWithRLS.mockResolvedValueOnce([{ name: ' Lucía ' }])
+  expect(await getAuthorName('lucia_lifestyle')).toBe('Lucía')
+  queryWithRLS.mockResolvedValueOnce([])
+  expect(await getAuthorName('nobody-here')).toBeNull()
 })
