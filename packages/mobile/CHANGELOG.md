@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The peer range of `react` is `^19.2.0` (it was `^19.1.0`), the floor of core and of the mobile template (React 19.3). A project on Expo SDK 54, which pins React 19.1, gets an unmet peer warning: it stays on 0.1.0-beta.208 of this package or moves to an Expo SDK whose React is 19.2 or later. (#705)
+
 ## [0.1.0-beta.203] - 2026-11-16
 
 ### Changed
