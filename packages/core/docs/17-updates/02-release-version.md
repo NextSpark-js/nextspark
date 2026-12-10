@@ -132,6 +132,20 @@ Before a release candidate is called ready, these run on the exact commit that i
 - **The RC report** lists, for the RC commit: the jobs of *Generated projects*, *Project template migrations* and *Checks* (all green), the macOS check above, the upgrade check above, and anything run by hand that CI does not cover.
 
 
+## Correcting a release or a dist-tag
+
+A published version cannot be changed: npm refuses to publish the same version twice, and a version removed with `npm unpublish` can never be used again. A wrong release is corrected by moving the dist-tags and publishing a fixed version after it. Run these as the npm publisher, for each of the 13 packages (`@nextsparkjs/core`, `ui`, `cli`, `testing`, `mobile`, `ai-workflow`, the six `@nextsparkjs/plugin-*` and `create-nextspark-app`). `<pkg>` is a package name, `<bad>` the wrong version and `<good>` the last good one.
+
+1. **See the state.** `npm view <pkg> dist-tags --json` and `npm view <pkg> time --json`. Check every package: a release that failed halfway leaves some packages on the new version and the others on the old one.
+2. **Stop new installs from taking the wrong version.** Move the tags back to the last good version: `npm dist-tag add <pkg>@<good> latest` (and the same with `beta`, or whichever tag points at `<bad>`). A wrong dist-tag is fixed with this one command; nothing is republished. Check with `npm view <pkg> dist-tags --json`.
+3. **Tell whoever has the wrong version.** `npm deprecate <pkg>@<bad> "<what is wrong>; use <fixed version>"`; the message is shown on every install of that version. `npm deprecate <pkg>@<bad> ""` removes it.
+4. **Publish the fix as a new version.** Fix on `main`, then run the release steps above with the next version (`scripts/packages/version.sh beta`, or `patch` outside the beta channel), with a CHANGELOG entry that says what the wrong version did and what to do (`pnpm update-core`). `pnpm pkg:publish --tag latest` moves `latest` to it.
+5. **Correct GitHub.** The npm version is burned, so do not move the tag of `<bad>`: edit its release to say it is superseded and name the fixed version (`gh release edit v<bad> --notes-file <file>`), and create the tag and release of the fixed version as in step 8 of "Releasing" (`gh release create v<fixed> --notes-file <file>`).
+6. **Verify.** For each package: `npm view <pkg>@<fixed> version dist.integrity` and the dist-tags above. Then compare what was published with what the tag builds: `npm pack <pkg>@<fixed> --pack-destination <dir-a>`, `git checkout v<fixed>`, `pnpm pkg:pack` into `<dir-b>`, extract both and `diff -r` them (only packaging timestamps may differ). A project created from the registry (`pnpm dlx create-nextspark-app@<fixed>`) should install, build and start.
+
+`npm unpublish <pkg>@<bad>` is allowed by npm during the first 72 hours after the version was published; later it is only allowed when nothing depends on it and it has very few downloads, and otherwise goes through npm support. Avoid it: the version number is lost for good, a lockfile that holds it stops installing, and a project that already resolved it breaks. Deprecate and publish a new version instead. Unpublish only for a version that holds something that must not be public, and contact npm support at the same time.
+
+
 ## See Also
 
 - [Core Update Command](./01-update-core.md) - Updating to new releases
