@@ -7,6 +7,7 @@ import { notFound } from 'next/navigation'
 import type { EntityConfig } from '@nextsparkjs/core/lib/entities/types'
 import { isManageableEntity } from './entity-dashboard'
 import { EntityCreateView } from './entity-create-view'
+import { BlockTextsScope } from './block-texts-scope'
 
 /** Props a project's create template receives. */
 export interface EntityCreateTemplateProps {
@@ -22,7 +23,7 @@ export interface EntityCreateTemplateProps {
 export function createEntityCreateRoute(config: EntityConfig, Template?: ComponentType<EntityCreateTemplateProps>) {
   return async function EntityCreateRoute({ searchParams }: { searchParams: EntityCreateTemplateProps['searchParams'] }) {
     if (!isManageableEntity(config)) notFound()
-    if (Template) return <Template params={Promise.resolve({ entity: config.slug })} searchParams={searchParams} />
-    return <EntityCreateView entity={config.slug} />
+    const page = Template ? <Template params={Promise.resolve({ entity: config.slug })} searchParams={searchParams} /> : <EntityCreateView entity={config.slug} />
+    return config.builder?.enabled ? <BlockTextsScope>{page}</BlockTextsScope> : page
   }
 }

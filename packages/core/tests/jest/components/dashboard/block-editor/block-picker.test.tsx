@@ -5,6 +5,7 @@
 import { describe, test, expect, jest, beforeEach } from '@jest/globals'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { BlockPicker } from '@/core/components/dashboard/block-editor/block-picker'
+import { BlockTextsProvider } from '@/core/components/dashboard/block-editor/block-texts'
 import type { BlockConfig, BlockInstance } from '@/core/types/blocks'
 
 // Mock TanStack Query
@@ -148,43 +149,31 @@ describe('BlockPicker', () => {
     mockLocale.mockReturnValue('en')
   })
 
-  describe('Localized names and descriptions (#338)', () => {
-    const localized = [
-      {
-        name: { en: 'Hero Section', es: 'Sección de portada' },
-        slug: 'hero-section',
-        category: 'hero',
-        description: { en: 'Full-width hero', es: 'Portada a todo el ancho' },
-        scope: ['*'],
-        fields: [],
-      },
+  describe('Names and descriptions in the language of the page (#338, #696)', () => {
+    // the client registry keeps one text; the server hands the picker the text of the page's language
+    const registry = [
+      { name: 'Hero Section', slug: 'hero-section', category: 'hero', description: 'Full-width hero', scope: ['*'], fields: [] },
       { name: 'Plain Block', slug: 'plain', category: 'content', description: 'Same in every language', scope: ['*'], fields: [] },
     ] as unknown as BlockConfig[]
+    const es = { 'hero-section': { name: 'Sección de portada', description: 'Portada a todo el ancho' } }
+    const renderPicker = (texts = {}) =>
+      render(<BlockTextsProvider value={texts}><BlockPicker {...defaultProps} blocks={registry} /></BlockTextsProvider>)
 
-    test.each([
-      ['en', 'Hero Section', 'Full-width hero'],
-      ['es', 'Sección de portada', 'Portada a todo el ancho'],
-    ])('shows the %s name and description', (locale, name, description) => {
-      mockLocale.mockReturnValue(locale)
-      render(<BlockPicker {...defaultProps} blocks={localized} />)
+    test('shows the registry text when the server resolved none (English)', () => {
+      renderPicker()
+      expect(screen.getByText('Hero Section')).toBeInTheDocument()
+      expect(screen.getByText('Full-width hero')).toBeInTheDocument()
+    })
 
-      expect(screen.getByText(name)).toBeInTheDocument()
-      expect(screen.getByText(description)).toBeInTheDocument()
-      // a plain string is the same in every locale
+    test('shows the text the server resolved, and a plain block keeps its text', () => {
+      renderPicker(es)
+      expect(screen.getByText('Sección de portada')).toBeInTheDocument()
+      expect(screen.getByText('Portada a todo el ancho')).toBeInTheDocument()
       expect(screen.getByText('Plain Block')).toBeInTheDocument()
     })
 
-    test('a locale without an entry falls back to the default locale', () => {
-      mockLocale.mockReturnValue('fr')
-      render(<BlockPicker {...defaultProps} blocks={localized} />)
-
-      expect(screen.getByText('Hero Section')).toBeInTheDocument()
-    })
-
-    test('search matches the text of the active locale', () => {
-      mockLocale.mockReturnValue('es')
-      render(<BlockPicker {...defaultProps} blocks={localized} />)
-
+    test('search matches the resolved text', () => {
+      renderPicker(es)
       fireEvent.change(screen.getByPlaceholderText('Search blocks...'), { target: { value: 'portada' } })
       expect(screen.getByText('Sección de portada')).toBeInTheDocument()
       expect(screen.queryByText('Plain Block')).not.toBeInTheDocument()

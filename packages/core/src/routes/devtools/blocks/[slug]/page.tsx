@@ -1,6 +1,7 @@
 import { BlockDetailViewer } from "@nextsparkjs/core/components/devtools/BlockDetailViewer";
 import { BLOCK_REGISTRY } from "@nextsparkjs/registries/block-registry";
 import { notFound } from "next/navigation";
+import { BlockTextsScope } from "@nextsparkjs/core/routes/_internal/block-texts-scope";
 
 interface BlockDetailPageProps {
   params: Promise<{
@@ -24,7 +25,9 @@ export default async function BlockDetailPage({ params }: BlockDetailPageProps) 
 
   return (
     <div className="space-y-6" data-cy={`devtools-block-detail-${slug}`}>
-      <BlockDetailViewer slug={slug} />
+      <BlockTextsScope>
+        <BlockDetailViewer slug={slug} />
+      </BlockTextsScope>
     </div>
   );
 }

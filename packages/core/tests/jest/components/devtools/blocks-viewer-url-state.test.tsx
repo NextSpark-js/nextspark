@@ -17,7 +17,6 @@ jest.mock('next/navigation', () => ({
 }))
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }))
 jest.mock('next-intl', () => ({ useLocale: () => 'en', useTranslations: () => Object.assign((key: string) => key, { has: () => false }) }))
-jest.mock('@/core/hooks/useLocalizedText', () => ({ useLocalizedText: () => (v: string) => v }))
 jest.mock('@nextsparkjs/registries/testing-registry', () => ({ TAGS_REGISTRY: { blocks: {} } }))
 jest.mock('@nextsparkjs/registries/block-registry.client', () => {
   const block = (slug: string, category: string) => ({ slug, name: slug, description: 'd', category, scope: ['pages'], fieldDefinitions: [], examples: [] })

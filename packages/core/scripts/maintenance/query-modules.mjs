@@ -70,6 +70,8 @@ export const QUERY_MODULES_EXCLUDED = Object.freeze({
   'routes/_internal/entity-edit-form-view': CORE_ROUTE,
   'routes/_internal/entity-edit-view': CORE_ROUTE,
   'routes/_internal/entity-list-route': CORE_ROUTE,
+  'routes/_internal/pattern-create-view': CORE_ROUTE,
+  'routes/_internal/pattern-edit-view': CORE_ROUTE,
   'routes/_internal/superadmin-layout': CORE_ROUTE,
   'routes/_internal/superadmin-layout.cc': CORE_ROUTE,
   'routes/dashboard/(main)/layout': CORE_ROUTE,

@@ -8,7 +8,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Search, TestTube2, CheckCircle2, XCircle, ArrowRight, LayoutGrid, Image as ImageIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useLocalizedText } from '../../hooks/useLocalizedText';
+import { useBlockText } from '../dashboard/block-editor/block-texts';
 import { BLOCK_REGISTRY } from '@nextsparkjs/registries/block-registry.client';
 import { TAGS_REGISTRY } from '@nextsparkjs/registries/testing-registry';
 import { sel } from '../../lib/test';
@@ -48,7 +48,7 @@ interface BlockWithCoverage extends BlockConfig {
  */
 export function BlocksViewer() {
   const t = useTranslations("devtools.blocks");
-  const text = useLocalizedText();
+  const text = useBlockText();
 
   // Merge blocks with coverage data
   const blocksWithCoverage: BlockWithCoverage[] = useMemo(() => {
@@ -76,8 +76,8 @@ export function BlocksViewer() {
       if (searchQuery) {
         const query = searchQuery.toLowerCase();
         const matchesSearch =
-          text(block.name).toLowerCase().includes(query) ||
-          text(block.description).toLowerCase().includes(query) ||
+          text(block, 'name').toLowerCase().includes(query) ||
+          text(block, 'description').toLowerCase().includes(query) ||
           block.slug.toLowerCase().includes(query);
         if (!matchesSearch) return false;
       }
@@ -221,7 +221,7 @@ export function BlocksViewer() {
               <div className="h-32 bg-muted flex items-center justify-center rounded-t-lg overflow-hidden">
                 <BlockThumbnail
                   src={block.thumbnail.src}
-                  alt={text(block.name)}
+                  alt={text(block, 'name')}
                   emptyLabel={t("noPreview")}
                 />
               </div>
@@ -229,13 +229,13 @@ export function BlocksViewer() {
 
             <CardHeader className="pb-2">
               <div className="flex items-start justify-between">
-                <CardTitle className="text-base">{text(block.name)}</CardTitle>
+                <CardTitle className="text-base">{text(block, 'name')}</CardTitle>
                 <Badge className={CATEGORY_COLORS[block.category] || "bg-gray-100 text-gray-800"}>
                   {block.category}
                 </Badge>
               </div>
               <CardDescription className="text-xs line-clamp-2">
-                {text(block.description)}
+                {text(block, 'description')}
               </CardDescription>
             </CardHeader>
 

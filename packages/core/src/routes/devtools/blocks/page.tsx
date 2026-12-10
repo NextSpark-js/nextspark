@@ -3,6 +3,7 @@ import { BlocksViewer } from "@nextsparkjs/core/components/devtools/BlocksViewer
 import { LayoutGrid } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { AreaPageHeader } from "@nextsparkjs/core/components/area/AreaPageHeader";
+import { BlockTextsScope } from "@nextsparkjs/core/routes/_internal/block-texts-scope";
 
 /**
  * Blocks Registry Page
@@ -19,7 +20,9 @@ async function DevBlocksPageContent() {
       <AreaPageHeader icon={LayoutGrid} title={t("title")} subtitle={t("description")} />
 
       {/* Blocks Viewer */}
-      <BlocksViewer />
+      <BlockTextsScope>
+        <BlocksViewer />
+      </BlockTextsScope>
     </div>
   );
 }

@@ -20,7 +20,8 @@ import {
   generateBlockRegistry,
   generateBlockRegistryClient,
   generateBlockRegistryLazy,
-  generateBlockSchemas
+  generateBlockSchemas,
+  generateBlockTexts
 } from '../generators/block-registry.mjs'
 import { readBlockText, readSchemaExport, thumbnailImport } from '../discovery/blocks.mjs'
 import { validateGeneratedModule } from '../host/static-imports.mjs'
@@ -219,20 +220,41 @@ test('discovery reads a block name and description as a string or as a text per 
   assert.equal(readBlockText('export const config = { name: t("hero") }', 'name'), undefined, 'a computed value is not read')
 })
 
-test('the registry carries a text per locale as an object literal and a string as before (#338)', () => {
+test('the client registry keeps one text per name and description, and block-texts.ts the text of every language (#338, #696)', () => {
   const localized = {
     ...block('hero', 'hero'),
     name: { en: 'Hero Section', es: 'Sección de portada' },
-    description: { en: 'Full width', es: 'A todo el ancho' },
+    description: { es: 'A todo el ancho', fr: 'Pleine largeur' },
   }
-  const out = generateBlockRegistryClient([localized, block('cta-section', 'cta')], config)
-  assert.match(out, /name: \{"en":"Hero Section","es":"Sección de portada"\},/)
-  assert.match(out, /description: \{"en":"Full width","es":"A todo el ancho"\},/)
-  assert.match(out, /name: 'cta-section',/)
-  assert.match(out, /description: 'cta-section block',/)
+  const plain = block('cta-section', 'cta')
+  const client = generateBlockRegistryClient([localized, plain], config)
+  assert.match(client, /name: "Hero Section",/, 'the English text')
+  assert.match(client, /description: "A todo el ancho",/, 'no English text: the first one')
+  assert.match(client, /name: 'cta-section',/)
+  assert.match(client, /description: 'cta-section block',/)
+  assert.doesNotMatch(client, /Sección de portada|Pleine largeur/, 'the other languages stay out of the client registry')
+
+  const texts = generateBlockTexts([localized, plain])
+  assert.match(texts, /'hero': \{ name: \{"en":"Hero Section","es":"Sección de portada"\}, description: \{"es":"A todo el ancho","fr":"Pleine largeur"\} \}/)
+  assert.doesNotMatch(texts, /cta-section/, 'a block with plain texts has no entry')
+  assert.match(generateBlockTexts([plain]), /BLOCK_TEXTS: .* = \{\}\n/)
+
+  const server = generateBlockRegistry([localized, plain], config)
+  assert.match(server, /from '\.\/block-texts'/)
+  assert.match(server, /export const BLOCK_REGISTRY/)
 })
 
-test('the block descriptions of the starter and shared templates carry en and es (#683)', () => {
+test('a per-language text with an apostrophe or a quote stays valid TypeScript in the client registry (#696)', async () => {
+  const tricky = { ...block('note', 'content'), name: { en: "Founder's note", es: 'Nota' }, description: { fr: 'Section d\'accueil "bis"' } }
+  const out = generateBlockRegistryClient([tricky], config)
+  assert.match(out, /name: "Founder's note",/)
+  assert.match(out, /description: "Section d'accueil \\"bis\\"",/)
+  const ts = await loadTypeScriptFor(process.cwd())
+  const diagnostics = ts.transpileModule(out, { reportDiagnostics: true, compilerOptions: { module: ts.ModuleKind.ESNext } }).diagnostics
+  assert.deepEqual(diagnostics, [])
+})
+
+test('the block names and descriptions of the starter and shared templates carry en and es (#683, #696)', () => {
   const templates = join(import.meta.dirname, '../../../../templates')
   const dirs = [join(templates, 'blocks'), join(templates, 'projects/starter/blocks'), join(templates, 'features/pages/blocks')]
   let checked = 0
@@ -240,9 +262,11 @@ test('the block descriptions of the starter and shared templates carry en and es
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const file = join(dir, entry.name, 'config.ts')
       if (!entry.isDirectory() || !existsSync(file)) continue
-      const text = readBlockText(readFileSync(file, 'utf8'), 'description')
-      assert.equal(typeof text, 'object', `${file}: description per locale`)
-      assert.ok(text.en && text.es && text.es !== text.en, `${file}: en and es differ`)
+      for (const field of ['name', 'description']) {
+        const text = readBlockText(readFileSync(file, 'utf8'), field)
+        assert.equal(typeof text, 'object', `${file}: ${field} per locale`)
+        assert.ok(text.en && text.es && text.es !== text.en, `${file}: ${field} en and es differ`)
+      }
       checked++
     }
   }

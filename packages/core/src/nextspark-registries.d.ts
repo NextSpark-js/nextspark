@@ -222,6 +222,11 @@ declare module '@nextsparkjs/registries/block-schemas' {
   export const BLOCK_SCHEMAS: Record<string, import('zod').ZodType>
 }
 
+declare module '@nextsparkjs/registries/block-texts' {
+  // The name and description of each block that gives them per language (generators/block-registry.mjs, generateBlockTexts).
+  export const BLOCK_TEXTS: Record<string, { name?: Record<string, string>; description?: Record<string, string> }>
+}
+
 declare module '@nextsparkjs/registries/block-registry.lazy' {
   export const BLOCK_COMPONENTS: Record<string, React.LazyExoticComponent<React.ComponentType<any>> | React.ComponentType<any>>
 }

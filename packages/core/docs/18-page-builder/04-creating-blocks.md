@@ -122,7 +122,7 @@ export const config: Omit<BlockConfig, 'fieldDefinitions'> = {
 }
 ```
 
-**Translating the name and description**: `name` and `description` accept a string (the same in every language) or a text per locale. The block picker, the layout tree, the settings panel and the DevTools viewers show the text of the editor's active locale; a locale with no entry uses its language (`es-MX` uses `es`), then `en` (the same rule as the message catalogs), then the app's default locale, then the first entry. A plain string keeps working everywhere.
+**Translating the name and description**: `name` and `description` accept a string (the same in every language) or a text per locale. The block picker, the layout tree, the settings panel and the DevTools viewers show the text of the editor's active locale; a locale with no entry uses its language (`es-MX` uses `es`), then `en` (the same rule as the message catalogs), then the app's default locale, then the first entry. A plain string keeps working everywhere. The language is resolved on the server: the browser receives the one text (English, else the first) the generated registry keeps, plus the resolved text of the request's language for the blocks that list more than one, so the other languages of a block add nothing to the editor's JavaScript. A project template that renders `BuilderEditorView` itself needs nothing: core wraps the page of an entity with a builder.
 
 ```typescript
 export const config: Omit<BlockConfig, 'fieldDefinitions'> = {
