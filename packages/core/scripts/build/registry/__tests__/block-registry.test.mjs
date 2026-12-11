@@ -23,6 +23,7 @@ import {
   generateBlockSchemas,
   generateBlockTexts
 } from '../generators/block-registry.mjs'
+import { generateFeatureRegistryFull } from '../generators/feature-registry.mjs'
 import { readBlockText, readSchemaExport, thumbnailImport } from '../discovery/blocks.mjs'
 import { validateGeneratedModule } from '../host/static-imports.mjs'
 import { loadTypeScriptFor } from '../shared/typescript-compiler.mjs'
@@ -276,6 +277,15 @@ test('a plain-string name with an apostrophe, a quote or a line break stays vali
     const diagnostics = ts.transpileModule(out, { reportDiagnostics: true, compilerOptions: { module: ts.ModuleKind.ESNext } }).diagnostics
     assert.deepEqual(diagnostics, [])
   }
+})
+
+test('a block tag in a test is found in the client registry when the name holds a quote or a brace (#696)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tags-'))
+  mkdirSync(join(dir, 'tests/cypress/e2e'), { recursive: true })
+  writeFileSync(join(dir, 'tests/cypress/e2e/owner.cy.ts'), "describe('x', { tags: ['@b-owner'] }, () => {})\n")
+  writeFileSync(join(dir, 'block-registry.client.ts'), generateBlockRegistryClient([{ ...block('owner', 'content'), name: "Owner's {block}" }], config))
+  const result = await generateFeatureRegistryFull('t', dir, dir)
+  assert.deepEqual(result.validation.errors, [])
 })
 
 test('the block names and descriptions of the starter and shared templates carry en and es (#683, #696)', () => {

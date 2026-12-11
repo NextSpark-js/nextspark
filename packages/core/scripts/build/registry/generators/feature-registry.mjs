@@ -72,17 +72,12 @@ function loadBlockSlugs(registryDir) {
 
   try {
     const content = readFileSync(registryPath, 'utf-8')
+    // Extract block entries: 'slug': { slug: 'slug', name: "Name", ... }. Only the slug is read: a name is a
+    // JSON string (a quote or a brace inside it must not matter).
     const blocks = {}
-
-    // Extract block entries: 'slug': { slug: 'slug', name: 'Name', ... }
-    const slugMatches = content.matchAll(/'([\w-]+)':\s*\{[^}]*slug:\s*'([\w-]+)'[^}]*name:\s*'([^']+)'/g)
-
-    for (const match of slugMatches) {
+    for (const match of content.matchAll(/'([\w-]+)':\s*\{\s*slug:\s*'([\w-]+)'/g)) {
       const slug = match[2]
-      blocks[slug] = {
-        slug,
-        name: match[3],
-      }
+      blocks[slug] = { slug }
     }
 
     return blocks
