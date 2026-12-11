@@ -18,9 +18,8 @@ import { Alert, AlertDescription } from '../../ui/alert'
 import { Search, SortAsc, SortDesc, Grid, List } from 'lucide-react'
 import { withBasePath } from '../../../lib/base-path'
 import { getAllEntityConfigs } from '../../../lib/entities/registry.client'
-import type { EntityConfig } from '../../../lib/entities/types'
+import type { EntityConfig, EntityField } from '../../../lib/entities/types'
 import type { EntityListResponse } from '../../../lib/api/entities'
-import { SYSTEM_TIMESTAMP_FIELDS } from '../../../lib/entities/system-fields'
 
 interface PublicEntityGridProps {
   entityType: string
@@ -29,13 +28,13 @@ interface PublicEntityGridProps {
   basePath?: string
   searchParams: { [key: string]: string | string[] | undefined }
   className?: string
+  /** The creation and update date fields, labelled in the page's locale by the server route (#702) */
+  timestampFields: EntityField[]
   /** The entity's singular name in the page's locale, resolved by the server route (#702); shown on a card. */
   entityName?: string
-  /** The sort labels of the implicit timestamp fields in the page's locale, by field name (#702). */
-  sortLabels?: Record<string, string>
 }
 
-export function PublicEntityGrid({ entityType, entitySlug, basePath, searchParams, className, entityName, sortLabels }: PublicEntityGridProps) {
+export function PublicEntityGrid({ entityType, entitySlug, basePath, searchParams, className, timestampFields, entityName }: PublicEntityGridProps) {
   const text = useTranslations('public.entities')
   const [data, setData] = useState<EntityListResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -69,7 +68,7 @@ export function PublicEntityGrid({ entityType, entitySlug, basePath, searchParam
     ) || []
 
     // Add implicit timestamp fields that are always sortable (if not already in config)
-    const implicitFields = SYSTEM_TIMESTAMP_FIELDS.filter(field =>
+    const implicitFields = timestampFields.filter(field =>
       !configFields.some(f => f.name === field.name)
     )
 
@@ -160,7 +159,7 @@ export function PublicEntityGrid({ entityType, entitySlug, basePath, searchParam
               <SelectContent>
                 {sortableFields.map((field) => (
                   <SelectItem key={field.name} value={field.name}>
-                    {sortLabels?.[field.name] ?? field.display.label}
+                    {field.display.label}
                   </SelectItem>
                 ))}
               </SelectContent>

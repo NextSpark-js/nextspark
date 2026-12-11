@@ -28,13 +28,11 @@ async function ArchiveGrid({ config, searchParams }: { config: EntityConfig; sea
   const base = config.access?.basePath ?? config.builder?.public?.basePath
   const basePath = base === '/' ? '' : base // the item's URL is `${basePath}/<slug>`
   // The grid reads no entity config in the browser on a public page: what it shows of the entity's catalog (the name on
-  // a card, the sort labels) is resolved here, in the locale the page renders in, and passed as props (#702).
+  // a card, the labels of the date fields) is resolved here, in the locale the page renders in, and passed as props (#702).
   const [translations, locale] = await Promise.all([getPublicTranslations(), getPublicLocale()])
   const t = translations as unknown as EntityTextTranslator
   const localized = localizeEntityConfig(config, t)
-  const sortLabels = Object.fromEntries(
-    SYSTEM_TIMESTAMP_FIELDS.map(field => [field.name, localizeEntityField(t, config.slug, field).display.label]),
-  )
+  const timestampFields = SYSTEM_TIMESTAMP_FIELDS.map(field => localizeEntityField(t, config.slug, field))
   return (
     <PublicEntityGrid
       entityType={config.slug}
@@ -42,7 +40,7 @@ async function ArchiveGrid({ config, searchParams }: { config: EntityConfig; sea
       basePath={basePath}
       searchParams={await searchParams}
       entityName={localized.names.singular.charAt(0).toLocaleUpperCase(locale) + localized.names.singular.slice(1)}
-      sortLabels={sortLabels}
+      timestampFields={timestampFields}
     />
   )
 }
