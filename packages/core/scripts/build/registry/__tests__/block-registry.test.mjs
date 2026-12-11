@@ -220,6 +220,19 @@ test('discovery reads a block name and description as a string or as a text per 
   assert.equal(readBlockText('export const config = { name: t("hero") }', 'name'), undefined, 'a computed value is not read')
 })
 
+test('discovery reads a text with an escaped quote whole, in single, double and template literals (#696)', () => {
+  assert.equal(readBlockText("export const config = { name: 'Bloque d\\'l due\u00f1o', description: 'x' }", 'name'), "Bloque d'l due\u00f1o")
+  assert.equal(readBlockText('export const config = { name: "Say \\"hi\\" it\'s", description: "x" }', 'name'), 'Say "hi" it\'s')
+  assert.equal(readBlockText("export const config = { name: `Plain \\`tick\\` $5`, description: 'x' }", 'name'), 'Plain `tick` $5')
+  assert.equal(readBlockText('export const config = { name: `Sum ${a}`, description: \'x\' }', 'name'), undefined, 'a template with ${} is computed')
+  assert.equal(readBlockText("export const config = { name: 'Line\\none', description: 'x' }", 'name'), 'Line\none')
+  assert.deepEqual(
+    readBlockText("export const config = { name: { en: 'Owner\\'s block', es: \"Bloque d'l due\u00f1o\", fr: 'Bloc d\\'accueil' }, description: 'x' }", 'name'),
+    { en: "Owner's block", es: "Bloque d'l due\u00f1o", fr: "Bloc d'accueil" }
+  )
+  assert.equal(readBlockText("export const config = { name: \"it's\", description: 'x' }", 'name'), "it's", 'an apostrophe inside double quotes')
+})
+
 test('the client registry keeps one text per name and description, and block-texts.ts the text of every language (#338, #696)', () => {
   const localized = {
     ...block('hero', 'hero'),

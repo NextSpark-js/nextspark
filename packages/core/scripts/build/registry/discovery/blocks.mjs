@@ -125,6 +125,17 @@ export function thumbnailImport(blockPath, blockSlug) {
   return `@/blocks/${blockSlug}/thumbnail.png`
 }
 
+// A string literal: single- or double-quoted (a backslash escapes the next character, so `'d\'l'` is one string), or a
+// template literal with no `${}` in it. Three capture groups, one per quote.
+const STRING_LITERAL = "(?:'((?:[^'\\\\\\n]|\\\\.)*)'|\"((?:[^\"\\\\\\n]|\\\\.)*)\"|`((?:[^`\\\\$]|\\\\.|\\$(?!\\{))*)`)"
+
+const ESCAPES = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v', 0: '\0' }
+
+/** The text a string literal's body stands for: `\'` is `'`, `\n` a newline, `\\` a backslash. */
+function unescapeText(body) {
+  return body.replace(/\\(.)/gs, (_, char) => ESCAPES[char] ?? char)
+}
+
 /**
  * The `name` or `description` of a block config: a string, or an object of strings per locale
  * (`name: { en: 'Hero', es: 'Portada' }`). Returns undefined when the config has neither form.
@@ -137,13 +148,13 @@ export function readBlockText(configContent, key) {
   const object = configContent.match(new RegExp(`(?:^|[\\s,{])${key}:\\s*\\{([^{}]*)\\}`))
   if (object) {
     const texts = {}
-    for (const pair of object[1].matchAll(/(?:^|[\s,])(?:'([\w-]+)'|"([\w-]+)"|([\w-]+))\s*:\s*(?:'([^']*)'|"([^"]*)")/g)) {
-      texts[pair[1] ?? pair[2] ?? pair[3]] = pair[4] ?? pair[5]
+    for (const pair of object[1].matchAll(new RegExp(`(?:^|[\\s,])(?:'([\\w-]+)'|"([\\w-]+)"|([\\w-]+))\\s*:\\s*${STRING_LITERAL}`, 'g'))) {
+      texts[pair[1] ?? pair[2] ?? pair[3]] = unescapeText(pair[4] ?? pair[5] ?? pair[6])
     }
     if (Object.keys(texts).length > 0) return texts
   }
-  const text = configContent.match(new RegExp(`${key}:\\s*['"]([^'"]+)['"]`))
-  return text ? text[1] : undefined
+  const text = configContent.match(new RegExp(`${key}:\\s*${STRING_LITERAL}`))
+  return text ? unescapeText(text[1] ?? text[2] ?? text[3]) || undefined : undefined
 }
 
 /**
