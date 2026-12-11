@@ -501,6 +501,7 @@
   },
   "files": [
     "dist",
+    "THIRD-PARTY-NOTICES",
     "styles",
     "templates",
     "migrations",
