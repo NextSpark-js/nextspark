@@ -18,6 +18,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowLeft, Calendar, Clock, Share2, Bookmark } from 'lucide-react'
 import { sanitizeBlockHtml } from '@nextsparkjs/core/lib/blocks/sanitize-html'
+import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
 import { ARTICLE_CSS } from '@/lib/article-css'
 import { getPostAuthor, getPublishedPostBySlug, getRelatedPosts } from '@/lib/public-posts'
@@ -131,7 +132,7 @@ async function Post({ params }: PageProps) {
     notFound()
   }
 
-  const [relatedPosts, author] = await Promise.all([getRelatedPosts(post.id), getPostAuthor(post.userId)])
+  const [t, relatedPosts, author] = await Promise.all([getPublicTranslations('blog'), getRelatedPosts(post.id), getPostAuthor(post.userId)])
   const socialLinks = [
     { type: 'twitter' as const, url: author?.socialTwitter },
     { type: 'linkedin' as const, url: author?.socialLinkedin },
@@ -152,7 +153,7 @@ async function Post({ params }: PageProps) {
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-8 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to Blog
+          {t('post.backToBlog')}
         </Link>
 
         {/* Article Header */}
@@ -186,7 +187,7 @@ async function Post({ params }: PageProps) {
             <span className="text-border">|</span>
             <span className="flex items-center gap-1.5">
               <Clock className="w-4 h-4" />
-              {readTime} min read
+              {readTime} {t('meta.minRead')}
             </span>
           </div>
 
@@ -194,11 +195,11 @@ async function Post({ params }: PageProps) {
           <div className="flex items-center justify-center gap-2 mt-6">
             <Button variant="ghost" size="sm" className="text-muted-foreground">
               <Share2 className="w-4 h-4 mr-1.5" />
-              Share
+              {t('post.share')}
             </Button>
             <Button variant="ghost" size="sm" className="text-muted-foreground">
               <Bookmark className="w-4 h-4 mr-1.5" />
-              Save
+              {t('post.save')}
             </Button>
           </div>
         </header>
@@ -237,6 +238,7 @@ async function Post({ params }: PageProps) {
             bio={author.bio}
             avatar={author.image}
             socialLinks={socialLinks}
+            moreLinkLabel={t('post.moreArticles')}
           />
         )}
 
@@ -251,7 +253,8 @@ async function Post({ params }: PageProps) {
                 featuredImage: p.featuredImage,
                 readingTime: p.content ? calculateReadTime(p.content) : 5,
               }))}
-              title="You might also like"
+              title={t('post.related')}
+              minReadLabel={t('meta.minRead')}
             />
           </div>
         )}
@@ -263,7 +266,7 @@ async function Post({ params }: PageProps) {
             className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back to all posts
+            {t('post.backToAll')}
           </Link>
         </nav>
       </article>

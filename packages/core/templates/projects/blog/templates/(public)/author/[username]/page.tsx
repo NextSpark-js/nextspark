@@ -17,7 +17,20 @@ interface PageProps {
 export default async function AuthorPage({ params }: PageProps) {
   const { username } = await params
   const [t, name] = await Promise.all([getPublicTranslations('blog'), getAuthorName(username)])
-  if (name) return <AuthorProfile username={username} name={name} loadingText={t('author.loading')} />
+  if (name) {
+    return (
+      <AuthorProfile
+        username={username}
+        name={name}
+        loadingText={t('author.loading')}
+        // the counts are formatted in the browser, once the profile is fetched: the templates keep their `{count}`
+        postsCountText={t.raw('author.postsCount') as string}
+        postsCountSingularText={t.raw('author.postsCountSingular') as string}
+        postsByText={t('author.postsBy', { name })}
+        noPostsText={t('author.noPosts')}
+      />
+    )
+  }
   return (
     <div className="max-w-4xl mx-auto">
       <div className="text-center py-16">

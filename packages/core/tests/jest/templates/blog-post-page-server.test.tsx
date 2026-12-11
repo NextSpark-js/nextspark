@@ -18,6 +18,8 @@ jest.mock('@nextsparkjs/core/lib/blocks/sanitize-html', () => ({ sanitizeBlockHt
 jest.mock('@nextsparkjs/core/lib/seo/page-metadata', () => ({
   pageMetadata: (m: { title: string; description: string; path: string }) => ({ title: m.title, description: m.description, alternates: { canonical: m.path } }),
 }))
+// the page's texts come from the template catalog: here a key shows as `{key}` so the test sees which one is read
+jest.mock('@nextsparkjs/core/lib/i18n/public-translations', () => ({ getPublicTranslations: async () => (key: string) => `{${key}}` }))
 // the old client page's own import: lets the suite reach its assertions
 jest.mock('@/lib/sanitize-post-html', () => ({ sanitizePostHtml: (html: string) => html }), { virtual: true })
 jest.mock('@/lib/article-css', () => ({ ARTICLE_CSS: '.article-content{margin:0}' }), { virtual: true })
@@ -28,7 +30,7 @@ jest.mock('@/components/public/AuthorBio', () => ({
     <aside data-author>{props.name}|{props.username}|{props.bio}|{props.socialLinks.map(l => `${l.type}:${l.url}`).join(',')}</aside>
   ),
 }), { virtual: true })
-jest.mock('@/components/public/RelatedPosts', () => ({ RelatedPosts: ({ posts }: { posts: { title: string }[] }) => <ul>{posts.map(p => <li key={p.title}>{p.title}</li>)}</ul> }), { virtual: true })
+jest.mock('@/components/public/RelatedPosts', () => ({ RelatedPosts: ({ posts, title, minReadLabel }: { posts: { title: string }[]; title: string; minReadLabel: string }) => <ul data-related={`${title}|${minReadLabel}`}>{posts.map(p => <li key={p.title}>{p.title}</li>)}</ul> }), { virtual: true })
 
 const getPublishedPostBySlug = jest.fn()
 const getRelatedPosts = jest.fn()
@@ -155,4 +157,12 @@ test('the author card is the post\'s own author, with the links the profile has,
 test('a post whose author is gone has no author card instead of a made-up one (#708)', async () => {
   getPostAuthor.mockResolvedValue(null)
   expect(renderToStaticMarkup(await renderPost(post.slug))).not.toContain('data-author')
+})
+
+test('the fixed texts of the page are read from the catalog in the page\'s language, not written in English (#708)', async () => {
+  const html = renderToStaticMarkup(await renderPost(post.slug))
+  for (const key of ['post.backToBlog', 'post.share', 'post.save', 'post.backToAll', 'meta.minRead']) expect(html).toContain(`{${key}}`)
+  expect(html).toContain('data-related="{post.related}|{meta.minRead}"')
+  expect(html).toMatch(/\d+ \{meta\.minRead\}/)
+  for (const english of ['Back to Blog', 'min read', '>Share<', '>Save<', 'You might also like']) expect(html).not.toContain(english)
 })

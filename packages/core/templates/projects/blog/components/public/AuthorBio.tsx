@@ -23,7 +23,7 @@ interface AuthorBioProps {
   avatar?: string | null
   socialLinks?: SocialLink[]
   /** The link text, read on the server in the page's locale */
-  moreLinkLabel?: string
+  moreLinkLabel: string
 }
 
 const socialIcons = {
@@ -39,7 +39,7 @@ export function AuthorBio({
   bio,
   avatar,
   socialLinks = [],
-  moreLinkLabel = 'More articles'
+  moreLinkLabel
 }: AuthorBioProps) {
   return (
     <div data-cy="author-bio" className="flex items-start gap-4 p-6 bg-muted/30 rounded-xl border border-border">

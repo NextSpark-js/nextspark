@@ -71,13 +71,45 @@ test('the author page answers an unknown author on the server and only a known o
   const page = fs.readFileSync(path.join(BLOG, 'templates/(public)/author/[username]/page.tsx'), 'utf8')
   assert.doesNotMatch(page, /['"]use client['"]/)
   assert.match(page, /getAuthorName\(username\)/)
-  assert.match(page, /if \(name\) return <AuthorProfile/)
+  assert.match(page, /if \(name\) \{\s*return \(\s*<AuthorProfile/)
   assert.match(page, /t\('author\.notFound'\)/)
   const profile = fs.readFileSync(path.join(BLOG, 'components/public/AuthorProfile.tsx'), 'utf8')
   assert.match(profile, /^'use client'/m)
   // the name is the one the server shows (the username for an author with no name), never the API's possibly empty one
   assert.doesNotMatch(profile, /author\.name/)
-  assert.match(page, /<AuthorProfile username=\{username\} name=\{name\}/)
+  assert.match(page, /<AuthorProfile\s+username=\{username\}\s+name=\{name\}/)
   assert.match(profile, /fetch\(withBasePath\(`\/api\/authors\//)
   for (const file of ['messages/en.json', 'messages/es.json']) assert.ok(read(file).blog.author.loading, file)
+})
+
+// #708: the post page, the footer and the author profile held English text in a project whose language is Spanish.
+test('the post page, the footer and the author profile read their texts from the en and es catalogs (#708)', () => {
+  const en = read('messages/en.json').blog
+  const es = read('messages/es.json').blog
+  const get = (catalog: Record<string, unknown>, key: string) => key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], catalog)
+  const sources: Record<string, string[]> = {
+    'templates/(public)/posts/[slug]/page.tsx': [
+      'Back to Blog', 'Back to all posts', 'min read', '>\\s*Share\\s*<', 'Save\\s*$', 'You might also like', 'More articles',
+    ],
+    'templates/(public)/layout.tsx': ['Quick Links', 'All rights reserved'],
+    'templates/(public)/author/[username]/page.tsx': ['Posts by', 'published post'],
+    'components/public/BlogFooter.tsx': ['Quick Links', 'All Posts', 'Connect\\s*$', 'All rights reserved', 'Made with'],
+    'components/public/AuthorProfile.tsx': ['published post', 'Posts by', 'No published posts yet'],
+    'components/public/AuthorBio.tsx': ['More articles'],
+    'components/public/RelatedPosts.tsx': ['min read', 'Related Articles'],
+  }
+  for (const [file, english] of Object.entries(sources)) {
+    const source = fs.readFileSync(path.join(BLOG, file), 'utf8')
+    const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+    for (const text of english) assert.doesNotMatch(code, new RegExp(text, 'm'), `${file} still holds "${text}"`)
+    for (const [, key] of source.matchAll(/\bt(?:\.raw)?\('([\w.]+)'/g)) {
+      assert.ok(get(en, key), `en has ${key}`)
+      assert.ok(get(es, key), `es has ${key}`)
+      assert.notEqual(get(es, key), get(en, key), `es translates ${key}`)
+    }
+  }
+  const page = fs.readFileSync(path.join(BLOG, 'templates/(public)/posts/[slug]/page.tsx'), 'utf8')
+  assert.match(page, /getPublicTranslations\('blog'\)/)
+  const layout = fs.readFileSync(path.join(BLOG, 'templates/(public)/layout.tsx'), 'utf8')
+  for (const key of ['quickLinks', 'home', 'allPosts', 'dashboard', 'connect', 'rights', 'madeWith', 'by']) assert.match(layout, new RegExp(`t\\('footer\\.${key}'\\)`))
 })

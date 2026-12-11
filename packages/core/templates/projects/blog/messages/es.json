@@ -33,7 +33,15 @@
     },
 
     "footer": {
-      "description": "Pensamientos, historias e ideas sobre tecnología, la vida y todo lo que hay en medio."
+      "description": "Pensamientos, historias e ideas sobre tecnología, la vida y todo lo que hay en medio.",
+      "quickLinks": "Enlaces rápidos",
+      "home": "Inicio",
+      "allPosts": "Todas las publicaciones",
+      "dashboard": "Panel",
+      "connect": "Conecta",
+      "rights": "Todos los derechos reservados.",
+      "madeWith": "Hecho con",
+      "by": "por"
     },
 
     "authors": {
@@ -52,7 +60,18 @@
       "visitWebsite": "Visitar sitio web",
       "moreFrom": "Más de {name}",
       "notFound": "Autor no encontrado",
-      "notFoundDescription": "El autor que buscas no existe."
+      "notFoundDescription": "El autor que buscas no existe.",
+      "postsBy": "Publicaciones de {name}",
+      "noPosts": "Aún no hay publicaciones."
+    },
+
+    "post": {
+      "backToBlog": "Volver al Blog",
+      "backToAll": "Volver a todas las publicaciones",
+      "share": "Compartir",
+      "save": "Guardar",
+      "moreArticles": "Más artículos",
+      "related": "También te puede interesar"
     },
 
     "category": {
@@ -84,7 +103,6 @@
       "saveProfile": "Guardar Perfil",
       "profileUpdated": "Perfil actualizado exitosamente"
     },
-
 
     "quickActions": {
       "writePost": "Escribir una nueva publicación"

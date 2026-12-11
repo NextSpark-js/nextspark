@@ -46,10 +46,16 @@ interface AuthorProfileProps {
   /** The name the server shows for the author (the username when the author has no name), as in the page title */
   name: string
   /** The loading text, read on the server in the page's locale */
-  loadingText?: string
+  loadingText: string
+  /** "{count} published posts" and its singular, read on the server in the page's locale; `{count}` is replaced here */
+  postsCountText: string
+  postsCountSingularText: string
+  /** "Posts by <name>" and the text of an author with no posts, read on the server in the page's locale */
+  postsByText: string
+  noPostsText: string
 }
 
-export function AuthorProfile({ username, name, loadingText = 'Loading author profile...' }: AuthorProfileProps) {
+export function AuthorProfile({ username, name, loadingText, postsCountText, postsCountSingularText, postsByText, noPostsText }: AuthorProfileProps) {
   const [author, setAuthor] = useState<Author | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
   const [stats, setStats] = useState<Stats | null>(null)
@@ -203,9 +209,8 @@ export function AuthorProfile({ username, name, loadingText = 'Loading author pr
             {/* Stats */}
             {stats && (
               <div className="mt-6 inline-flex items-center gap-2 px-4 py-2 bg-muted rounded-full text-sm">
-                <span className="font-semibold">{stats.totalPosts}</span>
                 <span className="text-muted-foreground">
-                  {stats.totalPosts === 1 ? 'published post' : 'published posts'}
+                  {(stats.totalPosts === 1 ? postsCountSingularText : postsCountText).split('{count}').flatMap((part, i) => (i === 0 ? [part] : [<span key={i} className="font-semibold text-foreground">{stats.totalPosts}</span>, part]))}
                 </span>
               </div>
             )}
@@ -215,11 +220,11 @@ export function AuthorProfile({ username, name, loadingText = 'Loading author pr
 
       {/* Author's Posts */}
       <section className="py-12">
-        <h2 className="font-serif text-2xl font-bold mb-8">Posts by {name}</h2>
+        <h2 className="font-serif text-2xl font-bold mb-8">{postsByText}</h2>
 
         {posts.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground">
-            <p>No published posts yet.</p>
+            <p>{noPostsText}</p>
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2">

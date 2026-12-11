@@ -1,9 +1,7 @@
-'use client'
-
 /**
  * Related Posts Component
  *
- * Displays a horizontal list of related posts from the same category.
+ * Displays a horizontal list of related posts. A server component: the post page hands it the translated texts.
  */
 
 import Link from 'next/link'
@@ -21,12 +19,15 @@ interface RelatedPost {
 
 interface RelatedPostsProps {
   posts: RelatedPost[]
-  title?: string
+  title: string
+  /** The text after the reading time, read on the server in the page's locale */
+  minReadLabel: string
 }
 
 export function RelatedPosts({
   posts,
-  title = 'Related Articles'
+  title,
+  minReadLabel
 }: RelatedPostsProps) {
   if (posts.length === 0) return null
 
@@ -65,7 +66,7 @@ export function RelatedPosts({
               {post.readingTime && (
                 <div data-cy={`related-post-reading-time-${post.id}`} className="flex items-center gap-1 mt-2 text-xs text-muted-foreground">
                   <Clock className="w-3 h-3" />
-                  <span>{post.readingTime} min read</span>
+                  <span>{post.readingTime} {minReadLabel}</span>
                 </div>
               )}
             </div>

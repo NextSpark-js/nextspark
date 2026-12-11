@@ -43,6 +43,16 @@ export default async function BlogLayout({ children }: BlogLayoutProps) {
         authorName="Your Name"
         showNewsletter={false}
         description={t('footer.description')}
+        labels={{
+          quickLinks: t('footer.quickLinks'),
+          home: t('footer.home'),
+          allPosts: t('footer.allPosts'),
+          dashboard: t('footer.dashboard'),
+          connect: t('footer.connect'),
+          rights: t('footer.rights'),
+          madeWith: t('footer.madeWith'),
+          by: t('footer.by'),
+        }}
         year={<CopyrightYear />}
       />
     </div>
