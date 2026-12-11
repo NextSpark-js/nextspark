@@ -1,9 +1,11 @@
 import { Suspense, type ReactNode } from 'react'
-import { BlockTextsProvider } from '@nextsparkjs/core/components/dashboard/block-editor/block-texts'
+import { BlockTextsProvider } from '@nextsparkjs/core/hooks/useLocalizedText'
 import { getBlockTexts } from '@nextsparkjs/core/lib/blocks/block-texts.server'
 
 async function ResolvedBlockTexts({ children }: { children: ReactNode }) {
-  return <BlockTextsProvider value={await getBlockTexts()}>{children}</BlockTextsProvider>
+  const texts = await getBlockTexts()
+  // nothing differs from the registry's text (English, or blocks with one text each): no provider reaches the browser
+  return Object.keys(texts).length > 0 ? <BlockTextsProvider value={texts}>{children}</BlockTextsProvider> : <>{children}</>
 }
 
 /**

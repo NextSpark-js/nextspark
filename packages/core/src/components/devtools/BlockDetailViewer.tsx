@@ -16,7 +16,7 @@ import {
 } from '../ui/table';
 import { ArrowLeft, ChevronDown, ChevronRight, LayoutGrid, TestTube2, CheckCircle2, XCircle, Eye, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useBlockText } from '../dashboard/block-editor/block-texts';
+import { useLocalizedText } from '../../hooks/useLocalizedText';
 import { BLOCK_REGISTRY } from '@nextsparkjs/registries/block-registry.client';
 import { TAGS_REGISTRY } from '@nextsparkjs/registries/testing-registry';
 import { getBlockComponent } from '../../lib/blocks/loader';
@@ -170,7 +170,7 @@ const URL_STATE = {
 
 export function BlockDetailViewer({ slug }: BlockDetailViewerProps) {
   const t = useTranslations("devtools.blocks.detail");
-  const text = useBlockText();
+  const text = useLocalizedText();
 
   const [url, setUrl] = useAreaUrlState(URL_STATE);
   const setSelectedExampleIndex = (i: number) => setUrl({ example: String(i) });
@@ -239,17 +239,17 @@ export function BlockDetailViewer({ slug }: BlockDetailViewerProps) {
       <div className="flex items-start gap-4">
         {/* Thumbnail */}
         <div className="w-32 h-24 bg-muted rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
-          <BlockThumbnail src={block.thumbnail?.src} alt={text(block, 'name')} />
+          <BlockThumbnail src={block.thumbnail?.src} alt={text(block.name)} />
         </div>
 
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-2">
-            <h1 className="text-2xl font-bold">{text(block, 'name')}</h1>
+            <h1 className="text-2xl font-bold">{text(block.name)}</h1>
             <Badge className={CATEGORY_COLORS[block.category] || "bg-gray-100 text-gray-800"}>
               {block.category}
             </Badge>
           </div>
-          <p className="text-muted-foreground">{text(block, 'description')}</p>
+          <p className="text-muted-foreground">{text(block.description)}</p>
 
           <div className="flex items-center gap-4 mt-3">
             {/* Scope */}

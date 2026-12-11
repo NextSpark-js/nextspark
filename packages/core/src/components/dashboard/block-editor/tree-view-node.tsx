@@ -7,7 +7,7 @@ import { GripVertical, ClipboardCopy, Copy, Trash2, Check } from 'lucide-react'
 import { cn } from '../../../lib/utils'
 import { sel } from '../../../lib/test'
 import { BlockService } from '../../../lib/services/block.service'
-import { useBlockText } from './block-texts'
+import { useLocalizedText } from '../../../hooks/useLocalizedText'
 import { DynamicIcon } from '../../ui/dynamic-icon'
 import type { BlockInstance } from '../../../types/blocks'
 import { isPatternReference, type PatternReference } from '../../../types/pattern-reference'
@@ -34,7 +34,7 @@ export function TreeViewNode({
   isPartOfPattern = false
 }: TreeViewNodeProps) {
   const labels = useTranslations('admin.builder.tree')
-  const text = useBlockText()
+  const text = useLocalizedText()
   const {
     attributes,
     listeners,
@@ -59,7 +59,7 @@ export function TreeViewNode({
     : BlockService.get(block.blockSlug)
 
   const iconName = blockConfig?.icon || 'LayoutGrid'
-  const blockName = (blockConfig ? text(blockConfig, 'name') : '') || (isPatternReference(block) ? labels('pattern') : labels('unknownBlock'))
+  const blockName = text(blockConfig?.name) || (isPatternReference(block) ? labels('pattern') : labels('unknownBlock'))
 
   return (
     <div

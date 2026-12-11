@@ -5,7 +5,7 @@
 import { describe, test, expect, jest, beforeEach } from '@jest/globals'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { BlockPicker } from '@/core/components/dashboard/block-editor/block-picker'
-import { BlockTextsProvider } from '@/core/components/dashboard/block-editor/block-texts'
+import { BlockTextsProvider } from '@/core/hooks/useLocalizedText'
 import type { BlockConfig, BlockInstance } from '@/core/types/blocks'
 
 // Mock TanStack Query
@@ -155,7 +155,7 @@ describe('BlockPicker', () => {
       { name: 'Hero Section', slug: 'hero-section', category: 'hero', description: 'Full-width hero', scope: ['*'], fields: [] },
       { name: 'Plain Block', slug: 'plain', category: 'content', description: 'Same in every language', scope: ['*'], fields: [] },
     ] as unknown as BlockConfig[]
-    const es = { 'hero-section': { name: 'Sección de portada', description: 'Portada a todo el ancho' } }
+    const es = { 'Hero Section': 'Sección de portada', 'Full-width hero': 'Portada a todo el ancho' }
     const renderPicker = (texts = {}) =>
       render(<BlockTextsProvider value={texts}><BlockPicker {...defaultProps} blocks={registry} /></BlockTextsProvider>)
 
