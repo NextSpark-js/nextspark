@@ -1,7 +1,8 @@
 // How verify-upgrade-183.mjs compares the migration ledgers before and after an upgrade. A ledger row is its identity and
 // every column it already had; ids and timestamps are not part of it. A column a later release adds may be filled in:
 // `content_hash` (#428) is null or a SHA-256 in hex, and is not compared because the rows from before the upgrade do not
-// have it. Any other new column, or any change in a column the row had, makes the row differ.
+// have it (it is ignored always, also when the row from before has one: revisit if a starting point that already has hashes
+// is added). Any other new column, or any change in a column the row had, makes the row differ.
 
 export const LATER_COLUMN = 'content_hash'
 const VOLATILE = /^id$|(_at|At)$|^created|^executed|^applied/
