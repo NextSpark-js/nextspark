@@ -18,20 +18,20 @@ import { toSafeIdentifier } from './identifier.mjs'
 import { convertCorePath } from '../config.mjs'
 
 /**
- * A block name or description as a literal: a string stays between single quotes, a text per locale is an object literal.
+ * A block name or description as a literal: a string or an object of texts per locale, through JSON.stringify so a quote or a
+ * line break inside a text cannot break the generated TypeScript.
  * @param {string|Record<string,string>} value
  */
 function registryText(value) {
-  return typeof value === 'string' ? `'${value}'` : JSON.stringify(value)
+  return JSON.stringify(value)
 }
 
 /**
- * The client registry's literal for a name or description: a plain string as before, the one kept text of a per-language
- * value through JSON.stringify, so a quote inside a French or Italian text cannot break the generated TypeScript.
+ * The client registry's literal for a name or description: the one kept text of the value (itself, for a plain string).
  * @param {string|Record<string,string>} value
  */
 function clientLiteral(value) {
-  return typeof value === 'string' ? registryText(value) : JSON.stringify(clientText(value))
+  return JSON.stringify(clientText(value))
 }
 
 /**

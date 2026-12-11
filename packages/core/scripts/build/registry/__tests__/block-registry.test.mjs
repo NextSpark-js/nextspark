@@ -243,8 +243,8 @@ test('the client registry keeps one text per name and description, and block-tex
   const client = generateBlockRegistryClient([localized, plain], config)
   assert.match(client, /name: "Hero Section",/, 'the English text')
   assert.match(client, /description: "A todo el ancho",/, 'no English text: the first one')
-  assert.match(client, /name: 'cta-section',/)
-  assert.match(client, /description: 'cta-section block',/)
+  assert.match(client, /name: "cta-section",/)
+  assert.match(client, /description: "cta-section block",/)
   assert.doesNotMatch(client, /Sección de portada|Pleine largeur/, 'the other languages stay out of the client registry')
 
   const texts = generateBlockTexts([localized, plain])
@@ -265,6 +265,17 @@ test('a per-language text with an apostrophe or a quote stays valid TypeScript i
   const ts = await loadTypeScriptFor(process.cwd())
   const diagnostics = ts.transpileModule(out, { reportDiagnostics: true, compilerOptions: { module: ts.ModuleKind.ESNext } }).diagnostics
   assert.deepEqual(diagnostics, [])
+})
+
+test('a plain-string name with an apostrophe, a quote or a line break stays valid TypeScript in the client registry (#696)', async () => {
+  const tricky = { ...block('owner', 'content'), name: "Owner's block", description: 'Line\nnext "bis"' }
+  const ts = await loadTypeScriptFor(process.cwd())
+  for (const out of [generateBlockRegistryClient([tricky], config), generateBlockTexts([{ ...tricky, name: { en: "Owner's block" } }])]) {
+    assert.match(out, /"Owner's block"/)
+    if (out.includes('Auto-generated Block Registry')) assert.match(out, /description: "Line\\nnext \\"bis\\""/)
+    const diagnostics = ts.transpileModule(out, { reportDiagnostics: true, compilerOptions: { module: ts.ModuleKind.ESNext } }).diagnostics
+    assert.deepEqual(diagnostics, [])
+  }
 })
 
 test('the block names and descriptions of the starter and shared templates carry en and es (#683, #696)', () => {
