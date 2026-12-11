@@ -140,7 +140,7 @@ run_checks() { # run_checks <label> <base-url> [curl args]
   [[ $n -gt 0 ]] || row "_next/static assets found on /login" ">0" 0
   row "GET /sitemap.xml" 200 "$(code "$base/sitemap.xml")"
   row "public/uploads/README.md" 200 "$(code "$base/uploads/README.md")"
-  row "public/theme font" 200 "$(code "$base/theme/fonts/InterVariable.woff2")"
+  row "public/theme asset" 200 "$(code "$base/theme/docs/desktop-layout-example.png")"
   row "docs page read from the filesystem" 200 "$(code "$base/docs/overview/introduction")"
 
   row "sign-in by one-time code" "send=200 otp=found signin=200" "$(signin "$base" "$jar" "standalone-$LABEL@example.com")"
