@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-beta.209] - 2026-12-11
+
 ### Changed
 
 - The peer ranges are `react` `^19.2.0` (it was `^19.1.0`), `expo` `>=55.0.0` (it was `>=54.0.0`) and `react-native` `>=0.83.0` (it was `>=0.75.0`): the versions Expo SDK 55 brings (React 19.2, React Native 0.83), so the ranges no longer accept a combination that cannot run together. A project on Expo SDK 54 or older gets unmet peer warnings: it stays on 0.1.0-beta.208 of this package or moves to Expo SDK 55 or later. (#705)

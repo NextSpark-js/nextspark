@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-beta.209] - 2026-12-11
+
 ### Upgrading from 0.1.0-beta.208
 
 - **A project that renders `PublicEntityGrid` itself keeps the date sort by passing `timestampFields={SYSTEM_TIMESTAMP_FIELDS}` (from `@nextsparkjs/core/lib/entities/system-fields`) (#702).** The grid no longer imports those fields, so without the prop its sort list has no creation or update date. The archive route of core passes it already.
