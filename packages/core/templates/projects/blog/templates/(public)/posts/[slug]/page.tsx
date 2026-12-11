@@ -20,7 +20,7 @@ import { ArrowLeft, Calendar, Clock, Share2, Bookmark } from 'lucide-react'
 import { sanitizeBlockHtml } from '@nextsparkjs/core/lib/blocks/sanitize-html'
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
 import { ARTICLE_CSS } from '@/lib/article-css'
-import { getPublishedPostBySlug, getRelatedPosts } from '@/lib/public-posts'
+import { getPostAuthor, getPublishedPostBySlug, getRelatedPosts } from '@/lib/public-posts'
 import { ReadingProgress } from '@/components/public/ReadingProgress'
 import { PostDate } from '@/components/public/PostDate'
 import { AuthorBio } from '@/components/public/AuthorBio'
@@ -131,7 +131,12 @@ async function Post({ params }: PageProps) {
     notFound()
   }
 
-  const relatedPosts = await getRelatedPosts(post.id)
+  const [relatedPosts, author] = await Promise.all([getRelatedPosts(post.id), getPostAuthor(post.userId)])
+  const socialLinks = [
+    { type: 'twitter' as const, url: author?.socialTwitter },
+    { type: 'linkedin' as const, url: author?.socialLinkedin },
+    { type: 'website' as const, url: author?.socialWebsite },
+  ].flatMap(({ type, url }) => (url ? [{ type, url }] : []))
 
   const readTime = calculateReadTime(post.content)
 
@@ -224,15 +229,16 @@ async function Post({ params }: PageProps) {
         {/* Divider */}
         <hr className="my-12 border-border" />
 
-        {/* Author Bio */}
-        <AuthorBio
-          name="John Writer"
-          bio="Full-stack developer and writer. Passionate about web technologies, open source, and sharing knowledge with the community."
-          socialLinks={[
-            { type: 'twitter', url: 'https://twitter.com' },
-            { type: 'github', url: 'https://github.com' }
-          ]}
-        />
+        {/* Author Bio: the post's own author, from the profile (no card for a post with no author) */}
+        {author && (
+          <AuthorBio
+            name={author.name}
+            username={author.username}
+            bio={author.bio}
+            avatar={author.image}
+            socialLinks={socialLinks}
+          />
+        )}
 
         {/* Related Posts */}
         {relatedPosts.length > 0 && (

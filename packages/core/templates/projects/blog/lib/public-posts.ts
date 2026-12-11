@@ -17,6 +17,7 @@ import { queryWithRLS } from '@nextsparkjs/core/lib/db'
 
 export interface PublicPost {
   id: string
+  userId: string | null
   title: string
   slug: string
   content: string
@@ -25,6 +26,17 @@ export interface PublicPost {
   category: string | null
   publishedAt: Date | string | null // pg returns a Date
   createdAt: Date | string
+}
+
+/** What the post page shows about the author of a post: the public fields of the profile (as `/api/authors/<username>`). */
+export interface PostAuthor {
+  name: string
+  username: string | null
+  bio: string | null
+  image: string | null
+  socialTwitter: string | null
+  socialLinkedin: string | null
+  socialWebsite: string | null
 }
 
 export interface RelatedPost {
@@ -47,7 +59,7 @@ export async function getPublishedPostBySlug(slug: string): Promise<PublicPost |
   if (typeof slug !== 'string' || slug.length === 0 || slug.length > MAX_SLUG_LENGTH) return null
 
   const rows = await queryWithRLS<PublicPost>(
-    `SELECT id, title, slug, content, excerpt, "featuredImage", category, "publishedAt", "createdAt"
+    `SELECT id, "userId", title, slug, content, excerpt, "featuredImage", category, "publishedAt", "createdAt"
      FROM posts
      WHERE slug = $1 AND status = 'published' AND ("publishedAt" IS NULL OR "publishedAt" <= NOW())
      ORDER BY "publishedAt" DESC NULLS LAST
@@ -70,6 +82,28 @@ export async function getAuthorName(username: string): Promise<string | null> {
   const rows = await queryWithRLS<{ name: string | null }>(`SELECT name FROM users WHERE username = $1`, [username])
   // A user with a username is an author even when the name is empty (core writes '' when first and last name are null)
   return rows.length ? (rows[0].name?.trim() || username) : null
+}
+
+/**
+ * The author of a post, for the author card of the post page: the same public profile fields as the authors API, read
+ * with the post's `userId`. The name is the username when the author has none (as in `getAuthorName`, #703); null when
+ * the post has no author. Same lifetime and tag as the post reads (a profile edit shows within the hour).
+ */
+export async function getPostAuthor(userId: string | null): Promise<PostAuthor | null> {
+  'use cache'
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 })
+  cacheTag(POSTS_TAG)
+  if (typeof userId !== 'string' || userId.length === 0 || userId.length > MAX_SLUG_LENGTH) return null
+
+  const rows = await queryWithRLS<Omit<PostAuthor, 'name'> & { name: string | null }>(
+    `SELECT name, username, bio, image, "social_twitter" AS "socialTwitter", "social_linkedin" AS "socialLinkedin", "social_website" AS "socialWebsite"
+     FROM users
+     WHERE id = $1`,
+    [userId],
+  )
+  const author = rows[0]
+  if (!author) return null
+  return { ...author, name: author.name?.trim() || author.username || '' }
 }
 
 /** The latest published posts other than `postId`. */

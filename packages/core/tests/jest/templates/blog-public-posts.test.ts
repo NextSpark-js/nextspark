@@ -15,7 +15,7 @@ const cacheLife = jest.fn()
 jest.mock('@nextsparkjs/core/lib/db', () => ({ queryWithRLS: (...args: unknown[]) => queryWithRLS(...args) }))
 jest.mock('next/cache', () => ({ cacheTag: (...a: unknown[]) => cacheTag(...a), cacheLife: (...a: unknown[]) => cacheLife(...a) }))
 
-import { getAuthorName, getPublishedPostBySlug, getRelatedPosts } from '../../../templates/projects/blog/lib/public-posts'
+import { getAuthorName, getPostAuthor, getPublishedPostBySlug, getRelatedPosts } from '../../../templates/projects/blog/lib/public-posts'
 
 beforeEach(() => {
   queryWithRLS.mockReset().mockResolvedValue([])
@@ -66,7 +66,7 @@ test('no public read of the blog template requires a date: every one lets an und
 
 test('both reads are cached functions, tagged with the tag core expires when a post is written', async () => {
   const source = readFileSync(join(__dirname, '../../../templates/projects/blog/lib/public-posts.ts'), 'utf8')
-  for (const name of ['getPublishedPostBySlug', 'getRelatedPosts']) {
+  for (const name of ['getPublishedPostBySlug', 'getRelatedPosts', 'getPostAuthor']) {
     expect(source).toMatch(new RegExp(`export async function ${name}\\([^)]*\\)[^{]*\\{\\s*'use cache'\\n`))
   }
   await getPublishedPostBySlug('a-post')
@@ -89,4 +89,24 @@ test('an author with an empty name is still an author, named by the username; a 
   expect(await getAuthorName('lucia_lifestyle')).toBe('Lucía')
   queryWithRLS.mockResolvedValueOnce([])
   expect(await getAuthorName('nobody-here')).toBeNull()
+})
+
+test('the author of a post is read by the post\'s userId and named by the username when the name is empty (#708)', async () => {
+  queryWithRLS.mockResolvedValueOnce([{ name: ' ', username: 'lucia_p', bio: null, image: null, socialTwitter: null, socialLinkedin: null, socialWebsite: null }])
+  expect(await getPostAuthor('u1')).toMatchObject({ name: 'lucia_p', username: 'lucia_p' })
+  const [sql, params] = queryWithRLS.mock.calls[0]
+  expect(sql).toContain('FROM users')
+  expect(sql).toContain('WHERE id = $1')
+  expect(params).toEqual(['u1'])
+  queryWithRLS.mockResolvedValueOnce([])
+  expect(await getPostAuthor('gone')).toBeNull()
+  queryWithRLS.mockClear()
+  expect(await getPostAuthor(null)).toBeNull()
+  expect(await getPostAuthor({} as never)).toBeNull()
+  expect(queryWithRLS).not.toHaveBeenCalled()
+})
+
+test('the post read returns the author\'s id so the page can read the author (#708)', async () => {
+  await getPublishedPostBySlug('a-post')
+  expect(queryWithRLS.mock.calls[0][0]).toContain('"userId"')
 })

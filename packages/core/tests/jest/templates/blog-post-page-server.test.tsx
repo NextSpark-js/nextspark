@@ -23,20 +23,27 @@ jest.mock('@/lib/sanitize-post-html', () => ({ sanitizePostHtml: (html: string) 
 jest.mock('@/lib/article-css', () => ({ ARTICLE_CSS: '.article-content{margin:0}' }), { virtual: true })
 jest.mock('@/components/public/ReadingProgress', () => ({ ReadingProgress: () => null }), { virtual: true })
 jest.mock('@/components/public/PostDate', () => ({ PostDate: ({ value }: { value: string }) => <time>date:{value}</time> }), { virtual: true })
-jest.mock('@/components/public/AuthorBio', () => ({ AuthorBio: () => null }), { virtual: true })
+jest.mock('@/components/public/AuthorBio', () => ({
+  AuthorBio: (props: { name: string; username?: string | null; bio?: string | null; socialLinks: { type: string; url: string }[] }) => (
+    <aside data-author>{props.name}|{props.username}|{props.bio}|{props.socialLinks.map(l => `${l.type}:${l.url}`).join(',')}</aside>
+  ),
+}), { virtual: true })
 jest.mock('@/components/public/RelatedPosts', () => ({ RelatedPosts: ({ posts }: { posts: { title: string }[] }) => <ul>{posts.map(p => <li key={p.title}>{p.title}</li>)}</ul> }), { virtual: true })
 
 const getPublishedPostBySlug = jest.fn()
 const getRelatedPosts = jest.fn()
+const getPostAuthor = jest.fn()
 jest.mock('@/lib/public-posts', () => ({
   getPublishedPostBySlug: (slug: string) => getPublishedPostBySlug(slug),
   getRelatedPosts: (id: string) => getRelatedPosts(id),
+  getPostAuthor: (userId: string | null) => getPostAuthor(userId),
 }), { virtual: true })
 
 import PostPage, * as postPage from '../../../templates/projects/blog/templates/(public)/posts/[slug]/page'
 
 const post = {
   id: 'p1',
+  userId: 'u1',
   title: 'A post about caching',
   slug: 'a-post-about-caching',
   content: '<p>The body of the post.</p><script>globalThis.pwned = 1</script>',
@@ -49,6 +56,10 @@ const post = {
 
 beforeEach(() => {
   getPublishedPostBySlug.mockReset().mockImplementation(async (slug: string) => (slug === post.slug ? post : null))
+  getPostAuthor.mockReset().mockResolvedValue({
+    name: 'Lucia Perez', username: 'lucia_p', bio: 'Writes about food', image: null,
+    socialTwitter: 'https://x.test/lucia', socialLinkedin: null, socialWebsite: 'https://lucia.test',
+  })
   getRelatedPosts.mockReset().mockResolvedValue([{ id: 'p2', title: 'Another post', slug: 'another', featuredImage: null, content: null }])
 })
 
@@ -132,4 +143,16 @@ test('generateMetadata gives the post its own title and description', async () =
 test('generateMetadata of an unknown slug is not indexed', async () => {
   const metadata = await postPage.generateMetadata({ params: params('does-not-exist') })
   expect(metadata.robots).toMatchObject({ index: false })
+})
+
+test('the author card is the post\'s own author, with the links the profile has, not a fixed author (#708)', async () => {
+  const html = renderToStaticMarkup(await renderPost(post.slug))
+  expect(getPostAuthor).toHaveBeenCalledWith('u1')
+  expect(html).toContain('Lucia Perez|lucia_p|Writes about food|twitter:https://x.test/lucia,website:https://lucia.test')
+  expect(html).not.toContain('John Writer')
+})
+
+test('a post whose author is gone has no author card instead of a made-up one (#708)', async () => {
+  getPostAuthor.mockResolvedValue(null)
+  expect(renderToStaticMarkup(await renderPost(post.slug))).not.toContain('data-author')
 })

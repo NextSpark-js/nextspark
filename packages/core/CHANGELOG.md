@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrading from 0.1.0-beta.209
+
+- **A project created from the blog template with 0.1.0-beta.209 or older shows the post's own author on its post pages by copying files (#708).** Copy `components/public/AuthorBio.tsx` (now a server component), `lib/public-posts.ts` (the post read returns `userId`, new `getPostAuthor`) and `templates/(public)/posts/[slug]/page.tsx` from the template. A project that renders `AuthorBio` itself passes `username` (the link goes to `/author/<username>`; without it there is no link) and drops `showMoreLink`.
+
+### Fixed
+
+- **The author card of a blog post shows the post's author and links to the author's page (#708).** It showed a fixed author and linked to `/about`, a page the template does not have, so every post page logged a 404 for the link's prefetch. The card now takes the name, bio, avatar and social links of the post's author from the profile, links to `/author/<username>`, and is not shown for a post with no author. It is a server component now: no JavaScript is sent for it.
+
 ## [0.1.0-beta.209] - 2026-12-11
 
 ### Upgrading from 0.1.0-beta.208
