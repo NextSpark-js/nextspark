@@ -38,4 +38,5 @@ test('the grid gets the singular name and the date fields of the catalog', async
 
 test('an entity without those catalog keys keeps its config name and the core labels', async () => {
   expect(await gridProps({ ...posts, slug: 'items', names: { singular: 'item', plural: 'Items' } } as EntityConfig)).toMatchObject({ entityName: 'Item' })
+  expect((await gridProps({ ...posts, slug: 'items', names: { singular: 'item', plural: 'Items' } } as EntityConfig)).timestampFields.map(f => f.display.label)).toEqual(['Created At', 'Updated At'])
 })

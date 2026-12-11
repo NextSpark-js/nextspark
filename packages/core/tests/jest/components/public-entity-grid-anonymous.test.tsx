@@ -46,3 +46,13 @@ test('the card names its type and the sort list its dates with the texts the ser
   expect(container.textContent).toContain('Creado')
   expect(container.textContent).not.toContain('Created At')
 })
+
+test('without timestampFields the sort list has no date options and the grid still renders (#702)', async () => {
+  const fetchMock = jest.fn(async () => ({ ok: true, json: async () => ({ success: true, data: [{ id: 'p1', slug: 'a-post', title: 'A post' }], info: { total: 1, totalPages: 1 } }) }))
+  ;(globalThis as { fetch: unknown }).fetch = fetchMock
+
+  const { container } = render(<PublicEntityGrid entityType="posts" entitySlug="posts" searchParams={{}} />)
+
+  await waitFor(() => expect(container.textContent).toContain('A post'))
+  expect(container.querySelector('[role=combobox]')).toBeNull()
+})

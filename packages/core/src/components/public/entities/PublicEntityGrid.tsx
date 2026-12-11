@@ -28,8 +28,8 @@ interface PublicEntityGridProps {
   basePath?: string
   searchParams: { [key: string]: string | string[] | undefined }
   className?: string
-  /** The creation and update date fields, labelled in the page's locale by the server route (#702) */
-  timestampFields: EntityField[]
+  /** The creation and update date fields, labelled in the page's locale by the server route (#702); without it the sort list has no date options */
+  timestampFields?: EntityField[]
   /** The entity's singular name in the page's locale, resolved by the server route (#702); shown on a card. */
   entityName?: string
 }
@@ -68,7 +68,7 @@ export function PublicEntityGrid({ entityType, entitySlug, basePath, searchParam
     ) || []
 
     // Add implicit timestamp fields that are always sortable (if not already in config)
-    const implicitFields = timestampFields.filter(field =>
+    const implicitFields = (timestampFields ?? []).filter(field =>
       !configFields.some(f => f.name === field.name)
     )
 
