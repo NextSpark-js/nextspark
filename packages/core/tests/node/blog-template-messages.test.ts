@@ -75,6 +75,9 @@ test('the author page answers an unknown author on the server and only a known o
   assert.match(page, /t\('author\.notFound'\)/)
   const profile = fs.readFileSync(path.join(BLOG, 'components/public/AuthorProfile.tsx'), 'utf8')
   assert.match(profile, /^'use client'/m)
+  // the name is the one the server shows (the username for an author with no name), never the API's possibly empty one
+  assert.doesNotMatch(profile, /author\.name/)
+  assert.match(page, /<AuthorProfile username=\{username\} name=\{name\}/)
   assert.match(profile, /fetch\(withBasePath\(`\/api\/authors\//)
   for (const file of ['messages/en.json', 'messages/es.json']) assert.ok(read(file).blog.author.loading, file)
 })

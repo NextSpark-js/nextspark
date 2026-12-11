@@ -43,11 +43,13 @@ interface Stats {
 
 interface AuthorProfileProps {
   username: string
+  /** The name the server shows for the author (the username when the author has no name), as in the page title */
+  name: string
   /** The loading text, read on the server in the page's locale */
   loadingText?: string
 }
 
-export function AuthorProfile({ username, loadingText = 'Loading author profile...' }: AuthorProfileProps) {
+export function AuthorProfile({ username, name, loadingText = 'Loading author profile...' }: AuthorProfileProps) {
   const [author, setAuthor] = useState<Author | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
   const [stats, setStats] = useState<Stats | null>(null)
@@ -138,7 +140,7 @@ export function AuthorProfile({ username, loadingText = 'Loading author profile.
             {author.image ? (
               <Image
                 src={withBasePathIfInApp(author.image)}
-                alt={author.name}
+                alt={name}
                 width={128}
                 height={128}
                 className="rounded-full"
@@ -153,7 +155,7 @@ export function AuthorProfile({ username, loadingText = 'Loading author profile.
           {/* Info */}
           <div className="flex-1">
             <h1 className="font-serif text-3xl md:text-4xl font-bold mb-2">
-              {author.name}
+              {name}
             </h1>
             <p className="text-muted-foreground mb-4">@{author.username}</p>
 
@@ -213,7 +215,7 @@ export function AuthorProfile({ username, loadingText = 'Loading author profile.
 
       {/* Author's Posts */}
       <section className="py-12">
-        <h2 className="font-serif text-2xl font-bold mb-8">Posts by {author.name}</h2>
+        <h2 className="font-serif text-2xl font-bold mb-8">Posts by {name}</h2>
 
         {posts.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground">
@@ -231,7 +233,7 @@ export function AuthorProfile({ username, loadingText = 'Loading author profile.
                 featuredImage={post.featuredImage}
                 category={post.category}
                 categorySlug={post.category?.toLowerCase().replace(/\s+/g, '-') || null}
-                authorName={author.name}
+                authorName={name}
                 authorUsername={author.username}
                 authorAvatar={author.image}
                 publishedAt={post.publishedAt || post.createdAt}

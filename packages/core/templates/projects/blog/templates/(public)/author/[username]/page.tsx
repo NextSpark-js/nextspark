@@ -17,7 +17,7 @@ interface PageProps {
 export default async function AuthorPage({ params }: PageProps) {
   const { username } = await params
   const [t, name] = await Promise.all([getPublicTranslations('blog'), getAuthorName(username)])
-  if (name) return <AuthorProfile username={username} loadingText={t('author.loading')} />
+  if (name) return <AuthorProfile username={username} name={name} loadingText={t('author.loading')} />
   return (
     <div className="max-w-4xl mx-auto">
       <div className="text-center py-16">
