@@ -15,6 +15,15 @@
 .lr:has([data-cy=login-readiness-loading]){min-height:var(--r)}
 @media (min-width:40rem){.lr:has([data-cy=login-readiness-loading]){min-height:var(--r-sm,var(--r))}}
 
+/* The pages, patterns and posts builder header wraps when its groups do not fit on one line, so Save and Publish stay on screen (#707); from 80rem it keeps the single 4rem line whenever its groups fit (a long title in Spanish may still wrap at 80rem). The status label stays for screen readers below 40rem. */
+[data-cy=builder-header]{height:auto;min-height:4rem;display:grid;grid-template-columns:minmax(0,1fr)}
+[data-cy=builder-header]>div{height:auto;flex-wrap:wrap;gap:.5rem .75rem;padding-block:.25rem}
+[data-cy=builder-header]>div>*{flex:1 1 auto;min-width:0}
+[data-cy=builder-header]>div>:nth-child(2){flex-grow:0}
+[data-cy=builder-title-wrapper]{min-width:0}
+@media not (min-width:40rem){[data-cy=builder-status-label]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+@media (min-width:80rem){[data-cy=builder-header]>div>:not(:nth-child(2)){flex-basis:0%;min-width:auto}}
+
 
 /* Wiggle animation for icons and interactive elements */
 @keyframes wiggle {
