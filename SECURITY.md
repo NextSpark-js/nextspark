@@ -8,7 +8,7 @@ NextSpark is in beta. Security fixes are made for the latest published `0.1.0-be
 
 Please report it privately, not in a public issue, discussion or pull request.
 
-Use GitHub private vulnerability reporting: open the repository's **Security** tab and choose **Report a vulnerability**.
+Use GitHub private vulnerability reporting: open the repository's **Security** tab and choose **Report a vulnerability**. If that option is not available, open an issue that only asks for a private contact, with no detail of the problem.
 
 Include, as far as you can:
 
