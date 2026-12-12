@@ -97,6 +97,8 @@ test('the post page, the footer and the author profile read their texts from the
     'components/public/AuthorProfile.tsx': ['published post', 'Posts by', 'No published posts yet'],
     'components/public/AuthorBio.tsx': ['More articles'],
     'components/public/RelatedPosts.tsx': ['min read', 'Related Articles'],
+    'components/public/PostCard.tsx': ['Anonymous', 'min read'],
+    'templates/(public)/page.tsx': ['Anonymous'],
   }
   for (const [file, english] of Object.entries(sources)) {
     const source = fs.readFileSync(path.join(BLOG, file), 'utf8')

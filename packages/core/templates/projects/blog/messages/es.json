@@ -127,6 +127,7 @@
 
     "meta": {
       "minRead": "min de lectura",
+      "anonymous": "Anónimo",
       "draft": "Borrador",
       "scheduled": "Programado para"
     }

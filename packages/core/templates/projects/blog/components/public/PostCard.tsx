@@ -22,11 +22,13 @@ interface PostCardProps {
   featuredImage?: string | null
   category?: string | null
   categorySlug?: string | null
-  authorName?: string
+  authorName: string
   authorUsername?: string
   authorAvatar?: string | null
   publishedAt?: string | null
   readingTime?: number
+  /** The text after the reading time of the featured card, read on the server in the page's locale (#708) */
+  minReadLabel: string
   variant?: 'default' | 'featured' | 'compact'
   className?: string
 }
@@ -50,11 +52,12 @@ export function PostCard({
   featuredImage,
   category,
   categorySlug,
-  authorName = 'Anonymous',
+  authorName,
   authorUsername,
   authorAvatar,
   publishedAt,
   readingTime = 5,
+  minReadLabel,
   variant = 'default',
   className
 }: PostCardProps) {
@@ -155,7 +158,7 @@ export function PostCard({
             </span>
             <span data-cy={`post-card-reading-time-${id}`} className="flex items-center gap-1">
               <Clock className="w-3 h-3" />
-              {readingTime} min read
+              {readingTime} {minReadLabel}
             </span>
           </div>
         </div>

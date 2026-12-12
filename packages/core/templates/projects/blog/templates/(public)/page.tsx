@@ -196,12 +196,13 @@ export default function BlogHomePage() {
                 featuredImage={featuredPost.featuredImage}
                 category={featuredPost.category}
                 categorySlug={featuredPost.category?.toLowerCase().replace(/\s+/g, '-') || null}
-                authorName={featuredPost.authorName || 'Anonymous'}
+                authorName={featuredPost.authorName || t('meta.anonymous')}
                 authorUsername={featuredPost.authorUsername || undefined}
                 authorAvatar={featuredPost.authorImage || undefined}
                 publishedAt={featuredPost.publishedAt || featuredPost.createdAt}
                 readingTime={calculateReadingTime(featuredPost.excerpt)}
                 variant="featured"
+                minReadLabel={t('meta.minRead')}
               />
             </section>
           )}
@@ -221,12 +222,13 @@ export default function BlogHomePage() {
                     featuredImage={post.featuredImage}
                     category={post.category}
                     categorySlug={post.category?.toLowerCase().replace(/\s+/g, '-') || null}
-                    authorName={post.authorName || 'Anonymous'}
+                    authorName={post.authorName || t('meta.anonymous')}
                     authorUsername={post.authorUsername || undefined}
                     authorAvatar={post.authorImage || undefined}
                     publishedAt={post.publishedAt || post.createdAt}
                     readingTime={calculateReadingTime(post.excerpt)}
                     variant="default"
+                    minReadLabel={t('meta.minRead')}
                   />
                 ))}
               </div>

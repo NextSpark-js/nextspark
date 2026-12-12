@@ -53,9 +53,11 @@ interface AuthorProfileProps {
   /** "Posts by <name>" and the text of an author with no posts, read on the server in the page's locale */
   postsByText: string
   noPostsText: string
+  /** The text after the reading time of a post card, read on the server in the page's locale */
+  minReadLabel: string
 }
 
-export function AuthorProfile({ username, name, loadingText, postsCountText, postsCountSingularText, postsByText, noPostsText }: AuthorProfileProps) {
+export function AuthorProfile({ username, name, loadingText, postsCountText, postsCountSingularText, postsByText, noPostsText, minReadLabel }: AuthorProfileProps) {
   const [author, setAuthor] = useState<Author | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
   const [stats, setStats] = useState<Stats | null>(null)
@@ -244,6 +246,7 @@ export function AuthorProfile({ username, name, loadingText, postsCountText, pos
                 publishedAt={post.publishedAt || post.createdAt}
                 readingTime={calculateReadingTime(post.excerpt)}
                 variant="default"
+                minReadLabel={minReadLabel}
               />
             ))}
           </div>
