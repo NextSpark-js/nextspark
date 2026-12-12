@@ -28,7 +28,6 @@ export default async function AuthorPage({ params }: PageProps) {
         postsCountSingularText={t.raw('author.postsCountSingular') as string}
         postsByText={t('author.postsBy', { name })}
         noPostsText={t('author.noPosts')}
-        minReadLabel={t('meta.minRead')}
       />
     )
   }

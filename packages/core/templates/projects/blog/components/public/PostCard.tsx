@@ -27,8 +27,8 @@ interface PostCardProps {
   authorAvatar?: string | null
   publishedAt?: string | null
   readingTime?: number
-  /** The text after the reading time of the featured card, read on the server in the page's locale (#708) */
-  minReadLabel: string
+  /** The text after the reading time of the featured card (the other variants show "N min"), read in the page's locale (#708) */
+  minReadLabel?: string
   variant?: 'default' | 'featured' | 'compact'
   className?: string
 }
