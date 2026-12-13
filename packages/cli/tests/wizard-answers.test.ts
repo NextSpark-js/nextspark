@@ -22,7 +22,7 @@ test('no answers: multi-tenant, free, English, web, and the fixed values of the 
   assert.equal(config.projectType, 'web')
   assert.deepEqual(config.contentFeatures, { pages: true, blog: true })
   assert.deepEqual(config.auth, { registrationMode: 'open', emailOtp: true, emailPassword: false, googleOAuth: true, emailVerification: true })
-  assert.deepEqual(config.dashboard, { search: true, notifications: true, themeToggle: true, support: true, quickCreate: true, superadminAccess: true, devtoolsAccess: true, sidebarCollapsed: false })
+  assert.deepEqual(config.dashboard, { search: true, themeToggle: true, support: true, quickCreate: true, superadminAccess: true, devtoolsAccess: true, sidebarCollapsed: false })
   assert.deepEqual(config.dev, { devKeyring: true })
 })
 

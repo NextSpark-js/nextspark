@@ -10,7 +10,7 @@ import { silenceConsoleOutput } from './quiet-console.js'
 silenceConsoleOutput()
 
 const TEMPLATES = path.resolve(import.meta.dirname, '../../core/templates/projects')
-const ALL_ON = { search: true, notifications: true, themeToggle: true, support: true, quickCreate: true, superadminAccess: true, devtoolsAccess: true, sidebarCollapsed: false }
+const ALL_ON = { search: true, themeToggle: true, support: true, quickCreate: true, superadminAccess: true, devtoolsAccess: true, sidebarCollapsed: false }
 
 /** The wizard writes the answers into the `config/dashboard.config.ts` of each template, and core reads `topbar.superadminAccess` (#676). */
 for (const template of ['starter', 'blog', 'crm', 'productivity']) {

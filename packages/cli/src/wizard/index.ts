@@ -395,7 +395,6 @@ function formatAuthMethod(method: string): string {
 function formatDashboardFeature(feature: string): string {
   const mapping: Record<string, string> = {
     search: 'Search',
-    notifications: 'Notifications',
     themeToggle: 'Theme Toggle',
     sidebarCollapsed: 'Sidebar Collapsed',
   }

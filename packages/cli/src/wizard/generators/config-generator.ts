@@ -105,12 +105,6 @@ export async function updateDashboardUIConfig(config: WizardConfig): Promise<voi
     `$1${config.dashboard.search}`
   )
 
-  // Update notifications enabled
-  content = content.replace(
-    /(notifications:\s*{[^}]*enabled:\s*)(?:true|false)/gs,
-    `$1${config.dashboard.notifications}`
-  )
-
   // Update theme toggle enabled
   content = content.replace(
     /(themeToggle:\s*{[^}]*enabled:\s*)(?:true|false)/gs,

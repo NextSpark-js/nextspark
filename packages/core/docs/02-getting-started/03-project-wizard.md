@@ -45,7 +45,7 @@ These are not asked. They are flags, or fixed to the values the starter has alwa
 | Plugins | `--plugins ai,langchain,social-media-publisher` (experimental), not offered in the prompts |
 | Content | Pages with the page builder and the blog (posts), as the starter ships them |
 | Sign-in | An email code and Google (passwordless), open registration. Change `auth` in `config/app.config.ts` |
-| Dashboard | Search, notifications, theme toggle, support menu, quick create, superadmin and devtools access; the sidebar starts expanded |
+| Dashboard | Search, theme toggle, support menu, quick create, superadmin and devtools access; the sidebar starts expanded |
 | Dev tools | The dev keyring (development credentials; it only works in development) |
 
 ## Production Sign-In Provider

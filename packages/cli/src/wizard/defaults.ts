@@ -129,7 +129,6 @@ export function buildConfig(
     },
     dashboard: {
       search: true,
-      notifications: true,
       themeToggle: true,
       support: true,
       quickCreate: true,

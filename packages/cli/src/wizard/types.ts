@@ -55,7 +55,6 @@ export interface AuthConfig {
  */
 export interface DashboardConfig {
   search: boolean
-  notifications: boolean
   themeToggle: boolean
   support: boolean
   quickCreate: boolean
