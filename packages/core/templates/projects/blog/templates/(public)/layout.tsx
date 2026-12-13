@@ -9,6 +9,8 @@
  */
 
 import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
+import { withBasePath } from '@nextsparkjs/core/lib/base-path'
+import { BLOG_TITLE, FEED_PATH } from '@/lib/feed'
 import { BlogNavbar } from '@/components/public/BlogNavbar'
 import { BlogFooter } from '@/components/public/BlogFooter'
 import { CopyrightYear } from '@/components/public/CopyrightYear'
@@ -26,9 +28,12 @@ export default async function BlogLayout({ children }: BlogLayoutProps) {
   const t = await getPublicTranslations('blog')
   return (
     <div className="min-h-screen flex flex-col bg-background">
+      {/* Feed discovery (#721): a <link> in a server component is hoisted into <head>; the pages' own `alternates` metadata would replace one set here */}
+      <link rel="alternate" type="application/rss+xml" title={BLOG_TITLE} href={withBasePath(FEED_PATH)} />
+
       {/* Navigation */}
       <BlogNavbar
-        blogTitle="My Blog"
+        blogTitle={BLOG_TITLE}
         navLinks={NAV_LINKS}
       />
 
@@ -39,7 +44,7 @@ export default async function BlogLayout({ children }: BlogLayoutProps) {
 
       {/* Footer */}
       <BlogFooter
-        blogTitle="My Blog"
+        blogTitle={BLOG_TITLE}
         authorName="Your Name"
         showNewsletter={false}
         description={t('footer.description')}

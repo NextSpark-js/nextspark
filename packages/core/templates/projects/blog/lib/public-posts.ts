@@ -14,6 +14,7 @@
  */
 import { cacheLife, cacheTag } from 'next/cache'
 import { queryWithRLS } from '@nextsparkjs/core/lib/db'
+import { FEED_MAX_ITEMS, type FeedPost } from './feed'
 
 export interface PublicPost {
   id: string
@@ -120,5 +121,21 @@ export async function getRelatedPosts(postId: string, limit = 3): Promise<Relate
      ORDER BY "publishedAt" DESC NULLS LAST
      LIMIT $2`,
     [postId, limit],
+  )
+}
+
+/** The latest published posts for the RSS feed (`/feed.xml`): the rule of the sitemap and of the pages above. */
+export async function getFeedPosts(): Promise<FeedPost[]> {
+  'use cache'
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 })
+  cacheTag(POSTS_TAG)
+
+  return queryWithRLS<FeedPost>(
+    `SELECT id, title, slug, excerpt, content, "publishedAt", "createdAt"
+     FROM posts
+     WHERE status = 'published' AND ("publishedAt" IS NULL OR "publishedAt" <= NOW())
+     ORDER BY "publishedAt" DESC NULLS LAST, "createdAt" DESC
+     LIMIT $1`,
+    [FEED_MAX_ITEMS],
   )
 }

@@ -43,6 +43,7 @@ El registro viene en `invitation-only` (`auth.registration.mode` de `config/app.
 ## Slug único y RSS
 
 - El slug de un post es único en todo el sitio (migración `008_posts_unique_slug.sql`); la API responde 409 si ya existe.
+- `/feed.xml` es el feed RSS de los posts publicados cuya fecha ya llegó (la regla del sitemap); `layout.tsx` de `(public)` lo anuncia con `<link rel="alternate">`.
 
 ## Modo
 

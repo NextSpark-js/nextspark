@@ -139,7 +139,7 @@ test('every public read of a post requires status published, so a draft that kee
     const source = fs.readFileSync(path.join(BLOG, file), 'utf8')
     assert.match(source, /status\s*=\s*'published'/, `${file} reads posts without the published rule`)
   }
-  // the post page read and the related-posts read of the lib each carry it
+  // the post page read, the related-posts read and the feed read (#721) of the lib each carry it
   const lib = fs.readFileSync(path.join(BLOG, 'lib/public-posts.ts'), 'utf8')
-  assert.equal((lib.match(/status = 'published'/g) ?? []).length, 2)
+  assert.equal((lib.match(/status = 'published'/g) ?? []).length, 3)
 })

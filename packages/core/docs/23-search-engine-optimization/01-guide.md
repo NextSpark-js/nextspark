@@ -252,6 +252,10 @@ The sitemap is built at most once an hour per server process; requests in that h
 
 One sitemap file holds 50,000 URLs, the protocol's limit. Past that the list is cut (entries ordered by slug) and a warning is logged. Past 50,000 published entries, use `templates/sitemap.ts` with Next's [`generateSitemaps`](https://nextjs.org/docs/app/api-reference/functions/generate-sitemaps) to split it into several files.
 
+### RSS feed (blog template)
+
+The blog template adds `/feed.xml`, an RSS 2.0 feed of the latest 50 published posts, in `templates/feed.xml/route.ts`. It applies the sitemap's rule (`status = 'published'` and a `publishedAt` that has come or is empty), is rendered on the server with no client JavaScript, and is announced to readers by a `<link rel="alternate" type="application/rss+xml">` in the public layout. Like the sitemap it reads at request time (nothing at build); the read is cached under the `entity:posts` tag, so a published or edited post shows up in it at once, and the response may be cached by a CDN for an hour.
+
 ## Core Web Vitals in the starter
 
 [Core Web Vitals](../13-performance/07-core-web-vitals.md) has the metrics and the tools. These are the practices the starter is built on, and what to keep when you change it:
