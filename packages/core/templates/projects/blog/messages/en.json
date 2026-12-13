@@ -111,6 +111,7 @@
           "draft": "Draft",
           "scheduled": "Scheduled"
         },
+        "scheduledFor": "Scheduled for {date}",
         "columns": {
           "post": "Post",
           "status": "Status",

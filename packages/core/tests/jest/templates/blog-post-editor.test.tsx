@@ -132,7 +132,7 @@ describe('edit', () => {
     expect(cy('post-edit-slug').value).toBe('custom-address')
   })
 
-  test('a scheduled post is offered Publish, and publishing sets a date that has come', async () => {
+  test('a post with the legacy scheduled status is offered Publish, and publishing keeps its date', async () => {
     const future = new Date(Date.now() + 86400000 * 5).toISOString()
     await renderEdit({ title: 'Later', slug: 'later', status: 'scheduled', publishedAt: future })
     expect(cy('post-edit-publish')).not.toBeNull()
@@ -140,7 +140,7 @@ describe('edit', () => {
     await act(async () => { fireEvent.click(cy('post-edit-publish')) })
     const body = JSON.parse(fetchMock.mock.calls[0][1].body)
     expect(body.status).toBe('published')
-    expect(new Date(body.publishedAt).getTime()).toBeLessThanOrEqual(Date.now())
+    expect(body.publishedAt).toBe(future)
   })
 
   test('retitling a published post with no date leaves its address alone (it is public)', async () => {

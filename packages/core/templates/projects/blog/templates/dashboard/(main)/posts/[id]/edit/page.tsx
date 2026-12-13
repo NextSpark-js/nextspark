@@ -43,7 +43,7 @@ import { Switch } from '@nextsparkjs/core/components/ui/switch'
 import { WysiwygEditor } from '@/components/editor/WysiwygEditor'
 import { FeaturedImageUpload } from '@/components/editor/FeaturedImageUpload'
 import { withBasePath } from '@nextsparkjs/core/lib/base-path'
-import { publishedAtFor } from '@/lib/published-at'
+import { publishedAtFor, displayStatus, toLocalInput, fromLocalInput, formatScheduled } from '@/lib/published-at'
 
 interface PostData {
   id: string
@@ -97,6 +97,8 @@ export default function EditPostPage({ params }: PageProps) {
   const [error, setError] = useState<string | null>(null)
   const [showSidebar, setShowSidebar] = useState(true)
   const [hasChanges, setHasChanges] = useState(false)
+  // the time zone is the browser's: the page renders after the post loads, in the browser
+  const timeZone = Intl.DateTimeFormat(locale).resolvedOptions().timeZone
 
   // Fetch post data
   useEffect(() => {
@@ -146,7 +148,9 @@ export default function EditPostPage({ params }: PageProps) {
     const title = e.target.value
     setPost(prev => {
       if (!prev) return prev
-      const followsTitle = prev.slug === generateSlug(prev.title) && prev.status !== 'published' && !prev.publishedAt
+      // a date that has not come is not public yet (a draft with one still follows the title)
+      const wasPublic = prev.status === 'published' || (!!prev.publishedAt && new Date(prev.publishedAt) <= new Date())
+      const followsTitle = prev.slug === generateSlug(prev.title) && !wasPublic
       return { ...prev, title, slug: followsTitle ? generateSlug(title) : prev.slug }
     })
     setHasChanges(true)
@@ -180,10 +184,9 @@ export default function EditPostPage({ params }: PageProps) {
 
     // Use status override if provided (for publish/unpublish), otherwise use current post status
     const statusToSave = statusOverride ?? post.status
-    // Publishing keeps a publication date that has come and uses now otherwise (a post scheduled for later goes out now)
-    const publishedAtToSave = statusToSave === 'published'
-      ? (statusOverride ? publishedAtFor(post) : post.publishedAt ?? new Date().toISOString())
-      : post.publishedAt // unpublishing keeps the date (a draft is not public whatever its date), so the slug stays frozen
+    // Published: the date the post has (a future one keeps it scheduled), else now. Unpublishing keeps the date (a draft is not
+    // public whatever its date), so the slug stays frozen
+    const publishedAtToSave = statusToSave === 'published' ? publishedAtFor(post) : post.publishedAt
 
     try {
       const headers = buildHeaders(teamId)
@@ -297,6 +300,9 @@ export default function EditPostPage({ params }: PageProps) {
     )
   }
 
+  const scheduled = displayStatus(post) === 'scheduled'
+  const goesOutLater = !!post.publishedAt && new Date(post.publishedAt) > new Date()
+
   return (
     <div className="relative h-[calc(100vh-7rem)] flex flex-col" data-cy="post-edit-container">
       {/* Sub-topbar */}
@@ -312,9 +318,9 @@ export default function EditPostPage({ params }: PageProps) {
             <span
               className="text-sm text-muted-foreground"
               data-cy="post-edit-status"
-              data-cy-status={post.status}
+              data-cy-status={scheduled ? 'scheduled' : post.status}
             >
-              {post.status === 'published' ? 'Published' : post.status === 'scheduled' ? 'Scheduled' : 'Draft'}
+              {scheduled ? `Scheduled for ${formatScheduled(post.publishedAt!, locale)}` : post.status === 'published' ? 'Published' : post.status === 'scheduled' ? 'Scheduled' : 'Draft'}
               {hasChanges && (
                 <span data-cy="post-unsaved-indicator"> (unsaved changes)</span>
               )}
@@ -328,7 +334,7 @@ export default function EditPostPage({ params }: PageProps) {
           </div>
 
           <div className="flex items-center gap-2">
-            {post.status === 'published' && (
+            {post.status === 'published' && !scheduled && (
               <Link href={`/posts/${post.slug || post.id}`} target="_blank">
                 <Button variant="ghost" size="sm" data-cy="post-edit-view-live">
                   <ExternalLink className="h-4 w-4 mr-2" />
@@ -363,7 +369,7 @@ export default function EditPostPage({ params }: PageProps) {
             {post.status !== 'published' ? (
               <Button size="sm" onClick={handlePublish} disabled={saving} data-cy="post-edit-publish">
                 <Eye className="h-4 w-4 mr-2" />
-                Publish
+                {goesOutLater ? 'Schedule' : 'Publish'}
               </Button>
             ) : (
               <Button
@@ -442,6 +448,21 @@ export default function EditPostPage({ params }: PageProps) {
                         <SelectItem value="published">Published</SelectItem>
                       </SelectContent>
                     </Select>
+                  </div>
+
+                  {/* Publish date: empty = now; a date that has not come keeps a published post hidden until then */}
+                  <div className="space-y-2">
+                    <Label htmlFor="post-edit-published-at">Publish date</Label>
+                    <Input
+                      id="post-edit-published-at"
+                      type="datetime-local"
+                      value={toLocalInput(post.publishedAt)}
+                      onChange={(e) => updatePost({ publishedAt: fromLocalInput(e.target.value) })}
+                      data-cy="post-edit-published-at"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Leave empty to publish now. A later date keeps the post hidden until then. Local time ({timeZone}).
+                    </p>
                   </div>
 
                   {/* Slug */}
@@ -546,7 +567,7 @@ export default function EditPostPage({ params }: PageProps) {
                 <p>Created: {formatLocaleDate(post.createdAt, locale)}</p>
                 <p>Updated: {formatLocaleDate(post.updatedAt, locale)}</p>
                 {post.publishedAt && (
-                  <p>Published: {formatLocaleDate(post.publishedAt, locale)}</p>
+                  <p>{scheduled ? 'Scheduled' : 'Published'}: {formatLocaleDate(post.publishedAt, locale)}</p>
                 )}
               </div>
             </div>

@@ -18,6 +18,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
+import { displayStatus, formatScheduled } from '@/lib/published-at'
 import { useTeamContext } from '@nextsparkjs/core/contexts/TeamContext'
 import { usePermissions } from '@nextsparkjs/core/lib/permissions/hooks'
 import { Button } from '@nextsparkjs/core/components/ui/button'
@@ -232,7 +233,7 @@ export default function PostsListPage() {
   // Filter and search posts
   const filteredPosts = posts.filter((post) => {
     // Status filter
-    if (statusFilter !== 'all' && post.status !== statusFilter) {
+    if (statusFilter !== 'all' && displayStatus(post) !== statusFilter) {
       return false
     }
 
@@ -252,12 +253,17 @@ export default function PostsListPage() {
   // Post stats
   const stats = {
     total: posts.length,
-    published: posts.filter((p) => p.status === 'published').length,
-    draft: posts.filter((p) => p.status === 'draft').length,
-    scheduled: posts.filter((p) => p.status === 'scheduled').length,
+    published: posts.filter((p) => displayStatus(p) === 'published').length,
+    draft: posts.filter((p) => displayStatus(p) === 'draft').length,
+    scheduled: posts.filter((p) => displayStatus(p) === 'scheduled').length,
   }
 
-  const statusLabel = (status: string) => (['published', 'draft', 'scheduled'].includes(status) ? t(`status.${status}` as 'status.draft') : status)
+  // a published post whose date has not come is shown as scheduled, with the date (the row's own status stays what the API says)
+  const statusLabel = (post: Post) => {
+    const status = displayStatus(post)
+    if (status === 'scheduled' && post.publishedAt) return t('scheduledFor', { date: formatScheduled(post.publishedAt, locale) })
+    return ['published', 'draft', 'scheduled'].includes(status) ? t(`status.${status}` as 'status.draft') : status
+  }
 
   // Selection handlers
   // A bulk action acts on what the user can see: a selected post a filter or the search hides is left alone
@@ -661,11 +667,11 @@ export default function PostsListPage() {
                               <span
                                 className={cn(
                                   'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium',
-                                  getStatusColor(post.status)
+                                  getStatusColor(displayStatus(post))
                                 )}
                               >
-                                {getStatusIcon(post.status)}
-                                {statusLabel(post.status)}
+                                {getStatusIcon(displayStatus(post))}
+                                {statusLabel(post)}
                               </span>
                             </div>
                           </div>
@@ -675,13 +681,13 @@ export default function PostsListPage() {
                         <span
                           className={cn(
                             'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium',
-                            getStatusColor(post.status)
+                            getStatusColor(displayStatus(post))
                           )}
                           data-cy={`posts-status-${post.id}`}
-                          data-cy-status={post.status}
+                          data-cy-status={displayStatus(post)}
                         >
-                          {getStatusIcon(post.status)}
-                          {statusLabel(post.status)}
+                          {getStatusIcon(displayStatus(post))}
+                          {statusLabel(post)}
                         </span>
                       </td>
                       <td className="p-3 text-sm text-muted-foreground hidden lg:table-cell">
@@ -715,7 +721,7 @@ export default function PostsListPage() {
                               <Pencil className="h-4 w-4 mr-2" />
                               {t('edit')}
                             </DropdownMenuItem>
-                            {post.status === 'published' && (
+                            {displayStatus(post) === 'published' && (
                               <DropdownMenuItem asChild data-cy={`posts-view-live-${post.id}`}>
                                 <Link href={`/posts/${post.slug || post.id}`} target="_blank">
                                   <ExternalLink className="h-4 w-4 mr-2" />
@@ -783,11 +789,11 @@ export default function PostsListPage() {
                     <span
                       className={cn(
                         'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium shadow-sm',
-                        getStatusColor(post.status)
+                        getStatusColor(displayStatus(post))
                       )}
                     >
-                      {getStatusIcon(post.status)}
-                      {statusLabel(post.status)}
+                      {getStatusIcon(displayStatus(post))}
+                      {statusLabel(post)}
                     </span>
                   </div>
                   {/* Selection Checkbox */}
@@ -832,7 +838,7 @@ export default function PostsListPage() {
                       >
                         <Pencil className="h-4 w-4" />
                       </Button>
-                      {post.status === 'published' && (
+                      {displayStatus(post) === 'published' && (
                         <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t('viewLive')} asChild>
                           <Link href={`/posts/${post.slug || post.id}`} target="_blank">
                             <ExternalLink className="h-4 w-4" />

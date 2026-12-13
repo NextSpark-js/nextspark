@@ -12,6 +12,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import { useLocale } from 'next-intl'
 import Link from 'next/link'
 import { ArrowLeft, Save, Eye, Loader2, Check, X } from 'lucide-react'
 import { useTeamContext } from '@nextsparkjs/core/contexts/TeamContext'
@@ -31,6 +32,7 @@ import { Switch } from '@nextsparkjs/core/components/ui/switch'
 import { WysiwygEditor } from '@/components/editor/WysiwygEditor'
 import { FeaturedImageUpload } from '@/components/editor/FeaturedImageUpload'
 import { withBasePath } from '@nextsparkjs/core/lib/base-path'
+import { publishedAtFor, displayStatus, toLocalInput, fromLocalInput, formatScheduled } from '@/lib/published-at'
 
 interface PostData {
   title: string
@@ -40,6 +42,7 @@ interface PostData {
   status: 'draft' | 'published'
   featuredImage: string
   featured: boolean
+  publishedAt: string | null
 }
 
 function buildHeaders(teamId: string | undefined): HeadersInit {
@@ -65,6 +68,7 @@ function generateSlug(title: string): string {
 
 export default function CreatePostPage() {
   const router = useRouter()
+  const locale = useLocale()
   const teamId = useTeamContext().currentTeam?.id
   const [post, setPost] = useState<PostData>({
     title: '',
@@ -73,12 +77,16 @@ export default function CreatePostPage() {
     excerpt: '',
     status: 'draft',
     featuredImage: '',
-    featured: false
+    featured: false,
+    publishedAt: null
   })
   const [saving, setSaving] = useState(false)
   const [autoSaved, setAutoSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showSidebar, setShowSidebar] = useState(true)
+  // the time zone is the browser's: known only after the first render, so the server and the client render the same
+  const [timeZone, setTimeZone] = useState('')
+  useEffect(() => setTimeZone(Intl.DateTimeFormat(locale).resolvedOptions().timeZone), [])
   // The id of the post once the first save created it: every later save (the auto-save, then Save Draft or Publish)
   // updates that post instead of creating another one with the same slug
   const savedId = useRef<string | null>(null)
@@ -138,7 +146,8 @@ export default function CreatePostPage() {
           status: statusToSave,
           featuredImage: post.featuredImage || null,
           featured: post.featured,
-          publishedAt: statusToSave === 'published' ? new Date().toISOString() : null
+          // published: the date chosen (a future one schedules the post), else now; a draft keeps the date it will go out with
+          publishedAt: statusToSave === 'published' ? publishedAtFor(post) : post.publishedAt
         })
       })
 
@@ -184,6 +193,9 @@ export default function CreatePostPage() {
     await handleSave(true, 'published')
   }
 
+  const scheduled = displayStatus(post) === 'scheduled'
+  const goesOutLater = !!post.publishedAt && new Date(post.publishedAt) > new Date()
+
   return (
     <div className="relative h-[calc(100vh-7rem)] flex flex-col" data-cy="post-create-container">
       {/* Sub-topbar */}
@@ -199,9 +211,9 @@ export default function CreatePostPage() {
             <span
               className="text-sm text-muted-foreground"
               data-cy="post-create-status"
-              data-cy-status={post.status === 'draft' ? 'new-draft' : 'new-post'}
+              data-cy-status={scheduled ? 'scheduled' : post.status === 'draft' ? 'new-draft' : 'new-post'}
             >
-              {post.status === 'draft' ? 'New Draft' : 'New Post'}
+              {scheduled ? `Scheduled for ${formatScheduled(post.publishedAt!, locale)}` : post.status === 'draft' ? 'New Draft' : 'New Post'}
             </span>
             {autoSaved && (
               <span className="text-xs text-green-600 flex items-center gap-1" data-cy="post-create-autosaved">
@@ -243,7 +255,7 @@ export default function CreatePostPage() {
               data-cy="post-create-publish"
             >
               <Eye className="h-4 w-4 mr-2" />
-              Publish
+              {goesOutLater ? 'Schedule' : 'Publish'}
             </Button>
           </div>
         </div>
@@ -318,6 +330,21 @@ export default function CreatePostPage() {
                         <SelectItem value="published">Published</SelectItem>
                       </SelectContent>
                     </Select>
+                  </div>
+
+                  {/* Publish date: empty = now; a date that has not come keeps a published post hidden until then */}
+                  <div className="space-y-2">
+                    <Label htmlFor="post-create-published-at">Publish date</Label>
+                    <Input
+                      id="post-create-published-at"
+                      type="datetime-local"
+                      value={toLocalInput(post.publishedAt)}
+                      onChange={(e) => setPost(prev => ({ ...prev, publishedAt: fromLocalInput(e.target.value) }))}
+                      data-cy="post-create-published-at"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Leave empty to publish now. A later date keeps the post hidden until then. Local time{timeZone ? ` (${timeZone})` : ''}.
+                    </p>
                   </div>
 
                   {/* Slug */}

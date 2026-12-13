@@ -111,6 +111,7 @@
           "draft": "Borrador",
           "scheduled": "Programada"
         },
+        "scheduledFor": "Programada para {date}",
         "columns": {
           "post": "Publicación",
           "status": "Estado",

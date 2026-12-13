@@ -8,10 +8,10 @@ const NOW = new Date('2026-06-10T12:00:00.000Z')
 const post = (id: string, status: string, publishedAt: string | null = null): ActionPost => ({ id, status, publishedAt })
 
 describe('publishedAtFor', () => {
-  test('keeps a date that has come, else uses now', () => {
+  test('keeps the date the post has, past or future (a future one stays scheduled), else uses now', () => {
     expect(publishedAtFor({ publishedAt: '2026-01-02T00:00:00.000Z' }, NOW)).toBe('2026-01-02T00:00:00.000Z')
     expect(publishedAtFor({ publishedAt: null }, NOW)).toBe(NOW.toISOString())
-    expect(publishedAtFor({ publishedAt: '2026-07-01T00:00:00.000Z' }, NOW)).toBe(NOW.toISOString())
+    expect(publishedAtFor({ publishedAt: '2026-07-01T00:00:00.000Z' }, NOW)).toBe('2026-07-01T00:00:00.000Z')
     expect(publishedAtFor({ publishedAt: 'not a date' }, NOW)).toBe(NOW.toISOString())
   })
 })
