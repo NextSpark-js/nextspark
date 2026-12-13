@@ -1,6 +1,8 @@
 # Plugin System Introduction
 
-> **Stability:** `definePlugin` and the plugin system are stable. The six first-party plugins (ai, amplitude, langchain, marketplace-payments, social-media-publisher, walkme) are **experimental**: they are not part of the stable 1.0 surface and may change without a deprecation period.
+> **Stability: experimental.** The plugin system, `definePlugin` and the six first-party plugins (ai, amplitude, langchain, marketplace-payments, social-media-publisher, walkme) are not part of the stable 1.0 surface and may change without a deprecation period.
+>
+> **One model: local plugins.** A plugin is a folder `plugins/<name>/` in your project, listed by name in `plugins` in `nextspark.config.ts`. Add a published one with `pnpm exec nextspark add:plugin <package>`, which copies it into that folder; its migrations and per-plugin `.env` work only for a plugin in that folder. A plugin listed in the config whose folder is missing stops `nextspark prepare` and `pnpm db:migrate` with an error, and so does a plugin installed as an npm package that ships migrations.
 
 ## Introduction
 
@@ -11,7 +13,7 @@ The plugin system provides a **WordPress-like architecture** for extending the a
 - **Static registry** - Build-time registry instead of runtime discovery
 - **Isolation** - Plugins operate independently without affecting core or other plugins
 - **Type Safety** - Full TypeScript support with strict type checking
-- **Hot-Swappable** - Enable/disable plugins without code changes
+- **Configured by list** - The `plugins` list in `nextspark.config.ts` decides which plugins are built into the registries
 - **Security-First** - Server/client separation, input validation, authentication integration
 
 ---
@@ -37,7 +39,7 @@ A **plugin** is a self-contained package that extends the application with:
 | **API Routes** | ✅ Yes | ✅ Yes (auto-generated) | ❌ No |
 | **Database** | ✅ Yes (custom entities) | ✅ Yes (config-driven) | ❌ No |
 | **CSS/Styling** | ❌ No | ❌ No | ✅ Yes |
-| **Lifecycle** | ✅ onLoad, onActivate | ❌ No | ❌ No |
+| **Lifecycle** | ✅ onLoad only | ❌ No | ❌ No |
 | **Examples** | AI assistant, Analytics | Tasks, Projects | Default, Dark mode |
 
 ---
@@ -49,11 +51,9 @@ A **plugin** is a self-contained package that extends the application with:
 The plugin system draws inspiration from WordPress's successful plugin architecture:
 
 1. **Self-Contained** - Each plugin is a complete package with its own code, config, and assets
-2. **Hook-Based** - Plugins integrate via lifecycle hooks without modifying core
-3. **Registry Discovery** - Plugins are automatically discovered by build script
-4. **Activation/Deactivation** - Enable/disable plugins via configuration
-5. **Dependency Management** - Plugins can depend on other plugins
-6. **Isolated Namespacing** - Plugin environment variables use namespaced prefixes
+2. **Hook-Based** - Plugins integrate with the registries without modifying core (of the lifecycle hooks only `onLoad` runs today)
+3. **Registry Discovery** - Plugins named in `nextspark.config.ts` are discovered by the build script
+4. **Isolated Namespacing** - Plugin environment variables use namespaced prefixes
 
 **Key Difference from WordPress:**
 - **Build-Time Discovery** - Plugins discovered at build time (not runtime)
@@ -67,34 +67,9 @@ The plugin system draws inspiration from WordPress's successful plugin architect
 
 ### Build-Time Discovery Process
 
-**Step 1: Plugin Scanning**
-```mjs
-// packages/core/scripts/build/registry.mjs
-async function discoverPlugins() {
-  const pluginsDir = CONFIG.pluginsDir
-  const discovered = new Map()
+**Step 1: Plugin Resolution**
+Discovery is driven by the `plugins` list in `nextspark.config.ts`, not by scanning the directory. A name like `analytics` resolves to `plugins/analytics/` in your project (and must exist), and only a folder that has `plugin.config.ts` is registered. A scoped package name (`@scope/plugin-x`) resolves through the project's dependencies; that form is experimental and its migrations are not run (see above).
 
-  // Scan directory for plugin folders
-  const entries = await readdir(pluginsDir, { withFileTypes: true })
-
-  for (const entry of entries) {
-    if (entry.isDirectory() && !entry.name.startsWith('.')) {
-      const configPath = join(pluginsDir, entry.name, 'plugin.config.ts')
-
-      // Only directories with plugin.config.ts are plugins
-      if (existsSync(configPath)) {
-        discovered.set(entry.name, {
-          name: entry.name,
-          configPath,
-          // ... additional metadata
-        })
-      }
-    }
-  }
-
-  return Array.from(discovered.values())
-}
-```
 
 **Step 2: Configuration Extraction**
 ```mjs
@@ -248,6 +223,10 @@ export interface PluginLifecycle {
 ```
 
 **Lifecycle Flow:**
+
+> **Not called yet:** only `onLoad` runs today. `onRegister`, `onActivate`, `onDeactivate` and `onUnload` are accepted by the types but nothing calls them; do not rely on them.
+
+The diagram shows the intended order:
 
 ```text
 ┌─────────────┐
@@ -577,8 +556,8 @@ The plugin system provides:
 - ✅ **Plugin isolation** via namespaced environment variables
 - ✅ **Type-safe development** with full TypeScript support
 - ✅ **Security-first design** with server/client separation
-- ✅ **Lifecycle management** for initialization and cleanup
-- ✅ **Hot-swappable plugins** via configuration
+- ✅ **`onLoad`** for initialization (the other lifecycle hooks are not called yet)
+- ✅ **Plugins chosen by the `plugins` list** in `nextspark.config.ts`
 
 **Key Benefits:**
 - Extend application without modifying core code

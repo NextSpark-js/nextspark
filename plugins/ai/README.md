@@ -18,18 +18,13 @@ The routes accept a session or an API key with the `ai:write` scope, and are rat
 
 ## Installation
 
-1. Add the package and enable it:
+1. Add it to your project as a local plugin:
 
    ```bash
-   pnpm add @nextsparkjs/plugin-ai
+   pnpm exec nextspark add:plugin @nextsparkjs/plugin-ai
    ```
 
-   ```ts
-   // nextspark.config.ts
-   export default defineConfig({ plugins: ['@nextsparkjs/plugin-ai'] })
-   ```
-
-   Add `'@nextsparkjs/plugin-ai'` to `transpilePackages` in your Next config, next to `@nextsparkjs/core`: the plugin ships TypeScript source, and `nextspark prepare` stops and tells you if it is missing. `pnpm exec nextspark add:plugin @nextsparkjs/plugin-ai` is an experimental helper that adds a plugin to a project.
+   The command copies the plugin into `plugins/ai/` (it is part of your project and your Git history), lists `'ai'` in `plugins` in `nextspark.config.ts`, and adds the plugin's dependencies to your `package.json`; run `pnpm install` afterwards. Do not install it with `pnpm add`: a plugin installed as a package does not get its migrations run, and `nextspark prepare` and `pnpm db:migrate` stop with an error if it ships them. `add:plugin` is experimental, like the plugins.
 
 2. Run `pnpm db:migrate` to create the `ai_history` tables.
 

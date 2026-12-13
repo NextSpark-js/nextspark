@@ -8,18 +8,13 @@ Amplitude analytics for the web app of a NextSpark project: a provider that init
 
 ## Installation
 
-1. Add the package, enable it and tell Next.js to compile it:
+1. Add it to your project as a local plugin:
 
    ```bash
-   pnpm add @nextsparkjs/plugin-amplitude
+   pnpm exec nextspark add:plugin @nextsparkjs/plugin-amplitude
    ```
 
-   ```ts
-   // nextspark.config.ts
-   export default defineConfig({ plugins: ['@nextsparkjs/plugin-amplitude'] })
-   ```
-
-   The package ships TypeScript source, so add `'@nextsparkjs/plugin-amplitude'` to `transpilePackages` in your Next config, next to `@nextsparkjs/core`; `nextspark prepare` stops and tells you if it is missing. `pnpm exec nextspark add:plugin @nextsparkjs/plugin-amplitude` is an experimental helper that adds a plugin to a project.
+   The command copies the plugin into `plugins/amplitude/` (it is part of your project and your Git history), lists `'amplitude'` in `plugins` in `nextspark.config.ts`, and adds the plugin's dependencies to your `package.json`; run `pnpm install` afterwards. `add:plugin` is experimental, like the plugins.
 
 2. Wrap your app with the provider and pass its configuration in `overrideConfig`:
 

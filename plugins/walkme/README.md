@@ -6,24 +6,13 @@ Guided tours and onboarding for NextSpark applications: declarative tour definit
 
 ## Installation
 
-1. Add the package, enable it and tell Next.js to compile it:
+1. Add it to your project as a local plugin:
 
    ```bash
-   pnpm add @nextsparkjs/plugin-walkme
+   pnpm exec nextspark add:plugin @nextsparkjs/plugin-walkme
    ```
 
-   ```ts
-   // nextspark.config.ts
-   export default defineConfig({ plugins: ['@nextsparkjs/plugin-walkme'] })
-   ```
-
-   The package ships TypeScript source, so add it to `transpilePackages` in your Next config, next to `@nextsparkjs/core`; `nextspark prepare` stops with `NS_PLUGIN_TRANSPILE_MISSING` until you do:
-
-   ```js
-   transpilePackages: ['@nextsparkjs/core', '@nextsparkjs/plugin-walkme'],
-   ```
-
-   `pnpm exec nextspark add:plugin @nextsparkjs/plugin-walkme` is an experimental helper that adds a plugin to a project.
+   The command copies the plugin into `plugins/walkme/` (it is part of your project and your Git history), lists `'walkme'` in `plugins` in `nextspark.config.ts`, and adds the plugin's dependencies to your `package.json`; run `pnpm install` afterwards. `add:plugin` is experimental, like the plugins.
 
 2. Generate the registries: `pnpm build:registries` (`pnpm dev` and `pnpm build` do it too).
 

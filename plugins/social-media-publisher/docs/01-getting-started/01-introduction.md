@@ -1,5 +1,7 @@
 # Social Media Publisher Plugin Introduction
 
+> **Experimental.** The first-party plugins are not part of the stable 1.0 surface and may change in a minor release. Install one as a local plugin (`pnpm exec nextspark add:plugin @nextsparkjs/plugin-social-media-publisher`).
+
 ## Overview
 
 The **Social Media Publisher Plugin** is a comprehensive OAuth-based solution for publishing content to Instagram Business and Facebook Pages. Built with enterprise-grade security and multi-client management in mind, it enables agencies and businesses to manage social media publishing for multiple clients from a single platform.

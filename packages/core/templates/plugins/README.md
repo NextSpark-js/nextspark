@@ -1,42 +1,11 @@
-# Plugin Development
+# Plugin starter
 
-**🚨 IMPORTANT: Plugin development documentation has moved to the centralized rules system.**
+> Plugins are experimental. See the [plugin system guide](../../docs/08-plugin-system/01-introduction.md).
 
-## 📚 Official Documentation Location
-
-Plugin development guidelines and patterns are now available in:
-
-**📋 [.rules/plugins.md](../../.rules/plugins.md)** - Complete plugin development rules
-
-This file follows the project's established documentation standards and includes:
-
-- Plugin architecture and registry integration
-- Claude Code agent coordination
-- TodoWrite planning templates
-- Comprehensive testing requirements
-- Build-time optimization patterns
-- Development workflow automation
-
-## Quick Links
-
-- **Core Rules**: [.rules/core.md](../../.rules/core.md)
-- **Testing Rules**: [.rules/testing.md](../../.rules/testing.md)
-- **Planning Rules**: [.rules/planning.md](../../.rules/planning.md)
-- **Plugin Rules**: [.rules/plugins.md](../../.rules/plugins.md)
-
-## Development Commands
+`starter/` is the template that scaffolds a new local plugin in `plugins/<name>/` of a project:
 
 ```bash
-# Build plugin registry
-pnpm build:registries
-
-# Watch mode for development
-pnpm exec nextspark prepare --watch
-
-# Validate plugin configuration
-npm run validate-registry
+node node_modules/@nextsparkjs/core/scripts/create-plugin.mjs <name>
 ```
 
----
-
-**Note**: This centralized documentation approach ensures consistency, Claude Code optimization, and prevents documentation fragmentation across the project.
+List the plugin by name in `plugins` in `nextspark.config.ts`, then run `pnpm exec nextspark prepare` to build the registries. A plugin listed there whose folder is missing stops `prepare` with an error.

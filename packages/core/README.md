@@ -2,7 +2,7 @@
 
 The complete SaaS framework for Next.js. Build SaaS applications with authentication, teams and permissions, entities with a generated API, a page builder, billing, i18n and more, on Next.js 16 and PostgreSQL.
 
-> **Stability.** NextSpark is in beta (`0.1.0-beta`). The generated host, entities and the `/api/v1` API, authentication (email one-time code, Google OAuth, API keys), teams, permissions and RLS, `definePlugin` and the `starter` template are labeled stable; billing (Stripe, Polar), the MCP server, the page builder dashboard editor, the media library, scheduled actions, the first-party plugins and the `blog`, `crm` and `productivity` templates are experimental. [Stability](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/22-stability-and-support/01-stability.md) has the full list, and [Public API](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/22-stability-and-support/05-public-api.md) says which subpaths of this package you can build on.
+> **Stability.** NextSpark is in beta (`0.1.0-beta`). The generated host, entities and the `/api/v1` API, authentication (email one-time code, Google OAuth, API keys), teams, permissions and RLS, and the `starter` template are labeled stable; billing (Stripe, Polar), the MCP server, the page builder dashboard editor, the media library, scheduled actions, the plugin system (`definePlugin`) with the first-party plugins, and the `blog`, `crm` and `productivity` templates are experimental. [Stability](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/22-stability-and-support/01-stability.md) has the full list, and [Public API](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/22-stability-and-support/05-public-api.md) says which subpaths of this package you can build on.
 
 ## Installation
 
@@ -39,7 +39,6 @@ The [support matrix](https://github.com/NextSpark-js/nextspark/blob/main/package
 - **Entities**: dynamic CRUD with automatic API generation and validation
 - **Page Builder**: block-based pages; the public rendering is stable and the dashboard editor is experimental
 - **Project templates**: `starter` (stable), `blog`, `crm` and `productivity` (experimental); after creation the source is yours
-- **Plugins**: a plugin system (`definePlugin`, stable) and six first-party plugins (experimental)
 - **i18n**: internationalization with next-intl
 - **UI components**: 50+ components based on shadcn/ui
 - **Testing**: Jest and Cypress setup included

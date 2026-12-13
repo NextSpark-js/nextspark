@@ -22,7 +22,6 @@ This page lists which parts of NextSpark are **stable**, **experimental** or **d
 | Auth: email one-time code, Google OAuth, API keys | Conditional on G1 and G2. The one-time code prints to the console only in development. Built on Better Auth 1.7 (`~1.7.13`, see [Support matrix](./02-support-matrix.md)). |
 | Teams, RLS, permissions | Conditional on G1. |
 | Page builder: block structure and public rendering | The dashboard editor is experimental, see below. |
-| `definePlugin` and the plugin system | The first-party plugins are experimental, see below. |
 | `starter` template | The other templates are experimental. |
 | Web app, `saas` preset | The default preset of `create-nextspark-app`. |
 | `nextspark migrate` from 0.x | Supported from `0.1.0-beta.183`, which a weekly CI job upgrades (`upgrade-183.yml`) and which is run by hand at each release candidate. Availability window in [Stability and versioning policy](./03-versioning-policy.md#upgrading-from-0x). |
@@ -55,7 +54,7 @@ This page lists which parts of NextSpark are **stable**, **experimental** or **d
 | `nextspark skills` | The offline skill catalog of the CLI. |
 | Billing (Stripe, Polar) | The create flow defaults to the `free` plan. See [Billing](../19-billing/01-overview.md). |
 | MCP server | MCP enabled by default in every web project is not part of 1.0. See [MCP server](../05-api/20-mcp-server.md). |
-| First-party plugins: `ai`, `amplitude`, `langchain`, `marketplace-payments`, `social-media-publisher`, `walkme` | `definePlugin` itself is stable. |
+| The plugin system and `definePlugin`, and the first-party plugins `ai`, `amplitude`, `langchain`, `marketplace-payments`, `social-media-publisher`, `walkme` | Paused for the launch. The one documented model is a local plugin (`plugins/<name>/` in the project, added with `add:plugin`). A plugin installed as an npm package that ships migrations is refused. `onActivate`, `onDeactivate`, `onUnload`, `enabled` and `dependencies` are not acted on yet. |
 | Templates `blog`, `crm`, `productivity` | See [Project themes](../07-theme-system/01-introduction.md). |
 | AI workflow: `@nextsparkjs/ai-workflow`, `setup:ai`, `sync:ai` | Legacy, opt-in. |
 | CLI: `add:plugin`, `add:mobile`, and `@nextsparkjs/testing` | `add:theme` is not supported: it fails with "add:theme is not supported". |
