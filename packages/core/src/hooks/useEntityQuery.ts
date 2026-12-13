@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from './useAuth'
 import { useOptionalTeamContext } from '../contexts/TeamContext'
 import { fetchWithTeam } from '../lib/api/entities'
+import { hookError } from './hook-error'
 import type { EntityConfig } from '../lib/entities/types'
 
 export interface UseEntityQueryOptions {
@@ -106,7 +107,7 @@ export function useEntityQuery(options: UseEntityQueryOptions) {
             return { items: [], total: 0, page: 1, totalPages: 0 }
           }
         }
-        throw new Error(`Failed to fetch ${entityConfig.names.plural}`)
+        throw hookError('ENTITY_LIST_FAILED', `Failed to fetch ${entityConfig.names.plural}`, { status: response.status, values: { entities: entityConfig.names.plural } })
       }
 
       const data = await response.json()
@@ -169,7 +170,7 @@ export function useEntityOne(
 
       if (!response.ok) {
         if (response.status === 404) {
-          throw new Error(`${entityConfig.names.singular} not found`)
+          throw hookError('ENTITY_NOT_FOUND', `${entityConfig.names.singular} not found`, { status: 404, values: { entity: entityConfig.names.singular } })
         }
         // Handle TEAM_CONTEXT_REQUIRED gracefully during initial load
         if (response.status === 400) {
@@ -179,7 +180,7 @@ export function useEntityOne(
             return null
           }
         }
-        throw new Error(`Failed to fetch ${entityConfig.names.singular}`)
+        throw hookError('ENTITY_FETCH_FAILED', `Failed to fetch ${entityConfig.names.singular}`, { status: response.status, values: { entity: entityConfig.names.singular } })
       }
 
       const data = await response.json()

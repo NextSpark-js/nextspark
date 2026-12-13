@@ -33,6 +33,7 @@ import {
 } from '../ui/alert-dialog'
 import { toast } from 'sonner'
 import { useTeamMembers } from '../../hooks/useTeamMembers'
+import { hookErrorMessage } from '../../hooks/hook-error-message'
 import { useTeam } from '../../hooks/useTeam'
 import { useAuth } from '../../hooks/useAuth'
 import { InviteMemberDialog } from './InviteMemberDialog'
@@ -88,13 +89,15 @@ export function TeamMembersList({ teamId: propTeamId, readOnly = false }: TeamMe
   // The member the owner is about to hand the team to (confirmation dialog)
   const [transferTarget, setTransferTarget] = useState<{ userId: string; name: string } | null>(null)
 
+  const showError = (error: unknown) => toast.error(hookErrorMessage(error, t, t('errors.permissionDenied')))
+
   const confirmTransfer = async () => {
     if (!transferTarget) return
     try {
       await transferOwnershipAsync(transferTarget.userId)
       toast.success(t('transferOwnership.success', { name: transferTarget.name }))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('errors.permissionDenied'))
+      toast.error(hookErrorMessage(error, t, t('errors.permissionDenied')))
     } finally {
       setTransferTarget(null)
     }
@@ -217,7 +220,7 @@ export function TeamMembersList({ teamId: propTeamId, readOnly = false }: TeamMe
                                     onClick={() => updateMemberRole({
                                       memberId: member.id,
                                       role: role as TeamRole
-                                    })}
+                                    }, { onError: showError })}
                                     data-cy={`make-${role}-action`}
                                   >
                                     {t('actions.makeRole', { role: roleLabel })}
@@ -239,7 +242,7 @@ export function TeamMembersList({ teamId: propTeamId, readOnly = false }: TeamMe
                             )}
                             {canRemoveMember && (
                               <DropdownMenuItem
-                                onClick={() => removeMember(member.id)}
+                                onClick={() => removeMember(member.id, { onError: showError })}
                                 className="text-destructive"
                                 data-cy="remove-member-action"
                               >

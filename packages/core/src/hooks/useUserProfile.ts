@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from './useAuth'
 import { withBasePath } from '../lib/base-path'
 import { USER_PROFILE_WITH_META_QUERY_KEY } from './useUserSettings'
+import { hookError } from './hook-error'
 
 export interface UserProfile {
   id: string
@@ -34,7 +35,7 @@ export function useUserProfile() {
     queryFn: async () => {
       const response = await fetch(withBasePath('/api/user/profile?includeMeta=true'), { credentials: 'include' })
       if (!response.ok) {
-        throw new Error('Failed to fetch profile')
+        throw hookError('PROFILE_FETCH_FAILED', 'Failed to fetch profile', { status: response.status })
       }
       return response.json()
     },
@@ -63,7 +64,7 @@ export function useUserProfile() {
         body: JSON.stringify(data),
       })
       if (!response.ok) {
-        throw new Error('Failed to update profile')
+        throw hookError('PROFILE_UPDATE_FAILED', 'Failed to update profile', { status: response.status })
       }
       return response.json()
     },

@@ -351,5 +351,14 @@
     "back": "Go back",
     "dashboard": "Go to Dashboard"
   },
-  "noOptions": "No options found."
+  "noOptions": "No options found.",
+  "errors": {
+    "ENTITY_LIST_FAILED": "Could not load the list of {entities}",
+    "ENTITY_FETCH_FAILED": "Could not load the {entity}",
+    "ENTITY_NOT_FOUND": "{entity} not found",
+    "ENTITY_CREATE_FAILED": "Could not create the item",
+    "ENTITY_UPDATE_FAILED": "Could not update the item",
+    "ENTITY_DELETE_FAILED": "Could not delete the item",
+    "ENTITY_BULK_DELETE_FAILED": "Could not delete the selected items"
+  }
 }

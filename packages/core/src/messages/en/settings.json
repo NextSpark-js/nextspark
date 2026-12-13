@@ -104,7 +104,9 @@
     },
     "errors": {
       "updateFailed": "Failed to update profile",
-      "deleteFailed": "Failed to delete account"
+      "deleteFailed": "Failed to delete account",
+      "PROFILE_FETCH_FAILED": "Could not load your profile",
+      "PROFILE_UPDATE_FAILED": "Could not update your profile"
     }
   },
   "password": {

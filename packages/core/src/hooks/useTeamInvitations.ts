@@ -2,6 +2,8 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { withBasePath } from '../lib/base-path'
+import { hookError } from './hook-error'
+import { readServerMessage } from './hook-error-message'
 
 /**
  * Hook to manage team invitations
@@ -13,7 +15,7 @@ export function useTeamInvitations() {
     queryKey: ['team-invitations'],
     queryFn: async () => {
       const response = await fetch(withBasePath('/api/v1/team-invitations'))
-      if (!response.ok) throw new Error('Failed to fetch invitations')
+      if (!response.ok) throw hookError('TEAM_INVITATIONS_FETCH_FAILED', 'Failed to fetch invitations', { status: response.status })
       const data = await response.json()
       return data.invitations || []
     },
@@ -27,8 +29,7 @@ export function useTeamInvitations() {
       })
 
       if (!response.ok) {
-        const error = await response.json()
-        throw new Error(error.error || 'Failed to accept invitation')
+        throw hookError('TEAM_INVITATION_ACCEPT_FAILED', 'Failed to accept invitation', { status: response.status, serverMessage: await readServerMessage(response) })
       }
 
       return response.json()
@@ -46,8 +47,7 @@ export function useTeamInvitations() {
       })
 
       if (!response.ok) {
-        const error = await response.json()
-        throw new Error(error.error || 'Failed to decline invitation')
+        throw hookError('TEAM_INVITATION_DECLINE_FAILED', 'Failed to decline invitation', { status: response.status, serverMessage: await readServerMessage(response) })
       }
 
       return response.json()

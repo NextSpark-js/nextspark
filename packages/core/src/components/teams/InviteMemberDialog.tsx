@@ -21,6 +21,7 @@ import {
   SelectValue
 } from '../ui/select'
 import { useTeamMembers } from '../../hooks/useTeamMembers'
+import { hookErrorMessage } from '../../hooks/hook-error-message'
 import { TeamRole } from '../../lib/teams/types'
 import { toast } from 'sonner'
 import { canInviteToRole, getInvitableRoles } from '../../lib/teams/permissions'
@@ -69,7 +70,7 @@ export function InviteMemberDialog({ open, onOpenChange, teamId, currentUserRole
       setEmail('')
       setRole(defaultRole)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('errors.permissionDenied'))
+      toast.error(hookErrorMessage(error, t, t('errors.permissionDenied')))
     }
   }
 

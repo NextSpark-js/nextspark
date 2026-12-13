@@ -351,5 +351,14 @@
     "back": "Volver",
     "dashboard": "Ir al panel"
   },
-  "noOptions": "No se encontraron opciones."
+  "noOptions": "No se encontraron opciones.",
+  "errors": {
+    "ENTITY_LIST_FAILED": "No se pudo cargar la lista de {entities}",
+    "ENTITY_FETCH_FAILED": "No se pudo cargar {entity}",
+    "ENTITY_NOT_FOUND": "{entity} no encontrado",
+    "ENTITY_CREATE_FAILED": "No se pudo crear el elemento",
+    "ENTITY_UPDATE_FAILED": "No se pudo actualizar el elemento",
+    "ENTITY_DELETE_FAILED": "No se pudo eliminar el elemento",
+    "ENTITY_BULK_DELETE_FAILED": "No se pudieron eliminar los elementos seleccionados"
+  }
 }

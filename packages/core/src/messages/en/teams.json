@@ -170,7 +170,15 @@
     "cannotLeaveSystemTeam": "Membership of the system admin team follows your role, so you cannot leave it.",
     "lastAdmin": "Cannot remove the last admin from the team",
     "ownerOnlyEdit": "Only team owners can edit team name and description",
-    "slugExists": "A team with this URL already exists. Choose another one."
+    "slugExists": "A team with this URL already exists. Choose another one.",
+    "TEAM_MEMBERS_FETCH_FAILED": "Could not load the team members",
+    "TEAM_MEMBER_INVITE_FAILED": "Could not invite the member",
+    "TEAM_MEMBER_ROLE_UPDATE_FAILED": "Could not change the member's role",
+    "TEAM_MEMBER_REMOVE_FAILED": "Could not remove the member",
+    "TEAM_OWNERSHIP_TRANSFER_FAILED": "Could not transfer ownership",
+    "TEAM_INVITATIONS_FETCH_FAILED": "Could not load the invitations",
+    "TEAM_INVITATION_ACCEPT_FAILED": "Could not accept the invitation",
+    "TEAM_INVITATION_DECLINE_FAILED": "Could not decline the invitation"
   },
 
   "empty": {

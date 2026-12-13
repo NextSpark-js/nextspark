@@ -4,6 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTeam } from './useTeam'
 import { InviteMemberRequest, UpdateMemberRoleRequest } from '../lib/teams/types'
 import { withBasePath } from '../lib/base-path'
+import { hookError } from './hook-error'
+import { readServerMessage } from './hook-error-message'
 
 interface UseTeamMembersOptions {
   /**
@@ -29,7 +31,7 @@ export function useTeamMembers(options?: UseTeamMembersOptions) {
     queryFn: async () => {
       if (!teamId) return []
       const response = await fetch(withBasePath(`/api/v1/teams/${teamId}/members`))
-      if (!response.ok) throw new Error('Failed to fetch members')
+      if (!response.ok) throw hookError('TEAM_MEMBERS_FETCH_FAILED', 'Failed to fetch members', { status: response.status })
       const json = await response.json()
       // API returns { success: true, data: [...] } with flat properties
       // Transform to include nested user object for component compatibility
@@ -58,8 +60,7 @@ export function useTeamMembers(options?: UseTeamMembersOptions) {
       })
 
       if (!response.ok) {
-        const error = await response.json()
-        throw new Error(error.error || 'Failed to invite member')
+        throw hookError('TEAM_MEMBER_INVITE_FAILED', 'Failed to invite member', { status: response.status, serverMessage: await readServerMessage(response) })
       }
 
       return response.json()
@@ -78,7 +79,7 @@ export function useTeamMembers(options?: UseTeamMembersOptions) {
         body: JSON.stringify({ role })
       })
 
-      if (!response.ok) throw new Error('Failed to update role')
+      if (!response.ok) throw hookError('TEAM_MEMBER_ROLE_UPDATE_FAILED', 'Failed to update role', { status: response.status })
       return response.json()
     },
     onSuccess: () => {
@@ -92,7 +93,7 @@ export function useTeamMembers(options?: UseTeamMembersOptions) {
         method: 'DELETE'
       })
 
-      if (!response.ok) throw new Error('Failed to remove member')
+      if (!response.ok) throw hookError('TEAM_MEMBER_REMOVE_FAILED', 'Failed to remove member', { status: response.status })
       return response.json()
     },
     onSuccess: () => {
@@ -109,8 +110,7 @@ export function useTeamMembers(options?: UseTeamMembersOptions) {
       })
 
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}))
-        throw new Error(error.error || 'Failed to transfer ownership')
+        throw hookError('TEAM_OWNERSHIP_TRANSFER_FAILED', 'Failed to transfer ownership', { status: response.status, serverMessage: await readServerMessage(response) })
       }
       return response.json()
     },
