@@ -294,3 +294,19 @@ test('the missing-folder error names a package only for a first-party plugin', a
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test('a package name left in the config next to its local copy says to use the plugin name, not to add a dependency', async () => {
+  const root = await project({
+    'package.json': JSON.stringify({ dependencies: { next: '16.4.5' } }),
+    'nextspark.config.ts': 'export default {}\n',
+    'plugins/ai/plugin.config.ts': 'export const aiPlugin = {}\n',
+  })
+  try {
+    assert.throws(
+      () => resolveProjectPluginSources(root, ['@nextsparkjs/plugin-ai', 'ai']),
+      error => /Replace '@nextsparkjs\/plugin-ai' with 'ai'/.test(error.message) && !/Add it to this project's dependencies/.test(error.message),
+    )
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

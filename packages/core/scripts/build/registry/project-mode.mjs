@@ -185,6 +185,13 @@ export function resolveProjectPluginSources(projectRoot, enabledPlugins, project
     }
 
     if (typeof declaredDependencies[request] !== 'string') {
+      const localName = request.replace(/^@[^/]+\//, '').replace(/^plugin-/, '')
+      if (existsSync(join(projectRoot, 'plugins', localName, 'plugin.config.ts'))) {
+        throw new Error(
+          `Packaged plugin "${request}" is enabled in nextspark.config.ts but is not declared in ${join(projectRoot, 'package.json')}, and plugins/${localName}/ already exists. ` +
+          `Replace '${request}' with '${localName}' in plugins in nextspark.config.ts and remove '${request}' from transpilePackages.`
+        )
+      }
       throw new Error(
         `Packaged plugin "${request}" is enabled in nextspark.config.ts but is not declared in ${join(projectRoot, 'package.json')}. ` +
         `Add it to this project's dependencies and run pnpm install.`
