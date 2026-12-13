@@ -84,7 +84,6 @@ import { EntityDetail } from '@/core/components/entities/EntityDetail'
 import { useEnabledEntities } from '@/core/hooks/useEnabledEntities'
 import { useQuickCreateEntities } from '@/core/hooks/useQuickCreateEntities'
 import { useEntitySearch } from '@/core/hooks/useEntitySearch'
-import { useSearch } from '@/core/hooks/useSearch'
 
 const LOCALES = {
   es: { core: esCore, tasks: esTasks, plural: 'Tareas', singular: 'tarea', manage: 'Administra tus tareas' },
@@ -120,12 +119,8 @@ describe.each(['es', 'de'] as const)('the shell around the starter tasks in %s',
     expect(renderHook(() => useQuickCreateEntities()).result.current.entities.map(entity => entity.names.singular)).toEqual([text.singular])
   })
 
-  test.each([
-    ['useEntitySearch', () => useEntitySearch()],
-    ['useSearch', () => useSearch()],
-  ] as const)('%s names the entity and its "manage" line from the catalogs', async (_name, hook) => {
-    const { result } = renderHook(hook)
-    // the query is the translated name: useSearch matches on title, description and category only
+  test('useEntitySearch names the entity and its "manage" line from the catalogs', async () => {
+    const { result } = renderHook(() => useEntitySearch())
     act(() => result.current.setQuery(text.singular.toLowerCase()))
     await waitFor(() => expect(result.current.results.length).toBeGreaterThan(0))
     const entity = result.current.results.find(item => item.id === 'entity-tasks')!

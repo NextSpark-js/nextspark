@@ -270,36 +270,26 @@ export function useAuthActions() {
     }
   }
 
-  const handleUpdatePassword = async (newPassword: string, token?: string) => {
+  // Password reset with the emailed token; an authenticated user changes the password with changePassword
+  const handleUpdatePassword = async (newPassword: string, token: string) => {
     try {
-      // If token is provided, this is a password reset
-      if (token) {
-        const { data, error } = await authClient.resetPassword({
-          newPassword,
-          token
-        })
-        
-        if (error) {
-          return {
-            success: false,
-            data: undefined,
-            error: toAuthError(error, 'Failed to reset password').message
-          }
-        }
-        
+      const { data, error } = await authClient.resetPassword({
+        newPassword,
+        token
+      })
+
+      if (error) {
         return {
-          success: true,
-          data,
-          error: undefined
+          success: false,
+          data: undefined,
+          error: toAuthError(error, 'Failed to reset password').message
         }
       }
-      
-      // Otherwise, this is a password change for authenticated user
-      // This would require current password - not implemented yet
+
       return {
-        success: false,
-        data: undefined,
-        error: 'Password change for authenticated users not yet implemented'
+        success: true,
+        data,
+        error: undefined
       }
     } catch (error) {
       return {

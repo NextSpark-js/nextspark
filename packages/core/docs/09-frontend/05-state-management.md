@@ -323,140 +323,25 @@ export function useEntityMutations(options: UseEntityMutationsOptions) {
 }
 ```
 
-### Universal Entity Hook
+### Entity Hooks
 
-Our `useEntity` hook combines queries and mutations for complete entity management:
-
-```typescript
-// core/hooks/useEntity.ts
-export function useEntity(options: UseEntityOptions): EntityHookResult {
-  const {
-    entityConfig,
-    pageSize = 10,
-    autoFetch = true,
-  } = options
-
-  // Local state for search & filtering
-  const [searchQuery, setSearchQuery] = useState('')
-  const [filters, setFilters] = useState<Record<string, unknown>>({})
-  const [sort, setSort] = useState<SortConfig | null>(null)
-
-  // Query for fetching data
-  const {
-    items,
-    total,
-    totalPages,
-    isLoading,
-    error: queryError,
-    refetch,
-  } = useEntityQuery({
-    entityConfig,
-    pageSize,
-    search: searchQuery,
-    filters,
-    sort,
-    enabled: autoFetch,
-  })
-
-  // Mutations for CRUD operations
-  const {
-    create,
-    update,
-    delete: deleteItem,
-    bulkDelete,
-    isCreating,
-    isUpdating,
-    isDeleting,
-  } = useEntityMutations({
-    entityConfig,
-    onError: (error) => {
-      // Handle validation errors
-      console.error('Entity mutation error:', error)
-    },
-  })
-
-  // CRUD operation wrappers
-  const handleCreate = useCallback(
-    async (data: Record<string, unknown>) => {
-      try {
-        const result = await create(data)
-        return result
-      } catch (error) {
-        throw error
-      }
-    },
-    [create]
-  )
-
-  const handleUpdate = useCallback(
-    async (id: string, data: Record<string, unknown>) => {
-      try {
-        const result = await update({ id, data })
-        return result
-      } catch (error) {
-        throw error
-      }
-    },
-    [update]
-  )
-
-  return {
-    // Data
-    items,
-    totalItems: total,
-    totalPages,
-
-    // Loading states
-    isLoading,
-    isCreating,
-    isUpdating,
-    isDeleting,
-
-    // Error states
-    error: queryError?.message || null,
-
-    // Search & filtering
-    searchQuery,
-    filters,
-    sort,
-
-    // CRUD operations
-    create: handleCreate,
-    update: handleUpdate,
-    delete: deleteItem,
-    bulkDelete,
-
-    // Search & filtering handlers
-    setSearchQuery,
-    setFilters,
-    setSort,
-
-    // Utility
-    refresh: refetch,
-  }
-}
-```
-
-### Usage Example
+Entity data is read with `useEntityQuery` (a list), `useEntityOne` (one item) and written with `useEntityMutations` (create, update, delete, bulk delete, with optimistic updates). Search text, filters and sort are plain state of the component that passes them to `useEntityQuery`:
 
 ```typescript
 // In a component
 function ProductList() {
   const { data: productConfig } = useEntityConfig('products')
+  const [searchQuery, setSearchQuery] = useState('')
 
-  const {
-    items,
-    isLoading,
-    isCreating,
-    create,
-    update,
-    delete: deleteProduct,
-    searchQuery,
-    setSearchQuery,
-  } = useEntity({
-    entityConfig: productConfig,
+  const { items, isLoading } = useEntityQuery({
+    entityConfig: productConfig!,
     pageSize: 20,
-    autoFetch: true,
+    search: searchQuery,
+    enabled: !!productConfig,
+  })
+
+  const { create, isCreating } = useEntityMutations({
+    entityConfig: productConfig!,
   })
 
   const handleCreateProduct = async () => {
@@ -497,6 +382,8 @@ function ProductList() {
   )
 }
 ```
+
+`useEntityMutations` returns `create(data)`, `update({ id, data })`, `delete(id)`, `bulkDelete(ids)` and the `isCreating`, `isUpdating`, `isDeleting` flags. The top bar search uses `useEntitySearch`.
 
 ---
 
@@ -1214,16 +1101,13 @@ export function useEntityConfig(slug: string) {
 function EntityPage({ slug }: { slug: string }) {
   const { data: entityConfig, isLoading: configLoading } = useEntityConfig(slug)
 
-  const {
-    items,
-    isLoading: dataLoading,
-    create,
-    update,
-    delete: deleteItem,
-  } = useEntity({
+  const { items, isLoading: dataLoading } = useEntityQuery({
     entityConfig: entityConfig!,
     pageSize: 20,
-    autoFetch: !!entityConfig,
+    enabled: !!entityConfig,
+  })
+  const { create, update, delete: deleteItem } = useEntityMutations({
+    entityConfig: entityConfig!,
   })
 
   if (configLoading) return <Spinner />

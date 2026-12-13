@@ -32,7 +32,6 @@ core/components/
 │   ├── EntityList/             # Universal list component
 │   ├── EntityForm/             # Universal form component
 │   ├── EntityDetail/           # Universal detail view
-│   ├── EntityNavigation/       # Dynamic navigation
 │   └── wrappers/               # Entity wrapper components
 │
 ├── auth/                       # Authentication components
@@ -343,7 +342,7 @@ export function EntityList({ entityType, enableSearch, enableFilters, onRowClick
 
   return (
     <div className="space-y-4">
-      {enableSearch && <EntitySearch entityType={entityType} />}
+      {enableSearch && <SearchInput value={search} onChange={setSearch} />}
       {enableFilters && <EntityFilters entityType={entityType} />}
 
       <Table>
@@ -406,8 +405,6 @@ function ProductList() {
 - `EntityList` - Universal list with search, filters, sorting
 - `EntityForm` - Universal create/edit form
 - `EntityDetail` - Universal detail view
-- `EntityNavigation` - Dynamic navigation menu
-- `EntitySearch` - Universal search component
 - `EntityFilters` - Dynamic filter UI
 
 ---

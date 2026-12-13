@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  *
- * The search hooks settle with a translator that is new on every call (#421). Their results memoize on it and the
+ * The search hook settles with a translator that is new on every call (#421). Their results memoize on it and the
  * search effect clears the results when the query is empty; clearing an already empty list must not render again,
  * or the hook loops.
  */
@@ -18,13 +18,10 @@ jest.mock('@/core/lib/user-data-utils', () => ({ extractUserPlanData: () => ({ p
 jest.mock('@/core/lib/entities/registry.client', () => ({ getEnabledEntities: () => [] }))
 jest.mock('@/core/lib/entities/queries', () => ({ getEntityRegistry: () => ({}) }))
 
-import { useSearch } from '@/core/hooks/useSearch'
 import { useEntitySearch } from '@/core/hooks/useEntitySearch'
 
-test.each([
-  ['useSearch', useSearch],
-  ['useEntitySearch', useEntitySearch],
-] as const)('%s renders a bounded number of times with a new translator per call', (_name, hook) => {
+test('useEntitySearch renders a bounded number of times with a new translator per call', () => {
+  const hook = useEntitySearch
   let renders = 0
   const errors = jest.spyOn(console, 'error').mockImplementation(() => {})
   renderHook(() => {
