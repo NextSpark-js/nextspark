@@ -91,7 +91,6 @@ export function useEntitySearch(): EntitySearchHookResult {
       page('dashboard', '/dashboard', 'Navigation'),
       page('profile', '/dashboard/settings/profile', 'Settings'),
       page('security', '/dashboard/settings/security', 'Settings'),
-      page('notifications', '/dashboard/settings/notifications', 'Settings'),
       page('billing', '/dashboard/settings/billing', 'Settings'),
     ]
 

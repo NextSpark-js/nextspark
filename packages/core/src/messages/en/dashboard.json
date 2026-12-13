@@ -61,11 +61,7 @@
       },
       "security": {
         "title": "Security Settings",
-        "description": "Two-factor authentication and active sessions"
-      },
-      "notifications": {
-        "title": "Notification Settings",
-        "description": "Email and push notification preferences"
+        "description": "Active sessions and login alerts"
       },
       "billing": {
         "title": "Billing",

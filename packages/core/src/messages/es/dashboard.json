@@ -61,11 +61,7 @@
       },
       "security": {
         "title": "Ajustes de seguridad",
-        "description": "Autenticación en dos pasos y sesiones activas"
-      },
-      "notifications": {
-        "title": "Ajustes de notificaciones",
-        "description": "Preferencias de notificaciones por correo y push"
+        "description": "Sesiones activas y avisos de inicio de sesión"
       },
       "billing": {
         "title": "Facturación",
