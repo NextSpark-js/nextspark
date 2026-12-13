@@ -505,13 +505,19 @@ function mapConstraintViolation(
   const { constraint, detail, table } = pgError
 
   switch (pgError.code) {
-    case '23505':
+    case '23505': {
+      // The columns name what to change. pg's detail is `Key (slug)=(my-post) already exists.`, but it leaves the detail out
+      // when the conflicting row is one the caller's RLS cannot read (another team's), so the name pg gives the index,
+      // `<table>_<columns>_key` or `_idx`, is the second source
+      const columns = /^Key \(([^)]+)\)=/.exec(detail ?? '')?.[1]
+        ?? (table && constraint?.startsWith(`${table}_`) && /_(?:key|idx)$/.test(constraint) ? constraint.slice(table.length + 1, constraint.lastIndexOf('_')).replace(/_/g, ', ') : undefined)
       return createApiError(
-        'A record with this value already exists',
+        columns ? `A record with this ${columns} already exists` : 'A record with this value already exists',
         409,
         { constraint, detail },
         'UNIQUE_CONSTRAINT_VIOLATION'
       )
+    }
     case '23514':
       // `detail` for a CHECK violation echoes the whole failing row; only the
       // constraint identity is useful (and safe) to return.

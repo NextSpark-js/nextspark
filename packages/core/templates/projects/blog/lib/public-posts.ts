@@ -3,7 +3,7 @@
  *
  * Same rule as the public feed (`/api/posts/public`) and core's public reads: status 'published' and a publishedAt that has
  * come or is empty (#542).
- * A slug is unique per author, not per site, so the newest post of that slug wins.
+ * A slug is unique across the site (migration 008_posts_unique_slug.sql, #721), so a slug names at most one post.
  *
  * Both reads are `'use cache'` (the project has Cache Components on), so a visit does not query the database and the
  * post page is prerendered around them instead of being blocked by an uncached read (#493). Lifetime as core's public
