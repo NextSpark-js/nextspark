@@ -20,6 +20,11 @@ const KEYS: Record<string, string> = {
   TOO_MANY_ATTEMPTS: 'login.errors.otpTooMany',
 }
 
+/** The key for a sign-in error: by the code Better Auth sent, else by the one the forms branch on. */
+export function authErrorKey(error: { rawCode?: string; code?: string } | null | undefined): string | null {
+  return registrationErrorKey(error?.rawCode) ?? registrationErrorKey(error?.code)
+}
+
 export function registrationErrorKey(code: unknown): string | null {
   return typeof code === 'string' ? KEYS[code.toUpperCase()] ?? null : null
 }

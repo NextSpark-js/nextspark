@@ -8,7 +8,6 @@ import { getClientEntityApiPath, getClientEntityConfigs } from '../entities/clie
 import { withBasePath, withBasePathIfInApp } from '../base-path'
 import { resolveAppUrl } from '../utils/base-url'
 import { BUILDER_SOURCE_HEADER, TEAM_ID_HEADER } from './client-headers'
-import { hookError, type HookErrorCode } from '../../hooks/hook-error'
 
 /**
  * Entity mutations that succeeded in this tab (create, update, delete, bulk operation, and any other write through
@@ -119,23 +118,14 @@ function buildHeaders(additionalHeaders: Record<string, string> = {}): Record<st
 }
 
 /**
+ * The error of a failed entity request (#722). Built in a module of its own, loaded when a request fails: the texts and
+ * codes are not part of the JavaScript of every dashboard page.
+ */
+const failed = (...args: Parameters<typeof import('./entity-error').entityError>) => import('./entity-error').then(({ entityError }) => entityError(...args))
+
+/**
  * Generic entity API client
  */
-/**
- * The error of a failed entity request (#722): the English text a project sees today, with a `code` the page translates
- * (`entities.errors.<code>`). A status the caller gave no text for shows the API's own message when it sent one.
- */
-const STATUS_CODES: Record<number, HookErrorCode> = { 401: 'ENTITY_UNAUTHORIZED', 403: 'ENTITY_FORBIDDEN', 404: 'ENTITY_ITEM_NOT_FOUND', 400: 'ENTITY_INVALID_DATA' }
-function entityError(response: Response, errorData: { message?: string }, entityType: string, fallbackCode: HookErrorCode, fallback: string, texts: Record<number, string>) {
-  const { status } = response
-  const text = status >= 500 ? 'Internal server error. Please try again later.' : texts[status]
-  const apiMessage = errorData.message && !errorData.message.includes('API key') ? errorData.message : undefined
-  const code = status >= 500 ? 'ENTITY_SERVER_ERROR' : STATUS_CODES[status]
-  if (text) return hookError(code, text, { status })
-  if (apiMessage) return hookError('ENTITY_REQUEST_FAILED', apiMessage, { status, serverMessage: apiMessage })
-  return hookError(fallbackCode, fallback, { status, values: { entity: entityType, entities: entityType } })
-}
-
 export class EntityApiClient {
   private baseUrl: string
 
@@ -234,7 +224,7 @@ export class EntityApiClient {
         } as EntityListResponse
       }
 
-      throw entityError(response, errorData, entityType, 'ENTITY_LIST_FAILED', `Failed to load ${entityType}`, { 401: 'You do not have permission to access this data. Please sign in again.', 403: 'You do not have the necessary permissions to perform this action.', 404: 'The requested data was not found.' })
+      throw await failed(response, errorData, entityType, 'list')
     }
 
     return response.json()
@@ -259,7 +249,7 @@ export class EntityApiClient {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
-      throw entityError(response, errorData, entityType, 'ENTITY_FETCH_FAILED', `Failed to load ${entityType}`, { 401: 'You do not have permission to access this data. Please sign in again.', 403: 'You do not have the necessary permissions to perform this action.', 404: 'The requested item was not found.' })
+      throw await failed(response, errorData, entityType, 'get')
     }
 
     const result = await response.json()
@@ -280,7 +270,7 @@ export class EntityApiClient {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
-      throw entityError(response, errorData, entityType, 'ENTITY_CREATE_FAILED', `Failed to create ${entityType}`, { 401: 'You do not have permission to create this item. Please sign in again.', 403: 'You do not have the necessary permissions to create this item.', 400: 'The provided data is not valid. Please review the form.' })
+      throw await failed(response, errorData, entityType, 'create')
     }
 
     entityMutations++
@@ -302,7 +292,7 @@ export class EntityApiClient {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
-      throw entityError(response, errorData, entityType, 'ENTITY_UPDATE_FAILED', `Failed to update ${entityType}`, { 401: 'You do not have permission to update this item. Please sign in again.', 403: 'You do not have the necessary permissions to update this item.', 404: 'The item you are trying to update was not found.', 400: 'The provided data is not valid. Please review the form.' })
+      throw await failed(response, errorData, entityType, 'update')
     }
 
     entityMutations++
@@ -323,7 +313,7 @@ export class EntityApiClient {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
-      throw entityError(response, errorData, entityType, 'ENTITY_DELETE_FAILED', `Failed to delete ${entityType}`, { 401: 'You do not have permission to delete this item. Please sign in again.', 403: 'You do not have the necessary permissions to delete this item.', 404: 'The item you are trying to delete was not found.' })
+      throw await failed(response, errorData, entityType, 'delete')
     }
 
     entityMutations++

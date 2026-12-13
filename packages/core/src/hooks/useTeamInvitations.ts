@@ -3,7 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { withBasePath } from '../lib/base-path'
 import { hookError } from './hook-error'
-import { readErrorBody } from './hook-error-message'
+import { requestError } from './hook-error-message'
 
 /**
  * Hook to manage team invitations
@@ -29,7 +29,7 @@ export function useTeamInvitations() {
       })
 
       if (!response.ok) {
-        throw hookError('TEAM_INVITATION_ACCEPT_FAILED', 'Failed to accept invitation', { status: response.status, ...(await readErrorBody(response)) })
+        throw await requestError('TEAM_INVITATION_ACCEPT_FAILED', 'Failed to accept invitation', response)
       }
 
       return response.json()
@@ -47,7 +47,7 @@ export function useTeamInvitations() {
       })
 
       if (!response.ok) {
-        throw hookError('TEAM_INVITATION_DECLINE_FAILED', 'Failed to decline invitation', { status: response.status, ...(await readErrorBody(response)) })
+        throw await requestError('TEAM_INVITATION_DECLINE_FAILED', 'Failed to decline invitation', response)
       }
 
       return response.json()

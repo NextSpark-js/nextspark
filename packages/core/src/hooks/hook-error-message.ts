@@ -2,7 +2,7 @@
  * Reading side of `HookError` (#722), a module of its own: `hookError()` is on the routes whose hooks throw it, this
  * code only where an error is shown or the API's reply is read.
  */
-import type { HookError } from './hook-error'
+import { hookError, type HookError, type HookErrorCode } from './hook-error'
 
 type Translator = {
   (key: string, values?: Record<string, string>): string
@@ -29,4 +29,9 @@ export async function readErrorBody(response: Response): Promise<{ serverMessage
   const body = await response.json().catch(() => null)
   const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
   return { serverMessage: text(body?.error), apiCode: text(body?.code) }
+}
+
+/** The error of a failed response: `hookError()` with its status and what the body says. */
+export async function requestError(code: HookErrorCode, message: string, response: Response) {
+  return hookError(code, message, { status: response.status, ...(await readErrorBody(response)) })
 }

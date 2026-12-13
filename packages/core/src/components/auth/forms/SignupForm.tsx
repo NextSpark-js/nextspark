@@ -9,7 +9,7 @@ import * as z from 'zod'
 import { useAuthActions } from '../../../hooks/useAuth'
 import { useAuthReadiness } from '../../../hooks/useAuthReadiness'
 import { safeCallbackPath } from '../../../lib/auth/callback-url'
-import { registrationErrorKey } from '../../../lib/auth/registration-error-keys'
+import { authErrorKey } from '../../../lib/auth/registration-error-keys'
 import { SOCIAL_PROVIDER_LABELS, isSocialLoginMethod } from '../../../lib/auth/auth-methods'
 import type { AuthError, AuthProviderWithNull } from '../../../types/auth'
 import type { SocialLoginMethod } from '../../../lib/config/types'
@@ -163,7 +163,7 @@ export function SignupForm() {
       setEmailSent(true)
       setStatusMessage(t('signup.messages.accountCreated'))
     } catch (err) {
-      const registrationKey = registrationErrorKey((err as AuthError | null)?.code)
+      const registrationKey = authErrorKey(err as AuthError | null)
       const errorMessage = registrationKey
         ? t(registrationKey)
         : err instanceof Error ? err.message : t('signup.errors.failedToCreate')

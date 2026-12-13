@@ -22,14 +22,6 @@ export type AuthErrorCode =
   | 'DOMAIN_NOT_ALLOWED'
   | 'SIGNUP_RESTRICTED'
   | 'EMAIL_SEND_FAILED'
-  | 'INVALID_EMAIL_OR_PASSWORD'
-  | 'INVALID_PASSWORD'
-  | 'USER_ALREADY_EXISTS'
-  | 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL'
-  | 'INVALID_TOKEN'
-  | 'INVALID_OTP'
-  | 'OTP_EXPIRED'
-  | 'TOO_MANY_ATTEMPTS'
 
 /**
  * Authentication error with code mapping
@@ -38,6 +30,8 @@ export interface AuthError extends Error {
   code?: AuthErrorCode
   /** Seconds to wait, from the `Retry-After` of a 429 (code `RATE_LIMITED`) */
   retryAfter?: number
+  /** The code Better Auth answered with, whatever it is (`code` keeps the ones the forms branch on) */
+  rawCode?: string
 }
 
 /**

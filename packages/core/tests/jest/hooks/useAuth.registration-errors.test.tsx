@@ -48,11 +48,13 @@ describe('useAuthActions registration-policy codes', () => {
     await expect(result.current.sendOtp('a@nextspark.dev')).rejects.toMatchObject({ code: 'EMAIL_SEND_FAILED' })
   })
 
-  test('Better Auth codes the forms have a message for are passed on (#722)', async () => {
+  test('the code Better Auth sent is kept in rawCode, for the forms that have a message for it (#722)', async () => {
     mockOtpSignIn.mockResolvedValue({ data: null, error: { status: 400, code: 'INVALID_OTP', message: 'Invalid OTP' } })
     const { result } = renderHook(() => useAuthActions())
 
-    await expect(result.current.signInWithOtp({ email: 'a@nextspark.dev', otp: '000000' })).rejects.toMatchObject({ code: 'INVALID_OTP' })
+    const error = await result.current.signInWithOtp({ email: 'a@nextspark.dev', otp: '000000' }).catch((e: Error) => e)
+    expect(error).toMatchObject({ rawCode: 'INVALID_OTP', message: 'Invalid OTP' })
+    expect(authErrorKey(error as never)).toBe('login.errors.otpInvalid')
   })
 
   test('other Better Auth codes are not passed on (the forms derive those from the message)', async () => {
@@ -78,7 +80,7 @@ describe('useAuthActions registration-policy codes', () => {
 })
 
 // #722: the reset forms show a text in the project's language for the codes the catalog covers
-import { registrationErrorKey } from '@/core/lib/auth/registration-error-keys'
+import { authErrorKey, registrationErrorKey } from '@/core/lib/auth/registration-error-keys'
 import enAuth from '../../../src/messages/en/auth.json'
 import esAuth from '../../../src/messages/es/auth.json'
 
@@ -89,7 +91,7 @@ describe('Better Auth codes in the forms (#722)', () => {
     const { result } = renderHook(() => useAuthActions())
 
     expect(await result.current.updatePassword('new-password', 'tok')).toMatchObject({ success: false, error: 'Invalid token', errorCode: 'INVALID_TOKEN' })
-    expect(await result.current.resetPassword('a@b.c')).toMatchObject({ success: false, error: 'Nope', errorCode: undefined })
+    expect(await result.current.resetPassword('a@b.c')).toMatchObject({ success: false, error: 'Nope', errorCode: 'SOMETHING_ELSE' })
   })
 
   test.each([
