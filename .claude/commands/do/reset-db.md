@@ -28,14 +28,13 @@ pnpm db:migrate
 ```bash
 # Run pending migrations
 pnpm db:migrate
-
 ```
 
 ---
 
 ## Warning
 
-**NEVER reset the database of a production databases.**
+**NEVER reset a production database.**
 
 Only use reset in development environments.
 
