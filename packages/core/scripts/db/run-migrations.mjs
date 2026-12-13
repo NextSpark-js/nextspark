@@ -12,7 +12,13 @@ import { describeDestination, rememberSecrets, scrub, unexpectedTarget } from '.
 import { nestedSlugsSetting } from './nested-slugs.mjs';
 import { authSchemaProblems, authSchemaReport } from './check-auth-schema.mjs';
 
-const projectConfig = getConfig();
+let projectConfig;
+try {
+  projectConfig = getConfig();
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exit(1);
+}
 const projectRoot = projectConfig.projectRoot;
 const packageRoot = projectConfig.coreDir;
 const PROJECT_NAME = projectConfig.projectName;

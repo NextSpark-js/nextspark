@@ -223,3 +223,74 @@ test('a packaged plugin that ships migrations is accepted when the project opts 
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test('the steps of the error for a packaged plugin with migrations lead to a passing resolve', async () => {
+  const root = await packagedWithMigrations()
+  try {
+    // the old README configuration
+    assert.throws(
+      () => resolveProjectPluginSources(root, ['@example/plugin-search']),
+      /replace '@example\/plugin-search' with 'search' in plugins.*remove '@example\/plugin-search' from transpilePackages/s,
+    )
+    // the steps: the package leaves package.json, add:plugin copies the folder, the config names the plugin
+    await writeFile(join(root, 'package.json'), JSON.stringify({ dependencies: { next: '16.4.5' } }))
+    await mkdir(join(root, 'plugins', 'search'), { recursive: true })
+    await writeFile(join(root, 'plugins', 'search', 'plugin.config.ts'), 'export const searchPlugin = {}\n')
+    const sources = resolveProjectPluginSources(root, ['search'])
+    assert.deepEqual(sources.map(source => [source.name, source.kind]), [['search', 'local']])
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('a local copy shadows a packaged plugin that ships migrations, so the package may stay installed', async () => {
+  const root = await packagedWithMigrations()
+  try {
+    await mkdir(join(root, 'plugins', 'search'), { recursive: true })
+    await writeFile(join(root, 'plugins', 'search', 'plugin.config.ts'), 'export const searchPlugin = {}\n')
+    const sources = resolveProjectPluginSources(root, ['@example/plugin-search'])
+    assert.deepEqual(sources.map(source => [source.name, source.kind]), [['search', 'local']])
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('allowPackagedPluginMigrations must be an array of package names', async () => {
+  for (const value of ['@example/plugin-search-extra', 3, { a: 1 }, [1]]) {
+    const root = await packagedWithMigrations({ nextspark: { allowPackagedPluginMigrations: value } })
+    try {
+      assert.throws(() => resolveProjectPluginSources(root, ['@example/plugin-search']), /allowPackagedPluginMigrations" must be an array of package names/)
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  }
+})
+
+test('the opt-out prints one warning per package saying its migrations are not run', async () => {
+  const root = await packagedWithMigrations({ nextspark: { allowPackagedPluginMigrations: ['@example/plugin-search'] } })
+  const warnings = []
+  const original = console.warn
+  console.warn = message => warnings.push(message)
+  try {
+    resolveProjectPluginSources(root, ['@example/plugin-search'])
+    resolveProjectPluginSources(root, ['@example/plugin-search'])
+  } finally {
+    console.warn = original
+    await rm(root, { recursive: true, force: true })
+  }
+  assert.equal(warnings.length, 1)
+  assert.match(warnings[0], /migrations of the packaged plugin "@example\/plugin-search" are not run/)
+})
+
+test('the missing-folder error names a package only for a first-party plugin', async () => {
+  const root = await project({
+    'package.json': JSON.stringify({ dependencies: { next: '16.4.5' } }),
+    'nextspark.config.ts': 'export default {}\n',
+  })
+  try {
+    assert.throws(() => resolveProjectPluginSources(root, ['ai']), /add:plugin @nextsparkjs\/plugin-ai"/)
+    assert.throws(() => resolveProjectPluginSources(root, ['starter']), error => !/plugin-starter/.test(error.message) && /add:plugin <package>/.test(error.message))
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

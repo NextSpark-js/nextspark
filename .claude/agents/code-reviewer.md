@@ -450,7 +450,7 @@ const relevantRules = [
   '.rules/dynamic-imports.md', // Always check
   '.rules/dependencies.md',  // If package.json changed
   '.rules/i18n.md',          // If translations involved
-  '.rules/plugins.md'        // If plugin development
+  'node_modules/@nextsparkjs/core/docs/08-plugin-system/01-introduction.md'        // If plugin development
 ]
 
 // 2. Verify compliance with each relevant rule

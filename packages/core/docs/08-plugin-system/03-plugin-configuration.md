@@ -290,6 +290,12 @@ repository: 'https://gitlab.com/company/plugin-ai'
 
 ---
 
+## Packaged plugins and migrations
+
+`pnpm db:migrate` runs the migrations of plugins in `plugins/<name>/` only, so `prepare` and `db:migrate` stop for a plugin installed as an npm package that ships migrations. As an escape hatch, list the package in `package.json` under `"nextspark": { "allowPackagedPluginMigrations": ["<package>"] }`; both commands then print a warning that its migrations are not run.
+
+---
+
 ## Dependencies
 
 ### `dependencies` (string[]) ⚠️ OPTIONAL

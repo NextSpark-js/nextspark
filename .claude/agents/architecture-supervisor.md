@@ -230,7 +230,7 @@ if (feature.involves('testing')) {
   await Read('.rules/testing.md')         // Cypress, Jest, POM patterns
 }
 if (feature.involves('plugin')) {
-  await Read('.rules/plugins.md')         // Plugin architecture, registry
+  await Read('node_modules/@nextsparkjs/core/docs/08-plugin-system/01-introduction.md')         // Plugin architecture, registry
 }
 ```
 
@@ -267,7 +267,7 @@ await Read('core/docs/18-page-builder/01-introduction.md')
 | UI-heavy feature | `core/docs/09-frontend/`, `.rules/components.md` |
 | Auth-related changes | `core/docs/06-authentication/`, `.rules/auth.md` |
 | Page builder blocks | `core/docs/18-page-builder/` |
-| Plugin development | `core/docs/13-plugins/`, `.rules/plugins.md` |
+| Plugin development | `core/docs/13-plugins/`, `node_modules/@nextsparkjs/core/docs/08-plugin-system/` |
 | Performance concerns | `.rules/performance.md` |
 | Registry patterns | `.rules/dynamic-imports.md`, `core/docs/12-entities/03-entity-registry.md` |
 

@@ -118,6 +118,18 @@ function packagedPluginRoot(projectRoot, packageName) {
   return dirname(packageJsonPath)
 }
 
+const FIRST_PARTY_PLUGINS = ['ai', 'amplitude', 'langchain', 'marketplace-payments', 'social-media-publisher', 'walkme']
+const warnedPackagedMigrations = new Set()
+
+function allowedPackagedMigrations(manifest) {
+  const value = manifest.nextspark?.allowPackagedPluginMigrations
+  if (value === undefined) return []
+  if (!Array.isArray(value) || value.some(entry => typeof entry !== 'string')) {
+    throw new Error('package.json: "nextspark.allowPackagedPluginMigrations" must be an array of package names, for example ["@nextsparkjs/plugin-langchain"].')
+  }
+  return value
+}
+
 // Does the package ship SQL migrations (migrations/, entities/**/migrations/, settings/*/migrations/)?
 // `db:migrate` reads only plugins/<name>/ of the project, so an installed package's tables are never created.
 function shipsMigrations(dir, depth = 0) {
@@ -158,7 +170,7 @@ export function resolveProjectPluginSources(projectRoot, enabledPlugins, project
       if (!existsSync(sourceDir)) {
         throw new Error(
           `Plugin "${request}" is enabled in nextspark.config.ts but ${join('plugins', request)} does not exist in ${projectRoot}. ` +
-          `Restore the folder, add it with "pnpm exec nextspark add:plugin <package>" (for example @nextsparkjs/plugin-${request} for a first-party plugin), or remove "${request}" from the plugins list.`
+          `Restore the folder, ${FIRST_PARTY_PLUGINS.includes(request) ? `add it with "pnpm exec nextspark add:plugin @nextsparkjs/plugin-${request}", ` : 'add it with "pnpm exec nextspark add:plugin <package>", '}or remove "${request}" from the plugins list.`
         )
       }
       resolved.set(request, {
@@ -219,14 +231,15 @@ export function resolveProjectPluginSources(projectRoot, enabledPlugins, project
           kind: 'packaged',
         }
 
-    if (
-      source.kind === 'packaged' &&
-      !(manifest.nextspark?.allowPackagedPluginMigrations ?? []).includes(request) &&
-      shipsMigrations(packageDir)
-    ) {
-      throw new Error(
+    if (source.kind === 'packaged' && shipsMigrations(packageDir)) {
+      if (allowedPackagedMigrations(manifest).includes(request)) {
+        if (!warnedPackagedMigrations.has(`${projectRoot}\0${request}`)) {
+          warnedPackagedMigrations.add(`${projectRoot}\0${request}`)
+          console.warn(`Warning: the migrations of the packaged plugin "${request}" are not run (allowPackagedPluginMigrations in package.json).`)
+        }
+      } else throw new Error(
         `Packaged plugin "${request}" ships database migrations, and "pnpm db:migrate" only runs the migrations of plugins that live in this project's plugins/ folder, ` +
-        `so its tables would never be created. Install it as a local plugin instead: remove it from package.json and run "pnpm exec nextspark add:plugin ${request}". ` +
+        `so its tables would never be created. Install it as a local plugin instead: remove it from package.json, run "pnpm exec nextspark add:plugin ${request}", replace '${request}' with '${pluginName}' in plugins in nextspark.config.ts and remove '${request}' from transpilePackages in next.config. ` +
         `To keep it as a package on purpose (for example in a monorepo app that creates the tables another way), list it in package.json under "nextspark": { "allowPackagedPluginMigrations": ["${request}"] }.`
       )
     }
