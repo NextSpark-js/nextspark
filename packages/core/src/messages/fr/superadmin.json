@@ -259,8 +259,6 @@
     "subtitle": "Panneau système",
     "expand": "Développer la barre latérale",
     "collapse": "Réduire la barre latérale",
-    "comingSoonTitle": "{title} (Bientôt disponible)",
-    "soon": "Bientôt",
     "plugins": "Plugins",
     "items": {
       "dashboard": {
@@ -286,14 +284,6 @@
       "subscriptions": {
         "title": "Abonnements",
         "description": "Gestion de la facturation et des abonnements"
-      },
-      "analytics": {
-        "title": "Statistiques",
-        "description": "Statistiques de la plateforme"
-      },
-      "config": {
-        "title": "Configuration du système",
-        "description": "Paramètres de l’application"
       }
     },
     "exit": {

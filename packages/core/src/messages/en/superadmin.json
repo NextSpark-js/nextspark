@@ -259,8 +259,6 @@
     "subtitle": "System Panel",
     "expand": "Expand sidebar",
     "collapse": "Collapse sidebar",
-    "comingSoonTitle": "{title} (Coming Soon)",
-    "soon": "Soon",
     "plugins": "Plugins",
     "items": {
       "dashboard": {
@@ -286,14 +284,6 @@
       "subscriptions": {
         "title": "Subscriptions",
         "description": "Billing and subscription management"
-      },
-      "analytics": {
-        "title": "Analytics",
-        "description": "Platform statistics"
-      },
-      "config": {
-        "title": "System Config",
-        "description": "Application settings"
       }
     },
     "exit": {

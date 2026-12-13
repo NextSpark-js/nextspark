@@ -259,8 +259,6 @@
     "subtitle": "Painel do sistema",
     "expand": "Expandir barra lateral",
     "collapse": "Recolher barra lateral",
-    "comingSoonTitle": "{title} (Em breve)",
-    "soon": "Em breve",
     "plugins": "Plugins",
     "items": {
       "dashboard": {
@@ -286,14 +284,6 @@
       "subscriptions": {
         "title": "Assinaturas",
         "description": "Gerenciamento de cobrança e assinaturas"
-      },
-      "analytics": {
-        "title": "Análises",
-        "description": "Estatísticas da plataforma"
-      },
-      "config": {
-        "title": "Configuração do sistema",
-        "description": "Configurações do aplicativo"
       }
     },
     "exit": {

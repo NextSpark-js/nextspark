@@ -82,12 +82,11 @@ describe('SuperadminSidebar', () => {
     expect(screen.queryByLabelText('Collapse sidebar')).toBeNull()
   })
 
-  test('the collapsed sidebar names the toggle for expanding and the disabled sections for what they are', () => {
+  test('the collapsed sidebar names the toggle for expanding and has no disabled sections (#712)', () => {
     render(<SuperadminSidebar pluginItems={[]} />)
     fireEvent.click(screen.getByLabelText(es.superadmin.sidebar.collapse))
     expect(screen.getByLabelText(es.superadmin.sidebar.expand)).toBeInTheDocument()
-    const disabled = document.querySelector(`[title="${es.superadmin.sidebar.comingSoonTitle.replace('{title}', es.superadmin.sidebar.items.analytics.title)}"]`)
-    expect(disabled).not.toBeNull()
+    expect(document.querySelector('[title*="Soon"], [title*="pronto"]')).toBeNull()
   })
 
   test('follows the locale: German', () => {

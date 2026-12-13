@@ -6,7 +6,6 @@ import {
   LayoutDashboard,
   Users,
   Users2,
-  BarChart3,
   Settings,
   Shield,
   ArrowLeft,
@@ -37,8 +36,7 @@ interface SidebarItem {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   description?: string;
-  disabled?: boolean;
-  selectorKey?: 'dashboard' | 'users' | 'teams' | 'teamRoles' | 'docs' | 'subscriptions' | 'analytics' | 'config';
+  selectorKey?: 'dashboard' | 'users' | 'teams' | 'teamRoles' | 'docs' | 'subscriptions';
 }
 
 interface NavProps {
@@ -97,22 +95,6 @@ export function SuperadminNavItems({ isCollapsed = false }: NavProps) {
       description: t("items.subscriptions.description"),
       selectorKey: "subscriptions"
     },
-    {
-      title: t("items.analytics.title"),
-      href: "/superadmin/analytics",
-      icon: BarChart3,
-      description: t("items.analytics.description"),
-      disabled: true,
-      selectorKey: "analytics"
-    },
-    {
-      title: t("items.config.title"),
-      href: "/superadmin/config",
-      icon: Settings,
-      description: t("items.config.description"),
-      disabled: true,
-      selectorKey: "config"
-    },
   ];
 
   return (
@@ -120,31 +102,6 @@ export function SuperadminNavItems({ isCollapsed = false }: NavProps) {
       {sidebarItems.map((item) => {
         const IconComponent = item.icon;
         const isActive = pathname === item.href;
-
-        if (item.disabled) {
-          return (
-            <div
-              key={item.title}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2 rounded-lg text-muted-foreground cursor-not-allowed opacity-60",
-                isCollapsed && "justify-center"
-              )}
-              title={isCollapsed ? t("comingSoonTitle", { title: item.title }) : item.description}
-            >
-              <IconComponent className="h-5 w-5 flex-shrink-0" />
-              {!isCollapsed && (
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium">{item.title}</span>
-                    <span className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded">
-                      {t("soon")}
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        }
 
         return (
           <Link

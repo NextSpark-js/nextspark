@@ -259,8 +259,6 @@
     "subtitle": "Systemübersicht",
     "expand": "Seitenleiste erweitern",
     "collapse": "Seitenleiste einklappen",
-    "comingSoonTitle": "{title} (Demnächst verfügbar)",
-    "soon": "Bald",
     "plugins": "Plugins",
     "items": {
       "dashboard": {
@@ -286,14 +284,6 @@
       "subscriptions": {
         "title": "Abonnements",
         "description": "Verwaltung von Abrechnung und Abonnements"
-      },
-      "analytics": {
-        "title": "Analysen",
-        "description": "Plattformstatistiken"
-      },
-      "config": {
-        "title": "Systemkonfiguration",
-        "description": "Anwendungseinstellungen"
       }
     },
     "exit": {
