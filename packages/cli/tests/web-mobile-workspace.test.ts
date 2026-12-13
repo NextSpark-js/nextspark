@@ -21,7 +21,7 @@ import type { AddressInfo } from 'node:net'
 import * as tar from 'tar'
 import { corepackCommand } from './platform.js'
 import { generateProject } from '../src/wizard/generators/index.js'
-import { applyPreset } from '../src/wizard/presets.js'
+import { buildConfig } from '../src/wizard/defaults.js'
 import type { ProjectType } from '../src/wizard/types.js'
 
 /** What create-nextspark-app leaves before the wizard runs, reduced to the fixture's allowlist. */
@@ -44,7 +44,7 @@ async function generate(type: ProjectType): Promise<string> {
   fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'acme', private: true }))
   fs.writeFileSync(path.join(root, 'pnpm-workspace.yaml'), CREATED_WORKSPACE_YAML)
 
-  const config = applyPreset({ projectName: 'Acme', projectSlug: 'acme', projectDescription: 'Acme' }, 'saas', type)
+  const config = buildConfig({ projectName: 'Acme', projectSlug: 'acme', projectDescription: 'Acme' }, { projectType: type })
   const previous = process.cwd()
   process.chdir(root)
   try {
@@ -99,7 +99,7 @@ test('a root proxy preserved after src/app generation is returned as inactive', 
   fs.writeFileSync(path.join(root, 'pnpm-workspace.yaml'), CREATED_WORKSPACE_YAML)
   fs.writeFileSync(path.join(root, 'proxy.ts'), 'export function proxy() { return new Response("mine") }\n')
 
-  const config = applyPreset({ projectName: 'Acme', projectSlug: 'acme', projectDescription: 'Acme' }, 'saas', 'web')
+  const config = buildConfig({ projectName: 'Acme', projectSlug: 'acme', projectDescription: 'Acme' }, { projectType: 'web' })
   const previous = process.cwd()
   process.chdir(root)
   try {

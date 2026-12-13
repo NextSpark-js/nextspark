@@ -7,9 +7,12 @@ inputs:
   theme:
     description: Project template (starter, blog, crm, productivity)
     required: true
-  preset:
-    description: create-nextspark-app preset
-    required: true
+  teams:
+    description: Team mode of the project (create-nextspark-app --teams). Empty keeps the default, multi-tenant.
+    default: ''
+  billing:
+    description: Billing model of the project (create-nextspark-app --billing). Empty keeps the default, free.
+    default: ''
   locales:
     description: Languages of the project (create-nextspark-app --locales), comma-separated. Empty keeps the default, en.
     default: ''
@@ -55,7 +58,7 @@ runs:
     - name: Create the ${{ inputs.theme }} project from the tarballs
       shell: bash
       working-directory: ${{ runner.temp }}/project
-      run: node "$GITHUB_WORKSPACE/packages/create-nextspark-app/dist/index.js" app --preset ${{ inputs.preset }} --theme ${{ inputs.theme }} --type web --name app --slug app --description "Template build" ${{ inputs.locales != '' && format('--locales {0}', inputs.locales) || '' }} -y < /dev/null
+      run: node "$GITHUB_WORKSPACE/packages/create-nextspark-app/dist/index.js" app --theme ${{ inputs.theme }} --type web --name app --slug app --description "Template build" ${{ inputs.teams != '' && format('--teams {0}', inputs.teams) || '' }} ${{ inputs.billing != '' && format('--billing {0}', inputs.billing) || '' }} ${{ inputs.locales != '' && format('--locales {0}', inputs.locales) || '' }} -y < /dev/null
       env:
         CYPRESS_INSTALL_BINARY: '0'
 

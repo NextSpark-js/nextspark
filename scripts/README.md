@@ -73,7 +73,7 @@ Para probar el wizard y setup completo:
 ```bash
 pnpm setup:local                    # Crea proyecto en ../projects/test-local-packages
 # o con opciones:
-pnpm setup:local -- --preset blog   # Usar preset blog
+pnpm setup:local -- --teams single-user   # Un solo usuario
 ```
 
 ### 3. Publicar Nueva Versión
@@ -124,12 +124,12 @@ pnpm dev
 Crea proyecto test con paquetes locales `.tgz`.
 
 ```bash
-./scripts/setup/local.sh [--preset <name>] [--theme <name>]
+./scripts/setup/local.sh [--teams <mode>] [--billing <model>] [--template <name>]
 
 # Ejemplos:
 ./scripts/setup/local.sh                          # Defaults
-./scripts/setup/local.sh --preset blog            # Blog preset
-./scripts/setup/local.sh --preset saas --theme productivity
+./scripts/setup/local.sh --teams single-user      # Un solo usuario
+./scripts/setup/local.sh --billing paid --template productivity
 ```
 
 **Ubicación:** `../projects/test-local-packages/`
@@ -213,7 +213,7 @@ Crea un proyecto Expo test con el paquete `@nextsparkjs/mobile` local.
 Crea proyecto test NUEVO con paquetes publicados en npm.
 
 ```bash
-./scripts/setup/npm.sh [--version <ver>] [--preset <name>] [--theme <name>]
+./scripts/setup/npm.sh [--version <ver>] [--teams <mode>] [--billing <model>] [--template <name>]
 
 # Ejemplos:
 ./scripts/setup/npm.sh                    # Última versión

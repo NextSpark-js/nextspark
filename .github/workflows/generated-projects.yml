@@ -83,13 +83,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { theme: starter, preset: saas, page: /, node: 22.14.0 }
-          - { theme: blog, preset: blog, page: /authors, node: 22.14.0 }
-          - { theme: crm, preset: crm, page: /dashboard, node: 22.14.0 }
-          - { theme: productivity, preset: saas, page: /dashboard, node: 22.14.0 }
-          - { theme: starter, preset: saas, page: /, node: '24' }
+          - { theme: starter, page: /, node: 22.14.0 }
+          - { theme: blog, teams: single-user, page: /authors, node: 22.14.0 }
+          - { theme: crm, teams: single-tenant, billing: paid, page: /dashboard, node: 22.14.0 }
+          - { theme: productivity, page: /dashboard, node: 22.14.0 }
+          - { theme: starter, page: /, node: '24' }
           # Two languages through --locales (#443): the same build, plus the check below
-          - { theme: starter, preset: saas, page: /, node: '24', locales: 'en,es' }
+          - { theme: starter, page: /, node: '24', locales: 'en,es' }
     services:
       postgres:
         image: postgres:15
@@ -117,7 +117,8 @@ jobs:
         uses: ./.github/actions/create-project
         with:
           theme: ${{ matrix.theme }}
-          preset: ${{ matrix.preset }}
+          teams: ${{ matrix.teams }}
+          billing: ${{ matrix.billing }}
           locales: ${{ matrix.locales }}
 
       # --locales en,es must give what choosing both in the prompts gives: the es catalogs next to the en ones, both
@@ -219,7 +220,6 @@ jobs:
         uses: ./.github/actions/create-project
         with:
           theme: starter
-          preset: saas
 
       # Only example.com may register: the check asks for a code at another domain and expects a 403 and no mail
       - name: Allow only example.com to register (domain-open)
@@ -277,7 +277,6 @@ jobs:
         uses: ./.github/actions/create-project
         with:
           theme: starter
-          preset: saas
           pnpm: ${{ matrix.pnpm }}
 
       - name: Check the project used pnpm ${{ matrix.pnpm }}
@@ -321,7 +320,6 @@ jobs:
         uses: ./.github/actions/create-project
         with:
           theme: starter
-          preset: saas
 
       - name: Migrate, build and serve the project with cacheComponents off
         uses: ./.github/actions/build-project
@@ -410,7 +408,6 @@ jobs:
         uses: ./.github/actions/create-project
         with:
           theme: starter
-          preset: saas
 
       - name: Check the plugin matrix
         run: node scripts/plugins/verify-plugin-matrix.mjs --app "$PROJECT/app" --packages "$PROJECT/.packages" --logs "$RUNNER_TEMP/plugin-matrix-logs" --serve
@@ -421,7 +418,7 @@ jobs:
       - name: Create a second project for the first-party plugins
         run: |
           rm -rf "$PROJECT/app"
-          node "$GITHUB_WORKSPACE/packages/create-nextspark-app/dist/index.js" app --preset saas --theme starter --type web --name app --slug app --description "Template build" -y < /dev/null
+          node "$GITHUB_WORKSPACE/packages/create-nextspark-app/dist/index.js" app --theme starter --type web --name app --slug app --description "Template build" -y < /dev/null
         working-directory: ${{ runner.temp }}/project
         env:
           CYPRESS_INSTALL_BINARY: '0'
@@ -440,22 +437,30 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The migrations of every template against the PostgreSQL versions beyond the one the builds use (15).
+  # The migrations of every template against the PostgreSQL versions beyond the one the builds use (15), and, on the
+  # newest one, the answers of the wizard that change what the project migrates: single-user and a paid model.
   migrate:
-    name: migrate (${{ matrix.theme }}, postgres ${{ matrix.postgres }})
+    name: migrate (${{ matrix.scenario }}, postgres ${{ matrix.postgres }})
     needs: pack
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        theme: [starter, blog, crm, productivity]
+        scenario: [starter, blog, crm, productivity, starter-single-user, starter-paid]
         postgres: ['16', '17', '18']
+        exclude:
+          - { scenario: starter-single-user, postgres: '16' }
+          - { scenario: starter-single-user, postgres: '17' }
+          - { scenario: starter-paid, postgres: '16' }
+          - { scenario: starter-paid, postgres: '17' }
         include:
-          - { theme: starter, preset: saas }
-          - { theme: blog, preset: blog }
-          - { theme: crm, preset: crm }
-          - { theme: productivity, preset: saas }
+          - { scenario: starter, theme: starter }
+          - { scenario: blog, theme: blog, teams: single-user }
+          - { scenario: crm, theme: crm, teams: single-tenant, billing: paid }
+          - { scenario: productivity, theme: productivity }
+          - { scenario: starter-single-user, theme: starter, teams: single-user }
+          - { scenario: starter-paid, theme: starter, billing: paid }
     services:
       postgres:
         image: postgres:${{ matrix.postgres }}
@@ -483,7 +488,8 @@ jobs:
         uses: ./.github/actions/create-project
         with:
           theme: ${{ matrix.theme }}
-          preset: ${{ matrix.preset }}
+          teams: ${{ matrix.teams }}
+          billing: ${{ matrix.billing }}
 
       - name: Migrate the project
         uses: ./.github/actions/build-project

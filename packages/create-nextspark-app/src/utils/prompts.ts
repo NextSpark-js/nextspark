@@ -2,11 +2,14 @@ import path from 'node:path'
 import prompts from 'prompts'
 import type { ProjectOptions } from '../create.js'
 
+export const DEFAULT_PROJECT_NAME = 'my-nextspark-app'
+
 export async function getProjectOptions(
   projectName: string | undefined,
   skipPrompts: boolean
 ): Promise<ProjectOptions> {
-  // If --yes flag is used with a project name, skip prompts
+  // --yes asks nothing: without a name the project is called after the default, as the prompt would have
+  if (skipPrompts && !projectName) projectName = DEFAULT_PROJECT_NAME
   if (skipPrompts && projectName) {
     return {
       projectName,
@@ -21,7 +24,7 @@ export async function getProjectOptions(
         type: 'text',
         name: 'projectName',
         message: 'What is your project named?',
-        initial: 'my-nextspark-app',
+        initial: DEFAULT_PROJECT_NAME,
         validate: (value: string) => {
           if (!value) return 'Project name is required'
           if (!/^[a-z0-9-]+$/.test(value)) {

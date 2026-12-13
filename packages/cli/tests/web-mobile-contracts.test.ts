@@ -14,7 +14,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { spawnSync } from 'node:child_process'
 import { generateProject } from '../src/wizard/generators/index.js'
-import { applyPreset } from '../src/wizard/presets.js'
+import { buildConfig } from '../src/wizard/defaults.js'
 import { MOBILE_SAMPLE_FALLBACK_TYPES } from '../src/wizard/generators/mobile-sample-fallbacks.js'
 import { hostPreparationArgs } from '../src/utils/preparation.js'
 import type { ProjectType } from '../src/wizard/types.js'
@@ -35,7 +35,7 @@ async function generate(type: ProjectType, contentFeatures = { pages: false, blo
   fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'acme', private: true }))
   fs.writeFileSync(path.join(root, 'pnpm-workspace.yaml'), "packages:\n  - 'packages/widgets/*'\n")
 
-  const config = { ...applyPreset({ projectName: 'Acme', projectSlug: 'acme', projectDescription: 'Acme' }, 'saas', type), contentFeatures }
+  const config = { ...buildConfig({ projectName: 'Acme', projectSlug: 'acme', projectDescription: 'Acme' }, { projectType: type }), contentFeatures }
   const previous = process.cwd()
   process.chdir(root)
   try {

@@ -100,7 +100,6 @@ async function runSyntheticWizard(
   process.chdir(projectRoot)
   try {
     await runWizard({
-      mode: 'interactive',
       yes: true,
       name: 'Wizard test',
       slug: 'wizard-test',

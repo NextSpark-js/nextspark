@@ -1,30 +1,25 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_PRESET, getDefaultConfig, getPreset } from '../src/wizard/presets.js'
-import { featureChoices } from '../src/wizard/prompts/features-config.js'
+import { buildConfig } from '../src/wizard/defaults.js'
 import { nextsparkConfigSource } from '../src/wizard/generators/index.js'
 
-test('the default preset and default config have no billing', () => {
-  for (const config of [getPreset(DEFAULT_PRESET), getDefaultConfig()]) {
-    assert.equal(config.billingModel, 'free')
-    assert.equal(config.features.billing, false)
+const info = { projectName: 'a', projectSlug: 'a', projectDescription: 'a' }
+
+test('the default answers have no billing', () => {
+  const config = buildConfig(info)
+  assert.equal(config.billingModel, 'free')
+  assert.equal(config.features.billing, false)
+})
+
+test('freemium and paid turn billing on, free turns it off: the two cannot contradict each other', () => {
+  for (const model of ['free', 'freemium', 'paid'] as const) {
+    const config = buildConfig(info, { billingModel: model })
+    assert.equal(config.billingModel, model)
+    assert.equal(config.features.billing, model !== 'free', model)
   }
 })
 
-test('paid billing stays available as an explicit preset', () => {
-  assert.equal(getPreset('crm').billingModel, 'paid')
-  assert.equal(getPreset('crm').features.billing, true)
-})
-
-test('the billing feature checkbox follows the chosen billing model', () => {
-  const billing = (model: 'free' | 'paid' | 'freemium') =>
-    featureChoices(model).find((o) => o.value === 'billing')?.checked
-  assert.equal(billing('free'), false)
-  assert.equal(billing('paid'), true)
-  assert.equal(billing('freemium'), true)
-})
-
-test('billing left unchecked writes features.billing: false to nextspark.config.ts, and checked writes no flag (#425)', () => {
+test('billing left off writes features.billing: false to nextspark.config.ts, and on writes no flag (#425)', () => {
   const off = nextsparkConfigSource({ plugins: [], template: 'starter', version: '1.0.0', billing: false })
   const on = nextsparkConfigSource({ plugins: ['x'], template: 'crm', version: '1.0.0', billing: true })
   assert.match(off, /\n  features: \{ billing: false \},\n/)

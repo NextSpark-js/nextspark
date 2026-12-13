@@ -241,7 +241,7 @@ log "$COUNT tarballs in $PACKAGES"
 rm -rf "$WORK/project"; mkdir -p "$WORK/project"; ln -sfn "$PACKAGES" "$WORK/project/.packages"
 [[ -f "$REPO_ROOT/packages/create-nextspark-app/dist/index.js" ]] || die "packages/create-nextspark-app/dist is missing (pack builds it)"
 log "creating the starter from the tarballs"
-( cd "$WORK/project" && node "$REPO_ROOT/packages/create-nextspark-app/dist/index.js" app --preset saas --theme starter --type web --name app --slug app --description "Standalone check" -y < /dev/null ) > "$LOGS/create.log" 2>&1 \
+( cd "$WORK/project" && node "$REPO_ROOT/packages/create-nextspark-app/dist/index.js" app --theme starter --type web --name app --slug app --description "Standalone check" -y < /dev/null ) > "$LOGS/create.log" 2>&1 \
   || { tail -30 "$LOGS/create.log"; die "create failed"; }
 APP="$WORK/project/app"
 

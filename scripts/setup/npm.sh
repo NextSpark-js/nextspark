@@ -10,7 +10,8 @@
 #
 # Options:
 #   --version <ver>     Package version to use (default: latest)
-#   --preset <name>     Preset to use (default: saas)
+#   --teams <mode>      Team mode: multi-tenant, single-tenant, single-user (default: the wizard's, multi-tenant)
+#   --billing <model>   Billing model: free, freemium, paid (default: the wizard's, free)
 #   --template <name>   Project template to extract (default: starter)
 #   --clean             Remove existing test project before creating
 #   --help              Show this help message
@@ -18,7 +19,7 @@
 # Examples:
 #   ./setup.sh                          # Setup with latest version
 #   ./setup.sh --version 1.0.0          # Use specific version
-#   ./setup.sh --preset blog --clean    # Clean install with blog preset
+#   ./setup.sh --teams single-user --clean  # Clean install, single-user (a version with --teams)
 # =============================================================================
 
 set -e
@@ -45,7 +46,8 @@ PROJECT_PATH="$PROJECTS_DIR/$PROJECT_NAME"
 # Default values
 # -----------------------------------------------------------------------------
 VERSION="latest"
-PRESET="saas"
+TEAMS=""
+BILLING=""
 TEMPLATE="starter"
 CLEAN=false
 
@@ -90,8 +92,12 @@ while [[ $# -gt 0 ]]; do
       VERSION="$2"
       shift 2
       ;;
-    --preset)
-      PRESET="$2"
+    --teams)
+      TEAMS="$2"
+      shift 2
+      ;;
+    --billing)
+      BILLING="$2"
       shift 2
       ;;
     --template)
@@ -123,7 +129,8 @@ echo "  Repo root:     $REPO_ROOT"
 echo "  Projects dir:  $PROJECTS_DIR"
 echo "  Project path:  $PROJECT_PATH"
 echo "  Version:       $VERSION"
-echo "  Preset:        $PRESET"
+echo "  Teams:        ${TEAMS:-default}"
+echo "  Billing:        ${BILLING:-default}"
 echo "  Template:      $TEMPLATE"
 echo "  Clean install: $CLEAN"
 echo ""
@@ -171,7 +178,8 @@ print_step "4" "Creating project with create-nextspark-app@$VERSION..."
 cd "$PROJECTS_DIR"
 
 pnpm dlx "create-nextspark-app@$VERSION" "$PROJECT_NAME" \
-  --preset "$PRESET" \
+  ${TEAMS:+--teams "$TEAMS"} \
+  ${BILLING:+--billing "$BILLING"} \
   --name "Test NPM Packages" \
   --slug "test-npm" \
   --description "Testing with npm packages" \

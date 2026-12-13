@@ -24,22 +24,17 @@ This will:
 # Interactive setup (default)
 pnpm create nextspark-app my-app
 
-# Use a preset to skip some prompts. A preset sets the project's configuration (team mode, billing,
-# features); the code comes from the template, which is the starter unless you pass --theme
-pnpm create nextspark-app my-app --preset saas
-pnpm create nextspark-app my-app --preset blog
-pnpm create nextspark-app my-app --preset crm
+# A flag answers its question, so it is not asked: --teams (multi-tenant, single-tenant, single-user),
+# --billing (free, freemium, paid; the last two are experimental) and --locales
+pnpm create nextspark-app my-app --teams single-user --billing free
 
-# Pick a template (starter is stable; blog, crm and productivity are experimental)
+# Pick a template (starter is stable; blog, crm and productivity are experimental and flag-only)
 pnpm create nextspark-app my-app --theme starter
 
-# The CRM template with the CRM configuration
-pnpm create nextspark-app my-app --preset crm --theme crm
-
-# Skip all prompts (use defaults)
+# Skip all prompts: every question without a flag takes its default (English, multi-tenant, free)
 pnpm create nextspark-app my-app -y
 
-# Choose the languages without prompts (en, es, fr, de, it, pt; default language: en when selected,
+# Choose the languages (en, es, fr, de, it, pt; default language: en when selected,
 # else the first; --default-locale picks another). Same result as choosing them in the prompts.
 pnpm create nextspark-app my-app -y --locales en,es
 pnpm create nextspark-app my-app -y --locales en,es --default-locale es
@@ -48,11 +43,9 @@ pnpm create nextspark-app my-app -y --locales en,es --default-locale es
 pnpm create nextspark-app my-app --no-git
 ```
 
-`pnpm create nextspark-app --help` lists every option: `--preset`, `--type` (`web` or `web-mobile`), `--name`, `--slug`, `--description`, `--theme`, `--plugins`, `--locales`, `--default-locale`, `--no-git` and `-y, --yes`.
+`pnpm create nextspark-app --help` lists every option: `--teams`, `--billing`, `--locales`, `--default-locale`, `--type` (`web` or `web-mobile`), `--name`, `--slug`, `--description`, `--theme`, `--plugins` (experimental), `--no-git` and `-y, --yes`.
 
-`--locales` applies to `--yes` and `--preset` runs, where the prompts do not ask for languages; in a fully interactive run it is ignored with a warning, and you choose the languages in the prompts. A locale outside the six, an empty list, or a `--default-locale` that is not in the list stops the command before anything is installed. The list may come in any order and repeat a locale: it is read in the catalog's order, once each.
-
-`--preset crm` and `--preset blog` are configurations, not templates: `--preset crm` on its own gives the starter template with a single-tenant, paid-subscription configuration, and the command says so. The CRM template itself is `--theme crm` (experimental), which you can combine with the preset.
+The wizard asks three questions: languages, team mode and billing. A flag answers its question, and `--yes` answers the rest with the defaults and skips the confirmation, so a run with flags and `--yes` never prompts (without a project name `--yes` uses `my-nextspark-app`). The name of the project is the directory's; the sign-in methods, dashboard and content are fixed to the starter's. A value outside the valid ones (a team mode, a billing model, a type, a template, a locale, or a `--default-locale` that is not in the list) stops the command before anything is installed. The locale list may come in any order and repeat a locale: it is read in the catalog's order, once each. `--preset` no longer exists: `--teams` and `--billing` replace it.
 
 After the dependencies are installed the project gets a git repository with a first commit (lockfile included, `node_modules` and `.env` ignored), because `pnpm update-core` starts only from a clean git tree. Nothing is created when `git` is not installed or the project sits inside an existing repository; if the commit fails (for example, no `user.name`/`user.email`), the repository is left initialized and the CLI says how to commit.
 

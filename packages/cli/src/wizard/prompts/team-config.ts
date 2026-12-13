@@ -1,17 +1,12 @@
 /**
- * Team Configuration Prompts (Step 3)
- *
- * Collects team mode and role configuration.
+ * Team mode question. The roles follow from the mode (see `rolesFor` in ../defaults.ts).
  */
 
-import { select, checkbox } from '@inquirer/prompts'
+import { select } from '@inquirer/prompts'
 import { showSection, showInfo } from '../banner.js'
-import type { WizardConfig, TeamMode } from '../types.js'
-import { DEFAULT_ROLES } from '../types.js'
+import type { TeamMode } from '../types.js'
+import { DEFAULT_TEAM_MODE } from '../defaults.js'
 
-/**
- * Team mode options with descriptions
- */
 const TEAM_MODE_OPTIONS = [
   {
     name: 'Multi-tenant (Multiple teams, team switching)',
@@ -30,59 +25,18 @@ const TEAM_MODE_OPTIONS = [
   },
 ]
 
-/**
- * Role options with descriptions
- */
-const ROLE_OPTIONS = [
-  { name: 'Owner (Full control, can delete team)', value: 'owner', checked: true },
-  { name: 'Admin (Can manage members and settings)', value: 'admin', checked: true },
-  { name: 'Member (Standard access)', value: 'member', checked: true },
-  { name: 'Viewer (Read-only access)', value: 'viewer', checked: true },
-]
+export async function promptTeamConfig(step: number, total: number): Promise<TeamMode> {
+  showSection('Team mode', step, total)
 
-/**
- * Run team configuration prompts
- */
-export async function promptTeamConfig(): Promise<Pick<WizardConfig, 'teamMode' | 'teamRoles'>> {
-  showSection('Team Configuration', 3, 10)
-
-  // Select team mode
   const teamMode = await select({
     message: 'What team mode do you need?',
     choices: TEAM_MODE_OPTIONS,
-    default: 'multi-tenant',
+    default: DEFAULT_TEAM_MODE,
   })
 
-  // Show info about selected mode
-  const selectedOption = TEAM_MODE_OPTIONS.find(o => o.value === teamMode)
-  if (selectedOption) {
-    showInfo(selectedOption.description)
-  }
+  const selected = TEAM_MODE_OPTIONS.find(o => o.value === teamMode)
+  if (selected) showInfo(selected.description)
+  showInfo('You can add custom roles later by editing app.config.ts')
 
-  // Only ask for roles if not single-user mode
-  let teamRoles: string[] = DEFAULT_ROLES
-
-  if (teamMode !== 'single-user') {
-    console.log('')
-    teamRoles = await checkbox({
-      message: 'Which roles do you want to include?',
-      choices: ROLE_OPTIONS,
-      required: true,
-    })
-
-    // Ensure owner is always included
-    if (!teamRoles.includes('owner')) {
-      teamRoles = ['owner', ...teamRoles]
-      showInfo('Owner role is required and has been added automatically.')
-    }
-
-    // Show info about custom roles
-    console.log('')
-    showInfo('You can add custom roles later by editing app.config.ts')
-  }
-
-  return {
-    teamMode,
-    teamRoles,
-  }
+  return teamMode
 }

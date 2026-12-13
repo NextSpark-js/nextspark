@@ -13,14 +13,15 @@
 #   ./setup.sh [OPTIONS]
 #
 # Options:
-#   --preset <name>     Preset to use (default: saas)
+#   --teams <mode>      Team mode: multi-tenant, single-tenant, single-user (default: the wizard's, multi-tenant)
+#   --billing <model>   Billing model: free, freemium, paid (default: the wizard's, free)
 #   --template <name>   Project template to extract (default: starter)
 #   --help              Show this help message
 #
 # Examples:
 #   ./setup.sh                          # Full setup with defaults
-#   ./setup.sh --preset blog            # Use blog preset
-#   ./setup.sh --preset saas --template productivity
+#   ./setup.sh --teams single-user      # Single-user project
+#   ./setup.sh --billing paid --template productivity
 # =============================================================================
 
 set -e
@@ -47,7 +48,8 @@ PROJECT_PATH="$PROJECTS_DIR/$PROJECT_NAME"
 # -----------------------------------------------------------------------------
 # Default values
 # -----------------------------------------------------------------------------
-PRESET="saas"
+TEAMS=""
+BILLING=""
 TEMPLATE="starter"
 
 # -----------------------------------------------------------------------------
@@ -87,8 +89,12 @@ show_help() {
 # -----------------------------------------------------------------------------
 while [[ $# -gt 0 ]]; do
   case $1 in
-    --preset)
-      PRESET="$2"
+    --teams)
+      TEAMS="$2"
+      shift 2
+      ;;
+    --billing)
+      BILLING="$2"
       shift 2
       ;;
     --template)
@@ -115,7 +121,8 @@ echo "Configuration:"
 echo "  Repo root:      $REPO_ROOT"
 echo "  Projects dir:   $PROJECTS_DIR"
 echo "  Project path:   $PROJECT_PATH"
-echo "  Preset:         $PRESET"
+echo "  Teams:         ${TEAMS:-default}"
+echo "  Billing:         ${BILLING:-default}"
 echo "  Template:       $TEMPLATE"
 echo ""
 
@@ -241,7 +248,8 @@ echo ""
 
 # The CLI is now installed from local .tgz, so it has all our new flags
 pnpm exec nextspark init \
-  --preset "$PRESET" \
+  ${TEAMS:+--teams "$TEAMS"} \
+  ${BILLING:+--billing "$BILLING"} \
   --name "Test Local Packages" \
   --slug "test-local" \
   --description "Testing with local .tgz packages before npm publish" \

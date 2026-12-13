@@ -1,6 +1,6 @@
 /**
- * #443 / #444 through the wizard itself: `init --yes --locales en,es` (flags -> wizard options -> runWizard) hands the
- * generator a config with those languages, and a crm/blog preset without --theme prints the note about the template.
+ * #443 / #710 through the wizard itself: `init --yes --locales en,es --teams ... --billing ...` (flags -> wizard options ->
+ * runWizard) hands the generator a config with those answers, and a run with flags and --yes asks nothing.
  * The generator, install and registry steps are stubs: nothing is installed.
  */
 import { test } from 'node:test'
@@ -10,6 +10,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { runWizard } from '../src/wizard/index.js'
 import { wizardOptionsFrom } from '../src/commands/init.js'
+import { selectTheme } from '../src/wizard/generators/theme-plugins-installer.js'
 import type { WizardConfig } from '../src/wizard/types.js'
 
 async function run(flags: Parameters<typeof wizardOptionsFrom>[0]): Promise<{ config: WizardConfig; output: string }> {
@@ -56,9 +57,38 @@ test('--yes without --locales keeps en only', async () => {
   assert.deepEqual(config.supportedLocales, ['en'])
 })
 
-test('--preset crm without --theme says the template is the starter; with --theme it does not', async () => {
-  const without = await run({ preset: 'crm', plugins: 'starter' })
-  assert.match(without.output, /crm preset sets the project's configuration only.*--theme crm/)
-  const withTheme = await run({ preset: 'crm', theme: 'crm', plugins: 'starter' })
-  assert.doesNotMatch(withTheme.output, /sets the project's configuration only/)
+test('--teams and --billing reach the generator, with the roles and the billing feature that follow', async () => {
+  const single = await run({ theme: 'starter', plugins: 'starter', teams: 'single-user', billing: 'paid' })
+  assert.equal(single.config.teamMode, 'single-user')
+  assert.deepEqual(single.config.teamRoles, ['owner'])
+  assert.equal(single.config.billingModel, 'paid')
+  assert.equal(single.config.features.billing, true)
+  const tenant = await run({ theme: 'starter', plugins: 'starter', teams: 'single-tenant' })
+  assert.equal(tenant.config.teamMode, 'single-tenant')
+  assert.deepEqual(tenant.config.teamRoles, ['owner', 'admin', 'member', 'viewer'])
+  assert.equal(tenant.config.features.billing, false)
+})
+
+test('--yes without flags takes the defaults: multi-tenant, free, en, web, the directory as the name', async () => {
+  const { config } = await run({ theme: 'starter', plugins: 'starter', name: undefined, slug: undefined, description: undefined })
+  assert.equal(config.teamMode, 'multi-tenant')
+  assert.equal(config.billingModel, 'free')
+  assert.deepEqual(config.supportedLocales, ['en'])
+  assert.equal(config.projectType, 'web')
+  assert.match(config.projectName, /^wizard-locales-run-/)
+})
+
+test('an invalid --teams, --billing or --type is an error that lists the valid values; --preset says what replaced it', () => {
+  assert.throws(() => wizardOptionsFrom({ teams: 'solo' }), /Unknown value "solo" for --teams. Valid values: multi-tenant, single-tenant, single-user/)
+  assert.throws(() => wizardOptionsFrom({ billing: 'gold' }), /Unknown value "gold" for --billing. Valid values: free, freemium, paid/)
+  assert.throws(() => wizardOptionsFrom({ type: 'mobile' }), /for --type. Valid values: web, web-mobile/)
+  assert.throws(() => wizardOptionsFrom({ preset: 'saas' }), /--preset was replaced by --teams .* and --billing/)
+  assert.deepEqual(
+    [wizardOptionsFrom({ teams: ' Single-User ' }).teams, wizardOptionsFrom({ billing: 'FREE' }).billing],
+    ['single-user', 'free'],
+  )
+})
+
+test('--theme none is no longer a template', () => {
+  assert.throws(() => selectTheme('none'), /Unknown project template "none". Valid options: starter, blog, crm, productivity/)
 })

@@ -16,7 +16,7 @@ import { buildCli } from './built-cli.js'
 import { guardConsole } from '../src/utils/shown-path.js'
 import { showBanner } from '../src/wizard/banner.js'
 import { generatedFiles, getPreview } from '../src/wizard/preview.js'
-import { getPreset } from '../src/wizard/presets.js'
+import { buildConfig } from '../src/wizard/defaults.js'
 import { copyStarterTheme } from '../src/wizard/generators/theme-renamer.js'
 import { pruneUnselectedContentFeatures } from '../src/wizard/generators/content-features-generator.js'
 import { processI18n } from '../src/wizard/generators/messages-generator.js'
@@ -89,7 +89,7 @@ async function generated(config: WizardConfig): Promise<string[]> {
 }
 
 test('the preview lists the files the wizard generates, and no others', async () => {
-  const base = { ...getPreset('saas'), projectName: 'X', projectSlug: 'x', projectDescription: 'x' } as unknown as WizardConfig
+  const base = buildConfig({ projectName: 'X', projectSlug: 'x', projectDescription: 'x' })
   for (const [label, overrides] of [
     ['neither content feature, two languages', { supportedLocales: ['en', 'es'], defaultLocale: 'es', contentFeatures: { pages: false, blog: false } }],
     ['pages and blog, one language', { supportedLocales: ['en'], defaultLocale: 'en', contentFeatures: { pages: true, blog: true } }],
@@ -125,9 +125,9 @@ test('the AGENTS.md of a project says the legacy pack is not installed, until th
   }
 })
 
-test('the legacy pack is not the answer of an Enter: Skip is the first choice and the default', () => {
+test('the wizard does not ask about the legacy pack: it installs nothing, and the next steps name setup:ai', () => {
   const source = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/wizard/index.ts'), 'utf8')
-  const prompt = source.slice(source.indexOf("message: 'Install the legacy AI-assisted"))
-  assert.match(prompt, /default: 'skip'/)
-  assert.ok(prompt.indexOf("value: 'skip'") < prompt.indexOf("value: 'claude'"))
+  assert.ok(!source.includes('Install the legacy AI-assisted'))
+  assert.ok(!source.includes('setupAIWorkflow'))
+  assert.match(source, /nextspark setup:ai/)
 })

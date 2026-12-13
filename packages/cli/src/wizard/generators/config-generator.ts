@@ -172,12 +172,6 @@ export async function updateDevToolsConfig(config: WizardConfig): Promise<void> 
     `$1${config.dev.devKeyring}`
   )
 
-  // Update debug mode enabled
-  content = content.replace(
-    /(debugMode:\s*)(?:true|false)/g,
-    `$1${config.dev.debugMode}`
-  )
-
   await fs.writeFile(devConfigPath, content, 'utf-8')
 }
 

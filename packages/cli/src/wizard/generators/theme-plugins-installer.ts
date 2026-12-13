@@ -4,14 +4,14 @@ import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import chalk from '../../utils/colors.js'
 import ora from 'ora'
-import type { ThemeChoice } from '../prompts/theme-selection.js'
-import type { PluginChoice } from '../prompts/plugins-selection.js'
 import { addPlugin } from '../../commands/add-plugin.js'
 
+export type ThemeChoice = 'starter' | 'blog' | 'crm' | 'productivity' | null
+export type PluginChoice = 'starter' | 'ai' | 'langchain' | 'social-media-publisher'
+
 export const PROJECT_TEMPLATE_NAMES = ['starter', 'blog', 'crm', 'productivity'] as const
-// `none` is a valid CLI value too and is handled specially by selectTheme.
 // Keep this alongside the validator so command help cannot advertise a different set.
-export const PROJECT_TEMPLATE_OPTIONS = [...PROJECT_TEMPLATE_NAMES, 'none'] as const
+export const PROJECT_TEMPLATE_OPTIONS = PROJECT_TEMPLATE_NAMES
 const PLUGIN_PACKAGES: Record<Exclude<PluginChoice, 'starter'>, string> = {
   ai: '@nextsparkjs/plugin-ai',
   langchain: '@nextsparkjs/plugin-langchain',
@@ -51,12 +51,12 @@ function cliVersion(): string {
   throw new Error('Could not read the version of @nextsparkjs/cli.')
 }
 
-function choices(options: readonly string[], includeNone = false): string {
-  return [...options, ...(includeNone ? ['none'] : [])].join(', ')
+function choices(options: readonly string[]): string {
+  return options.join(', ')
 }
 
 export function selectTheme(theme: string | null | undefined): ThemeChoice {
-  if (theme === null || theme === 'none') return null
+  if (theme === null) return null
   if (typeof theme !== 'string' || theme.trim() === '') {
     throw new Error(`Project template is required. Valid options: ${choices(PROJECT_TEMPLATE_OPTIONS)}.`)
   }
@@ -159,10 +159,6 @@ export async function installPlugins(plugins: PluginChoice[]): Promise<boolean> 
     }
   }
   return allSuccess
-}
-
-export function getRequiredPlugins(_theme: ThemeChoice): PluginChoice[] {
-  return []
 }
 
 export async function installThemeAndPlugins(_theme: ThemeChoice, plugins: PluginChoice[]): Promise<boolean> {

@@ -122,9 +122,9 @@ test('a bundled starter plugin completes without fetching a package', async () =
 })
 
 test('an unknown or missing theme names the invalid choice and all valid options', async () => {
-  const expected = /Project template is required\. Valid options: starter, blog, crm, productivity, none\./
+  const expected = /Project template is required\. Valid options: starter, blog, crm, productivity\./
   assert.throws(() => selectTheme(undefined), expected)
-  assert.throws(() => selectTheme('not-a-theme'), /Unknown project template "not-a-theme"\. Valid options: starter, blog, crm, productivity, none\./)
+  assert.throws(() => selectTheme('not-a-theme'), /Unknown project template "not-a-theme"\. Valid options: starter, blog, crm, productivity\./)
 })
 
 test('selectPlugins names empty and unknown plugin choices with all valid options', () => {

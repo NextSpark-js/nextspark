@@ -33,7 +33,7 @@ is the measured value it comes from. The starter ships `providers.scope: 'groups
 `dashboardOnlyMarkers` string (the superadmin and devtools sidebars, the dashboard settings helpers, the team switcher).
 The `template-build` job of the `Generated projects` workflow packs this repository once and, for each project template
 (starter, blog, crm, productivity), creates a project from the tarballs, migrates and builds it against a service
-PostgreSQL and serves it; for the starter (`--preset saas --theme starter`) it also runs this check and the security
+PostgreSQL and serves it; for the starter (`--theme starter`) it also runs this check and the security
 probes. This repository's own `route-js-budget.yml` only runs the verifiers' tests.
 
 ### Re-basing the budget
@@ -42,7 +42,7 @@ Measure a published release, not a build of `main`, so the reference does not mo
 
 ```bash
 mkdir /tmp/ref && cd /tmp/ref
-pnpm dlx create-nextspark-app@<version> app --preset saas --theme starter --type web --name app --slug app -y < /dev/null
+pnpm dlx create-nextspark-app@<version> app --theme starter --type web --name app --slug app -y < /dev/null
 cd app   # point DATABASE_URL in .env at a scratch PostgreSQL and set NODE_ENV="production"
 pnpm db:migrate
 NEXTSPARK_AUTH_RUNTIME_ONLY=email,google pnpm build      # Cache Components on, Turbopack, Next 16.3.5

@@ -1,17 +1,12 @@
 /**
- * Billing Configuration Prompts (Step 5)
- *
- * Collects billing model and payment configuration.
+ * Billing question. Free is the default; freemium and paid are experimental and turn the billing routes on.
  */
 
 import { select } from '@inquirer/prompts'
 import { showSection, showInfo } from '../banner.js'
-import type { WizardConfig, BillingModel } from '../types.js'
-import { CURRENCIES } from '../types.js'
+import type { BillingModel } from '../types.js'
+import { DEFAULT_BILLING_MODEL } from '../defaults.js'
 
-/**
- * Billing model options with descriptions
- */
 const BILLING_MODEL_OPTIONS = [
   {
     name: 'Free (No payments)',
@@ -19,57 +14,29 @@ const BILLING_MODEL_OPTIONS = [
     description: 'All features are free. No payment processing needed.',
   },
   {
-    name: 'Freemium (Free + Paid tiers)',
+    name: 'Freemium (Free + Paid tiers) (experimental)',
     value: 'freemium' as BillingModel,
-    description: 'Free tier with optional paid upgrades (Free + Pro plans).',
+    description: 'Free tier with optional paid upgrades (Free + Pro plans). Turns the billing routes on.',
   },
   {
-    name: 'Paid (Subscription required)',
+    name: 'Paid (Subscription required) (experimental)',
     value: 'paid' as BillingModel,
-    description: 'Subscription-based access with optional trial period.',
+    description: 'Subscription-based access with optional trial period. Turns the billing routes on.',
   },
 ]
 
-/**
- * Run billing configuration prompts
- */
-export async function promptBillingConfig(): Promise<Pick<WizardConfig, 'billingModel' | 'currency'>> {
-  showSection('Billing Configuration', 5, 10)
+export async function promptBillingConfig(step: number, total: number): Promise<BillingModel> {
+  showSection('Billing', step, total)
 
-  // Select billing model
   const billingModel = await select({
     message: 'What billing model do you want to use?',
     choices: BILLING_MODEL_OPTIONS,
-    default: 'free',
+    default: DEFAULT_BILLING_MODEL,
   })
 
-  // Show info about selected model
-  const selectedOption = BILLING_MODEL_OPTIONS.find(o => o.value === billingModel)
-  if (selectedOption) {
-    showInfo(selectedOption.description)
-  }
+  const selected = BILLING_MODEL_OPTIONS.find(o => o.value === billingModel)
+  if (selected) showInfo(selected.description)
+  showInfo('You can customize plans, pricing and currency in billing.config.ts')
 
-  // Only ask for currency if not free
-  let currency = 'usd'
-
-  if (billingModel !== 'free') {
-    console.log('')
-    currency = await select({
-      message: 'What currency will you use?',
-      choices: CURRENCIES.map(c => ({
-        name: c.label,
-        value: c.value,
-      })),
-      default: 'usd',
-    })
-  }
-
-  // Show info about customizing plans
-  console.log('')
-  showInfo('You can customize plans and pricing in billing.config.ts')
-
-  return {
-    billingModel,
-    currency,
-  }
+  return billingModel
 }

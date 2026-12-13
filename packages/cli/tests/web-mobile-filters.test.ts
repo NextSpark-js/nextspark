@@ -12,9 +12,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { createMonorepoReadme, createRootPackageJson } from '../src/wizard/generators/monorepo-generator.js'
-import { applyPreset } from '../src/wizard/presets.js'
+import { buildConfig } from '../src/wizard/defaults.js'
 
-const config = applyPreset({ projectName: 'App', projectSlug: 'app', projectDescription: 'App' }, 'saas', 'web-mobile')
+const config = buildConfig({ projectName: 'App', projectSlug: 'app', projectDescription: 'App' }, { projectType: 'web-mobile' })
 
 /** The filters of a pnpm command line, `--filter X` and `--filter=X`. */
 function filtersOf(text: string): string[] {

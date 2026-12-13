@@ -112,7 +112,6 @@ jobs:
         uses: ./.github/actions/create-project
         with:
           theme: starter
-          preset: saas
 
       - name: Migrate, build and serve the project
         uses: ./.github/actions/build-project

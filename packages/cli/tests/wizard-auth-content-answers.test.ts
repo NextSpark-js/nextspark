@@ -12,8 +12,7 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
 import { authMethods } from '../src/wizard/auth-methods.js'
-import { getDefaultAuthConfig } from '../src/wizard/prompts/auth-config.js'
-import { getDefaultConfig, getPreset } from '../src/wizard/presets.js'
+import { buildConfig } from '../src/wizard/defaults.js'
 import { updateAuthConfig, updateEntityPermissions } from '../src/wizard/generators/config-generator.js'
 import { pruneUnselectedContentFeatures } from '../src/wizard/generators/content-features-generator.js'
 import type { AuthConfig, WizardConfig } from '../src/wizard/types.js'
@@ -47,7 +46,11 @@ function evaluate(text: string): Record<string, any> {
 }
 
 const auth = (overrides: Partial<AuthConfig>): AuthConfig => ({
-  ...getDefaultAuthConfig(),
+  registrationMode: 'open',
+  emailOtp: true,
+  emailPassword: false,
+  googleOAuth: false,
+  emailVerification: true,
   ...overrides,
 })
 
@@ -67,15 +70,10 @@ test('each authentication answer is the list of methods the project signs in wit
   assert.deepEqual(await methodsFor(auth({ emailOtp: false, googleOAuth: true, registrationMode: 'domain-restricted', allowedDomains: ['acme.test'] })), ['google'])
 })
 
-test('the default answers, the default config and the presets list their methods, and none of them lacks one', () => {
-  assert.deepEqual(authMethods(getDefaultAuthConfig()), ['email-otp'])
-  assert.deepEqual(authMethods(getDefaultConfig().auth), ['email-otp'])
-  assert.deepEqual(authMethods(getPreset('saas').auth), ['email-otp', 'google'], 'the default preset stays passwordless (#202)')
-  for (const name of ['saas', 'blog', 'crm'] as const) {
-    const methods = authMethods(getPreset(name).auth)
-    assert.ok(methods.length > 0, `${name} preset`)
-    assert.equal(methods.includes('email-password'), getPreset(name).auth.emailPassword, `${name} preset keeps its password answer`)
-  }
+const INFO = { projectName: 'a', projectSlug: 'a', projectDescription: 'a' }
+
+test('the fixed answers list their sign-in methods: an email code and Google, passwordless (#202)', () => {
+  assert.deepEqual(authMethods(buildConfig(INFO).auth), ['email-otp', 'google'])
 })
 
 const entitiesOf = (dir: string) => fs.readdirSync(path.join(dir, 'entities')).sort()
@@ -150,13 +148,10 @@ test('a template without an auth block keeps its app config and the wizard says 
   }
 })
 
-test('the default answers, the default config and the default preset choose both content features, so the starter keeps pages and posts (#646)', async () => {
+test('the fixed answers choose both content features, so the starter keeps pages and posts (#646)', async () => {
   const both = { pages: true, blog: true }
-  assert.deepEqual(getDefaultConfig().contentFeatures, both)
-  assert.deepEqual(getPreset('saas').contentFeatures, both)
-  const { getDefaultContentFeaturesConfig } = await import('../src/wizard/prompts/content-features-config.js')
-  assert.deepEqual(getDefaultContentFeaturesConfig(), both)
-  const kept = await generate(getPreset('saas').contentFeatures)
+  assert.deepEqual(buildConfig(INFO).contentFeatures, both)
+  const kept = await generate(buildConfig(INFO).contentFeatures)
   assert.deepEqual(kept.entities, ['pages', 'posts', 'tasks'])
   assert.ok(kept.blocks.includes('hero'))
 })
