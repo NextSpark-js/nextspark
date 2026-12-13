@@ -440,6 +440,21 @@ const finalConfig = {
 
 **Important:** Only provide properties you want to completely replace.
 
+### What reaches the browser
+
+The server reads the whole `config/app.config.ts`. The browser bundle carries only the keys the core's client code reads: `app`, `i18n`, `userRoles`, `teams`, `mobileNav`, `docs`, `dashboard`, `consent`, `providers`, `customSidebarSections`, `api.scopes`, and `auth.methods`, `auth.otp`, `auth.registration.mode` and `auth.providers.google.enabled`. Everything else (`api.cors`, the rest of `auth`, `scheduledActions`, `media`, `jobs`, `rateLimit`, `security`) stays on the server, so a key you add there costs no JavaScript on any route. The selection is made when the registries are generated (`nextspark prepare`, `nextspark dev`), so restart or re-run it after changing the file.
+
+If your own client component reads another key through `APP_CONFIG_MERGED` of `@nextsparkjs/core/lib/config/config-client`, list it in `clientKeys`; a path keeps its whole subtree:
+
+```typescript
+export const APP_CONFIG_OVERRIDES = {
+  brand: { tagline: 'Ship faster', internalNotes: '...' },
+  clientKeys: ['brand.tagline'], // only brand.tagline reaches the browser
+}
+```
+
+Without the listing the key is `undefined` in client code. A value that is not plain data (a function) in a listed or core key makes the generation keep the previous behavior, the whole config in the bundle, and print a warning.
+
 ## Permissions Configuration
 
 ### permissions.config.ts

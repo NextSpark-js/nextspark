@@ -947,6 +947,13 @@ export interface AppConfig {
   /** Authentication and registration configuration */
   auth?: AuthConfig
 
+  /**
+   * Keys of this file that client code of the project reads through `APP_CONFIG_MERGED` of `config-client`, as dotted
+   * paths (`['pricing.banner', 'brand']`; a path keeps its whole subtree). The client bundle carries only the keys core's
+   * client code reads and the ones listed here; the server always has the whole file. Read when the registries are generated.
+   */
+  clientKeys?: string[]
+
   // Allow additional properties
   [key: string]: any
 }

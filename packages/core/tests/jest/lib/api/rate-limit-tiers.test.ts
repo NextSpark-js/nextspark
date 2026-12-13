@@ -14,7 +14,7 @@ jest.mock('@/core/lib/db', () => ({
 jest.mock('@/core/lib/auth', () => ({ auth: { api: { getSession: jest.fn(async () => null) } } }))
 
 const mockConfig: { rateLimit?: { tiers?: Record<string, unknown> } } = {}
-jest.mock('@/core/lib/config/config-client', () => ({ APP_CONFIG_MERGED: mockConfig, API_CONFIG: {} }))
+jest.mock('@/core/lib/config/config-sync', () => ({ APP_CONFIG_MERGED: mockConfig, API_CONFIG: {} }))
 
 const mockSlidingWindow = jest.fn((limit: number, window: string) => ({ limit, window }))
 const mockCreated: Array<{ prefix: string; limiter: { limit: number; window: string } }> = []

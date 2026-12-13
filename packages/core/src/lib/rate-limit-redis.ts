@@ -7,7 +7,8 @@
  * Falls back gracefully when Redis is not configured or dependencies aren't available.
  */
 
-import { APP_CONFIG_MERGED } from './config/config-client'
+// the server's whole config: rateLimit is not among the keys the client bundle carries (#723)
+import { APP_CONFIG_MERGED } from './config/config-sync'
 
 // Type definitions for Upstash
 type UpstashRedis = {

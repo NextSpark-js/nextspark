@@ -8,7 +8,7 @@ import { NextRequest } from 'next/server'
 
 jest.mock('@/core/lib/db', () => ({ queryWithRLS: jest.fn(async () => [{ '?column?': 1 }]) }))
 jest.mock('@/core/lib/auth', () => ({ auth: { api: { getSession: jest.fn(async () => null) } } }))
-jest.mock('@/core/lib/config/config-client', () => ({ APP_CONFIG_MERGED: {}, API_CONFIG: {} }))
+jest.mock('@/core/lib/config/config-sync', () => ({ APP_CONFIG_MERGED: {}, API_CONFIG: {} }))
 jest.mock('@/core/lib/api/auth/dual-auth', () => ({ authenticateRequest: jest.fn(async () => ({ success: true, user: { id: 'u1' } })) }))
 
 const mockReset = jest.fn(async () => undefined)
