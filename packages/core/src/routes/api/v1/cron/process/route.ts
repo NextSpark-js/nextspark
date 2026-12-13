@@ -5,7 +5,8 @@
  * This endpoint is designed to be called by an external cron service
  * (e.g., cron-job.org, Vercel Cron, GitHub Actions)
  *
- * Authentication: Requires CRON_SECRET header
+ * Authentication: CRON_SECRET, sent as `Authorization: Bearer <CRON_SECRET>` (what Vercel Cron sends)
+ * or as the `x-cron-secret` header
  * Frequency: Recommended every 1 minute
  */
 
@@ -30,8 +31,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   try {
     // Validate CRON_SECRET
-    const cronSecret = request.headers.get('x-cron-secret')
     const expectedSecret = process.env.CRON_SECRET
+    const bearer = request.headers.get('authorization')
 
     if (!expectedSecret) {
       console.error('[Cron] CRON_SECRET environment variable is not set')
@@ -45,7 +46,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       )
     }
 
-    if (!secretsMatch(cronSecret, expectedSecret)) {
+    const headerSecret = request.headers.get('x-cron-secret')
+    const authorized =
+      secretsMatch(bearer, `Bearer ${expectedSecret}`) || secretsMatch(headerSecret, expectedSecret)
+
+    if (!authorized) {
       console.warn('[Cron] Unauthorized cron request attempt')
       return NextResponse.json(
         {

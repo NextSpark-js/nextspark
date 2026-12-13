@@ -15,7 +15,7 @@ Processes pending scheduled actions. Called by an external cron service every mi
 
 #### Authentication
 
-Uses a shared secret via `x-cron-secret` header:
+Uses a shared secret, sent either as `Authorization: Bearer YOUR_CRON_SECRET` (what Vercel Cron sends when `CRON_SECRET` is set in the project) or as the `x-cron-secret` header:
 
 ```bash
 curl -X GET "https://yourapp.com/api/v1/cron/process" \
@@ -82,7 +82,7 @@ The processor registers the handlers of the action types core enqueues (`auth:se
 
 #### Cron Service Setup
 
-**Vercel Cron (vercel.json):**
+**Vercel Cron (vercel.json):** Vercel sends `Authorization: Bearer <CRON_SECRET>` on its own when the `CRON_SECRET` environment variable is set in the project; the endpoint accepts it.
 
 ```json
 {
@@ -100,7 +100,7 @@ The processor registers the handlers of the action types core enqueues (`auth:se
 ```text
 URL: https://yourapp.com/api/v1/cron/process
 Method: GET
-Headers: x-cron-secret: YOUR_SECRET
+Headers: x-cron-secret: YOUR_SECRET   (or Authorization: Bearer YOUR_SECRET)
 Schedule: Every minute
 ```
 
