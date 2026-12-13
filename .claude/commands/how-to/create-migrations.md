@@ -111,8 +111,7 @@ pnpm db:migrate:create "create_products"
 # Rollback last migration
 pnpm db:migrate:rollback
 
-# Reset entire database (WARNING)
-pnpm db:reset
+# Reset: drop and recreate the database (WARNING: destroys data), then run pnpm db:migrate
 
 # Check migration status
 pnpm db:migrate:status

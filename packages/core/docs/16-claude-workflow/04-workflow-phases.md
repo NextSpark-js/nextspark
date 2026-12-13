@@ -173,7 +173,7 @@ Foundation phases set up the infrastructure: themes, plugins, and database.
 **Status:** SKIP if not creating a plugin
 
 **Responsibilities:**
-1. Run `pnpm create:plugin {name}` scaffolding
+1. Run `node node_modules/@nextsparkjs/core/scripts/create-plugin.mjs {name}` scaffolding
 2. Configure `plugin.config.ts` with lifecycle hooks
 3. Set up `lib/core.ts` with main logic
 4. Create API routes structure

@@ -56,7 +56,7 @@ Cada plugin DEBE tener un `package.json` con esta estructura:
 
 ## Prerequisites
 
-- **Command:** `pnpm create:plugin <plugin-name>`
+- **Command:** `node node_modules/@nextsparkjs/core/scripts/create-plugin.mjs <plugin-name>`
 - **Preset Location:** `core/templates/plugins/starter/`
 - **Output Location (monorepo):** `plugins/<plugin-name>/`
 - **Output Location (user project):** `plugins/<plugin-name>/`
@@ -93,13 +93,13 @@ Required Information:
 ### Basic Usage
 
 ```bash
-pnpm create:plugin <plugin-name>
+node node_modules/@nextsparkjs/core/scripts/create-plugin.mjs <plugin-name>
 ```
 
 ### With Options
 
 ```bash
-pnpm create:plugin <plugin-name> \
+node node_modules/@nextsparkjs/core/scripts/create-plugin.mjs <plugin-name> \
   --description "Plugin description" \
   --author "Author Name" \
   --display-name "Display Name" \
@@ -109,7 +109,7 @@ pnpm create:plugin <plugin-name> \
 ### Example
 
 ```bash
-pnpm create:plugin analytics \
+node node_modules/@nextsparkjs/core/scripts/create-plugin.mjs analytics \
   --description "User analytics and metrics tracking" \
   --author "Development Team" \
   --display-name "Analytics" \
@@ -393,7 +393,7 @@ Each entity requires 4 files:
 
 | Pattern | Why It's Wrong | Correct Approach |
 |---------|----------------|------------------|
-| Manual file creation | Missing files, wrong structure | Use `pnpm create:plugin` |
+| Manual file creation | Missing files, wrong structure | Use `node node_modules/@nextsparkjs/core/scripts/create-plugin.mjs` |
 | Skipping sandbox registration | Can't test plugin | Add to plugin-sandbox theme |
 | Skipping registry rebuild | Plugin won't be recognized | Run `pnpm build:registries` |
 | Modifying core files | Architecture violation | Only work in `plugins/` |

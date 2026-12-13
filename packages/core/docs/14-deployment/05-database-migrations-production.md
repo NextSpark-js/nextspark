@@ -28,7 +28,7 @@ pnpm db:migrate --expect-database app --expect-host db.example.com
 # 4. Inspect the affected schema with read-only queries in the database console
 
 # 5. Deploy application code
-pnpm vercel:deploy --prod
+vercel --prod
 ```
 
 `--expect-database` and `--expect-host` make the run stop before its first statement, and before it connects, when the connection string resolved to another database or host. They guard against the case that is easy to miss: a `DATABASE_URL` or `MIGRATE_DATABASE_URL` that came from an unexpected place (a shell profile, a CI variable, a `.env` file), which the first sign of is migrations applied to the wrong database. `--dry-run` lists what the run would apply, in run order, so the pending files can be read before anything changes. See [Dry run and expected target](../10-backend/02-migrations.md#dry-run-and-expected-target).

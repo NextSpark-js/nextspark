@@ -255,7 +255,7 @@ if (task.stepsCount >= 3) {
 - Create timestamped migration files in `/core/migrations/`
 - Follow existing patterns from `.rules/api.md`
 - Include `updatedAt` triggers and proper indexes
-- Test migrations with `npm run db:migrate`
+- Test migrations with `pnpm db:migrate`
 
 **API Endpoints:**
 - Follow dual authentication pattern (session + API key)

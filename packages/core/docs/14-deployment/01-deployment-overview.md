@@ -17,7 +17,7 @@ This page describes deploying to **Vercel** (experimental) with an automated dep
 ```typescript
 const DEPLOYMENT_STRATEGY = {
   platform: 'Vercel',
-  automation: 'Fully automated via core/scripts/deploy/vercel-deploy.mjs',
+  automation: 'Vercel CLI (vercel, vercel --prod)',
   environments: {
     production: 'main branch → app.yourdomain.com',
     staging: 'staging branch → stg-app.yourdomain.com',
@@ -52,20 +52,20 @@ EOF
 vercel login
 
 # 4. Deploy to staging
-pnpm vercel:deploy --staging
+vercel deploy --target=staging
 ```
 
 ### Subsequent Deployments
 
 ```bash
 # Deploy to staging (preview environment)
-pnpm vercel:deploy --staging
+vercel deploy --target=staging
 
 # Deploy to production
-pnpm vercel:deploy --prod
+vercel --prod
 
-# Skip environment variable update
-pnpm vercel:deploy --prod --skip-env
+# Environment variables live in the Vercel project: set them with
+# `vercel env add` or in the dashboard before deploying
 ```
 
 ---
@@ -104,11 +104,11 @@ Scheduled Actions run from an external cron that calls the cron endpoint; that i
 
 ---
 
-## Automated Deployment Script
+## Deployment Helper Script
 
 ### What It Does
 
-The `vercel:deploy` script automatically:
+A generated project deploys with the Vercel CLI (`vercel`, `vercel --prod`) and keeps its environment variables in the Vercel project (`vercel env add` or the dashboard). The NextSpark repository also has a helper, `packages/core/scripts/deploy/vercel-deploy.mjs`, that only runs inside the monorepo checkout. It:
 
 1. **Merges environment variables** from multiple sources:
    - `.env` (base configuration)
@@ -170,13 +170,13 @@ pnpm db:migrate
 git diff main
 
 # 4. Deploy to staging first
-pnpm vercel:deploy --staging
+vercel deploy --target=staging
 
 # 5. Test staging environment
 # Visit https://stg-app.yourdomain.com
 
 # 6. Deploy to production
-pnpm vercel:deploy --prod
+vercel --prod
 ```
 
 ---
@@ -227,7 +227,7 @@ git commit -m "Feature: new functionality"
 git push origin staging
 
 # 4. Deploy to staging
-pnpm vercel:deploy --staging
+vercel deploy --target=staging
 
 # 5. Test staging environment
 # https://stg-app.yourdomain.com
@@ -242,7 +242,7 @@ git push origin main
 
 ```bash
 # Option 1: Manual deployment
-pnpm vercel:deploy --prod
+vercel --prod
 
 # Option 2: Automatic via GitHub
 # Push to main branch triggers auto-deploy
@@ -310,12 +310,12 @@ With `NEXTSPARK_AUTH_RUNTIME_ONLY` and no credentials the pages render but sign-
 
 ```typescript
 // Project not linked
-// Solution: Run pnpm vercel:deploy --staging
+// Solution: Run vercel link
 // Follow prompts to link project
 
 // Environment variables not updating
-// Solution: Remove --skip-env flag
-pnpm vercel:deploy --staging
+// Solution: Update them with `vercel env add` or in the dashboard, then redeploy
+vercel deploy --target=staging
 
 // Domain not working
 // Solution: Check domain configuration in Vercel dashboard
@@ -334,9 +334,8 @@ pnpm vercel:deploy --staging
 
 ```bash
 # Deployment
-pnpm vercel:deploy --staging     # Deploy to staging
-pnpm vercel:deploy --prod        # Deploy to production
-pnpm vercel:deploy --prod --skip-env  # Skip env update
+vercel deploy --target=staging     # Deploy to staging
+vercel --prod        # Deploy to production
 
 # Vercel CLI (manual)
 vercel login                     # Login to Vercel

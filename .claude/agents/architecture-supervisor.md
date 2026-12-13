@@ -948,8 +948,8 @@ CREATE INDEX idx_table_field ON table_name(field);
 2. Define complete schema with constraints
 3. Add necessary indexes
 4. Include updated_at triggers
-5. Execute: `npm run db:migrate`
-6. Verify: `npm run db:verify`
+5. Execute: `pnpm db:migrate`
+6. Verify: query the tables read-only (`psql $DATABASE_URL -c "\dt"`)
 
 ### 1.2 API Endpoints
 
@@ -1091,8 +1091,8 @@ cp .claude/templates/progress.md \
 - [ ] Define table schema with all fields
 - [ ] Add necessary indexes for performance
 - [ ] Include `updated_at` triggers
-- [ ] Run migration: `npm run db:migrate`
-- [ ] Verify tables: `npm run db:verify`
+- [ ] Run migration: `pnpm db:migrate`
+- [ ] Verify tables: `psql $DATABASE_URL -c "\dt"`
 
 ### 1.2 API Endpoints
 - [ ] Create route handler `api/[resource]/route.ts`

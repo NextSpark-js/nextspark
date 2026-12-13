@@ -6,7 +6,7 @@ This directory contains CI/CD workflow templates that can be installed into your
 
 The workflow system follows the **core-as-provider** pattern:
 - **Core** provides workflow templates in `core/templates/ci-workflows/github/`
-- **User** installs workflows via `npm run setup:ci`
+- **User** copies the workflows into `.github/workflows/`
 
 ## Available Workflows
 
@@ -19,10 +19,11 @@ The workflow system follows the **core-as-provider** pattern:
 
 ## Installation
 
-Run the setup command to copy workflows to your project:
+Copy the workflows to your project:
 
 ```bash
-npm run setup:ci
+mkdir -p .github/workflows
+cp node_modules/@nextsparkjs/core/templates/ci-workflows/github/*.yml .github/workflows/
 ```
 
 This copies all workflow templates from `core/templates/ci-workflows/github/` to `.github/workflows/`.

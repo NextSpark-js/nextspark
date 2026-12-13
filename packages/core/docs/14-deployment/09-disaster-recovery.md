@@ -151,12 +151,11 @@ pnpm install
 # - Link Vercel project
 vercel link
 # - Deploy
-pnpm vercel:deploy --prod
+vercel --prod
 
 # 4. Restore Environment Variables
 # - Manually add in Vercel dashboard
-# - Or use deployment script
-pnpm vercel:deploy --prod
+# - Or from the CLI: vercel env add <NAME>
 
 # 5. Verify Everything Works
 # - Test critical features

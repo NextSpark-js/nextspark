@@ -1040,7 +1040,7 @@ Authorization for them is enforced at the API/action layer, not by RLS.
   migrate/service connection.
 
 **Cutover runbook (opt-in):**
-1. Run migrations (creates `nextspark_app`): `pnpm db:reset` (in-place migration edits
+1. Run migrations (creates `nextspark_app`): `pnpm db:migrate` against a fresh database (in-place migration edits
    require a fresh DB — the runner tracks by filename, not content hash).
 2. Set `DATABASE_SERVICE_URL` (Supabase: the `service_role` string, which has
    `BYPASSRLS`; self-hosted: the owner or a dedicated bypass role). **Required before step 3**:

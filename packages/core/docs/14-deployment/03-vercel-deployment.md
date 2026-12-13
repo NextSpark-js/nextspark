@@ -55,33 +55,30 @@ Rate limits and audit logs use the client address Vercel sets. With `NEXTSPARK_C
 
 ---
 
-## Using the Automated Script
+## Deploying with the Vercel CLI
 
 ### First Deployment
 
 ```bash
 # Deploy to staging (first time)
-pnpm vercel:deploy --staging
+vercel deploy --target=staging
 
-# Script will prompt to:
+# The CLI will prompt to:
 # 1. Set up and link project
 # 2. Select team/scope
 # 3. Link to existing project or create new
-# 4. Upload environment variables
-# 5. Deploy
+# 4. Deploy (set environment variables first with `vercel env add` or the dashboard)
 ```
 
 ### Subsequent Deployments
 
 ```bash
 # Deploy to staging
-pnpm vercel:deploy --staging
+vercel deploy --target=staging
 
 # Deploy to production
-pnpm vercel:deploy --prod
+vercel --prod
 
-# Skip environment variable update
-pnpm vercel:deploy --prod --skip-env
 ```
 
 ---
@@ -90,11 +87,11 @@ pnpm vercel:deploy --prod --skip-env
 
 ### Automatic Linking
 
-The script handles project linking automatically:
+The Vercel CLI handles project linking on the first deploy:
 
 ```bash
 # First run creates .vercel directory
-pnpm vercel:deploy --staging
+vercel deploy --target=staging
 
 # Creates:
 .vercel/
@@ -211,14 +208,14 @@ The other options of `vercel.json` do not solve this:
 ```typescript
 const DEPLOYMENT_SCOPES = {
   production: {
-    command: 'pnpm vercel:deploy --prod',
+    command: 'vercel --prod',
     environment: 'production',
     domain: 'app.yourdomain.com',
     variables: 'Production scope',
   },
   
   staging: {
-    command: 'pnpm vercel:deploy --staging',
+    command: 'vercel deploy --target=staging',
     environment: 'preview',
     domain: 'stg-app.yourdomain.com',
     variables: 'Preview scope',
@@ -292,7 +289,7 @@ Wait: DNS propagation can take 24-48 hours
 
 # Environment variables not applied
 Solution: Redeploy after variable changes
-pnpm vercel:deploy --staging
+vercel deploy --target=staging
 
 # Preview deployment not working
 Solution: Check branch name matches Git branch
@@ -336,9 +333,9 @@ git push origin main  # Auto-deploys to production
 ### Commands
 
 ```bash
-# Automated script (recommended)
-pnpm vercel:deploy --staging     # Deploy staging
-pnpm vercel:deploy --prod        # Deploy production
+# Deploy
+vercel deploy --target=staging     # Deploy staging
+vercel --prod        # Deploy production
 
 # Vercel CLI
 vercel                           # Deploy preview

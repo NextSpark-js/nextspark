@@ -321,8 +321,8 @@ DEV_TEAM_ID=""
 **📋 Validate Environment:**
 
 ```bash
-# Check for missing required variables
-pnpm run env:check
+# Compare .env with .env.example for missing required variables
+diff <(grep -o '^[A-Z_]*=' .env.example | sort) <(grep -o '^[A-Z_]*=' .env | sort)
 
 # Generate new secrets
 openssl rand -base64 32  # For BETTER_AUTH_SECRET

@@ -19,12 +19,7 @@ Read `.claude/skills/database-migrations/SKILL.md` for migration patterns.
 ### Full Reset (Development Only)
 
 ```bash
-# Drop and recreate database
-pnpm db:reset
-
-# Or manually:
-pnpm db:drop
-pnpm db:create
+# Drop and recreate the database (psql or your database console), then:
 pnpm db:migrate
 ```
 
@@ -34,15 +29,13 @@ pnpm db:migrate
 # Run pending migrations
 pnpm db:migrate
 
-# Check migration status
-pnpm db:status
 ```
 
 ---
 
 ## Warning
 
-**NEVER run `db:reset` on production databases.**
+**NEVER reset the database of a production databases.**
 
 Only use reset in development environments.
 
@@ -52,7 +45,7 @@ Only use reset in development environments.
 
 1. Verify tables exist:
    ```bash
-   pnpm db:verify
+   psql $DATABASE_URL -c "\dt"
    ```
 
 2. Check sample data:
