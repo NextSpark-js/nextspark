@@ -21,7 +21,7 @@ Interactive tutorial for implementing search functionality using the client-side
 ## Behavior
 
 This command guides you through implementing search in your NextSpark application.
-It covers the useEntitySearch hook, search components, and custom implementations.
+It covers the useEntitySearch hook, searching one entity's records with useEntityQuery, and custom implementations.
 
 ## Tutorial Structure
 
@@ -39,7 +39,7 @@ It covers the useEntitySearch hook, search components, and custom implementation
 │  [3] Search Results → EntitySearchResult types              │
 │           │                                                 │
 │           ↓                                                 │
-│  [4] EntitySearch Component → Pre-built component variants  │
+│  [4] Searching one entity → useEntityQuery({ search })       │
 │           │                                                 │
 │           ↓                                                 │
 │  [5] Custom Search → Advanced patterns                      │
@@ -359,15 +359,11 @@ interface EntitySearchResult {
   entityType: string      // Entity slug or 'system'
   type: 'entity' | 'system'  // Result type
   url: string             // Navigation URL
-  category?: string       // Category for grouping
+  category?: string       // Fixed group key: 'Navigation', 'Settings' or 'Entities'
+  categoryLabel?: string  // The group's name in the active language (shown)
   priority?: 'low' | 'medium' | 'high'  // Display priority
   completed?: boolean     // For task-like entities
   icon?: string           // Icon name (Lucide)
-  limitInfo?: {           // Plan limit information
-    current: number
-    max: number | 'unlimited'
-    canCreate: boolean
-  }
 }
 ```
 
@@ -432,208 +428,62 @@ return (
 )
 ```
 
-### Displaying Plan Limits
-
-```typescript
-// Show limit information for entity results
-function ResultWithLimits({ result }: { result: EntitySearchResult }) {
-  const { limitInfo } = result
-
-  if (!limitInfo || result.type !== 'entity') {
-    return <span>{result.title}</span>
-  }
-
-  const limitDisplay = limitInfo.max === 'unlimited'
-    ? 'Unlimited'
-    : `${limitInfo.current}/${limitInfo.max}`
-
-  return (
-    <div className="flex items-center gap-2">
-      <span>{result.title}</span>
-      <span className={`text-xs ${
-        limitInfo.canCreate ? 'text-green-500' : 'text-red-500'
-      }`}>
-        ({limitDisplay})
-      </span>
-    </div>
-  )
-}
-```
-
 ---
 
-## Step 4: EntitySearch Component
+## Step 4: Searching One Entity
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  STEP 4: EntitySearch COMPONENT                             │
-│  Pre-built search component with variants                   │
+│  STEP 4: SEARCHING ONE ENTITY                               │
+│  useEntitySearch finds pages and entities (the top bar);    │
+│  useEntityQuery({ search }) finds records of one entity     │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-### Component Location
-
-```
-/packages/core/src/components/entities/EntitySearch.tsx
-```
-
-### Available Variants
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│  EntitySearch VARIANTS                                      │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│  'inline'   - Full search with results below input          │
-│  'dropdown' - Compact dropdown with popover results         │
-│  'modal'    - Full-screen modal search (EntitySearchModal)  │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
-```
+`useEntitySearch` (Step 2) matches entity names and system pages. To search the **records** of one entity (a list page with a search box), pass `search` to `useEntityQuery`: it sends the text to the entity's list API.
 
 ### Basic Usage
 
 ```typescript
-// Import from core
-import { EntitySearch } from '@nextsparkjs/core/components/entities'
+'use client'
 
-// In a Server Component - fetch entities
-import { getEnabledEntities } from '@nextsparkjs/core/lib/entities/registry'
+import { useState } from 'react'
+import { useEntityQuery } from '@nextsparkjs/core/hooks/useEntityQuery'
+import type { EntityConfig } from '@nextsparkjs/core/lib/entities/types'
 
-export default async function SearchPage() {
-  const entities = getEnabledEntities()
+export function TaskSearch({ entityConfig }: { entityConfig: EntityConfig }) {
+  const [text, setText] = useState('')
+
+  const { items, isLoading } = useEntityQuery({
+    entityConfig,
+    search: text,
+    pageSize: 20,
+  })
 
   return (
-    <div>
-      <h1>Search</h1>
-      <EntitySearch
-        entities={entities}
-        placeholder="Search everything..."
-        variant="inline"
-        enableEntityFilter
-        maxResults={20}
+    <div data-cy="task-search">
+      <input
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        placeholder="Search..."
       />
+      {isLoading ? <p>Loading...</p> : (
+        <ul>
+          {items.map((item) => (
+            <li key={String(item.id)}>{String(item.title ?? item.name ?? item.id)}</li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
 ```
 
-### Component Props
+### Notes
 
-```typescript
-interface EntitySearchProps {
-  /** REQUIRED: Entity configs from server component */
-  entities: EntityConfig[]
-
-  /** Placeholder text */
-  placeholder?: string  // default: 'Search everything...'
-
-  /** Display variant */
-  variant?: 'inline' | 'modal' | 'dropdown'  // default: 'inline'
-
-  /** Custom result click handler */
-  onResultClick?: (result: SearchResult) => void
-
-  /** Search callback */
-  onSearch?: (query: string, entityName?: string) => void
-
-  /** Enable entity type filter */
-  enableEntityFilter?: boolean  // default: true
-
-  /** Maximum results to show */
-  maxResults?: number  // default: 20
-
-  /** Additional CSS classes */
-  className?: string
-}
-```
-
-### Dropdown Variant Example
-
-```typescript
-// Compact search in header/navbar
-export function HeaderSearch({ entities }: { entities: EntityConfig[] }) {
-  return (
-    <EntitySearch
-      entities={entities}
-      variant="dropdown"
-      placeholder="Quick search..."
-      maxResults={8}
-      data-cy="header-search"
-    />
-  )
-}
-```
-
-### Modal Variant Example
-
-```typescript
-import {
-  EntitySearchModal
-} from '@nextsparkjs/core/components/entities'
-import { useState } from 'react'
-
-export function SearchWithModal({ entities }: { entities: EntityConfig[] }) {
-  const [isOpen, setIsOpen] = useState(false)
-
-  // Open with keyboard shortcut
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault()
-        setIsOpen(true)
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [])
-
-  return (
-    <>
-      <button
-        onClick={() => setIsOpen(true)}
-        data-cy="open-search-modal"
-      >
-        Search (Cmd+K)
-      </button>
-
-      <EntitySearchModal
-        isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
-        entities={entities}
-        onResultClick={(result) => {
-          console.log('Selected:', result)
-        }}
-      />
-    </>
-  )
-}
-```
-
-### Custom Result Click Handler
-
-```typescript
-export function SearchWithCustomAction({ entities }: { entities: EntityConfig[] }) {
-  const handleResultClick = (result: SearchResult) => {
-    // Custom action instead of navigation
-    if (result.entityName === 'tasks') {
-      // Open task in sidebar
-      openTaskSidebar(result.id)
-    } else {
-      // Default navigation
-      window.location.href = result.url
-    }
-  }
-
-  return (
-    <EntitySearch
-      entities={entities}
-      onResultClick={handleResultClick}
-    />
-  )
-}
-```
+- Debounce `text` yourself if the box is typed into (each new value is a request).
+- `entityConfig` comes from the entity registry; the fields that are searched are decided by the entity's list API.
+- Combine with `filters` and `sort` in the same call; `useEntityMutations` refreshes the list after a create, update or delete.
 
 ---
 
@@ -958,7 +808,7 @@ When running `/how-to:implement-search`:
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
 │  [1] Basic hook usage (useEntitySearch)                     │
-│  [2] Pre-built component (EntitySearch)                     │
+│  [2] Search one entity's list (useEntityQuery)              │
 │  [3] Custom search implementation                           │
 │  [4] Search with API integration                            │
 │  [5] Start from Step 1 (full tutorial)                      │
