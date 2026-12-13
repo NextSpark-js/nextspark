@@ -12,9 +12,12 @@ let mockTeamId: string | undefined
 jest.mock('@nextsparkjs/core/contexts/TeamContext', () => ({
   useTeamContext: () => ({ currentTeam: mockTeamId ? { id: mockTeamId } : null }),
 }))
+jest.mock('@nextsparkjs/core/lib/permissions/hooks', () => ({ usePermissions: () => ({ canPublish: true, canDelete: true }) }))
+jest.mock('@/lib/post-actions', () => jest.requireActual('../../../templates/projects/blog/lib/post-actions'), { virtual: true })
 jest.mock('@nextsparkjs/core/hooks/useUserProfile', () => ({
   useUserProfile: () => ({ user: { id: 'u1' }, isLoading: false }),
 }))
+jest.mock('next-intl', () => jest.requireActual('./helpers/blog-intl').blogIntl('en'))
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('next/link', () => ({ __esModule: true, default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }))
 jest.mock('@/components/editor/WysiwygEditor', () => ({ WysiwygEditor: () => null }), { virtual: true })

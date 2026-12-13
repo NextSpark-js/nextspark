@@ -6,16 +6,20 @@
  * Modern, responsive posts management with:
  * - Grid/Table view toggle
  * - Status filters
- * - Bulk actions
- * - Inline actions (edit, view, publish, delete)
+ * - Bulk actions on the selected posts (publish, unpublish, delete), one request per post, with the result of each
+ * - Inline actions (edit, view, publish, unpublish, delete)
+ *
+ * What a user sees follows `posts.publish` and `posts.delete`: the API refuses the rest. The texts are in
+ * `messages/<locale>.json` under `blog.dashboard.posts`.
  */
 
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useTeamContext } from '@nextsparkjs/core/contexts/TeamContext'
+import { usePermissions } from '@nextsparkjs/core/lib/permissions/hooks'
 import { Button } from '@nextsparkjs/core/components/ui/button'
 import { Input } from '@nextsparkjs/core/components/ui/input'
 import { Badge } from '@nextsparkjs/core/components/ui/badge'
@@ -66,6 +70,7 @@ import {
   ImageIcon,
 } from 'lucide-react'
 import { withBasePath, withBasePathIfInApp } from '@nextsparkjs/core/lib/base-path'
+import { postsFor, runPostAction, type PostAction } from '@/lib/post-actions'
 
 interface Post {
   id: string
@@ -89,13 +94,14 @@ function getActiveTeamId(): string | null {
   return localStorage.getItem('activeTeamId')
 }
 
-function buildHeaders(): HeadersInit {
+// The team of the team provider; localStorage only while the provider has not resolved it
+function buildHeaders(teamId?: string): HeadersInit {
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
   }
-  const teamId = getActiveTeamId()
-  if (teamId) {
-    headers['x-team-id'] = teamId
+  const team = teamId ?? getActiveTeamId()
+  if (team) {
+    headers['x-team-id'] = team
   }
   return headers
 }
@@ -105,25 +111,24 @@ function formatDate(dateString: string | null | undefined, locale: string): stri
   const date = new Date(dateString)
   const now = new Date()
   const diffMs = now.getTime() - date.getTime()
+  const absolute = () =>
+    date.toLocaleDateString(locale, {
+      month: 'short',
+      day: 'numeric',
+      year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined,
+    })
+  // a date that has not come (a scheduled post) shows as a date, not as a negative age
+  if (diffMs < 0) return absolute()
+
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+  if (diffDays >= 7) return absolute()
 
-  if (diffDays === 0) {
-    const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
-    if (diffHours === 0) {
-      const diffMins = Math.floor(diffMs / (1000 * 60))
-      if (diffMins < 0) return 'Scheduled'
-      return diffMins <= 1 ? 'Just now' : `${diffMins}m ago`
-    }
-    return `${diffHours}h ago`
-  }
-  if (diffDays === 1) return 'Yesterday'
-  if (diffDays < 7) return `${diffDays}d ago`
-
-  return date.toLocaleDateString(locale, {
-    month: 'short',
-    day: 'numeric',
-    year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined
-  })
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+  if (diffDays >= 1) return relative.format(-diffDays, 'day')
+  const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
+  if (diffHours >= 1) return relative.format(-diffHours, 'hour')
+  const diffMins = Math.floor(diffMs / (1000 * 60))
+  return diffMins <= 1 ? relative.format(0, 'second') : relative.format(-diffMins, 'minute')
 }
 
 function getStatusColor(status: string): string {
@@ -152,10 +157,21 @@ function getStatusIcon(status: string) {
   }
 }
 
+// A constant, so the permission hook does not read a new object on every render
+const POST_PERMISSIONS = { canPublish: 'posts.publish', canDelete: 'posts.delete' } as const
+
+interface Notice {
+  kind: 'success' | 'error'
+  text: string
+}
+
 export default function PostsListPage() {
   const locale = useLocale()
+  const t = useTranslations('blog.dashboard.posts')
   const router = useRouter()
   const teamId = useTeamContext().currentTeam?.id
+  const { canPublish, canDelete } = usePermissions(POST_PERMISSIONS)
+  const bulkEnabled = canPublish || canDelete
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -164,18 +180,20 @@ export default function PostsListPage() {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
   const [viewMode, setViewMode] = useState<ViewMode>('table')
   const [selectedPosts, setSelectedPosts] = useState<Set<string>>(new Set())
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [postToDelete, setPostToDelete] = useState<Post | null>(null)
+  const [deleteTargets, setDeleteTargets] = useState<Post[]>([])
   const [actionLoading, setActionLoading] = useState<string | null>(null)
+  const [bulkRunning, setBulkRunning] = useState(false)
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
 
-  // Fetch posts
-  const fetchPosts = useCallback(async () => {
+  // Fetch posts. `silent` refreshes the list after an action without swapping it for the spinner.
+  const fetchPosts = useCallback(async (silent = false) => {
     // The team comes from the team provider, which resolves it after the first render: a request sent before it has
     // no team and the API answers 400
     if (!teamId) return
     try {
-      setLoading(true)
-      const headers = { ...buildHeaders(), 'x-team-id': teamId }
+      if (!silent) setLoading(true)
+      const headers = buildHeaders(teamId)
       const params = new URLSearchParams({
         limit: '100',
         sortBy,
@@ -190,9 +208,18 @@ export default function PostsListPage() {
       if (!response.ok) throw new Error('Failed to fetch posts')
 
       const result = await response.json()
-      setPosts(result.data || [])
+      const fetched: Post[] = result.data || []
+      setPosts(fetched)
+      setLoadFailed(false)
+      // what was selected and is gone (deleted elsewhere) is not selected any more
+      setSelectedPosts(prev => {
+        const ids = new Set(fetched.map(post => post.id))
+        const kept = [...prev].filter(id => ids.has(id))
+        return kept.length === prev.size ? prev : new Set(kept)
+      })
     } catch (error) {
       console.error('Error fetching posts:', error)
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -230,6 +257,8 @@ export default function PostsListPage() {
     scheduled: posts.filter((p) => p.status === 'scheduled').length,
   }
 
+  const statusLabel = (status: string) => (['published', 'draft', 'scheduled'].includes(status) ? t(`status.${status}` as 'status.draft') : status)
+
   // Selection handlers
   const toggleSelectAll = () => {
     if (selectedPosts.size === filteredPosts.length) {
@@ -249,25 +278,33 @@ export default function PostsListPage() {
     setSelectedPosts(newSelected)
   }
 
+  /**
+   * Runs an action on posts (one, or a selection) and says what happened: how many were accepted and, for the rest,
+   * what the API answered. What failed stays selected, so the action can be tried again; the list is read again after.
+   */
+  const runAction = async (action: PostAction, targets: Post[]) => {
+    const affected = postsFor(action, targets)
+    if (affected.length === 0) return false
+    const outcome = await runPostAction(action, affected, (post, request) =>
+      fetch(withBasePath(`/api/v1/posts/${post.id}`), { ...request, headers: buildHeaders(teamId), credentials: 'include' }),
+    )
+    const failedIds = new Set(outcome.failed.map((failure) => failure.id))
+    setSelectedPosts((prev) => new Set([...prev].filter((id) => failedIds.has(id))))
+    if (outcome.failed.length > 0) {
+      const errors = [...new Set(outcome.failed.map((failure) => failure.error))].join('; ')
+      setNotice({ kind: 'error', text: `${outcome.done.length > 0 ? `${t(`notice.${action}`, { count: outcome.done.length })}. ` : ''}${t('notice.failed', { count: outcome.failed.length, errors })}` })
+    } else {
+      setNotice({ kind: 'success', text: t(`notice.${action}`, { count: outcome.done.length }) })
+    }
+    await fetchPosts(true)
+    return outcome.failed.length === 0
+  }
+
   // Action handlers
   const handlePublish = async (post: Post) => {
     setActionLoading(post.id)
     try {
-      const headers = buildHeaders()
-      const response = await fetch(withBasePath(`/api/v1/posts/${post.id}`), {
-        method: 'PATCH',
-        headers,
-        credentials: 'include',
-        body: JSON.stringify({
-          status: 'published',
-          publishedAt: new Date().toISOString(),
-        }),
-      })
-
-      if (!response.ok) throw new Error('Failed to publish post')
-      await fetchPosts()
-    } catch (error) {
-      console.error('Error publishing post:', error)
+      await runAction('publish', [post])
     } finally {
       setActionLoading(null)
     }
@@ -276,60 +313,36 @@ export default function PostsListPage() {
   const handleUnpublish = async (post: Post) => {
     setActionLoading(post.id)
     try {
-      const headers = buildHeaders()
-      const response = await fetch(withBasePath(`/api/v1/posts/${post.id}`), {
-        method: 'PATCH',
-        headers,
-        credentials: 'include',
-        body: JSON.stringify({ status: 'draft' }),
-      })
-
-      if (!response.ok) throw new Error('Failed to unpublish post')
-      await fetchPosts()
-    } catch (error) {
-      console.error('Error unpublishing post:', error)
+      await runAction('unpublish', [post])
     } finally {
       setActionLoading(null)
     }
   }
+
+  const openDeleteDialog = (targets: Post[]) => setDeleteTargets(targets)
 
   const handleDelete = async () => {
-    if (!postToDelete) return
-
-    setActionLoading(postToDelete.id)
+    const targets = deleteTargets
+    if (targets.length === 0) return
+    setBulkRunning(true)
     try {
-      const headers = buildHeaders()
-      const response = await fetch(withBasePath(`/api/v1/posts/${postToDelete.id}`), {
-        method: 'DELETE',
-        headers,
-        credentials: 'include',
-      })
-
-      if (!response.ok) throw new Error('Failed to delete post')
-      await fetchPosts()
-      setDeleteDialogOpen(false)
-      setPostToDelete(null)
-    } catch (error) {
-      console.error('Error deleting post:', error)
+      await runAction('delete', targets)
     } finally {
-      setActionLoading(null)
+      setBulkRunning(false)
+      setDeleteTargets([])
     }
-  }
-
-  const openDeleteDialog = (post: Post) => {
-    setPostToDelete(post)
-    setDeleteDialogOpen(true)
   }
 
   // Bulk actions
-  const handleBulkDelete = async () => {
-    // TODO: Implement bulk delete
-    console.log('Bulk delete:', Array.from(selectedPosts))
-  }
+  const selected = posts.filter((post) => selectedPosts.has(post.id))
 
-  const handleBulkPublish = async () => {
-    // TODO: Implement bulk publish
-    console.log('Bulk publish:', Array.from(selectedPosts))
+  const handleBulk = async (action: Exclude<PostAction, 'delete'>) => {
+    setBulkRunning(true)
+    try {
+      await runAction(action, selected)
+    } finally {
+      setBulkRunning(false)
+    }
   }
 
   return (
@@ -338,18 +351,45 @@ export default function PostsListPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold" data-cy="posts-list-title">Posts</h1>
+            <h1 className="text-2xl font-bold" data-cy="posts-list-title">{t('title')}</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Manage and organize your blog content
+              {t('subtitle')}
             </p>
           </div>
           <Link href="/dashboard/posts/create">
             <Button data-cy="posts-create-button">
               <Plus className="h-4 w-4 mr-2" />
-              New Post
+              {t('newPost')}
             </Button>
           </Link>
         </div>
+
+        {/* The list could not be read */}
+        {loadFailed && (
+          <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive" data-cy="posts-load-error">
+            {t('loadError')}
+          </div>
+        )}
+
+        {/* Result of the last action */}
+        {notice && (
+          <div
+            role={notice.kind === 'error' ? 'alert' : 'status'}
+            className={cn(
+              'flex items-start justify-between gap-4 rounded-lg border px-4 py-3 text-sm',
+              notice.kind === 'error'
+                ? 'border-destructive/30 bg-destructive/10 text-destructive'
+                : 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400'
+            )}
+            data-cy="posts-notice"
+            data-cy-kind={notice.kind}
+          >
+            <span>{notice.text}</span>
+            <button type="button" onClick={() => setNotice(null)} className="shrink-0 underline" data-cy="posts-notice-dismiss">
+              {t('notice.dismiss')}
+            </button>
+          </div>
+        )}
 
         {/* Stats Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -364,7 +404,7 @@ export default function PostsListPage() {
             )}
           >
             <div className="text-2xl font-bold">{stats.total}</div>
-            <div className="text-sm text-muted-foreground">All Posts</div>
+            <div className="text-sm text-muted-foreground">{t('stats.all')}</div>
           </button>
           <button
             onClick={() => setStatusFilter('published')}
@@ -377,7 +417,7 @@ export default function PostsListPage() {
             )}
           >
             <div className="text-2xl font-bold text-green-600">{stats.published}</div>
-            <div className="text-sm text-muted-foreground">Published</div>
+            <div className="text-sm text-muted-foreground">{t('stats.published')}</div>
           </button>
           <button
             onClick={() => setStatusFilter('draft')}
@@ -390,7 +430,7 @@ export default function PostsListPage() {
             )}
           >
             <div className="text-2xl font-bold text-amber-600">{stats.draft}</div>
-            <div className="text-sm text-muted-foreground">Drafts</div>
+            <div className="text-sm text-muted-foreground">{t('stats.draft')}</div>
           </button>
           <button
             onClick={() => setStatusFilter('scheduled')}
@@ -403,7 +443,7 @@ export default function PostsListPage() {
             )}
           >
             <div className="text-2xl font-bold text-blue-600">{stats.scheduled}</div>
-            <div className="text-sm text-muted-foreground">Scheduled</div>
+            <div className="text-sm text-muted-foreground">{t('stats.scheduled')}</div>
           </button>
         </div>
 
@@ -414,7 +454,8 @@ export default function PostsListPage() {
             <div className="relative flex-1 sm:max-w-xs">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search posts..."
+                placeholder={t('searchPlaceholder')}
+                aria-label={t('searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9"
@@ -429,31 +470,47 @@ export default function PostsListPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="updatedAt">Last Updated</SelectItem>
-                <SelectItem value="createdAt">Date Created</SelectItem>
-                <SelectItem value="publishedAt">Date Published</SelectItem>
-                <SelectItem value="title">Title</SelectItem>
+                <SelectItem value="updatedAt">{t('sort.updatedAt')}</SelectItem>
+                <SelectItem value="createdAt">{t('sort.createdAt')}</SelectItem>
+                <SelectItem value="publishedAt">{t('sort.publishedAt')}</SelectItem>
+                <SelectItem value="title">{t('sort.title')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div className="flex gap-2">
-            {/* Bulk Actions */}
-            {selectedPosts.size > 0 && (
+            {/* Bulk Actions: what the user may do to the selected posts */}
+            {bulkEnabled && selectedPosts.size > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" data-cy="posts-bulk-actions">
-                    {selectedPosts.size} selected
+                  <Button variant="outline" size="sm" disabled={bulkRunning} data-cy="posts-bulk-actions">
+                    {bulkRunning && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+                    {t('bulk.selected', { count: selectedPosts.size })}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={handleBulkPublish} data-cy="posts-bulk-publish">
-                    <Send className="h-4 w-4 mr-2" />
-                    Publish All
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleBulkDelete} className="text-destructive" data-cy="posts-bulk-delete">
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Delete All
+                  {canPublish && (
+                    <DropdownMenuItem onClick={() => handleBulk('publish')} data-cy="posts-bulk-publish">
+                      <Send className="h-4 w-4 mr-2" />
+                      {t('bulk.publish')}
+                    </DropdownMenuItem>
+                  )}
+                  {canPublish && (
+                    <DropdownMenuItem onClick={() => handleBulk('unpublish')} data-cy="posts-bulk-unpublish">
+                      <Archive className="h-4 w-4 mr-2" />
+                      {t('bulk.unpublish')}
+                    </DropdownMenuItem>
+                  )}
+                  {canPublish && canDelete && <DropdownMenuSeparator />}
+                  {canDelete && (
+                    <DropdownMenuItem onClick={() => openDeleteDialog(selected)} className="text-destructive" data-cy="posts-bulk-delete">
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      {t('bulk.delete')}
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setSelectedPosts(new Set())} data-cy="posts-bulk-clear">
+                    {t('bulk.clear')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -463,6 +520,7 @@ export default function PostsListPage() {
             <div className="flex border rounded-lg overflow-hidden">
               <button
                 onClick={() => setViewMode('table')}
+                aria-label={t('view.table')}
                 data-cy="posts-view-table"
                 className={cn(
                   'p-2 transition-colors',
@@ -475,6 +533,7 @@ export default function PostsListPage() {
               </button>
               <button
                 onClick={() => setViewMode('grid')}
+                aria-label={t('view.grid')}
                 data-cy="posts-view-grid"
                 className={cn(
                   'p-2 transition-colors',
@@ -498,17 +557,15 @@ export default function PostsListPage() {
           <Card data-cy="posts-empty">
             <CardContent className="flex flex-col items-center justify-center py-12">
               <FileText className="h-12 w-12 text-muted-foreground/50 mb-4" />
-              <h3 className="font-medium text-lg mb-2">No posts found</h3>
+              <h3 className="font-medium text-lg mb-2">{t('empty.title')}</h3>
               <p className="text-sm text-muted-foreground mb-4">
-                {searchQuery || statusFilter !== 'all'
-                  ? 'Try adjusting your search or filters'
-                  : 'Get started by creating your first post'}
+                {searchQuery || statusFilter !== 'all' ? t('empty.filtered') : t('empty.start')}
               </p>
               {!searchQuery && statusFilter === 'all' && (
                 <Link href="/dashboard/posts/create">
                   <Button data-cy="posts-empty-create">
                     <Plus className="h-4 w-4 mr-2" />
-                    Create your first post
+                    {t('empty.create')}
                   </Button>
                 </Link>
               )}
@@ -522,25 +579,29 @@ export default function PostsListPage() {
                 <thead className="bg-muted/50">
                   <tr className="border-b">
                     <th className="p-3 text-left w-10">
-                      <Checkbox
-                        checked={selectedPosts.size === filteredPosts.length && filteredPosts.length > 0}
-                        onCheckedChange={toggleSelectAll}
-                      />
+                      {bulkEnabled && (
+                        <Checkbox
+                          checked={selectedPosts.size === filteredPosts.length && filteredPosts.length > 0}
+                          onCheckedChange={toggleSelectAll}
+                          aria-label={t('bulk.selectAll')}
+                          data-cy="posts-select-all"
+                        />
+                      )}
                     </th>
                     <th className="p-3 text-left text-sm font-medium text-muted-foreground">
-                      Post
+                      {t('columns.post')}
                     </th>
                     <th className="p-3 text-left text-sm font-medium text-muted-foreground hidden md:table-cell">
-                      Status
+                      {t('columns.status')}
                     </th>
                     <th className="p-3 text-left text-sm font-medium text-muted-foreground hidden lg:table-cell">
-                      Published
+                      {t('columns.published')}
                     </th>
                     <th className="p-3 text-left text-sm font-medium text-muted-foreground hidden sm:table-cell">
-                      Updated
+                      {t('columns.updated')}
                     </th>
                     <th className="p-3 text-right text-sm font-medium text-muted-foreground w-10">
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">{t('columns.actions')}</span>
                     </th>
                   </tr>
                 </thead>
@@ -552,10 +613,14 @@ export default function PostsListPage() {
                       data-cy={`posts-row-${post.id}`}
                     >
                       <td className="p-3">
-                        <Checkbox
-                          checked={selectedPosts.has(post.id)}
-                          onCheckedChange={() => toggleSelectPost(post.id)}
-                        />
+                        {bulkEnabled && (
+                          <Checkbox
+                            checked={selectedPosts.has(post.id)}
+                            onCheckedChange={() => toggleSelectPost(post.id)}
+                            aria-label={t('bulk.selectPost')}
+                            data-cy={`posts-select-${post.id}`}
+                          />
+                        )}
                       </td>
                       <td className="p-3">
                         <div className="flex items-center gap-3">
@@ -581,7 +646,7 @@ export default function PostsListPage() {
                               className="font-medium hover:text-primary transition-colors line-clamp-1"
                               data-cy={`posts-title-${post.id}`}
                             >
-                              {post.title || 'Untitled'}
+                              {post.title || t('untitled')}
                             </Link>
                             {post.excerpt && (
                               <p className="text-sm text-muted-foreground line-clamp-1 mt-0.5">
@@ -597,7 +662,7 @@ export default function PostsListPage() {
                                 )}
                               >
                                 {getStatusIcon(post.status)}
-                                {post.status.charAt(0).toUpperCase() + post.status.slice(1)}
+                                {statusLabel(post.status)}
                               </span>
                             </div>
                           </div>
@@ -613,7 +678,7 @@ export default function PostsListPage() {
                           data-cy-status={post.status}
                         >
                           {getStatusIcon(post.status)}
-                          {post.status.charAt(0).toUpperCase() + post.status.slice(1)}
+                          {statusLabel(post.status)}
                         </span>
                       </td>
                       <td className="p-3 text-sm text-muted-foreground hidden lg:table-cell">
@@ -645,37 +710,39 @@ export default function PostsListPage() {
                               data-cy={`posts-edit-${post.id}`}
                             >
                               <Pencil className="h-4 w-4 mr-2" />
-                              Edit
+                              {t('edit')}
                             </DropdownMenuItem>
                             {post.status === 'published' && (
                               <DropdownMenuItem asChild data-cy={`posts-view-live-${post.id}`}>
                                 <Link href={`/posts/${post.slug || post.id}`} target="_blank">
                                   <ExternalLink className="h-4 w-4 mr-2" />
-                                  View Live
+                                  {t('viewLive')}
                                 </Link>
                               </DropdownMenuItem>
                             )}
-                            <DropdownMenuSeparator />
-                            {post.status === 'published' ? (
+                            {canPublish && <DropdownMenuSeparator />}
+                            {canPublish && (post.status === 'published' ? (
                               <DropdownMenuItem onClick={() => handleUnpublish(post)} data-cy={`posts-unpublish-${post.id}`}>
                                 <Archive className="h-4 w-4 mr-2" />
-                                Unpublish
+                                {t('unpublish')}
                               </DropdownMenuItem>
                             ) : (
                               <DropdownMenuItem onClick={() => handlePublish(post)} data-cy={`posts-publish-${post.id}`}>
                                 <Send className="h-4 w-4 mr-2" />
-                                Publish
+                                {t('publish')}
+                              </DropdownMenuItem>
+                            ))}
+                            {canDelete && <DropdownMenuSeparator />}
+                            {canDelete && (
+                              <DropdownMenuItem
+                                onClick={() => openDeleteDialog([post])}
+                                className="text-destructive focus:text-destructive"
+                                data-cy={`posts-delete-${post.id}`}
+                              >
+                                <Trash2 className="h-4 w-4 mr-2" />
+                                {t('delete')}
                               </DropdownMenuItem>
                             )}
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              onClick={() => openDeleteDialog(post)}
-                              className="text-destructive focus:text-destructive"
-                              data-cy={`posts-delete-${post.id}`}
-                            >
-                              <Trash2 className="h-4 w-4 mr-2" />
-                              Delete
-                            </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </td>
@@ -717,16 +784,20 @@ export default function PostsListPage() {
                       )}
                     >
                       {getStatusIcon(post.status)}
-                      {post.status.charAt(0).toUpperCase() + post.status.slice(1)}
+                      {statusLabel(post.status)}
                     </span>
                   </div>
                   {/* Selection Checkbox */}
                   <div className="absolute top-2 right-2">
-                    <Checkbox
-                      checked={selectedPosts.has(post.id)}
-                      onCheckedChange={() => toggleSelectPost(post.id)}
-                      className="bg-background/80 backdrop-blur-sm"
-                    />
+                    {bulkEnabled && (
+                      <Checkbox
+                        checked={selectedPosts.has(post.id)}
+                        onCheckedChange={() => toggleSelectPost(post.id)}
+                        aria-label={t('bulk.selectPost')}
+                        data-cy={`posts-select-${post.id}`}
+                        className="bg-background/80 backdrop-blur-sm"
+                      />
+                    )}
                   </div>
                 </div>
 
@@ -736,7 +807,7 @@ export default function PostsListPage() {
                     className="font-medium hover:text-primary transition-colors line-clamp-2"
                     data-cy={`posts-card-title-${post.id}`}
                   >
-                    {post.title || 'Untitled'}
+                    {post.title || t('untitled')}
                   </Link>
                   {post.excerpt && (
                     <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
@@ -754,11 +825,12 @@ export default function PostsListPage() {
                         size="icon"
                         className="h-8 w-8"
                         onClick={() => router.push(`/dashboard/posts/${post.id}/edit`)}
+                        aria-label={t('edit')}
                       >
                         <Pencil className="h-4 w-4" />
                       </Button>
                       {post.status === 'published' && (
-                        <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t('viewLive')} asChild>
                           <Link href={`/posts/${post.slug || post.id}`} target="_blank">
                             <ExternalLink className="h-4 w-4" />
                           </Link>
@@ -766,30 +838,32 @@ export default function PostsListPage() {
                       )}
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t('columns.actions')} disabled={actionLoading === post.id}>
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          {post.status === 'published' ? (
+                          {canPublish && (post.status === 'published' ? (
                             <DropdownMenuItem onClick={() => handleUnpublish(post)}>
                               <Archive className="h-4 w-4 mr-2" />
-                              Unpublish
+                              {t('unpublish')}
                             </DropdownMenuItem>
                           ) : (
                             <DropdownMenuItem onClick={() => handlePublish(post)}>
                               <Send className="h-4 w-4 mr-2" />
-                              Publish
+                              {t('publish')}
+                            </DropdownMenuItem>
+                          ))}
+                          {canPublish && canDelete && <DropdownMenuSeparator />}
+                          {canDelete && (
+                            <DropdownMenuItem
+                              onClick={() => openDeleteDialog([post])}
+                              className="text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              {t('delete')}
                             </DropdownMenuItem>
                           )}
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            onClick={() => openDeleteDialog(post)}
-                            className="text-destructive"
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete
-                          </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
@@ -803,35 +877,36 @@ export default function PostsListPage() {
         {/* Results count */}
         {!loading && filteredPosts.length > 0 && (
           <div className="text-sm text-muted-foreground text-center">
-            Showing {filteredPosts.length} of {posts.length} posts
+            {t('showing', { shown: filteredPosts.length, total: posts.length })}
           </div>
         )}
       </div>
 
-      {/* Delete Confirmation Dialog */}
-      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+      {/* Delete Confirmation Dialog: one post, or the selection */}
+      <Dialog open={deleteTargets.length > 0} onOpenChange={(open) => !open && !bulkRunning && setDeleteTargets([])}>
         <DialogContent data-cy="posts-delete-dialog">
           <DialogHeader>
-            <DialogTitle>Delete Post</DialogTitle>
+            <DialogTitle>
+              {deleteTargets.length > 1 ? t('deleteDialog.titleMany', { count: deleteTargets.length }) : t('deleteDialog.title')}
+            </DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete &quot;{postToDelete?.title}&quot;? This action
-              cannot be undone.
+              {deleteTargets.length > 1
+                ? t('deleteDialog.descriptionMany', { count: deleteTargets.length })
+                : t('deleteDialog.description', { title: deleteTargets[0]?.title ?? '' })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)} data-cy="posts-delete-cancel">
-              Cancel
+            <Button variant="outline" onClick={() => setDeleteTargets([])} disabled={bulkRunning} data-cy="posts-delete-cancel">
+              {t('deleteDialog.cancel')}
             </Button>
             <Button
               variant="destructive"
               onClick={handleDelete}
-              disabled={actionLoading === postToDelete?.id}
+              disabled={bulkRunning}
               data-cy="posts-delete-confirm"
             >
-              {actionLoading === postToDelete?.id ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              ) : null}
-              Delete
+              {bulkRunning ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              {t('deleteDialog.confirm')}
             </Button>
           </DialogFooter>
         </DialogContent>

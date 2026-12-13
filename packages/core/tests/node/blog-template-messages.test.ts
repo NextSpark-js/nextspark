@@ -115,3 +115,20 @@ test('the post page, the footer and the author profile read their texts from the
   const layout = fs.readFileSync(path.join(BLOG, 'templates/(public)/layout.tsx'), 'utf8')
   for (const key of ['quickLinks', 'home', 'allPosts', 'dashboard', 'connect', 'rights', 'madeWith', 'by']) assert.match(layout, new RegExp(`t\\('footer\\.${key}'\\)`))
 })
+
+// #717: the posts list of the dashboard reads its texts, bulk actions included, from the catalog in en and es.
+test('the posts list texts are in the en and es catalogs with the same keys, and the page has no fixed text left (#717)', () => {
+  const keys = (node: unknown, prefix = ''): string[] =>
+    node && typeof node === 'object'
+      ? Object.entries(node).flatMap(([key, value]) => keys(value, `${prefix}${key}.`))
+      : [prefix.slice(0, -1)]
+  const en = read('messages/en.json').blog.dashboard.posts
+  const es = read('messages/es.json').blog.dashboard.posts
+  assert.deepEqual(keys(es).sort(), keys(en).sort())
+  assert.notEqual(es.bulk.publish, en.bulk.publish)
+  assert.notEqual(es.notice.failed, en.notice.failed)
+  const page = fs.readFileSync(path.join(BLOG, 'templates/dashboard/(main)/posts/page.tsx'), 'utf8')
+  assert.match(page, /useTranslations\('blog\.dashboard\.posts'\)/)
+  assert.doesNotMatch(page, />\s*(Publish All|Delete All|Unpublish|Delete|Edit|View Live)\s*</)
+  assert.doesNotMatch(page, /Manage and organize|Showing \{|No posts found|just now|Yesterday/i)
+})

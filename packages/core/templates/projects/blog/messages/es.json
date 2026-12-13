@@ -88,7 +88,82 @@
       "confirmPublish": "¿Estás seguro de que quieres publicarla?",
       "confirmUnpublish": "¿Estás seguro de que quieres despublicarla?",
       "statusDraft": "Borrador",
-      "statusPublished": "Publicado"
+      "statusPublished": "Publicado",
+      "posts": {
+        "title": "Publicaciones",
+        "subtitle": "Gestiona y organiza el contenido de tu blog",
+        "newPost": "Nueva Publicación",
+        "stats": {
+          "all": "Todas",
+          "published": "Publicadas",
+          "draft": "Borradores",
+          "scheduled": "Programadas"
+        },
+        "searchPlaceholder": "Buscar publicaciones...",
+        "sort": {
+          "updatedAt": "Última modificación",
+          "createdAt": "Fecha de creación",
+          "publishedAt": "Fecha de publicación",
+          "title": "Título"
+        },
+        "status": {
+          "published": "Publicada",
+          "draft": "Borrador",
+          "scheduled": "Programada"
+        },
+        "columns": {
+          "post": "Publicación",
+          "status": "Estado",
+          "published": "Publicada",
+          "updated": "Modificada",
+          "actions": "Acciones"
+        },
+        "untitled": "Sin título",
+        "edit": "Editar",
+        "viewLive": "Ver publicada",
+        "publish": "Publicar",
+        "unpublish": "Despublicar",
+        "delete": "Eliminar",
+        "view": {
+          "table": "Vista de tabla",
+          "grid": "Vista de cuadrícula"
+        },
+        "empty": {
+          "title": "No se encontraron publicaciones",
+          "filtered": "Prueba a cambiar la búsqueda o los filtros",
+          "start": "Empieza creando tu primera publicación",
+          "create": "Crea tu primera publicación"
+        },
+        "showing": "Mostrando {shown} de {total} publicaciones",
+        "loadError": "No se pudieron cargar las publicaciones",
+        "bulk": {
+          "selected": "{count} seleccionadas",
+          "publish": "Publicar seleccionadas",
+          "unpublish": "Despublicar seleccionadas",
+          "delete": "Eliminar seleccionadas",
+          "clear": "Quitar la selección",
+          "selectAll": "Seleccionar todas las publicaciones",
+          "selectPost": "Seleccionar esta publicación"
+        },
+        "deleteDialog": {
+          "title": "Eliminar publicación",
+          "titleMany": "Eliminar {count} publicaciones",
+          "description": "¿Seguro que quieres eliminar \"{title}\"? Esta acción no se puede deshacer.",
+          "descriptionMany": "¿Seguro que quieres eliminar las {count} publicaciones seleccionadas? Esta acción no se puede deshacer.",
+          "cancel": "Cancelar",
+          "confirm": "Eliminar"
+        },
+        "notice": {
+          "publish": "{count, plural, one {# publicación publicada} other {# publicaciones publicadas}}",
+          "unpublish": "{count, plural, one {# publicación despublicada} other {# publicaciones despublicadas}}",
+          "delete": "{count, plural, one {# publicación eliminada} other {# publicaciones eliminadas}}",
+          "failed": "{count, plural, one {No se pudo cambiar # publicación} other {No se pudieron cambiar # publicaciones}}: {errors}",
+          "dismiss": "Cerrar"
+        },
+        "time": {
+          "scheduled": "Programada"
+        }
+      }
     },
 
     "profile": {

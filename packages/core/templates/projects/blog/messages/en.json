@@ -88,7 +88,82 @@
       "confirmPublish": "Are you sure you want to publish this post?",
       "confirmUnpublish": "Are you sure you want to unpublish this post?",
       "statusDraft": "Draft",
-      "statusPublished": "Published"
+      "statusPublished": "Published",
+      "posts": {
+        "title": "Posts",
+        "subtitle": "Manage and organize your blog content",
+        "newPost": "New Post",
+        "stats": {
+          "all": "All Posts",
+          "published": "Published",
+          "draft": "Drafts",
+          "scheduled": "Scheduled"
+        },
+        "searchPlaceholder": "Search posts...",
+        "sort": {
+          "updatedAt": "Last Updated",
+          "createdAt": "Date Created",
+          "publishedAt": "Date Published",
+          "title": "Title"
+        },
+        "status": {
+          "published": "Published",
+          "draft": "Draft",
+          "scheduled": "Scheduled"
+        },
+        "columns": {
+          "post": "Post",
+          "status": "Status",
+          "published": "Published",
+          "updated": "Updated",
+          "actions": "Actions"
+        },
+        "untitled": "Untitled",
+        "edit": "Edit",
+        "viewLive": "View Live",
+        "publish": "Publish",
+        "unpublish": "Unpublish",
+        "delete": "Delete",
+        "view": {
+          "table": "Table view",
+          "grid": "Grid view"
+        },
+        "empty": {
+          "title": "No posts found",
+          "filtered": "Try adjusting your search or filters",
+          "start": "Get started by creating your first post",
+          "create": "Create your first post"
+        },
+        "showing": "Showing {shown} of {total} posts",
+        "loadError": "The posts could not be loaded",
+        "bulk": {
+          "selected": "{count} selected",
+          "publish": "Publish selected",
+          "unpublish": "Unpublish selected",
+          "delete": "Delete selected",
+          "clear": "Clear selection",
+          "selectAll": "Select all posts",
+          "selectPost": "Select this post"
+        },
+        "deleteDialog": {
+          "title": "Delete Post",
+          "titleMany": "Delete {count} posts",
+          "description": "Are you sure you want to delete \"{title}\"? This action cannot be undone.",
+          "descriptionMany": "Are you sure you want to delete the {count} selected posts? This action cannot be undone.",
+          "cancel": "Cancel",
+          "confirm": "Delete"
+        },
+        "notice": {
+          "publish": "{count, plural, one {# post published} other {# posts published}}",
+          "unpublish": "{count, plural, one {# post unpublished} other {# posts unpublished}}",
+          "delete": "{count, plural, one {# post deleted} other {# posts deleted}}",
+          "failed": "{count, plural, one {# post could not be changed} other {# posts could not be changed}}: {errors}",
+          "dismiss": "Dismiss"
+        },
+        "time": {
+          "scheduled": "Scheduled"
+        }
+      }
     },
 
     "profile": {
