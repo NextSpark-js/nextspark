@@ -10,7 +10,7 @@
  * fixed right sidebar, and scrollable content editor only.
  */
 
-import { useState, useCallback, useEffect, use } from 'react'
+import { useState, useCallback, useEffect, useRef, use } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useLocale } from 'next-intl'
@@ -43,7 +43,7 @@ import { Switch } from '@nextsparkjs/core/components/ui/switch'
 import { WysiwygEditor } from '@/components/editor/WysiwygEditor'
 import { FeaturedImageUpload } from '@/components/editor/FeaturedImageUpload'
 import { withBasePath } from '@nextsparkjs/core/lib/base-path'
-import { publishedAtFor } from '@/lib/post-actions'
+import { publishedAtFor } from '@/lib/published-at'
 
 interface PostData {
   id: string
@@ -157,20 +157,22 @@ export default function EditPostPage({ params }: PageProps) {
     if (!post || !hasChanges || post.status !== 'draft') return
 
     const timer = setTimeout(async () => {
-      await handleSave(false)
-      setAutoSaved(true)
-      setTimeout(() => setAutoSaved(false), 2000)
+      // the check only shows when the save went through
+      if (await handleSave(false)) {
+        setAutoSaved(true)
+        setTimeout(() => setAutoSaved(false), 2000)
+      }
     }, 30000)
 
     return () => clearTimeout(timer)
   }, [post, hasChanges])
 
-  const handleSave = async (showFeedback = true, statusOverride?: 'draft' | 'published') => {
-    if (!post) return
+  const save = async (showFeedback: boolean, statusOverride?: 'draft' | 'published'): Promise<boolean> => {
+    if (!post) return false
 
     if (!post.title.trim()) {
       setError('Title is required')
-      return
+      return false
     }
 
     setSaving(true)
@@ -181,9 +183,7 @@ export default function EditPostPage({ params }: PageProps) {
     // Publishing keeps a publication date that has come and uses now otherwise (a post scheduled for later goes out now)
     const publishedAtToSave = statusToSave === 'published'
       ? (statusOverride ? publishedAtFor(post) : post.publishedAt ?? new Date().toISOString())
-      : statusToSave === 'draft'
-        ? null
-        : post.publishedAt
+      : post.publishedAt // unpublishing keeps the date (a draft is not public whatever its date), so the slug stays frozen
 
     try {
       const headers = buildHeaders(teamId)
@@ -217,10 +217,29 @@ export default function EditPostPage({ params }: PageProps) {
         setAutoSaved(true)
         setTimeout(() => setAutoSaved(false), 2000)
       }
+      return true
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save post')
+      return false
     } finally {
       setSaving(false)
+    }
+  }
+
+  // One save at a time: the auto-save and a manual Save or Publish never send two requests together (two PATCHes could land
+  // in the wrong order, two POSTs would create the post twice). A manual save waits for the one in flight; the auto-save skips.
+  const inflight = useRef<Promise<boolean> | null>(null)
+  const handleSave = async (showFeedback = true, statusOverride?: 'draft' | 'published') => {
+    while (inflight.current) {
+      if (showFeedback === false) return false
+      await inflight.current
+    }
+    const run = save(showFeedback, statusOverride)
+    inflight.current = run
+    try {
+      return await run
+    } finally {
+      inflight.current = null
     }
   }
 

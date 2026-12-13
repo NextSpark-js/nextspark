@@ -13,6 +13,7 @@ jest.mock('@nextsparkjs/core/contexts/TeamContext', () => ({
   useTeamContext: () => ({ currentTeam: mockTeamId ? { id: mockTeamId } : null }),
 }))
 jest.mock('@nextsparkjs/core/lib/permissions/hooks', () => ({ usePermissions: () => ({ canPublish: true, canDelete: true }) }))
+jest.mock('@/lib/published-at', () => jest.requireActual('../../../templates/projects/blog/lib/published-at'), { virtual: true })
 jest.mock('@/lib/post-actions', () => jest.requireActual('../../../templates/projects/blog/lib/post-actions'), { virtual: true })
 jest.mock('@nextsparkjs/core/hooks/useUserProfile', () => ({
   useUserProfile: () => ({ user: { id: 'u1' }, isLoading: false }),

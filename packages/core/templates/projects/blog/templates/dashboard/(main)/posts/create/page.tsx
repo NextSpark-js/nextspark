@@ -100,9 +100,11 @@ export default function CreatePostPage() {
 
     const timer = setTimeout(async () => {
       if (post.status === 'draft') {
-        await handleSave(false)
-        setAutoSaved(true)
-        setTimeout(() => setAutoSaved(false), 2000)
+        // the check only shows when the save went through
+        if (await handleSave(false)) {
+          setAutoSaved(true)
+          setTimeout(() => setAutoSaved(false), 2000)
+        }
       }
     }, 30000)
 
@@ -110,10 +112,10 @@ export default function CreatePostPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [post])
 
-  const handleSave = async (redirect = true, statusOverride?: 'draft' | 'published') => {
+  const save = async (redirect: boolean, statusOverride?: 'draft' | 'published'): Promise<boolean> => {
     if (!post.title.trim()) {
       setError('title-required')
-      return
+      return false
     }
 
     setSaving(true)
@@ -152,10 +154,29 @@ export default function CreatePostPage() {
       if (redirect) {
         router.push(`/dashboard/posts/${result.data.id}/edit`)
       }
+      return true
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save post')
+      return false
     } finally {
       setSaving(false)
+    }
+  }
+
+  // One save at a time: the auto-save and a manual Save or Publish never send two requests together (two PATCHes could land
+  // in the wrong order, two POSTs would create the post twice). A manual save waits for the one in flight; the auto-save skips.
+  const inflight = useRef<Promise<boolean> | null>(null)
+  const handleSave = async (redirect = true, statusOverride?: 'draft' | 'published') => {
+    while (inflight.current) {
+      if (redirect === false) return false
+      await inflight.current
+    }
+    const run = save(redirect, statusOverride)
+    inflight.current = run
+    try {
+      return await run
+    } finally {
+      inflight.current = null
     }
   }
 

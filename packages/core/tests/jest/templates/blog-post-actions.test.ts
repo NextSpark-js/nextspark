@@ -26,10 +26,10 @@ describe('postsFor', () => {
 })
 
 describe('requestFor', () => {
-  test('unpublish makes a draft with no publication date; delete has no body', () => {
+  test('unpublish makes a draft and keeps the publication date; delete has no body', () => {
     expect(requestFor('unpublish', post('b', 'published', '2026-01-02T00:00:00.000Z'))).toEqual({
       method: 'PATCH',
-      body: JSON.stringify({ status: 'draft', publishedAt: null }),
+      body: JSON.stringify({ status: 'draft' }),
     })
     expect(requestFor('delete', post('a', 'draft'))).toEqual({ method: 'DELETE' })
   })

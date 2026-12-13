@@ -260,8 +260,11 @@ export default function PostsListPage() {
   const statusLabel = (status: string) => (['published', 'draft', 'scheduled'].includes(status) ? t(`status.${status}` as 'status.draft') : status)
 
   // Selection handlers
+  // A bulk action acts on what the user can see: a selected post a filter or the search hides is left alone
+  const selected = filteredPosts.filter((post) => selectedPosts.has(post.id))
+
   const toggleSelectAll = () => {
-    if (selectedPosts.size === filteredPosts.length) {
+    if (selected.length === filteredPosts.length) {
       setSelectedPosts(new Set())
     } else {
       setSelectedPosts(new Set(filteredPosts.map((p) => p.id)))
@@ -289,7 +292,9 @@ export default function PostsListPage() {
       fetch(withBasePath(`/api/v1/posts/${post.id}`), { ...request, headers: buildHeaders(teamId), credentials: 'include' }),
     )
     const failedIds = new Set(outcome.failed.map((failure) => failure.id))
-    setSelectedPosts((prev) => new Set([...prev].filter((id) => failedIds.has(id))))
+    // the posts this action ran on leave the selection, but the ones that failed stay; the rest of the selection is kept
+    const ran = new Set(targets.map((post) => post.id))
+    setSelectedPosts((prev) => new Set([...prev].filter((id) => !ran.has(id) || failedIds.has(id))))
     if (outcome.failed.length > 0) {
       const errors = [...new Set(outcome.failed.map((failure) => failure.error))].join('; ')
       setNotice({ kind: 'error', text: `${outcome.done.length > 0 ? `${t(`notice.${action}`, { count: outcome.done.length })}. ` : ''}${t('notice.failed', { count: outcome.failed.length, errors })}` })
@@ -334,8 +339,6 @@ export default function PostsListPage() {
   }
 
   // Bulk actions
-  const selected = posts.filter((post) => selectedPosts.has(post.id))
-
   const handleBulk = async (action: Exclude<PostAction, 'delete'>) => {
     setBulkRunning(true)
     try {
@@ -480,12 +483,12 @@ export default function PostsListPage() {
 
           <div className="flex gap-2">
             {/* Bulk Actions: what the user may do to the selected posts */}
-            {bulkEnabled && selectedPosts.size > 0 && (
+            {bulkEnabled && selected.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="sm" disabled={bulkRunning} data-cy="posts-bulk-actions">
                     {bulkRunning && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-                    {t('bulk.selected', { count: selectedPosts.size })}
+                    {t('bulk.selected', { count: selected.length })}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
@@ -581,7 +584,7 @@ export default function PostsListPage() {
                     <th className="p-3 text-left w-10">
                       {bulkEnabled && (
                         <Checkbox
-                          checked={selectedPosts.size === filteredPosts.length && filteredPosts.length > 0}
+                          checked={selected.length === filteredPosts.length && filteredPosts.length > 0}
                           onCheckedChange={toggleSelectAll}
                           aria-label={t('bulk.selectAll')}
                           data-cy="posts-select-all"

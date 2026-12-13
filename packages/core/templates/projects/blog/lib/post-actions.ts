@@ -8,6 +8,9 @@
  * permissions to hide what would be refused.
  */
 
+import { publishedAtFor } from './published-at'
+
+export { publishedAtFor }
 export type PostAction = 'publish' | 'unpublish' | 'delete'
 
 export interface ActionPost {
@@ -23,15 +26,6 @@ export interface BulkOutcome {
   failed: { id: string; error: string }[]
 }
 
-/**
- * The publication date of a post that is published now: the date it already has when that has come (a post that was
- * unpublished and published again keeps it), else now. A post scheduled for later is published now, not at its date.
- */
-export function publishedAtFor(post: Pick<ActionPost, 'publishedAt'>, now: Date = new Date()): string {
-  const current = post.publishedAt ? new Date(post.publishedAt) : null
-  return current && !Number.isNaN(current.getTime()) && current <= now ? current.toISOString() : now.toISOString()
-}
-
 /** The posts of a selection an action changes: publish skips what is published, unpublish what is not. */
 export function postsFor<T extends ActionPost>(action: PostAction, posts: T[]): T[] {
   if (action === 'publish') return posts.filter(post => post.status !== 'published')
@@ -39,10 +33,14 @@ export function postsFor<T extends ActionPost>(action: PostAction, posts: T[]): 
   return posts
 }
 
-/** The request of an action on one post: a draft has no publication date, a published post has one. */
+/**
+ * The request of an action on one post. Unpublish keeps `publishedAt`: the public reads need `status = 'published'`, so
+ * the date does not make a draft public, and it keeps the slug of a post that was live frozen (the editor follows the
+ * title only for a post that never had a date).
+ */
 export function requestFor(action: PostAction, post: ActionPost): { method: 'PATCH' | 'DELETE'; body?: string } {
   if (action === 'delete') return { method: 'DELETE' }
-  const body = action === 'publish' ? { status: 'published', publishedAt: publishedAtFor(post) } : { status: 'draft', publishedAt: null }
+  const body = action === 'publish' ? { status: 'published', publishedAt: publishedAtFor(post) } : { status: 'draft' }
   return { method: 'PATCH', body: JSON.stringify(body) }
 }
 

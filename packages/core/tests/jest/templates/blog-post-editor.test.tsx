@@ -9,6 +9,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react'
 
 const push = jest.fn()
 jest.mock('@nextsparkjs/core/contexts/TeamContext', () => ({ useTeamContext: () => ({ currentTeam: { id: 'team-1' } }) }))
+jest.mock('@/lib/published-at', () => jest.requireActual('../../../templates/projects/blog/lib/published-at'), { virtual: true })
 jest.mock('@/lib/post-actions', () => jest.requireActual('../../../templates/projects/blog/lib/post-actions'), { virtual: true })
 jest.mock('next-intl', () => jest.requireActual('./helpers/blog-intl').blogIntl('en'))
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
@@ -20,6 +21,7 @@ import Create from '../../../templates/projects/blog/templates/dashboard/(main)/
 import Edit from '../../../templates/projects/blog/templates/dashboard/(main)/posts/[id]/edit/page'
 
 const fetchMock = jest.fn()
+const flush = async () => { for (let i = 0; i < 30; i++) await act(async () => {}) }
 let contentChange: (html: string) => void
 const cy = (name: string) => document.querySelector(`[data-cy="${name}"]`) as HTMLInputElement
 const type = (name: string, value: string) => fireEvent.change(cy(name), { target: { value } })
@@ -66,6 +68,35 @@ describe('create', () => {
     expect(cy('post-create-slug').value).toBe('my-own-slug')
   })
 
+  test('a failed auto-save shows its error and no "Auto-saved" check', async () => {
+    fetchMock.mockRejectedValue(new Error('Network down'))
+    render(<Create />)
+    type('post-create-title', 'Hello')
+    contentChange('<p>Body</p>')
+    await act(async () => { jest.advanceTimersByTime(30000) })
+    expect(cy('post-create-error').textContent).toContain('Network down')
+    expect(cy('post-create-autosaved')).toBeNull()
+  })
+
+  test('a second Publish click before the page re-renders waits for the first request instead of creating the post twice', async () => {
+    let finishFirst: (r: unknown) => void = () => {}
+    fetchMock
+      .mockImplementationOnce(() => new Promise(resolve => { finishFirst = resolve }))
+      .mockResolvedValue({ ok: true, status: 200, json: async () => ({ data: { id: 'p9' } }) })
+    render(<Create />)
+    type('post-create-title', 'Hello')
+    await act(async () => {
+      fireEvent.click(cy('post-create-publish'))
+      fireEvent.click(cy('post-create-publish')) // the button is still enabled: no render in between
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await act(async () => { finishFirst({ ok: true, status: 201, json: async () => ({ data: { id: 'p9' } }) }) })
+    await flush()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/posts/p9')
+    expect(fetchMock.mock.calls[1][1].method).toBe('PATCH')
+  })
+
   test('a slug that is taken says so', async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 409, json: async () => ({ error: 'A record with this value already exists' }) })
     render(<Create />)
@@ -110,5 +141,60 @@ describe('edit', () => {
     const body = JSON.parse(fetchMock.mock.calls[0][1].body)
     expect(body.status).toBe('published')
     expect(new Date(body.publishedAt).getTime()).toBeLessThanOrEqual(Date.now())
+  })
+
+  test('retitling a published post with no date leaves its address alone (it is public)', async () => {
+    await renderEdit({ title: 'Live Post', slug: 'live-post', status: 'published', publishedAt: null })
+    type('post-edit-title', 'A better title')
+    expect(cy('post-edit-slug').value).toBe('live-post')
+  })
+
+  test('a slug that is taken says so', async () => {
+    await renderEdit({ title: 'My Draft', slug: 'my-draft', status: 'draft', publishedAt: null })
+    fetchMock.mockResolvedValue({ ok: false, status: 409, json: async () => ({ error: 'A record with this value already exists' }) })
+    await act(async () => { fireEvent.click(cy('post-edit-save')) })
+    expect(cy('post-edit-error').textContent).toMatch(/slug already exists/i)
+  })
+
+  test('unpublishing keeps the publication date, so the address stays frozen when the title changes after it', async () => {
+    await renderEdit({ title: 'Live Post', slug: 'live-post', status: 'published', publishedAt: '2026-01-01T00:00:00Z' })
+    fetchMock.mockClear()
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ data: {} }) })
+    await act(async () => { fireEvent.click(cy('post-edit-unpublish')) })
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(body.status).toBe('draft')
+    expect(body.publishedAt).toBe('2026-01-01T00:00:00Z')
+    type('post-edit-title', 'Renamed after unpublishing')
+    expect(cy('post-edit-slug').value).toBe('live-post')
+  })
+
+  test('a failed auto-save shows its error and no "Saved" check', async () => {
+    await renderEdit({ title: 'My Draft', slug: 'my-draft', status: 'draft', publishedAt: null })
+    jest.useFakeTimers()
+    fetchMock.mockRejectedValue(new Error('Network down'))
+    type('post-edit-title', 'My Draft 2')
+    await act(async () => { jest.advanceTimersByTime(30000) })
+    jest.useRealTimers()
+    expect(cy('post-edit-error').textContent).toContain('Network down')
+    expect(cy('post-edit-autosaved')).toBeNull()
+  })
+
+  test('two saves are never in flight together: the second waits and is the last write', async () => {
+    await renderEdit({ title: 'My Draft', slug: 'my-draft', status: 'draft', publishedAt: null })
+    fetchMock.mockReset()
+    let finishFirst: (r: unknown) => void = () => {}
+    fetchMock
+      .mockImplementationOnce(() => new Promise(resolve => { finishFirst = resolve }))
+      .mockResolvedValue({ ok: true, status: 200, json: async () => ({ data: {} }) })
+    await act(async () => {
+      fireEvent.click(cy('post-edit-save'))
+      fireEvent.click(cy('post-edit-publish')) // both buttons are enabled until the page re-renders
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await act(async () => { finishFirst({ ok: true, status: 200, json: async () => ({ data: {} }) }) })
+    await flush()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).status).toBe('draft')
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).status).toBe('published')
   })
 })

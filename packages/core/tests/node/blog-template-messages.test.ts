@@ -132,3 +132,14 @@ test('the posts list texts are in the en and es catalogs with the same keys, and
   assert.doesNotMatch(page, />\s*(Publish All|Delete All|Unpublish|Delete|Edit|View Live)\s*</)
   assert.doesNotMatch(page, /Manage and organize|Showing \{|No posts found|just now|Yesterday/i)
 })
+
+// #717: unpublishing keeps `publishedAt`, which is only safe while every public read of a post needs status 'published'.
+test('every public read of a post requires status published, so a draft that keeps its date is never public (#717)', () => {
+  for (const file of ['lib/public-posts.ts', 'config/hooks/proxy.ts', 'api/posts/public/route.ts', 'api/authors/route.ts', 'api/authors/[username]/route.ts']) {
+    const source = fs.readFileSync(path.join(BLOG, file), 'utf8')
+    assert.match(source, /status\s*=\s*'published'/, `${file} reads posts without the published rule`)
+  }
+  // the post page read and the related-posts read of the lib each carry it
+  const lib = fs.readFileSync(path.join(BLOG, 'lib/public-posts.ts'), 'utf8')
+  assert.equal((lib.match(/status = 'published'/g) ?? []).length, 2)
+})

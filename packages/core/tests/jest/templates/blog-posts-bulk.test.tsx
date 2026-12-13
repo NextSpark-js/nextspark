@@ -9,6 +9,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 let mockPerms = { canPublish: true, canDelete: true }
 jest.mock('@nextsparkjs/core/contexts/TeamContext', () => ({ useTeamContext: () => ({ currentTeam: { id: 'team-1' } }) }))
 jest.mock('@nextsparkjs/core/lib/permissions/hooks', () => ({ usePermissions: () => mockPerms }))
+jest.mock('@/lib/published-at', () => jest.requireActual('../../../templates/projects/blog/lib/published-at'), { virtual: true })
 jest.mock('@/lib/post-actions', () => jest.requireActual('../../../templates/projects/blog/lib/post-actions'), { virtual: true })
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('next/link', () => ({ __esModule: true, default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }))
@@ -84,14 +85,14 @@ describe('bulk actions', () => {
     expect(screen.queryByText(/selected/)).toBeNull()
   })
 
-  test('unpublish sends a draft with no publication date for the published posts only', async () => {
+  test('unpublish sends a draft, keeping its publication date, for the published posts only', async () => {
     await renderList()
     select('a', 'c')
     await act(async () => { fireEvent.click(cy('posts-bulk-unpublish')) })
 
     await waitFor(() => expect(cy('posts-notice')?.textContent).toContain('1 post unpublished'))
     expect(writes()).toHaveLength(1)
-    expect(JSON.parse(writes()[0][1].body)).toEqual({ status: 'draft', publishedAt: null })
+    expect(JSON.parse(writes()[0][1].body)).toEqual({ status: 'draft' })
   })
 
   test('a post the API refuses does not stop the others, is named in the result and stays selected', async () => {
@@ -137,6 +138,41 @@ describe('bulk actions', () => {
     await act(async () => { fireEvent.click(cy('posts-publish-a')) })
     await waitFor(() => expect(cy('posts-notice')?.textContent).toContain('1 post published'))
     expect(writes()).toHaveLength(1)
+  })
+})
+
+describe('the selection and what is visible', () => {
+  test('a bulk action leaves out the selected posts a filter hides, and the counter matches', async () => {
+    await renderList()
+    select('a', 'b', 'c') // a, b drafts; c published
+    expect(cy('posts-bulk-actions').textContent).toContain('3 selected')
+    fireEvent.click(cy('posts-stat-draft'))
+    expect(cy('posts-row-c')).toBeNull()
+    expect(cy('posts-bulk-actions').textContent).toContain('2 selected')
+    fireEvent.click(cy('posts-bulk-delete'))
+    await screen.findByRole('dialog')
+    await act(async () => { fireEvent.click(cy('posts-delete-confirm')) })
+    await waitFor(() => expect(cy('posts-notice')?.textContent).toContain('2 posts deleted'))
+    expect(writes().map(([url]) => url)).toEqual(['/api/v1/posts/a', '/api/v1/posts/b'])
+    expect(stored.map(p => p.id)).toEqual(['c'])
+  })
+
+  test('an action on one row keeps the rest of the selection', async () => {
+    await renderList()
+    select('a', 'b')
+    await act(async () => { fireEvent.click(cy('posts-publish-a')) })
+    await waitFor(() => expect(cy('posts-notice')?.textContent).toContain('1 post published'))
+    expect(cy('posts-bulk-actions').textContent).toContain('1 selected') // b is still selected
+  })
+
+  test('a date that has not come is shown as a date, not as a negative age', async () => {
+    const future = new Date(Date.now() + 5 * 86400000)
+    stored = [post('a', 'published', { publishedAt: future.toISOString() })]
+    await renderList()
+    const expected = future.toLocaleDateString('en', { month: 'short', day: 'numeric', year: future.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined })
+    const cell = cy('posts-row-a').querySelectorAll('td')[3]
+    expect(cell.textContent).toBe(expected)
+    expect(cy('posts-row-a').textContent).not.toMatch(/-\d|ago/)
   })
 })
 
