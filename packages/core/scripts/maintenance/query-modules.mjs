@@ -91,7 +91,6 @@ export const QUERY_MODULES_EXCLUDED = Object.freeze({
   'routes/dashboard/settings/invoices/[invoiceNumber]/page': CORE_ROUTE,
   'routes/dashboard/settings/invoices/page': CORE_ROUTE,
   'routes/dashboard/settings/layout': CORE_ROUTE,
-  'routes/dashboard/settings/notifications/page': CORE_ROUTE,
   'routes/dashboard/settings/page': CORE_ROUTE,
   'routes/dashboard/settings/password/page': CORE_ROUTE,
   'routes/dashboard/settings/plans/page': CORE_ROUTE,
