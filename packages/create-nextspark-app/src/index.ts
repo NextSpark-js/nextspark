@@ -17,7 +17,7 @@ program
   .description('Create a new NextSpark SaaS project')
   .version(pkg.version)
   .argument('[project-name]', 'Name of the project')
-  .option('--teams <mode>', `Team mode (${TEAM_MODES.join(', ')}); asked in the prompts when absent; the default is the template's own: blog single-user, crm single-tenant, else multi-tenant)`)
+  .option('--teams <mode>', `Team mode (${TEAM_MODES.join(', ')}); asked in the prompts when absent; the default is the template's own: blog single-user, crm single-tenant, else multi-tenant`)
   .option('--billing <model>', `Billing model (${BILLING_MODELS.join(', ')}); anything but free turns the billing routes on and is experimental; asked in the prompts when absent (default with --yes: free)`)
   .addOption(new Option('--preset <preset>').hideHelp())
   .option('--type <type>', `Project type (${PROJECT_TYPES.join(', ')}; default: web)`)
