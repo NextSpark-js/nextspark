@@ -44,13 +44,13 @@ const SESSIONS_URL = '/api/v1/users/me/sessions'
 
 async function fetchSessions(): Promise<SessionsData> {
   const response = await fetch(withBasePath(SESSIONS_URL), { credentials: 'include' })
-  if (!response.ok) throw new Error(`Sessions request failed (${response.status})`)
+  if (!response.ok) throw new Error(String(response.status))
   return (await response.json()).data
 }
 
 async function revokeSessions(id?: string): Promise<void> {
   const response = await fetch(withBasePath(id ? `${SESSIONS_URL}/${encodeURIComponent(id)}` : SESSIONS_URL), { method: 'DELETE', credentials: 'include' })
-  if (!response.ok) throw new Error(`Sign-out request failed (${response.status})`)
+  if (!response.ok) throw new Error(String(response.status))
 }
 
 function SecurityPage() {
