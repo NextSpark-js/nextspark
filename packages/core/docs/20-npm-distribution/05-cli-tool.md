@@ -143,7 +143,7 @@ stylesheet that the generated root layout imports (`@/styles/globals.css`) durin
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `NEXTSPARK_DEBUG` | - | Enable debug output |
+| `NEXTSPARK_DEBUG` | - | Enable debug output (`true` or `1`) |
 
 ## Command Reference
 

@@ -39,4 +39,17 @@ describe('GET /api/v1/cron/process authentication', () => {
     expect((await call({})).status).toBe(401)
     expect(processPendingActions).not.toHaveBeenCalled()
   })
+
+  it('answers 500 and processes nothing when CRON_SECRET is empty or unset, whatever the request sends', async () => {
+    for (const value of ['', undefined]) {
+      if (value === undefined) delete process.env.CRON_SECRET
+      else process.env.CRON_SECRET = value
+      for (const headers of [{ 'x-cron-secret': '' }, { authorization: 'Bearer ' }, { authorization: 'Bearer' }, {}]) {
+        const response = await call(headers)
+        expect(response.status).toBe(500)
+        expect(await response.json()).toMatchObject({ code: 'CRON_SECRET_NOT_CONFIGURED' })
+      }
+    }
+    expect(processPendingActions).not.toHaveBeenCalled()
+  })
 })
