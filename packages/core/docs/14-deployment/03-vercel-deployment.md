@@ -59,7 +59,7 @@ Rate limits and audit logs use the client address Vercel sets. With `NEXTSPARK_C
 
 ### First Deployment
 
-> Staging uses `vercel deploy --target=staging`, which needs a Vercel environment named `staging` (custom environments need a paid plan). Without it, Vercel makes a preview deployment instead.
+> Staging uses `vercel deploy --target=staging`, which needs a Vercel environment named `staging` (custom environments need a paid plan). Without it, deploy staging as a preview with `vercel`.
 
 ```bash
 # Deploy to staging (first time)
@@ -218,7 +218,7 @@ const DEPLOYMENT_SCOPES = {
   
   staging: {
     command: 'vercel deploy --target=staging',
-    environment: 'staging (a Vercel custom environment; a preview deployment without it)',
+    environment: 'staging (a Vercel custom environment; without it, deploy staging as a preview with vercel)',
     domain: 'stg-app.yourdomain.com',
     variables: 'Preview scope',
   },

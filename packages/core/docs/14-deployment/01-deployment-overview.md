@@ -55,7 +55,7 @@ vercel login
 vercel deploy --target=staging
 ```
 
-> Staging uses `vercel deploy --target=staging`, which needs a Vercel environment named `staging` (custom environments need a paid plan). Without it, Vercel makes a preview deployment instead.
+> Staging uses `vercel deploy --target=staging`, which needs a Vercel environment named `staging` (custom environments need a paid plan). Without it, deploy staging as a preview with `vercel`.
 
 ### Subsequent Deployments
 
