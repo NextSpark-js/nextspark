@@ -156,7 +156,16 @@ for (const template of fs.readdirSync(TEMPLATES)) {
     assert.ok(locales.length > 0, `${template} ships no messages`)
     // The template's locale over its own English, as the runtime reads it (fallback chain locale -> en): a key only
     // en and es hold renders in English in fr, de, it and pt (#694).
-    const byLocale = Object.fromEntries(locales.map(l => [l, merge(merge(coreMessages(LOCALES.includes(l) ? l : 'en'), l === 'en' ? {} : own.en ?? {}), own[l])]))
+    // An entity's messages (`entities/<name>/messages/<locale>.json`) are the namespace `<name>`, over its own English too.
+    const entityMessages = (l: string): Json => {
+      const dir = path.join(TEMPLATES, template, 'entities')
+      const read = (name: string, loc: string): Json => {
+        const f = path.join(dir, name, 'messages', `${loc}.json`)
+        return fs.existsSync(f) ? readJson(f) : {}
+      }
+      return Object.fromEntries((fs.existsSync(dir) ? fs.readdirSync(dir) : []).map(name => [name, merge(read(name, 'en'), read(name, l))]))
+    }
+    const byLocale = Object.fromEntries(locales.map(l => [l, merge(merge(merge(coreMessages(LOCALES.includes(l) ? l : 'en'), l === 'en' ? {} : own.en ?? {}), own[l]), entityMessages(l))]))
     const files = ['components', 'templates', 'blocks', 'lib'].flatMap(d => walk(path.join(TEMPLATES, template, d)))
     assert.deepEqual(missing(files, byLocale), [])
   })

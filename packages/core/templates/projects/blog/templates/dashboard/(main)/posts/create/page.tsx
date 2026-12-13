@@ -73,7 +73,7 @@ function generateSlug(title: string): string {
 export default function CreatePostPage() {
   const router = useRouter()
   const locale = useLocale()
-  const t = useTranslations('blogDashboard.editor')
+  const t = useTranslations('posts.dashboard.editor')
   const teamId = useTeamContext().currentTeam?.id
   const [post, setPost] = useState<PostData>({
     title: '',
@@ -322,16 +322,6 @@ export default function CreatePostPage() {
               value={post.content}
               onChange={(content) => setPost(prev => ({ ...prev, content }))}
               placeholder={t('contentPlaceholder')}
-              labels={{
-                undo: t('toolbar.undo'), redo: t('toolbar.redo'), bold: t('toolbar.bold'), italic: t('toolbar.italic'),
-                underline: t('toolbar.underline'), strikeThrough: t('toolbar.strikeThrough'), heading1: t('toolbar.heading1'),
-                heading2: t('toolbar.heading2'), heading3: t('toolbar.heading3'), bulletList: t('toolbar.bulletList'),
-                numberedList: t('toolbar.numberedList'), quote: t('toolbar.quote'), codeBlock: t('toolbar.codeBlock'),
-                link: t('toolbar.link'), image: t('toolbar.image'), horizontalLine: t('toolbar.horizontalLine'),
-                edit: t('toolbar.edit'), preview: t('toolbar.preview'), nothingToPreview: t('toolbar.nothingToPreview'),
-                placeholder: t('toolbar.placeholder'), enterUrl: t('toolbar.enterUrl'), enterImageUrl: t('toolbar.enterImageUrl'),
-                shortcuts: t('toolbar.shortcuts'), wordCount: (count: number) => t('toolbar.words', { count }),
-              }}
               className="h-full flex flex-col"
               autoFocus
             />
@@ -411,10 +401,6 @@ export default function CreatePostPage() {
                     onSelect={(categoryIds) => setPost(prev => ({ ...prev, categoryIds }))}
                     tags={post.tagsText}
                     onTags={(tagsText) => setPost(prev => ({ ...prev, tagsText }))}
-                    labels={{
-                      categories: t('categories'), noCategories: t('noCategories'), createCategories: t('createCategories'),
-                      categoriesFailed: t('categoriesFailed'), tags: t('tags'), tagsPlaceholder: t('tagsPlaceholder'), tagsHint: t('tagsHint'),
-                    }}
                   />
 
                   {/* Featured Image */}
@@ -423,10 +409,6 @@ export default function CreatePostPage() {
                     <FeaturedImageUpload
                       value={post.featuredImage}
                       onChange={(url) => setPost(prev => ({ ...prev, featuredImage: url }))}
-                      labels={{
-                        clickToUpload: t('image.clickToUpload'), orDragAndDrop: t('image.orDragAndDrop'), formats: t('image.formats'),
-                        preview: t('image.preview'), notAnImage: t('image.notAnImage'), tooBig: t('image.tooBig'), failed: t('image.failed'),
-                      }}
                     />
                   </div>
 

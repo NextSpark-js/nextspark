@@ -1,13 +1,14 @@
 /**
  * `next-intl` for the tests of the blog template's client pages: `useTranslations` answers from the template's own
- * catalog (`messages/<locale>.json`), plurals included, one translator per namespace as the real hook does.
+ * catalog (`messages/<locale>.json`, plus the posts entity's under `posts`, as the dashboard receives it), plurals included, one translator per namespace as the real hook does.
  * Use as `jest.mock('next-intl', () => jest.requireActual('./helpers/blog-intl').blogIntl('en'))`.
  */
 const path = require('path')
 const { format } = jest.requireActual('../../__mocks__/next-intl-server.js')
 
 function blogIntl(locale) {
-  const messages = require(path.join(__dirname, '../../../../templates/projects/blog/messages', `${locale}.json`))
+  const blog = path.join(__dirname, '../../../../templates/projects/blog')
+  const messages = { ...require(path.join(blog, 'messages', `${locale}.json`)), posts: require(path.join(blog, 'entities/posts/messages', `${locale}.json`)) }
   const translators = new Map()
   const useTranslations = namespace => {
     if (!translators.has(namespace)) {

@@ -168,7 +168,7 @@ interface Notice {
 
 export default function PostsListPage() {
   const locale = useLocale()
-  const t = useTranslations('blogDashboard.posts')
+  const t = useTranslations('posts.dashboard.posts')
   const router = useRouter()
   const teamId = useTeamContext().currentTeam?.id
   const { canPublish, canDelete } = usePermissions(POST_PERMISSIONS)
@@ -301,11 +301,12 @@ export default function PostsListPage() {
     // the posts this action ran on leave the selection, but the ones that failed stay; the rest of the selection is kept
     const ran = new Set(targets.map((post) => post.id))
     setSelectedPosts((prev) => new Set([...prev].filter((id) => !ran.has(id) || failedIds.has(id))))
+    const doneText = t(`notice.${action}`, { count: outcome.done.length })
     if (outcome.failed.length > 0) {
       const errors = [...new Set(outcome.failed.map((failure) => failure.error))].join('; ')
-      setNotice({ kind: 'error', text: `${outcome.done.length > 0 ? `${t(`notice.${action}`, { count: outcome.done.length })}. ` : ''}${t('notice.failed', { count: outcome.failed.length, errors })}` })
+      setNotice({ kind: 'error', text: `${outcome.done.length > 0 ? `${doneText}. ` : ''}${t('notice.failed', { count: outcome.failed.length, errors })}` })
     } else {
-      setNotice({ kind: 'success', text: t(`notice.${action}`, { count: outcome.done.length }) })
+      setNotice({ kind: 'success', text: doneText })
     }
     await fetchPosts(true)
     return outcome.failed.length === 0

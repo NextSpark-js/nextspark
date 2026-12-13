@@ -12,6 +12,7 @@
  */
 
 import { useRef, useCallback, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@nextsparkjs/core/lib/utils'
 import { Button } from '@nextsparkjs/core/components/ui/button'
 import { postHtmlHasUnsafeMarkup, sanitizePostHtml } from '@/lib/sanitize-post-html'
@@ -43,42 +44,13 @@ interface WysiwygEditorProps {
   className?: string
   minHeight?: string
   autoFocus?: boolean
-  labels?: Partial<typeof DEFAULT_LABELS>
-}
-
-/** The texts of the editor: English unless the page passes its own (the blog's dashboard pages pass the ones of its catalog). */
-export const DEFAULT_LABELS = {
-  undo: 'Undo',
-  redo: 'Redo',
-  bold: 'Bold (Ctrl+B)',
-  italic: 'Italic (Ctrl+I)',
-  underline: 'Underline (Ctrl+U)',
-  strikeThrough: 'Strikethrough',
-  heading1: 'Heading 1',
-  heading2: 'Heading 2',
-  heading3: 'Heading 3',
-  bulletList: 'Bullet List',
-  numberedList: 'Numbered List',
-  quote: 'Quote',
-  codeBlock: 'Code Block',
-  link: 'Insert Link',
-  image: 'Insert Image',
-  horizontalLine: 'Horizontal Line',
-  edit: 'Edit',
-  preview: 'Preview',
-  nothingToPreview: 'Nothing to preview...',
-  placeholder: 'Start writing...',
-  enterUrl: 'Enter URL:',
-  enterImageUrl: 'Enter image URL:',
-  shortcuts: 'Shortcuts: # H1, ## H2, ### H3, - List, 1. Numbered, > Quote',
-  wordCount: (count: number) => `${count} words`,
 }
 
 interface ToolbarButton {
   icon: React.ReactNode
   command: string
   value?: string
-  label: Exclude<keyof typeof DEFAULT_LABELS, 'wordCount'>
+  label: string
 }
 
 const TOOLBAR_GROUPS: ToolbarButton[][] = [
@@ -133,10 +105,9 @@ export function WysiwygEditor({
   className,
   minHeight = '400px',
   autoFocus = false,
-  labels
 }: WysiwygEditorProps) {
-  const text = { ...DEFAULT_LABELS, ...labels }
-  const placeholder = placeholderProp ?? text.placeholder
+  const t = useTranslations('posts.dashboard.editor.toolbar')
+  const placeholder = placeholderProp ?? t('placeholder')
   const editorRef = useRef<HTMLDivElement>(null)
   const [isPreview, setIsPreview] = useState(false)
   const [isFocused, setIsFocused] = useState(false)
@@ -196,12 +167,12 @@ export function WysiwygEditor({
 
   const execCommand = useCallback((command: string, value?: string) => {
     if (command === 'createLink') {
-      const url = prompt(text.enterUrl)
+      const url = prompt(t('enterUrl'))
       if (url) {
         document.execCommand('createLink', false, url)
       }
     } else if (command === 'insertImage') {
-      const url = prompt(text.enterImageUrl)
+      const url = prompt(t('enterImageUrl'))
       if (url) {
         document.execCommand('insertImage', false, url)
       }
@@ -218,7 +189,7 @@ export function WysiwygEditor({
 
     // Keep focus on editor
     editorRef.current?.focus()
-  }, [onChange, text.enterUrl, text.enterImageUrl])
+  }, [onChange, t])
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     // Keyboard shortcuts
@@ -312,7 +283,7 @@ export function WysiwygEditor({
                 size="sm"
                 className="h-8 w-8 p-0"
                 onClick={() => execCommand(button.command, button.value)}
-                title={text[button.label]}
+                title={t(button.label)}
                 data-cy={`wysiwyg-${button.command}${button.value ? `-${button.value}` : ''}`}
               >
                 {button.icon}
@@ -337,12 +308,12 @@ export function WysiwygEditor({
             {isPreview ? (
               <>
                 <EyeOff className="h-4 w-4 mr-1" />
-                {text.edit}
+                {t('edit')}
               </>
             ) : (
               <>
                 <Eye className="h-4 w-4 mr-1" />
-                {text.preview}
+                {t('preview')}
               </>
             )}
           </Button>
@@ -354,7 +325,7 @@ export function WysiwygEditor({
         <div
           className="flex-1 min-h-0 prose prose-sm max-w-none p-4 overflow-auto"
           style={{ minHeight }}
-          dangerouslySetInnerHTML={{ __html: sanitizePostHtml(value || `<p class="text-muted-foreground">${text.nothingToPreview}</p>`) }}
+          dangerouslySetInnerHTML={{ __html: sanitizePostHtml(value || `<p class="text-muted-foreground">${t('nothingToPreview')}</p>`) }}
           data-cy="wysiwyg-preview"
         />
       ) : (
@@ -408,10 +379,10 @@ export function WysiwygEditor({
       {/* Status Bar */}
       <div className="shrink-0 flex items-center justify-between px-4 py-2 border-t border-border bg-muted/30 text-xs text-muted-foreground" data-cy="wysiwyg-statusbar">
         <span data-cy="wysiwyg-shortcuts">
-          {text.shortcuts}
+          {t('shortcuts')}
         </span>
         <span data-cy="wysiwyg-wordcount">
-          {text.wordCount(value.replace(/<[^>]*>/g, '').split(/\s+/).filter(Boolean).length)}
+          {t('words', { count: value.replace(/<[^>]*>/g, '').split(/\s+/).filter(Boolean).length })}
         </span>
       </div>
     </div>
