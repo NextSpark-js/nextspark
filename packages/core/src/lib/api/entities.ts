@@ -8,6 +8,7 @@ import { getClientEntityApiPath, getClientEntityConfigs } from '../entities/clie
 import { withBasePath, withBasePathIfInApp } from '../base-path'
 import { resolveAppUrl } from '../utils/base-url'
 import { BUILDER_SOURCE_HEADER, TEAM_ID_HEADER } from './client-headers'
+import { hookError, type HookErrorCode } from '../../hooks/hook-error'
 
 /**
  * Entity mutations that succeeded in this tab (create, update, delete, bulk operation, and any other write through
@@ -120,6 +121,21 @@ function buildHeaders(additionalHeaders: Record<string, string> = {}): Record<st
 /**
  * Generic entity API client
  */
+/**
+ * The error of a failed entity request (#722): the English text a project sees today, with a `code` the page translates
+ * (`entities.errors.<code>`). A status the caller gave no text for shows the API's own message when it sent one.
+ */
+const STATUS_CODES: Record<number, HookErrorCode> = { 401: 'ENTITY_UNAUTHORIZED', 403: 'ENTITY_FORBIDDEN', 404: 'ENTITY_ITEM_NOT_FOUND', 400: 'ENTITY_INVALID_DATA' }
+function entityError(response: Response, errorData: { message?: string }, entityType: string, fallbackCode: HookErrorCode, fallback: string, texts: Record<number, string>) {
+  const { status } = response
+  const text = status >= 500 ? 'Internal server error. Please try again later.' : texts[status]
+  const apiMessage = errorData.message && !errorData.message.includes('API key') ? errorData.message : undefined
+  const code = status >= 500 ? 'ENTITY_SERVER_ERROR' : STATUS_CODES[status]
+  if (text) return hookError(code, text, { status })
+  if (apiMessage) return hookError('ENTITY_REQUEST_FAILED', apiMessage, { status, serverMessage: apiMessage })
+  return hookError(fallbackCode, fallback, { status, values: { entity: entityType, entities: entityType } })
+}
+
 export class EntityApiClient {
   private baseUrl: string
 
@@ -199,16 +215,7 @@ export class EntityApiClient {
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
 
-      // Create user-friendly error messages
-      let userMessage = `Failed to load ${entityType}`
-
-      if (response.status === 401) {
-        userMessage = 'You do not have permission to access this data. Please sign in again.'
-      } else if (response.status === 403) {
-        userMessage = 'You do not have the necessary permissions to perform this action.'
-      } else if (response.status === 404) {
-        userMessage = 'The requested data was not found.'
-      } else if (response.status === 400 && errorData.code === 'TEAM_CONTEXT_REQUIRED') {
+      if (response.status === 400 && errorData.code === 'TEAM_CONTEXT_REQUIRED') {
         // Team context not yet loaded - this is expected during initial load
         // Return empty response to allow UI to show loading state
         console.warn('[EntityApiClient] Team context not ready yet, returning empty list')
@@ -225,13 +232,9 @@ export class EntityApiClient {
             hasPrevPage: false
           }
         } as EntityListResponse
-      } else if (response.status >= 500) {
-        userMessage = 'Internal server error. Please try again later.'
-      } else if (errorData.message && !errorData.message.includes('API key')) {
-        userMessage = errorData.message
       }
 
-      throw new Error(userMessage)
+      throw entityError(response, errorData, entityType, 'ENTITY_LIST_FAILED', `Failed to load ${entityType}`, { 401: 'You do not have permission to access this data. Please sign in again.', 403: 'You do not have the necessary permissions to perform this action.', 404: 'The requested data was not found.' })
     }
 
     return response.json()
@@ -256,23 +259,7 @@ export class EntityApiClient {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
-      
-      // Create user-friendly error messages
-      let userMessage = `Failed to load ${entityType}`
-
-      if (response.status === 401) {
-        userMessage = 'You do not have permission to access this data. Please sign in again.'
-      } else if (response.status === 403) {
-        userMessage = 'You do not have the necessary permissions to perform this action.'
-      } else if (response.status === 404) {
-        userMessage = 'The requested item was not found.'
-      } else if (response.status >= 500) {
-        userMessage = 'Internal server error. Please try again later.'
-      } else if (errorData.message && !errorData.message.includes('API key')) {
-        userMessage = errorData.message
-      }
-
-      throw new Error(userMessage)
+      throw entityError(response, errorData, entityType, 'ENTITY_FETCH_FAILED', `Failed to load ${entityType}`, { 401: 'You do not have permission to access this data. Please sign in again.', 403: 'You do not have the necessary permissions to perform this action.', 404: 'The requested item was not found.' })
     }
 
     const result = await response.json()
@@ -293,23 +280,7 @@ export class EntityApiClient {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
-      
-      // Create user-friendly error messages
-      let userMessage = `Failed to create ${entityType}`
-
-      if (response.status === 401) {
-        userMessage = 'You do not have permission to create this item. Please sign in again.'
-      } else if (response.status === 403) {
-        userMessage = 'You do not have the necessary permissions to create this item.'
-      } else if (response.status === 400) {
-        userMessage = 'The provided data is not valid. Please review the form.'
-      } else if (response.status >= 500) {
-        userMessage = 'Internal server error. Please try again later.'
-      } else if (errorData.message && !errorData.message.includes('API key')) {
-        userMessage = errorData.message
-      }
-
-      throw new Error(userMessage)
+      throw entityError(response, errorData, entityType, 'ENTITY_CREATE_FAILED', `Failed to create ${entityType}`, { 401: 'You do not have permission to create this item. Please sign in again.', 403: 'You do not have the necessary permissions to create this item.', 400: 'The provided data is not valid. Please review the form.' })
     }
 
     entityMutations++
@@ -331,25 +302,7 @@ export class EntityApiClient {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
-      
-      // Create user-friendly error messages
-      let userMessage = `Failed to update ${entityType}`
-
-      if (response.status === 401) {
-        userMessage = 'You do not have permission to update this item. Please sign in again.'
-      } else if (response.status === 403) {
-        userMessage = 'You do not have the necessary permissions to update this item.'
-      } else if (response.status === 404) {
-        userMessage = 'The item you are trying to update was not found.'
-      } else if (response.status === 400) {
-        userMessage = 'The provided data is not valid. Please review the form.'
-      } else if (response.status >= 500) {
-        userMessage = 'Internal server error. Please try again later.'
-      } else if (errorData.message && !errorData.message.includes('API key')) {
-        userMessage = errorData.message
-      }
-
-      throw new Error(userMessage)
+      throw entityError(response, errorData, entityType, 'ENTITY_UPDATE_FAILED', `Failed to update ${entityType}`, { 401: 'You do not have permission to update this item. Please sign in again.', 403: 'You do not have the necessary permissions to update this item.', 404: 'The item you are trying to update was not found.', 400: 'The provided data is not valid. Please review the form.' })
     }
 
     entityMutations++
@@ -370,23 +323,7 @@ export class EntityApiClient {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
-      
-      // Create user-friendly error messages
-      let userMessage = `Failed to delete ${entityType}`
-
-      if (response.status === 401) {
-        userMessage = 'You do not have permission to delete this item. Please sign in again.'
-      } else if (response.status === 403) {
-        userMessage = 'You do not have the necessary permissions to delete this item.'
-      } else if (response.status === 404) {
-        userMessage = 'The item you are trying to delete was not found.'
-      } else if (response.status >= 500) {
-        userMessage = 'Internal server error. Please try again later.'
-      } else if (errorData.message && !errorData.message.includes('API key')) {
-        userMessage = errorData.message
-      }
-
-      throw new Error(userMessage)
+      throw entityError(response, errorData, entityType, 'ENTITY_DELETE_FAILED', `Failed to delete ${entityType}`, { 401: 'You do not have permission to delete this item. Please sign in again.', 403: 'You do not have the necessary permissions to delete this item.', 404: 'The item you are trying to delete was not found.' })
     }
 
     entityMutations++

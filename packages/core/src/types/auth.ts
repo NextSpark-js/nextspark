@@ -22,6 +22,14 @@ export type AuthErrorCode =
   | 'DOMAIN_NOT_ALLOWED'
   | 'SIGNUP_RESTRICTED'
   | 'EMAIL_SEND_FAILED'
+  | 'INVALID_EMAIL_OR_PASSWORD'
+  | 'INVALID_PASSWORD'
+  | 'USER_ALREADY_EXISTS'
+  | 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL'
+  | 'INVALID_TOKEN'
+  | 'INVALID_OTP'
+  | 'OTP_EXPIRED'
+  | 'TOO_MANY_ATTEMPTS'
 
 /**
  * Authentication error with code mapping

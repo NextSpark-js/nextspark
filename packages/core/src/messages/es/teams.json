@@ -194,7 +194,18 @@
     "TEAM_OWNERSHIP_TRANSFER_FAILED": "No se pudo transferir la propiedad",
     "TEAM_INVITATIONS_FETCH_FAILED": "No se pudieron cargar las invitaciones",
     "TEAM_INVITATION_ACCEPT_FAILED": "No se pudo aceptar la invitación",
-    "TEAM_INVITATION_DECLINE_FAILED": "No se pudo rechazar la invitación"
+    "TEAM_INVITATION_DECLINE_FAILED": "No se pudo rechazar la invitación",
+    "ALREADY_MEMBER": "Esta persona ya es miembro del equipo",
+    "INVITATION_EXISTS": "Ya hay una invitación pendiente para este correo",
+    "ROLE_HIERARCHY_VIOLATION": "Solo puedes invitar con un rol inferior al tuyo",
+    "RATE_LIMIT_EXCEEDED": "Demasiados intentos. Inténtalo de nuevo en unos minutos.",
+    "EMAIL_SEND_FAILED": "No se pudo enviar el correo de la invitación. Inténtalo más tarde.",
+    "FORBIDDEN": "No tienes permiso para realizar esta acción",
+    "TEAM_NOT_FOUND": "No se encontró el equipo",
+    "INVITATION_NOT_FOUND": "No se encontró la invitación",
+    "INVITATION_EXPIRED": "Esta invitación expiró",
+    "INVITATION_NOT_PENDING": "Esta invitación ya no está pendiente",
+    "EMAIL_MISMATCH": "Esta invitación fue enviada a otra dirección de correo"
   },
 
   "empty": {

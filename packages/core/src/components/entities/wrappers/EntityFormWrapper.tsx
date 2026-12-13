@@ -14,6 +14,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { hookErrorMessage } from '../../../hooks/hook-error-message'
 import React, { useCallback, useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { EntityForm } from '../EntityForm'
@@ -48,6 +49,7 @@ export function EntityFormWrapper({
   headerActions: additionalHeaderActions
 }: EntityFormWrapperProps) {
   const text = useTranslations('entities.wrapper')
+  const errorTexts = useTranslations('entities')
   // Nothing is requested while there is no user: during a sign-out the session store empties before the page is left,
   // and a load started then is answered with a 401.
   const { user } = useAuth()
@@ -138,10 +140,10 @@ export function EntityFormWrapper({
     } catch (error) {
       const failure = error instanceof Error ? error : new Error(text(mode === 'create' ? 'createEntityFailed' : 'editEntityFailed', { entity: entityType }))
       console.error(`❌ Failed to ${mode} ${entityType}:`, failure)
-      setSubmitError(failure.message)
+      setSubmitError(hookErrorMessage(failure, errorTexts))
       onError?.(failure)
     }
-  }, [entityType, mode, id, hiddenFields, onSuccess, onError, text])
+  }, [entityType, mode, id, hiddenFields, onSuccess, onError, text, errorTexts])
 
   // An edit form waits for its record: rendered earlier it would show fields the record turns out not to have.
   // Only when it will load one (config known and enabled, signed in), so a config error still reaches the Alert below.

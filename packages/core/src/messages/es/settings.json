@@ -105,8 +105,7 @@
     "errors": {
       "updateFailed": "No se pudo actualizar el perfil",
       "deleteFailed": "No se pudo eliminar la cuenta",
-      "PROFILE_FETCH_FAILED": "No se pudo cargar tu perfil",
-      "PROFILE_UPDATE_FAILED": "No se pudo actualizar tu perfil"
+      "invalidData": "Algunos campos no son válidos. Revisa el formulario."
     }
   },
   "password": {

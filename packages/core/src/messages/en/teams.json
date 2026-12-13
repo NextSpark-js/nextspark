@@ -178,7 +178,18 @@
     "TEAM_OWNERSHIP_TRANSFER_FAILED": "Could not transfer ownership",
     "TEAM_INVITATIONS_FETCH_FAILED": "Could not load the invitations",
     "TEAM_INVITATION_ACCEPT_FAILED": "Could not accept the invitation",
-    "TEAM_INVITATION_DECLINE_FAILED": "Could not decline the invitation"
+    "TEAM_INVITATION_DECLINE_FAILED": "Could not decline the invitation",
+    "ALREADY_MEMBER": "This person is already a member of the team",
+    "INVITATION_EXISTS": "There is already a pending invitation for this email",
+    "ROLE_HIERARCHY_VIOLATION": "You can only invite people to a role below your own",
+    "RATE_LIMIT_EXCEEDED": "Too many attempts. Try again in a few minutes.",
+    "EMAIL_SEND_FAILED": "The invitation email could not be sent. Try again later.",
+    "FORBIDDEN": "You don't have permission to perform this action",
+    "TEAM_NOT_FOUND": "Team not found",
+    "INVITATION_NOT_FOUND": "Invitation not found",
+    "INVITATION_EXPIRED": "This invitation has expired",
+    "INVITATION_NOT_PENDING": "This invitation is no longer pending",
+    "EMAIL_MISMATCH": "This invitation was sent to a different email address"
   },
 
   "empty": {

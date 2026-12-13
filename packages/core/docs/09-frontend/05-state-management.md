@@ -8,14 +8,15 @@ State management is one of the most critical aspects of building robust React ap
 
 1. [State Hierarchy](#state-hierarchy)
 2. [Server State with TanStack Query](#server-state-with-tanstack-query)
-3. [URL State Management](#url-state-management)
-4. [Component State](#component-state)
-5. [Context API for UI State](#context-api-for-ui-state)
-6. [Modern React 19 Patterns](#modern-react-19-patterns)
-7. [useEffect Guidelines](#useeffect-guidelines)
-8. [Entity Registry Integration](#entity-registry-integration)
-9. [Best Practices](#best-practices)
-10. [Anti-Patterns to Avoid](#anti-patterns-to-avoid)
+3. [Translated errors](#translated-errors)
+4. [URL State Management](#url-state-management)
+5. [Component State](#component-state)
+6. [Context API for UI State](#context-api-for-ui-state)
+7. [Modern React 19 Patterns](#modern-react-19-patterns)
+8. [useEffect Guidelines](#useeffect-guidelines)
+9. [Entity Registry Integration](#entity-registry-integration)
+10. [Best Practices](#best-practices)
+11. [Anti-Patterns to Avoid](#anti-patterns-to-avoid)
 
 ---
 
@@ -117,7 +118,7 @@ export function useEntityQuery(options: UseEntityQueryOptions) {
       )
 
       if (!response.ok) {
-        throw new Error(`Failed to fetch ${entityConfig.names.plural}`)
+        throw hookError('ENTITY_LIST_FAILED', `Failed to fetch ${entityConfig.names.plural}`, { status: response.status })
       }
 
       return response.json()
@@ -160,7 +161,7 @@ export function useEntityMutations(options: UseEntityMutationsOptions) {
 
       if (!response.ok) {
         const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to create')
+        throw hookError('ENTITY_CREATE_FAILED', 'Failed to create', { status: response.status, ...(await readErrorBody(response)) })
       }
 
       return response.json()
@@ -221,7 +222,7 @@ export function useEntityMutations(options: UseEntityMutationsOptions) {
 
       if (!response.ok) {
         const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to update')
+        throw hookError('ENTITY_UPDATE_FAILED', 'Failed to update', { status: response.status, ...(await readErrorBody(response)) })
       }
 
       return response.json()
@@ -275,7 +276,7 @@ export function useEntityMutations(options: UseEntityMutationsOptions) {
       })
 
       if (!response.ok) {
-        throw new Error('Failed to delete')
+        throw hookError('ENTITY_DELETE_FAILED', 'Failed to delete', { status: response.status })
       }
 
       return { id }
@@ -384,6 +385,52 @@ function ProductList() {
 ```
 
 `useEntityMutations` returns `create(data)`, `update({ id, data })`, `delete(id)`, `bulkDelete(ids)` and the `isCreating`, `isUpdating`, `isDeleting` flags. The top bar search uses `useEntitySearch`.
+
+---
+
+## Translated errors
+
+A hook that talks to the API must not throw a fixed English text for the user to read: in a project in another language that text would show as is. It throws a typed error, and the component that shows it translates it.
+
+```typescript
+import { hookError } from '@nextsparkjs/core/hooks'
+
+if (!response.ok) {
+  // `message` stays English (code that reads `error.message` keeps working); `code` is what the UI translates
+  throw hookError('TEAM_MEMBER_REMOVE_FAILED', 'Failed to remove member', { status: response.status })
+}
+```
+
+```tsx
+import { hookErrorMessage } from '@nextsparkjs/core/hooks'
+
+const t = useTranslations('teams')
+removeMember(id, { onError: (error) => toast.error(hookErrorMessage(error, t)) })
+```
+
+`hookErrorMessage(error, t, fallback?, prefix = 'errors')` returns, first match wins:
+
+1. `<prefix>.<apiCode>`: the `code` of the API's error body (`ALREADY_MEMBER`, `INVITATION_EXPIRED`, ...);
+2. `<prefix>.<code>`: the code of the hook error;
+3. the text the API sent (`serverMessage`), which is English;
+4. the English `message` of the error.
+
+A language whose catalog has no key falls through to 3 and 4, so a missing translation shows English, never a key. A code that must show the API's own wording has no catalog key on purpose (`ENTITY_REQUEST_FAILED`). Put the texts in a namespace the page already loads (the core ships `teams.errors.*` and `entities.errors.*` in en and es); do not add them to `common` or to a namespace the public and sign-in pages load.
+
+### Error codes
+
+The codes are stable: a code is never renamed or removed, and new ones may be added, so a `switch` over `error.code` needs a `default`. `error.status` is the HTTP status when there was a response.
+
+| Code | Thrown by |
+|------|-----------|
+| `ENTITY_LIST_FAILED`, `ENTITY_FETCH_FAILED`, `ENTITY_NOT_FOUND` | `useEntityQuery`, `useEntityOne`; the entity API client (`ENTITY_LIST_FAILED`, `ENTITY_FETCH_FAILED`) |
+| `ENTITY_CREATE_FAILED`, `ENTITY_UPDATE_FAILED`, `ENTITY_DELETE_FAILED`, `ENTITY_BULK_DELETE_FAILED` | `useEntityMutations`; the entity API client (create, update, delete) |
+| `ENTITY_UNAUTHORIZED`, `ENTITY_FORBIDDEN`, `ENTITY_ITEM_NOT_FOUND`, `ENTITY_INVALID_DATA`, `ENTITY_SERVER_ERROR` | the entity API client, by HTTP status (401, 403, 404, 400, 5xx); the form and list pages translate them |
+| `ENTITY_REQUEST_FAILED` | the entity API client, when the API sent its own message for a status with no text of the client's; no catalog key |
+| `TEAM_MEMBERS_FETCH_FAILED`, `TEAM_MEMBER_INVITE_FAILED`, `TEAM_MEMBER_ROLE_UPDATE_FAILED`, `TEAM_MEMBER_REMOVE_FAILED`, `TEAM_OWNERSHIP_TRANSFER_FAILED` | `useTeamMembers` |
+| `TEAM_INVITATIONS_FETCH_FAILED`, `TEAM_INVITATION_ACCEPT_FAILED`, `TEAM_INVITATION_DECLINE_FAILED` | `useTeamInvitations` |
+
+The API codes the core translates for invitations (`teams.errors.*`): `ALREADY_MEMBER`, `INVITATION_EXISTS`, `ROLE_HIERARCHY_VIOLATION`, `RATE_LIMIT_EXCEEDED`, `EMAIL_SEND_FAILED`, `FORBIDDEN`, `TEAM_NOT_FOUND`, `INVITATION_NOT_FOUND`, `INVITATION_EXPIRED`, `INVITATION_NOT_PENDING`, `EMAIL_MISMATCH`. Add your own to your project's messages under the same namespace.
 
 ---
 

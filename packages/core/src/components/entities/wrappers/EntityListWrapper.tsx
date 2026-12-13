@@ -18,6 +18,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
+import { hookErrorMessage } from '../../../hooks/hook-error-message'
 import { entityNameInText } from '../../../lib/entities/entity-text'
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Link from 'next/link'
@@ -64,6 +65,7 @@ export function EntityListWrapper({
   placeholder
 }: EntityListWrapperProps) {
   const text = useTranslations('entities.wrapper')
+  const errorTexts = useTranslations('entities')
   const ui = useTranslations('entities.ui')
   const locale = useLocale()
   // Nothing is requested while there is no user: during a sign-out the session store empties before the page is left,
@@ -200,7 +202,7 @@ export function EntityListWrapper({
     } catch (err) {
       if (request !== lastRequestRef.current) return
       console.error(`[EntityListWrapper] Error loading data for "${entityType}":`, err)
-      setDataError(text('errorLoading', { message: err instanceof Error ? err.message : text('unknownError') }))
+      setDataError(text('errorLoading', { message: hookErrorMessage(err, errorTexts, text('unknownError')) }))
       setData([])
     } finally {
       if (request === lastRequestRef.current) {
@@ -208,7 +210,7 @@ export function EntityListWrapper({
         setIsSearching(false)
       }
     }
-  }, [entityConfig, entityType, buildApiFilters, text, page, pageSize, sort])
+  }, [entityConfig, entityType, buildApiFilters, text, errorTexts, page, pageSize, sort])
 
   // Track previous filters and schema to detect changes
   const filtersKey = JSON.stringify({ ...filters, search })
@@ -297,10 +299,10 @@ export function EntityListWrapper({
       await loadData(false)
     } catch (err) {
       console.error(`[EntityListWrapper] Error deleting ${entityType}:`, err)
-      toast.error(text('deleteError', { message: err instanceof Error ? err.message : text('unknownError') }))
+      toast.error(text('deleteError', { message: hookErrorMessage(err, errorTexts, text('unknownError')) }))
       throw err
     }
-  }, [entityType, entityConfig?.names.singular, loadData, text])
+  }, [entityType, entityConfig?.names.singular, loadData, text, errorTexts])
 
   // Handle bulk delete
   const handleBulkDelete = useCallback(async (ids: string[]) => {
@@ -312,10 +314,10 @@ export function EntityListWrapper({
       await loadData(false)
     } catch (err) {
       console.error(`[EntityListWrapper] Error bulk deleting ${entityType}:`, err)
-      toast.error(text('deleteError', { message: err instanceof Error ? err.message : text('unknownError') }))
+      toast.error(text('deleteError', { message: hookErrorMessage(err, errorTexts, text('unknownError')) }))
       throw err
     }
-  }, [entityType, entityConfig?.names.singular, entityConfig?.names.plural, loadData, text])
+  }, [entityType, entityConfig?.names.singular, entityConfig?.names.plural, loadData, text, errorTexts])
 
   const handleDuplicate = useCallback(async (id: string) => {
     try {
@@ -329,10 +331,10 @@ export function EntityListWrapper({
       }
     } catch (err) {
       console.error(`[EntityListWrapper] Error duplicating ${entityType}:`, err)
-      toast.error(text('duplicateError', { message: err instanceof Error ? err.message : text('unknownError') }))
+      toast.error(text('duplicateError', { message: hookErrorMessage(err, errorTexts, text('unknownError')) }))
       throw err
     }
-  }, [entityType, entityConfig?.names.singular, loadData, router, text])
+  }, [entityType, entityConfig?.names.singular, loadData, router, text, errorTexts])
 
   // Handle select all (for bulk actions bar)
   const handleSelectAll = useCallback(() => {

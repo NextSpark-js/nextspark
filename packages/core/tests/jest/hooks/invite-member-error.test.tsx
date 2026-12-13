@@ -18,7 +18,8 @@ import { InviteMemberDialog } from '@/core/components/teams/InviteMemberDialog'
 
 beforeEach(() => {
   mockToast.error.mockReset()
-  global.fetch = (async () => new Response('{}', { status: 500 })) as unknown as typeof fetch
+  // The body the API sends for a person who is already a member (createApiError)
+  global.fetch = (async () => new Response(JSON.stringify({ success: false, error: 'User is already a member of this team', code: 'ALREADY_MEMBER' }), { status: 409 })) as unknown as typeof fetch
 })
 
 test('the toast of a failed invite is Spanish', async () => {
@@ -27,5 +28,5 @@ test('the toast of a failed invite is Spanish', async () => {
   const input = document.querySelector('input[type="email"]') as HTMLInputElement
   fireEvent.change(input, { target: { value: 'a@b.c' } })
   fireEvent.submit(input.closest('form') as HTMLFormElement)
-  await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('No se pudo invitar al miembro'))
+  await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('Esta persona ya es miembro del equipo'))
 })

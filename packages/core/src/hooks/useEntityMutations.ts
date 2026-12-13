@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchWithTeam } from '../lib/api/entities'
 import { hookError } from './hook-error'
-import { readServerMessage } from './hook-error-message'
+import { readErrorBody } from './hook-error-message'
 import type { EntityConfig } from '../lib/entities/types'
 
 export interface UseEntityMutationsOptions {
@@ -27,7 +27,7 @@ export function useEntityMutations(options: UseEntityMutationsOptions) {
       })
 
       if (!response.ok) {
-        throw hookError('ENTITY_CREATE_FAILED', 'Failed to create', { status: response.status, serverMessage: await readServerMessage(response) })
+        throw hookError('ENTITY_CREATE_FAILED', 'Failed to create', { status: response.status, ...(await readErrorBody(response)) })
       }
 
       const result = await response.json()
@@ -79,7 +79,7 @@ export function useEntityMutations(options: UseEntityMutationsOptions) {
       })
 
       if (!response.ok) {
-        throw hookError('ENTITY_UPDATE_FAILED', 'Failed to update', { status: response.status, serverMessage: await readServerMessage(response) })
+        throw hookError('ENTITY_UPDATE_FAILED', 'Failed to update', { status: response.status, ...(await readErrorBody(response)) })
       }
 
       const result = await response.json()
@@ -133,7 +133,7 @@ export function useEntityMutations(options: UseEntityMutationsOptions) {
       })
 
       if (!response.ok) {
-        throw hookError('ENTITY_DELETE_FAILED', 'Failed to delete', { status: response.status })
+        throw hookError('ENTITY_DELETE_FAILED', 'Failed to delete', { status: response.status, ...(await readErrorBody(response)) })
       }
 
       return { id }
@@ -180,7 +180,7 @@ export function useEntityMutations(options: UseEntityMutationsOptions) {
       })
 
       if (!response.ok) {
-        throw hookError('ENTITY_BULK_DELETE_FAILED', 'Failed to bulk delete', { status: response.status })
+        throw hookError('ENTITY_BULK_DELETE_FAILED', 'Failed to bulk delete', { status: response.status, ...(await readErrorBody(response)) })
       }
 
       return { ids }

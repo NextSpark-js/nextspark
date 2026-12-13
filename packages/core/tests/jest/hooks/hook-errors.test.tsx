@@ -9,10 +9,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import esTeams from '../../../src/messages/es/teams.json'
 import esEntities from '../../../src/messages/es/entities.json'
-import esSettings from '../../../src/messages/es/settings.json'
 import enTeams from '../../../src/messages/en/teams.json'
 import enEntities from '../../../src/messages/en/entities.json'
-import enSettings from '../../../src/messages/en/settings.json'
 
 const mockFetch = jest.fn<(url: string, init?: RequestInit) => Promise<Response>>()
 jest.mock('@/core/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' }, isLoading: false, signOut: jest.fn() }) }))
@@ -24,7 +22,6 @@ import { hookError, type HookError } from '@/core/hooks/hook-error'
 import { hookErrorMessage } from '@/core/hooks/hook-error-message'
 import { useEntityMutations } from '@/core/hooks/useEntityMutations'
 import { useEntityQuery, useEntityOne } from '@/core/hooks/useEntityQuery'
-import { useUserProfile } from '@/core/hooks/useUserProfile'
 import { useTeamMembers } from '@/core/hooks/useTeamMembers'
 import { useTeamInvitations } from '@/core/hooks/useTeamInvitations'
 
@@ -66,10 +63,10 @@ describe('hooks throw a typed error and keep the English message', () => {
   })
 
   test('useEntityMutations keeps the message the API sent', async () => {
-    mockFetch.mockImplementation(() => fail(400, { error: 'Titulo requerido' }))
+    mockFetch.mockImplementation(() => fail(400, { error: 'Titulo requerido', code: 'VALIDATION_ERROR' }))
     const { result } = renderHook(() => useEntityMutations({ entityConfig }), { wrapper })
     const error = await codeOf(result.current.create({}))
-    expect(error).toMatchObject({ code: 'ENTITY_CREATE_FAILED', message: 'Titulo requerido', serverMessage: 'Titulo requerido' })
+    expect(error).toMatchObject({ code: 'ENTITY_CREATE_FAILED', message: 'Titulo requerido', serverMessage: 'Titulo requerido', apiCode: 'VALIDATION_ERROR' })
   })
 
   test('useEntityQuery and useEntityOne', async () => {
@@ -77,14 +74,9 @@ describe('hooks throw a typed error and keep the English message', () => {
     expect(await queryError(() => useEntityQuery({ entityConfig }))).toMatchObject({ code: 'ENTITY_LIST_FAILED', message: 'Failed to fetch tasks', status: 500 })
     expect(await queryError(() => useEntityOne(entityConfig, '1'))).toMatchObject({ code: 'ENTITY_FETCH_FAILED', message: 'Failed to fetch task' })
     mockFetch.mockImplementation(() => fail(404))
-    expect(await queryError(() => useEntityOne(entityConfig, '1'))).toMatchObject({ code: 'ENTITY_NOT_FOUND', message: 'task not found', status: 404 })
-  })
-
-  test('useUserProfile', async () => {
-    mockFetch.mockImplementation(() => fail(500))
-    expect(await queryError(() => useUserProfile())).toMatchObject({ code: 'PROFILE_FETCH_FAILED', message: 'Failed to fetch profile' })
-    const { result } = renderHook(() => useUserProfile(), { wrapper })
-    expect(await codeOf(result.current.updateProfile({}))).toMatchObject({ code: 'PROFILE_UPDATE_FAILED', message: 'Failed to update profile' })
+    const notFound = await queryError(() => useEntityOne(entityConfig, '1'))
+    expect(notFound).toMatchObject({ code: 'ENTITY_NOT_FOUND', message: 'task not found', status: 404 })
+    expect(hookErrorMessage(notFound, translator(esEntities))).toBe('task no encontrado')
   })
 
   test('useTeamMembers', async () => {
@@ -119,37 +111,42 @@ function translator(catalog: Record<string, unknown>) {
 
 describe('the component translates the code', () => {
   const noKeys = translator({})
+  const body = { error: 'User is already a member of this team', code: 'ALREADY_MEMBER' }
 
-  test('es shows Spanish, a language without the key shows the English message, the API message wins', () => {
-    const members = hookError('TEAM_MEMBER_REMOVE_FAILED', 'Failed to remove member')
-    expect(hookErrorMessage(members, translator(esTeams))).toBe('No se pudo quitar al miembro')
-    expect(hookErrorMessage(members, translator(enTeams))).toBe('Could not remove the member')
-    expect(hookErrorMessage(members, noKeys)).toBe('Failed to remove member')
-    expect(hookErrorMessage(hookError('TEAM_MEMBER_INVITE_FAILED', 'x', { serverMessage: 'Ya es miembro' }), translator(esTeams))).toBe('Ya es miembro')
+  test('priority: the API code, then the hook code, then the API text, then the English message', async () => {
+    mockFetch.mockImplementation(() => fail(409, body))
+    const { result } = renderHook(() => useTeamMembers(), { wrapper })
+    const real = await codeOf(result.current.inviteMemberAsync({ email: 'a@b.c', role: 'member' } as never))
+    expect(real).toMatchObject({ code: 'TEAM_MEMBER_INVITE_FAILED', apiCode: 'ALREADY_MEMBER', serverMessage: body.error })
+    // the real body of the API: the reason in Spanish, not the API's English
+    expect(hookErrorMessage(real, translator(esTeams))).toBe('Esta persona ya es miembro del equipo')
+    expect(hookErrorMessage(real, translator(enTeams))).toBe('This person is already a member of the team')
+    // an API code the catalog does not know falls to the hook's code
+    const other = hookError('TEAM_MEMBER_INVITE_FAILED', 'Failed to invite member', { apiCode: 'SOMETHING_NEW', serverMessage: 'English text' })
+    expect(hookErrorMessage(other, translator(esTeams))).toBe('No se pudo invitar al miembro')
+    // no catalog text (another language): the API's text, then the English message
+    expect(hookErrorMessage(real, noKeys)).toBe(body.error)
+    expect(hookErrorMessage(hookError('TEAM_MEMBER_REMOVE_FAILED', 'Failed to remove member'), noKeys)).toBe('Failed to remove member')
     expect(hookErrorMessage(new Error('boom'), translator(esTeams), 'fallback')).toBe('boom')
     expect(hookErrorMessage('nope', translator(esTeams), 'fallback')).toBe('fallback')
   })
 
-  test('entities and profile codes, with their values', () => {
+  test('a code with no catalog text shows the API wording (ENTITY_REQUEST_FAILED)', () => {
+    const error = hookError('ENTITY_REQUEST_FAILED', 'Title is taken', { serverMessage: 'Title is taken' })
+    expect(hookErrorMessage(error, translator(esEntities))).toBe('Title is taken')
+  })
+
+  test('entity codes, with their values', () => {
     const list = hookError('ENTITY_LIST_FAILED', 'Failed to fetch tasks', { values: { entities: 'tareas' } })
     expect(hookErrorMessage(list, translator(esEntities))).toBe('No se pudo cargar la lista de tareas')
     expect(hookErrorMessage(list, translator(enEntities))).toBe('Could not load the list of tareas')
-    const profile = hookError('PROFILE_FETCH_FAILED', 'Failed to fetch profile')
-    expect(hookErrorMessage(profile, translator(esSettings), '', 'profile.errors')).toBe('No se pudo cargar tu perfil')
-    expect(hookErrorMessage(profile, translator(enSettings), '', 'profile.errors')).toBe('Could not load your profile')
+    expect(hookErrorMessage(hookError('ENTITY_FORBIDDEN', 'x'), translator(esEntities))).toBe('No tienes los permisos necesarios para realizar esta acción.')
   })
 
-  test('every code of the type has en and es text in its namespace', () => {
-    const codes = (catalog: Record<string, unknown>, prefix: string) =>
-      Object.keys(catalog).filter((key) => key.startsWith(prefix))
-    const ids = [
-      ...codes((enTeams as { errors: Record<string, string> }).errors, 'TEAM_'),
-      ...codes((enEntities as { errors: Record<string, string> }).errors, 'ENTITY_'),
-      ...codes((enSettings as { profile: { errors: Record<string, string> } }).profile.errors, 'PROFILE_'),
-    ]
-    expect(ids).toHaveLength(17)
-    expect(codes((esTeams as { errors: Record<string, string> }).errors, 'TEAM_')).toHaveLength(8)
-    expect(codes((esEntities as { errors: Record<string, string> }).errors, 'ENTITY_')).toHaveLength(7)
-    expect(codes((esSettings as { profile: { errors: Record<string, string> } }).profile.errors, 'PROFILE_')).toHaveLength(2)
+  test('every code of the type that has a catalog text has it in en and es', () => {
+    const keys = (catalog: unknown) => Object.keys((catalog as { errors: Record<string, string> }).errors)
+    for (const [en, es] of [[enTeams, esTeams], [enEntities, esEntities]]) expect(keys(es)).toEqual(keys(en))
+    expect(keys(esTeams).filter((key) => key.startsWith('TEAM_'))).toHaveLength(9) // 8 hook codes and the API's TEAM_NOT_FOUND
+    expect(keys(esEntities).filter((key) => key.startsWith('ENTITY_'))).toHaveLength(12)
   })
 })

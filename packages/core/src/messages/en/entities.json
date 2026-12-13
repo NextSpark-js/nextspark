@@ -359,6 +359,11 @@
     "ENTITY_CREATE_FAILED": "Could not create the item",
     "ENTITY_UPDATE_FAILED": "Could not update the item",
     "ENTITY_DELETE_FAILED": "Could not delete the item",
-    "ENTITY_BULK_DELETE_FAILED": "Could not delete the selected items"
+    "ENTITY_BULK_DELETE_FAILED": "Could not delete the selected items",
+    "ENTITY_UNAUTHORIZED": "You do not have permission to do this. Please sign in again.",
+    "ENTITY_FORBIDDEN": "You do not have the necessary permissions to perform this action.",
+    "ENTITY_ITEM_NOT_FOUND": "The requested item was not found.",
+    "ENTITY_INVALID_DATA": "The provided data is not valid. Please review the form.",
+    "ENTITY_SERVER_ERROR": "Internal server error. Please try again later."
   }
 }

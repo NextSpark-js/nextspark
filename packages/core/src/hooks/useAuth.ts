@@ -15,14 +15,15 @@ import { clearQueryCaches } from '../lib/auth/query-caches'
 import { setUserLocaleClient } from '../lib/locale-client'
 import { I18N_CONFIG, copiesAccountLocale } from '../lib/config/i18n-config-client'
 import { SIGNUP_INTENT_HEADER } from '../lib/api/client-headers'
-import type { AuthError } from '../types/auth'
+import type { AuthError, AuthErrorCode } from '../types/auth'
+import { registrationErrorKey } from '../lib/auth/registration-error-keys'
 import type { SocialLoginMethod } from '../lib/config/types'
 
-// Keeps a registration-policy code (DOMAIN_NOT_ALLOWED, SIGNUP_RESTRICTED) or EMAIL_SEND_FAILED so forms can show their own message for it,
+// Keeps a code the forms have a message for (registration policy, EMAIL_SEND_FAILED, Better Auth's own: lib/auth/registration-error-keys.ts),
 // and turns a 429 into RATE_LIMITED with the seconds to wait (the auth route answers them in the body as `retryAfter`)
 function toAuthError(error: { message?: string; code?: string; status?: number; retryAfter?: unknown }, fallback: string): AuthError {
   const authError: AuthError = new Error(error.message || fallback)
-  if (error.code === 'DOMAIN_NOT_ALLOWED' || error.code === 'SIGNUP_RESTRICTED' || error.code === 'EMAIL_SEND_FAILED') authError.code = error.code
+  if (registrationErrorKey(error.code) || error.code === 'INVALID_TOKEN') authError.code = error.code as AuthErrorCode
   if (error.status === 429) {
     authError.code = 'RATE_LIMITED'
     if (typeof error.retryAfter === 'number' && error.retryAfter > 0) authError.retryAfter = error.retryAfter
@@ -241,7 +242,10 @@ export function useAuthActions() {
 
   const handleGoogleSignIn = (redirectTo?: string) => handleSocialSignIn('google', redirectTo)
 
-  const handleResetPassword = async (email: string) => {
+  // `errorCode`: the code of the failure when a form has a message for it (lib/auth/registration-error-keys.ts)
+  type PasswordResult = { success: boolean; data?: unknown; error?: string; errorCode?: AuthErrorCode }
+
+  const handleResetPassword = async (email: string): Promise<PasswordResult> => {
     try {
       const { data, error } = await authClient.requestPasswordReset({
         email,
@@ -249,11 +253,8 @@ export function useAuthActions() {
       })
       
       if (error) {
-        return {
-          success: false,
-          data: undefined,
-          error: toAuthError(error, 'Failed to send password reset email').message
-        }
+        const failure = toAuthError(error, 'Failed to send password reset email')
+        return { success: false, data: undefined, error: failure.message, errorCode: failure.code }
       }
       
       return {
@@ -271,7 +272,7 @@ export function useAuthActions() {
   }
 
   // Password reset with the emailed token; an authenticated user changes the password with changePassword
-  const handleUpdatePassword = async (newPassword: string, token: string) => {
+  const handleUpdatePassword = async (newPassword: string, token: string): Promise<PasswordResult> => {
     try {
       const { data, error } = await authClient.resetPassword({
         newPassword,
@@ -279,11 +280,8 @@ export function useAuthActions() {
       })
 
       if (error) {
-        return {
-          success: false,
-          data: undefined,
-          error: toAuthError(error, 'Failed to reset password').message
-        }
+        const failure = toAuthError(error, 'Failed to reset password')
+        return { success: false, data: undefined, error: failure.message, errorCode: failure.code }
       }
 
       return {

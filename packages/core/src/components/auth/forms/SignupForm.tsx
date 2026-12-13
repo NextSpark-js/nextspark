@@ -127,9 +127,9 @@ export function SignupForm() {
           } else if (result.code === 'INVITATION_NOT_FOUND') {
             setError(t('signup.errors.invitationNotFound'))
           } else {
-            setError(result.error || t('signup.errors.failedToCreate'))
+            setError(t('signup.errors.failedToCreate'))
           }
-          setStatusMessage(t('signup.messages.createError', { error: result.error || t('signup.errors.unknown') }))
+          setStatusMessage(t('signup.messages.createError', { error: t('signup.errors.failedToCreate') }))
           return
         }
 
@@ -209,7 +209,7 @@ export function SignupForm() {
         // Show success message (email already shows this state)
         setEmailSent(true)
       } else {
-        setError(result.error || t('signup.errors.failedToResend'))
+        setError(t('signup.errors.failedToResend'))
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : t('signup.errors.failedToResend'))

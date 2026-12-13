@@ -57,4 +57,22 @@ describe('the invitation page', () => {
     expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/team-invitations/tok/accept')
     expect(screen.queryByText('accept')).toBeNull()
   })
+
+  // #722: the page says it in its own language, not with the API's English text
+  it('shows its own text when the invitation cannot be validated', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: false, json: async () => ({ success: false, error: 'Internal server error', code: 'INTERNAL_ERROR' }) }) as never
+    render(<AcceptInvitePage />)
+    await waitFor(() => expect(screen.getAllByText('errors.validate').length).toBeGreaterThan(0))
+    expect(screen.queryByText('Internal server error')).toBeNull()
+  })
+
+  it('shows its own text when accepting fails', async () => {
+    mockUser = { email: 'a@b.c' }
+    global.fetch = jest.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ data: { teamName: 'Team', inviterName: 'Ana', role: 'viewer', email: 'a@b.c' } }) })
+      .mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'Invitation is no longer pending', code: 'INVITATION_NOT_PENDING' }) }) as never
+    render(<AcceptInvitePage />)
+    await waitFor(() => expect(screen.getAllByText('errors.accept').length).toBeGreaterThan(0))
+    expect(screen.queryByText('Invitation is no longer pending')).toBeNull()
+  })
 })

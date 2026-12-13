@@ -7,7 +7,7 @@ import { describe, expect, jest, test } from '@jest/globals'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 let token = ''
-const updatePassword = jest.fn<(password: string, token: string) => Promise<{ success: boolean; error?: string }>>()
+const updatePassword = jest.fn<(password: string, token: string) => Promise<{ success: boolean; error?: string; errorCode?: string }>>()
 
 jest.mock('@nextsparkjs/core/hooks/useAuth', () => ({ useAuthActions: () => ({ updatePassword }) }))
 jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
@@ -49,7 +49,18 @@ describe('reset-password: the link to request a new reset', () => {
     updatePassword.mockResolvedValue({ success: false, error: 'Password is too common' })
     render(<ResetPasswordPage />)
     await submit()
-    await waitFor(() => expect(screen.getByText('Password is too common')).toBeTruthy())
+    // the server's English text is not shown (#722): the page says it in its own language
+    await waitFor(() => expect(screen.getByText('errors.failed')).toBeTruthy())
+    expect(screen.queryByText('Password is too common')).toBeNull()
     expect(screen.queryByText('requestNew')).toBeNull()
+  })
+
+  test('shows the text the catalog has for the code of the failure', async () => {
+    token = 'abc'
+    updatePassword.mockResolvedValue({ success: false, error: 'Invalid token', errorCode: 'INVALID_TOKEN' })
+    render(<ResetPasswordPage />)
+    await submit()
+    await waitFor(() => expect(screen.getByText('errors.invalidToken')).toBeTruthy())
+    expect(screen.queryByText('Invalid token')).toBeNull()
   })
 })

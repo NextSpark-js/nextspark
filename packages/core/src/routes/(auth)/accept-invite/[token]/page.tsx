@@ -53,7 +53,7 @@ function AcceptInvitePage() {
             setStatus('expired')
           } else {
             setStatus('error')
-            setErrorMessage(data.error || tRef.current('errors.validate'))
+            setErrorMessage(tRef.current('errors.validate'))
           }
           return
         }
@@ -97,12 +97,12 @@ function AcceptInvitePage() {
             setStatus('already_member')
           } else if (acceptData.code === 'EMAIL_MISMATCH') {
             setStatus('email_mismatch')
-            setErrorMessage(acceptData.error)
+            setErrorMessage(tRef.current('mismatchDescription', { invitationEmail: data.data.email, userEmail: user.email ?? '' }))
           } else if (acceptData.code === 'INVITATION_EXPIRED') {
             setStatus('expired')
           } else {
             setStatus('error')
-            setErrorMessage(acceptData.error || tRef.current('errors.accept'))
+            setErrorMessage(tRef.current('errors.accept'))
           }
           return
         }

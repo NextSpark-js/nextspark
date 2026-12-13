@@ -126,8 +126,9 @@ function ProfilePage() {
       })
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || t('profile.errors.updateFailed'))
+        // The API's own texts are English: the page says what failed in its language
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(t(errorData.code === 'VALIDATION_ERROR' ? 'profile.errors.invalidData' : 'profile.errors.updateFailed'))
       }
 
       return response.json()
@@ -157,8 +158,7 @@ function ProfilePage() {
       })
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || t('profile.errors.deleteFailed'))
+        throw new Error(t('profile.errors.deleteFailed'))
       }
 
       return response.json()

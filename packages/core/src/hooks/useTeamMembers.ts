@@ -5,7 +5,7 @@ import { useTeam } from './useTeam'
 import { InviteMemberRequest, UpdateMemberRoleRequest } from '../lib/teams/types'
 import { withBasePath } from '../lib/base-path'
 import { hookError } from './hook-error'
-import { readServerMessage } from './hook-error-message'
+import { readErrorBody } from './hook-error-message'
 
 interface UseTeamMembersOptions {
   /**
@@ -60,7 +60,7 @@ export function useTeamMembers(options?: UseTeamMembersOptions) {
       })
 
       if (!response.ok) {
-        throw hookError('TEAM_MEMBER_INVITE_FAILED', 'Failed to invite member', { status: response.status, serverMessage: await readServerMessage(response) })
+        throw hookError('TEAM_MEMBER_INVITE_FAILED', 'Failed to invite member', { status: response.status, ...(await readErrorBody(response)) })
       }
 
       return response.json()
@@ -79,7 +79,7 @@ export function useTeamMembers(options?: UseTeamMembersOptions) {
         body: JSON.stringify({ role })
       })
 
-      if (!response.ok) throw hookError('TEAM_MEMBER_ROLE_UPDATE_FAILED', 'Failed to update role', { status: response.status })
+      if (!response.ok) throw hookError('TEAM_MEMBER_ROLE_UPDATE_FAILED', 'Failed to update role', { status: response.status, ...(await readErrorBody(response)) })
       return response.json()
     },
     onSuccess: () => {
@@ -93,7 +93,7 @@ export function useTeamMembers(options?: UseTeamMembersOptions) {
         method: 'DELETE'
       })
 
-      if (!response.ok) throw hookError('TEAM_MEMBER_REMOVE_FAILED', 'Failed to remove member', { status: response.status })
+      if (!response.ok) throw hookError('TEAM_MEMBER_REMOVE_FAILED', 'Failed to remove member', { status: response.status, ...(await readErrorBody(response)) })
       return response.json()
     },
     onSuccess: () => {
@@ -110,7 +110,7 @@ export function useTeamMembers(options?: UseTeamMembersOptions) {
       })
 
       if (!response.ok) {
-        throw hookError('TEAM_OWNERSHIP_TRANSFER_FAILED', 'Failed to transfer ownership', { status: response.status, serverMessage: await readServerMessage(response) })
+        throw hookError('TEAM_OWNERSHIP_TRANSFER_FAILED', 'Failed to transfer ownership', { status: response.status, ...(await readErrorBody(response)) })
       }
       return response.json()
     },
