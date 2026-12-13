@@ -533,31 +533,6 @@
     "specifier": "@nextsparkjs/core/routes/dashboard/(main)/patterns/page"
   },
   {
-    "kind": "page",
-    "target": "dashboard/features/analytics/page.tsx",
-    "specifier": "@nextsparkjs/core/routes/dashboard/features/analytics/page"
-  },
-  {
-    "kind": "page",
-    "target": "dashboard/features/automation/page.tsx",
-    "specifier": "@nextsparkjs/core/routes/dashboard/features/automation/page"
-  },
-  {
-    "kind": "layout",
-    "target": "dashboard/features/layout.tsx",
-    "specifier": "@nextsparkjs/core/routes/dashboard/features/layout"
-  },
-  {
-    "kind": "loading",
-    "target": "dashboard/features/loading.tsx",
-    "specifier": "@nextsparkjs/core/routes/dashboard/features/loading"
-  },
-  {
-    "kind": "page",
-    "target": "dashboard/features/webhooks/page.tsx",
-    "specifier": "@nextsparkjs/core/routes/dashboard/features/webhooks/page"
-  },
-  {
     "kind": "layout",
     "target": "dashboard/layout.tsx",
     "specifier": "@nextsparkjs/core/routes/dashboard/layout"

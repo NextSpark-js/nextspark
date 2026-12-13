@@ -3,19 +3,22 @@
     "title": "Advanced Analytics",
     "benefit1": "Real-time dashboard metrics",
     "benefit2": "Custom report builder",
-    "benefit3": "Export to PDF/CSV"
+    "benefit3": "Export to PDF/CSV",
+    "demo": "Plan-gated demo page: this content is shown only to plans that include Advanced Analytics."
   },
   "webhooks": {
     "title": "Webhooks",
     "benefit1": "HTTP callbacks for events",
     "benefit2": "Custom payload templates",
-    "benefit3": "Retry logic and logging"
+    "benefit3": "Retry logic and logging",
+    "demo": "Plan-gated demo page: this content is shown only to plans that include Webhooks."
   },
   "automation": {
     "title": "Task Automation",
     "benefit1": "Automated task creation",
     "benefit2": "Scheduled actions",
-    "benefit3": "Workflow triggers"
+    "benefit3": "Workflow triggers",
+    "demo": "Plan-gated demo page: this content is shown only to plans that include Task Automation."
   },
   "hero": {
     "badge": "Feature Overview",

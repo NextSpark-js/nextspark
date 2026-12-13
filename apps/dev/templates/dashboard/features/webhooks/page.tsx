@@ -24,10 +24,10 @@ function WebhooksPage() {
           />
         }
       >
-        {/* Contenido real cuando se implemente */}
+        {/* The plan has the feature: a demo of what a gated page shows */}
         <div data-cy="webhooks-content">
           <h1 className="text-2xl font-bold">{t('webhooks.title')}</h1>
-          <p className="text-muted-foreground mt-2">{t('webhooks.comingSoon')}</p>
+          <p className="text-muted-foreground mt-2">{t('webhooks.demo')}</p>
         </div>
       </FeatureGate>
     </div>
