@@ -150,6 +150,45 @@ describe('dispatchSecurityNotificationsForRequest', () => {
       expect(mockSchedule).not.toHaveBeenCalled()
     })
 
+    // The "login alerts" switch of Security settings (#711): securityPreferences.loginAlertsEnabled in users_metas
+    const withPreference = (read: () => unknown) => {
+      mockQuery.mockImplementation((async (sql: string) =>
+        sql.includes('"users_metas"') ? read() : []) as never) // the device fingerprint lookup finds nothing: a new device
+    }
+
+    test('the user turned login alerts off → the login is recorded as new, NO email', async () => {
+      withPreference(() => [{ enabled: 'false' }])
+
+      await dispatchSecurityNotificationsForRequest(signInReq(), signInRes)
+
+      expect(mockMutate).toHaveBeenCalledTimes(1)
+      expect((mockMutate.mock.calls[0][1] as unknown[])[4]).toBe(true) // still logged, flagged new
+      expect(mockSchedule).not.toHaveBeenCalled()
+      const [sql, params] = mockQuery.mock.calls.find(call => (call[0] as string).includes('"users_metas"')) as [string, unknown[]]
+      expect(sql).toContain(`"metaKey" = 'securityPreferences'`)
+      expect(params).toEqual(['u1'])
+    })
+
+    test.each([
+      ['saved on', [{ enabled: 'true' }]],
+      ['never saved', []],
+      ['saved without the key', [{ enabled: null }]],
+    ])('login alerts %s → the email is queued', async (_label, rows) => {
+      withPreference(() => rows)
+
+      await dispatchSecurityNotificationsForRequest(signInReq(), signInRes)
+
+      expect(mockSchedule).toHaveBeenCalledTimes(1)
+    })
+
+    test('a preference that cannot be read does not silence the alert', async () => {
+      withPreference(() => { throw new Error('meta unreadable') })
+
+      await dispatchSecurityNotificationsForRequest(signInReq(), signInRes)
+
+      expect(mockSchedule).toHaveBeenCalledTimes(1)
+    })
+
     test('applies fingerprintTtlDays to the lookup when configured', async () => {
       AUTH_CONFIG.securityNotifications!.fingerprintTtlDays = 30
       mockQuery.mockResolvedValue([])
@@ -175,6 +214,23 @@ describe('dispatchSecurityNotificationsForRequest', () => {
         type: 'passwordChanged',
         to: 'u2@example.com',
       })
+    })
+  })
+
+  describe('with login alerts turned off (#711)', () => {
+    beforeEach(() => {
+      mockQuery.mockResolvedValue([{ enabled: 'false' }] as never)
+    })
+
+    test('password and email changed alerts are still queued: they are mandatory', async () => {
+      await dispatchSecurityNotificationsForRequest(
+        makeReq(CHANGE_PW),
+        makeRes(200, { user: { id: 'u2', email: 'u2@example.com' } }),
+      )
+      mockGetSession.mockResolvedValue({ user: { id: 'u3', email: 'old@example.com' } })
+      await dispatchSecurityNotificationsForRequest(makeReq(CHANGE_EMAIL, { body: { newEmail: 'n@example.com' } }), makeRes(200, { status: true }))
+
+      expect(mockSchedule.mock.calls.map(call => (call[1] as { type: string }).type)).toEqual(['passwordChanged', 'emailChanged'])
     })
   })
 
