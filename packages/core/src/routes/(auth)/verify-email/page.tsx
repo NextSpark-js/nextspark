@@ -71,29 +71,7 @@ function VerifyEmailContent() {
                         sidebarCollapsed: false
                       },
                       securityPreferences: {
-                        twoFactorEnabled: false,
                         loginAlertsEnabled: true
-                      },
-                      notificationsPreferences: {
-                        pushEnabled: true,
-                        loginAlertsEmail: true,
-                        loginAlertsPush: true,
-                        passwordChangesEmail: true,
-                        passwordChangesPush: true,
-                        suspiciousActivityEmail: true,
-                        suspiciousActivityPush: true,
-                        mentionsEmail: true,
-                        mentionsPush: true,
-                        projectUpdatesEmail: true,
-                        projectUpdatesPush: false,
-                        teamInvitesEmail: true,
-                        teamInvitesPush: true,
-                        newsletterEmail: false,
-                        newsletterPush: false,
-                        promotionsEmail: false,
-                        promotionsPush: false,
-                        featureAnnouncementsEmail: true,
-                        featureAnnouncementsPush: false
                       }
                     }
                   })

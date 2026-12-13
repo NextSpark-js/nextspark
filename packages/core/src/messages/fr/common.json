@@ -94,16 +94,7 @@
     "changeToSystem": "Passer au thème système"
   },
   "notifications": {
-    "title": "Notifications",
-    "unread": "non lues",
-    "unreadStatus": "non lue",
-    "new": "nouvelle",
-    "markAllAsRead": "Marquer toutes les notifications comme lues",
-    "markAll": "Tout marquer",
-    "empty": "Vous n'avez pas de notifications",
-    "configure": "Configurer les notifications",
-    "read": "lue",
-    "markAsRead": "Marquer comme lue"
+    "title": "Notifications"
   },
   "search": {
     "placeholder": "Rechercher des pages, paramètres...",
@@ -192,7 +183,6 @@
     "accessSuperAdminArea": "Accéder à Super Admin – Zone des super-administrateurs",
     "actions": "Actions",
     "actionsAndSettings": "Actions et paramètres",
-    "allNotificationsMarkedRead": "Toutes les notifications marquées comme lues",
     "avatarForName": "Avatar de {name}",
     "breadcrumb": "Fil d'Ariane",
     "clearFilter": "Effacer le filtre {name}",
@@ -201,7 +191,6 @@
     "collapseSidebar": "Réduire la barre latérale",
     "currentPageSuffix": " (page actuelle)",
     "dashboardNavigation": "Navigation principale du tableau de bord",
-    "deleteNotification": "Supprimer la notification : {title}",
     "developerArea": "Zone des développeurs",
     "developerAreaTitle": "DevTools – Zone des développeurs",
     "expandSidebar": "Développer la barre latérale",
@@ -222,7 +211,6 @@
     "loadingUserInfo": "Chargement des informations utilisateur",
     "logoOf": "Logo de {appName}",
     "mainNavigation": "Navigation principale",
-    "markNotificationAsRead": "Marquer comme lue : {title}",
     "maximumValue": "Valeur maximale",
     "menuClosedAnnouncement": "Menu fermé",
     "minimumValue": "Valeur minimale",

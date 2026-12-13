@@ -6,8 +6,6 @@
     "description": "Utilizza il menu a sinistra per navigare tra le diverse sezioni delle impostazioni del tuo account.",
     "profileDescription": "Gestisci le tue informazioni personali, nome, email e preferenze di base.",
     "passwordDescription": "Cambia la tua password attuale con una nuova e più sicura.",
-    "securityDescription": "Configura l'autenticazione a due fattori e controlla le tue sessioni attive.",
-    "notificationsDescription": "Personalizza come e quando ricevere notifiche via email e push.",
     "billingDescription": "Gestisci il tuo abbonamento, metodi di pagamento e fatture.",
     "api-keysDescription": "Gestisci le chiavi API per l'integrazione esterna e il controllo degli accessi.",
     "teamsDescription": "Gestisci i tuoi team, membri e inviti.",
@@ -20,7 +18,6 @@
     "profile": "Profilo",
     "password": "Password",
     "security": "Sicurezza",
-    "notifications": "Notifiche",
     "billing": "Fatturazione",
     "api-keys": "Chiavi API",
     "teams": "Team",
@@ -144,169 +141,19 @@
   "security": {
     "title": "Sicurezza",
     "description": "Gestisci le impostazioni di sicurezza del tuo account.",
-    "main": {
-      "title": "Impostazioni di Sicurezza",
-      "description": "Gestisci l'autenticazione a due fattori e gli avvisi di sicurezza del tuo account."
-    },
-    "twoFactor": {
-      "title": "Autenticazione a Due Fattori (2FA)",
-      "description": "Aggiungi un ulteriore livello di sicurezza al tuo account",
-      "enabled": "Attivato",
-      "disabled": "Disattivato",
-      "enabledStatus": "Il tuo account è protetto con 2FA",
-      "disabledStatus": "Ti consigliamo di attivare 2FA per maggiore sicurezza",
-      "active": "Attivo",
-      "inactive": "Inattivo",
-      "ariaEnabled": "Autenticazione a due fattori attivata",
-      "ariaDisabled": "Autenticazione a due fattori disattivata",
-      "recommendation": "Ti consigliamo di attivare l'autenticazione a due fattori per proteggere il tuo account.",
-      "configuredMethods": "Metodi configurati:",
-      "appAuthenticator": "App Authenticator",
-      "appDescription": "Google Authenticator, Authy",
-      "configured": "Configurato"
-    },
     "alerts": {
       "title": "Avvisi di Sicurezza",
       "loginTitle": "Avvisi di Login",
-      "loginDescription": "Ti notificheremo via email per i login da nuovi dispositivi o posizioni",
       "ariaEnabled": "Avvisi di login attivati",
       "ariaDisabled": "Avvisi di login disattivati"
     },
-    "sessions": {
-      "title": "Sessioni Attive",
-      "description": "Controlla e gestisci i dispositivi che hanno accesso al tuo account.",
-      "current": "Sessione corrente",
-      "terminate": "Termina",
-      "terminateDialog": {
-        "title": "Termina Sessione",
-        "description": "Sei sicuro di voler terminare questa sessione? Il dispositivo dovrà effettuare nuovamente l'accesso.",
-        "cancel": "Annulla",
-        "confirm": "Termina Sessione"
-      },
-      "terminateAriaLabel": "Termina sessione per {device}",
-      "sessionAriaLabel": "Sessione {device} - {status}",
-      "currentSession": "Sessione corrente",
-      "activeSession": "Sessione attiva"
-    },
-    "loginHistory": {
-      "title": "Cronologia Accessi",
-      "description": "Controlla gli ultimi tentativi di login al tuo account.",
-      "successful": "Login riuscito",
-      "failed": "Login fallito",
-      "successBadge": "Riuscito",
-      "failBadge": "Fallito",
-      "viewComplete": "Vedi Cronologia Completa",
-      "attemptAriaLabel": "Tentativo di login {status} da {location}",
-      "viewHistoryAriaLabel": "Vedi cronologia completa dei login"
-    },
     "messages": {
-      "sessionTerminated": "Sessione terminata correttamente",
-      "twoFactorEnabled": "Autenticazione 2FA attivata",
-      "twoFactorDisabled": "Autenticazione 2FA disattivata",
       "alertsEnabled": "Avvisi di login attivati",
       "alertsDisabled": "Avvisi di login disattivati",
       "saveSuccess": "Configurazione salvata",
       "saveSuccessDescription": "Le tue impostazioni di sicurezza sono state salvate correttamente.",
       "saveError": "Errore nel salvataggio",
       "saveErrorDescription": "Si è verificato un problema nel salvataggio delle impostazioni. Riprova."
-    },
-    "buttons": {
-      "save": "Salva Modifiche",
-      "saving": "Salvataggio..."
-    }
-  },
-  "notifications": {
-    "title": "Notifiche",
-    "description": "Gestisci le tue preferenze di notifica via email e push.",
-    "main": {
-      "title": "Impostazioni Notifiche",
-      "description": "Gestisci come e quando ricevere notifiche via email e push."
-    },
-    "channels": {
-      "title": "Canali di Notifica",
-      "push": {
-        "title": "Notifiche Push",
-        "description": "Notifiche in tempo reale sul tuo dispositivo",
-        "enabled": "Abilitate",
-        "disabled": "Disabilitate",
-        "ariaEnabled": "Notifiche push abilitate",
-        "ariaDisabled": "Notifiche push disabilitate"
-      },
-      "email": {
-        "title": "Notifiche Email",
-        "description": "Inviate al tuo indirizzo email principale",
-        "alwaysEnabled": "Sempre abilitate"
-      }
-    },
-    "categories": {
-      "security": {
-        "title": "Sicurezza e Account",
-        "description": "Avvisi importanti sul tuo account"
-      },
-      "activity": {
-        "title": "Attività del Prodotto",
-        "description": "Aggiornamenti sulla tua attività"
-      },
-      "marketing": {
-        "title": "Marketing e Promozioni",
-        "description": "Notizie e offerte speciali"
-      }
-    },
-    "types": {
-      "loginAlerts": {
-        "title": "Nuovi accessi",
-        "description": "Ti avvisiamo quando qualcuno accede da un nuovo dispositivo"
-      },
-      "passwordChanges": {
-        "title": "Modifiche password",
-        "description": "Conferma quando cambi la tua password"
-      },
-      "suspiciousActivity": {
-        "title": "Attività sospetta",
-        "description": "Avvisi su tentativi di accesso non autorizzati"
-      },
-      "mentions": {
-        "title": "Menzioni e commenti",
-        "description": "Quando qualcuno ti menziona o commenta i tuoi progetti"
-      },
-      "projectUpdates": {
-        "title": "Aggiornamenti progetti",
-        "description": "Modifiche importanti nei progetti che segui"
-      },
-      "teamInvites": {
-        "title": "Inviti ai team",
-        "description": "Quando ti invitano a unirti a un team"
-      },
-      "newsletter": {
-        "title": "Newsletter settimanale",
-        "description": "Riepilogo di nuove funzionalità e suggerimenti"
-      },
-      "promotions": {
-        "title": "Offerte speciali",
-        "description": "Sconti e promozioni esclusive"
-      },
-      "featureAnnouncements": {
-        "title": "Nuove funzionalità",
-        "description": "Annunci su nuove caratteristiche del prodotto"
-      }
-    },
-    "labels": {
-      "required": "Obbligatoria",
-      "email": "Email",
-      "push": "Push",
-      "emailAriaLabel": "Notifiche email per {title} {status}",
-      "pushAriaLabel": "Notifiche push per {title} {status}",
-      "enabled": "abilitate",
-      "disabled": "disabilitate"
-    },
-    "messages": {
-      "pushEnabled": "Notifiche push abilitate",
-      "pushDisabled": "Notifiche push disabilitate",
-      "notificationToggled": "Notifica {type} di {notification} {status}",
-      "saveSuccess": "Configurazione salvata",
-      "saveSuccessDescription": "Le tue preferenze di notifica sono state salvate correttamente.",
-      "saveError": "Errore nel salvataggio",
-      "saveErrorDescription": "Si è verificato un problema nel salvataggio delle preferenze. Riprova."
     },
     "buttons": {
       "save": "Salva Modifiche",

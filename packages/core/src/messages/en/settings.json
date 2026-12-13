@@ -6,8 +6,7 @@
     "description": "Use the left menu to navigate between different account configuration sections.",
     "profileDescription": "Manage your personal information, name, email and basic preferences.",
     "passwordDescription": "Change your current password for a new and more secure one.",
-    "securityDescription": "Configure two-factor authentication and review your active sessions.",
-    "notificationsDescription": "Customize how and when to receive email and push notifications.",
+    "securityDescription": "Review the devices signed in to your account and choose which security emails you get.",
     "billingDescription": "Manage your subscription, payment methods and invoices.",
     "api-keysDescription": "Manage API keys for external integration and access control.",
     "teamsDescription": "Manage your teams, members and invitations.",
@@ -20,7 +19,6 @@
     "profile": "Profile",
     "password": "Password",
     "security": "Security",
-    "notifications": "Notifications",
     "billing": "Billing",
     "api-keys": "API Keys",
     "teams": "Teams",
@@ -167,170 +165,51 @@
   },
   "security": {
     "title": "Security",
-    "description": "Manage your account security settings.",
-    "main": {
-      "title": "Security Settings",
-      "description": "Manage two-factor authentication and security alerts for your account."
-    },
-    "twoFactor": {
-      "title": "Two-Factor Authentication (2FA)",
-      "description": "Add an extra layer of security to your account",
-      "enabled": "Enabled",
-      "disabled": "Disabled",
-      "enabledStatus": "Your account is protected with 2FA",
-      "disabledStatus": "We recommend enabling 2FA for better security",
-      "active": "Active",
-      "inactive": "Inactive",
-      "ariaEnabled": "Two-factor authentication enabled",
-      "ariaDisabled": "Two-factor authentication disabled",
-      "recommendation": "We recommend enabling two-factor authentication to protect your account.",
-      "configuredMethods": "Configured methods:",
-      "appAuthenticator": "App Authenticator",
-      "appDescription": "Google Authenticator, Authy",
-      "configured": "Configured"
-    },
+    "description": "Review the devices signed in to your account and choose which security emails you get.",
     "alerts": {
       "title": "Security Alerts",
-      "loginTitle": "Login Alerts",
-      "loginDescription": "We'll notify you by email about logins from new devices or locations",
+      "loginTitle": "New device sign-in alerts",
+      "loginDescription": "We email you when your account is signed in from a device we haven't seen before.",
       "ariaEnabled": "Login alerts enabled",
-      "ariaDisabled": "Login alerts disabled"
+      "ariaDisabled": "Login alerts disabled",
+      "mandatoryNote": "Alerts for a changed password or email address are always sent and can't be turned off."
     },
     "sessions": {
-      "title": "Active Sessions",
-      "description": "Review and manage devices that have access to your account.",
-      "current": "Current session",
-      "terminate": "Terminate",
+      "title": "Active sessions",
+      "description": "The devices signed in to your account.",
+      "current": "This device",
+      "deviceBrowserOs": "{browser} on {os}",
+      "unknownDevice": "Unknown device",
+      "signedIn": "Signed in {date}",
+      "terminate": "Sign out",
+      "terminateAriaLabel": "Sign out {device}",
       "terminateDialog": {
-        "title": "Terminate Session",
-        "description": "Are you sure you want to terminate this session? The device will need to sign in again.",
+        "title": "Sign out this device?",
+        "description": "{device} will need to sign in again.",
         "cancel": "Cancel",
-        "confirm": "Terminate Session"
+        "confirm": "Sign out"
       },
-      "terminateAriaLabel": "Terminate session for {device}",
-      "sessionAriaLabel": "Session {device} - {status}",
-      "currentSession": "Current session",
-      "activeSession": "Active session"
-    },
-    "loginHistory": {
-      "title": "Login History",
-      "description": "Review recent login attempts to your account.",
-      "successful": "Successful login",
-      "failed": "Failed login",
-      "successBadge": "Success",
-      "failBadge": "Failed",
-      "viewComplete": "View Complete History",
-      "attemptAriaLabel": "Login attempt {status} from {location}",
-      "viewHistoryAriaLabel": "View complete login history"
+      "revokeOthers": "Sign out all other devices",
+      "revokeOthersDialog": {
+        "title": "Sign out all other devices?",
+        "description": "Every device except this one will need to sign in again.",
+        "confirm": "Sign out other devices"
+      },
+      "onlyThisDevice": "This is the only device signed in to your account.",
+      "cacheNotice": "A device you sign out can stay signed in for up to {minutes, plural, one {# minute} other {# minutes}}.",
+      "loadError": "We couldn't load your sessions.",
+      "retry": "Try again"
     },
     "messages": {
-      "sessionTerminated": "Session terminated successfully",
-      "twoFactorEnabled": "2FA authentication enabled",
-      "twoFactorDisabled": "2FA authentication disabled",
       "alertsEnabled": "Login alerts enabled",
       "alertsDisabled": "Login alerts disabled",
       "saveSuccess": "Settings saved",
       "saveSuccessDescription": "Your security settings have been saved successfully.",
       "saveError": "Save error",
-      "saveErrorDescription": "There was a problem saving your settings. Please try again."
-    },
-    "buttons": {
-      "save": "Save Changes",
-      "saving": "Saving..."
-    }
-  },
-  "notifications": {
-    "title": "Notifications",
-    "description": "Manage your email and push notification preferences.",
-    "main": {
-      "title": "Notification Settings",
-      "description": "Manage how and when you receive email and push notifications."
-    },
-    "channels": {
-      "title": "Notification Channels",
-      "push": {
-        "title": "Push Notifications",
-        "description": "Real-time notifications on your device",
-        "enabled": "Enabled",
-        "disabled": "Disabled",
-        "ariaEnabled": "Push notifications enabled",
-        "ariaDisabled": "Push notifications disabled"
-      },
-      "email": {
-        "title": "Email Notifications",
-        "description": "Sent to your primary email address",
-        "alwaysEnabled": "Always enabled"
-      }
-    },
-    "categories": {
-      "security": {
-        "title": "Security & Account",
-        "description": "Important alerts about your account"
-      },
-      "activity": {
-        "title": "Product Activity",
-        "description": "Updates about your activity"
-      },
-      "marketing": {
-        "title": "Marketing & Promotions",
-        "description": "News and special offers"
-      }
-    },
-    "types": {
-      "loginAlerts": {
-        "title": "New sign-ins",
-        "description": "We'll notify you when someone accesses from a new device"
-      },
-      "passwordChanges": {
-        "title": "Password changes",
-        "description": "Confirmation when you change your password"
-      },
-      "suspiciousActivity": {
-        "title": "Suspicious activity",
-        "description": "Alerts about unauthorized access attempts"
-      },
-      "mentions": {
-        "title": "Mentions and comments",
-        "description": "When someone mentions you or comments on your projects"
-      },
-      "projectUpdates": {
-        "title": "Project updates",
-        "description": "Important changes in projects you follow"
-      },
-      "teamInvites": {
-        "title": "Team invitations",
-        "description": "When you're invited to join a team"
-      },
-      "newsletter": {
-        "title": "Weekly newsletter",
-        "description": "Summary of new features and tips"
-      },
-      "promotions": {
-        "title": "Special offers",
-        "description": "Exclusive discounts and promotions"
-      },
-      "featureAnnouncements": {
-        "title": "New features",
-        "description": "Announcements about new product features"
-      }
-    },
-    "labels": {
-      "required": "Required",
-      "email": "Email",
-      "push": "Push",
-      "emailAriaLabel": "Email notifications for {title} {status}",
-      "pushAriaLabel": "Push notifications for {title} {status}",
-      "enabled": "enabled",
-      "disabled": "disabled"
-    },
-    "messages": {
-      "pushEnabled": "Push notifications enabled",
-      "pushDisabled": "Push notifications disabled",
-      "notificationToggled": "{type} notification for {notification} {status}",
-      "saveSuccess": "Settings saved",
-      "saveSuccessDescription": "Your notification preferences have been saved successfully.",
-      "saveError": "Save error",
-      "saveErrorDescription": "There was a problem saving your preferences. Please try again."
+      "saveErrorDescription": "There was a problem saving your settings. Please try again.",
+      "sessionTerminated": "Device signed out",
+      "othersTerminated": "The other devices were signed out",
+      "revokeError": "We couldn't sign out. Please try again."
     },
     "buttons": {
       "save": "Save Changes",

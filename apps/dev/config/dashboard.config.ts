@@ -25,18 +25,6 @@ export const DASHBOARD_CONFIG = {
     },
 
     /**
-     * Notifications dropdown
-     */
-    notifications: {
-      enabled: true,
-      // maxVisible: 5,
-      // autoRefresh: true,
-      // refreshInterval: 30000, // 30 seconds
-      // showBadge: true,
-      // playSound: false,
-    },
-
-    /**
      * Theme mode toggle
      */
     themeToggle: {
@@ -188,10 +176,7 @@ export const DASHBOARD_CONFIG = {
         icon: 'shield',
         order: 2,
         features: {
-          twoFactorAuth: true,
           sessionManagement: true,
-          loginHistory: true,
-          securityQuestions: false,
         },
       },
 
@@ -205,20 +190,6 @@ export const DASHBOARD_CONFIG = {
           passwordChange: true,
           passwordStrength: true,
           passwordHistory: false,
-        },
-      },
-
-      notifications: {
-        enabled: true,
-        label: 'settings.pages.notifications',
-        description: 'settings.pages.notificationsDescription',
-        icon: 'bell',
-        order: 4,
-        features: {
-          emailNotifications: true,
-          pushNotifications: true,
-          smsNotifications: false,
-          notificationCategories: true,
         },
       },
 

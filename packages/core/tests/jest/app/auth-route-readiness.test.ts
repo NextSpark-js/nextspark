@@ -85,6 +85,19 @@ describe('shipped auth route runtime readiness integration', () => {
     }
   })
 
+  test('does not serve Better Auth\'s session list, which carries every session token (#711)', async () => {
+    const response = await GET(nextRequest('/api/auth/list-sessions'), { params: Promise.resolve({ all: ['list-sessions'] }) })
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toMatchObject({ code: 'NOT_FOUND' })
+    expect(mockGet).not.toHaveBeenCalled()
+
+    // the rest of the GET routes still reach Better Auth
+    const session = await GET(nextRequest('/api/auth/get-session'), { params: Promise.resolve({ all: ['get-session'] }) })
+    expect(session.status).toBe(200)
+    expect(mockGet).toHaveBeenCalledTimes(1)
+  })
+
   test('rejects missing runtime OTP configuration before invoking Better Auth', async () => {
     const response = await POST(nextRequest('/api/auth/email-otp/send-verification-otp', { method: 'POST' }))
 

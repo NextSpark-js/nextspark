@@ -22,7 +22,6 @@ const PAGE_NAMESPACE_MAP: Record<string, TranslationNamespace[]> = {
   '/dashboard/settings/profile': ['common', 'settings'],
   '/dashboard/settings/password': ['common', 'settings'],
   '/dashboard/settings/security': ['common', 'settings'],
-  '/dashboard/settings/notifications': ['common', 'settings'],
   '/dashboard/settings/billing': ['common', 'settings'],
   
   // Public pages

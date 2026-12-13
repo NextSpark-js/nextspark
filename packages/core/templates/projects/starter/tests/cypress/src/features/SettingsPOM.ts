@@ -1,16 +1,15 @@
 /**
  * SettingsPOM - Page Object Model for Settings Area
  *
- * Handles navigation and interactions for all 9 settings sections:
+ * Handles navigation and interactions for all 8 settings sections:
  * 1. Sidebar       - Navigation and layout structure
  * 2. Overview      - Settings home with quick links
  * 3. Profile       - User profile editing
  * 4. Password      - Password change
- * 5. Security      - 2FA, login alerts, active sessions
- * 6. Notifications - Notification preferences
- * 7. API Keys      - API key management
- * 8. Billing       - Plans, invoices, payment methods
- * 9. Teams         - Team config, members, team switching
+ * 5. Security      - login alerts, active sessions
+ * 6. API Keys      - API key management
+ * 7. Billing       - Plans, invoices, payment methods
+ * 8. Teams         - Team config, members, team switching
  *
  * Uses selectors from centralized selectors.ts via cySelector()
  */
@@ -91,16 +90,6 @@ export class SettingsPOM extends BasePOM {
       securityContainer: cySelector('settings.security.container'),
       securityHeader: cySelector('settings.security.header'),
       // Two-Factor Authentication
-      security2faContainer: cySelector('settings.security.twoFactor.container'),
-      security2faToggle: cySelector('settings.security.twoFactor.toggle'),
-      security2faStatus: cySelector('settings.security.twoFactor.status'),
-      security2faSetupButton: cySelector('settings.security.twoFactor.setupButton'),
-      security2faDisableButton: cySelector('settings.security.twoFactor.disableButton'),
-      security2faDialogContainer: cySelector('settings.security.twoFactor.setupDialog.container'),
-      security2faQrCode: cySelector('settings.security.twoFactor.setupDialog.qrCode'),
-      security2faSecretKey: cySelector('settings.security.twoFactor.setupDialog.secretKey'),
-      security2faVerifyInput: cySelector('settings.security.twoFactor.setupDialog.verifyInput'),
-      security2faConfirmButton: cySelector('settings.security.twoFactor.setupDialog.confirmButton'),
       // Login Alerts
       securityLoginAlertsToggle: cySelector('settings.security.loginAlerts.toggle'),
       securityLoginAlertsStatus: cySelector('settings.security.loginAlerts.status'),
@@ -109,24 +98,14 @@ export class SettingsPOM extends BasePOM {
       securitySessionsList: cySelector('settings.security.sessions.list'),
       securitySessionRow: (id: string) => cySelector('settings.security.sessions.row.container', { id }),
       securitySessionDevice: (id: string) => cySelector('settings.security.sessions.row.device', { id }),
-      securitySessionBrowser: (id: string) => cySelector('settings.security.sessions.row.browser', { id }),
-      securitySessionLocation: (id: string) => cySelector('settings.security.sessions.row.location', { id }),
-      securitySessionLastActive: (id: string) => cySelector('settings.security.sessions.row.lastActive', { id }),
+      securitySessionIp: (id: string) => cySelector('settings.security.sessions.row.ip', { id }),
+      securitySessionSignedIn: (id: string) => cySelector('settings.security.sessions.row.signedIn', { id }),
       securitySessionCurrentBadge: (id: string) => cySelector('settings.security.sessions.row.currentBadge', { id }),
       securitySessionRevokeButton: (id: string) => cySelector('settings.security.sessions.row.revokeButton', { id }),
       securitySessionsRevokeAll: cySelector('settings.security.sessions.revokeAllButton'),
+      securitySessionsConfirm: cySelector('settings.security.sessions.confirmButton'),
+      securitySessionsCacheNotice: cySelector('settings.security.sessions.cacheNotice'),
       securitySuccess: cySelector('settings.security.successMessage'),
-
-      // ============================================
-      // 6. NOTIFICATIONS (7 selectors)
-      // ============================================
-      notificationsContainer: cySelector('settings.notifications.container'),
-      notificationsMasterToggle: cySelector('settings.notifications.masterToggle'),
-      notificationsCategoryContainer: (category: string) => cySelector('settings.notifications.category.container', { category }),
-      notificationsCategoryEmail: (category: string) => cySelector('settings.notifications.category.emailToggle', { category }),
-      notificationsCategoryPush: (category: string) => cySelector('settings.notifications.category.pushToggle', { category }),
-      notificationsSubmit: cySelector('settings.notifications.submitButton'),
-      notificationsSuccess: cySelector('settings.notifications.successMessage'),
 
       // ============================================
       // 7. API KEYS (40 selectors)
@@ -295,18 +274,10 @@ export class SettingsPOM extends BasePOM {
   }
 
   /**
-   * Navigate to security settings (2FA, sessions)
+   * Navigate to security settings (login alerts, sessions)
    */
   visitSecurity() {
     cy.visit('/dashboard/settings/security', { timeout: 60000 })
-    return this
-  }
-
-  /**
-   * Navigate to notifications settings
-   */
-  visitNotifications() {
-    cy.visit('/dashboard/settings/notifications', { timeout: 60000 })
     return this
   }
 
@@ -385,14 +356,6 @@ export class SettingsPOM extends BasePOM {
    */
   assertSecurityVisible() {
     cy.get(this.selectors.securityContainer).should('be.visible')
-    return this
-  }
-
-  /**
-   * Assert notifications settings is visible
-   */
-  assertNotificationsVisible() {
-    cy.get(this.selectors.notificationsContainer).should('be.visible')
     return this
   }
 
@@ -486,15 +449,6 @@ export class SettingsPOM extends BasePOM {
   waitForSecurity() {
     cy.url().should('include', '/settings/security')
     cy.get(this.selectors.securityContainer, { timeout: 15000 }).should('be.visible')
-    return this
-  }
-
-  /**
-   * Wait for notifications page to load
-   */
-  waitForNotifications() {
-    cy.url().should('include', '/settings/notifications')
-    cy.get(this.selectors.notificationsContainer, { timeout: 15000 }).should('be.visible')
     return this
   }
 

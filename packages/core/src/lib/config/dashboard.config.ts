@@ -27,13 +27,6 @@ export const DEFAULT_DASHBOARD_CONFIG = {
     },
 
     /**
-     * Notifications dropdown
-     */
-    notifications: {
-      enabled: false,
-    },
-
-    /**
      * Theme mode toggle
      */
     themeToggle: {
@@ -187,8 +180,6 @@ export const DEFAULT_DASHBOARD_CONFIG = {
         order: 2,
         features: {
           sessionManagement: true,
-          loginHistory: true,
-          securityQuestions: false,
         },
       },
 
@@ -202,20 +193,6 @@ export const DEFAULT_DASHBOARD_CONFIG = {
           passwordChange: true,
           passwordStrength: true,
           passwordHistory: false,
-        },
-      },
-
-      notifications: {
-        enabled: true,
-        label: 'settings.pages.notifications',
-        description: 'settings.pages.notificationsDescription',
-        icon: 'bell',
-        order: 4,
-        features: {
-          emailNotifications: true,
-          pushNotifications: true,
-          smsNotifications: false,
-          notificationCategories: true,
         },
       },
 

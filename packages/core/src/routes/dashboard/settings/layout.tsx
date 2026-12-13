@@ -21,7 +21,6 @@ const PATH_TO_PAGE_KEY: Record<string, string> = {
   '/dashboard/settings/profile': 'profile',
   '/dashboard/settings/security': 'security',
   '/dashboard/settings/password': 'password',
-  '/dashboard/settings/notifications': 'notifications',
   '/dashboard/settings/api-keys': 'api-keys',
   '/dashboard/settings/billing': 'billing',
   '/dashboard/settings/teams': 'teams',

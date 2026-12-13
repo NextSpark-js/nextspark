@@ -30,6 +30,15 @@ export async function OPTIONS(req: NextRequest) {
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function GET(req: NextRequest, context: { params: Promise<{ all: string[] }> }) {
   const pathname = req.nextUrl.pathname;
+
+  // Better Auth's session list is not served: GET /api/v1/users/me/sessions replaces it (#711).
+  if (pathname.endsWith('/list-sessions')) {
+    return wrapAuthHandlerWithCors(
+      async () => NextResponse.json({ error: 'Not found', message: 'Use GET /api/v1/users/me/sessions to list your sessions.', code: 'NOT_FOUND' }, { status: 404 }),
+      req
+    );
+  }
+
   // A sign-in link is opened in a browser: whatever refuses it ends on the error page, not in JSON
   const isMagicLinkVerify = pathname.includes('/api/auth/magic-link/verify');
 

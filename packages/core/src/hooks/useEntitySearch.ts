@@ -103,15 +103,8 @@ export function useEntitySearch(): EntitySearchHookResult {
       {
         id: 'security',
         title: 'Security Settings',
-        description: 'Two-factor authentication and active sessions',
+        description: 'Active sessions and login alerts',
         url: '/dashboard/settings/security',
-        category: 'Settings'
-      },
-      {
-        id: 'notifications',
-        title: 'Notification Settings',
-        description: 'Email and push notification preferences',
-        url: '/dashboard/settings/notifications',
         category: 'Settings'
       },
       {

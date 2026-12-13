@@ -104,7 +104,7 @@
         },
         "security": {
           "name": "Security",
-          "description": "Password change, sessions management",
+          "description": "Active sessions and login alerts",
           "testTags": ["@feat-users", "@security"],
           "routes": ["/dashboard/settings/security"]
         },

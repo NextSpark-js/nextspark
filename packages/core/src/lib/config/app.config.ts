@@ -231,7 +231,6 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
     features: {
       quickCreate: true,
       search: true,
-      notifications: true,
       help: true,
       theme: true,
       admin: false,

@@ -25,7 +25,6 @@ jest.mock('@/core/contexts/sidebar-context', () => ({ useSidebar: () => ({ isCol
 jest.mock('@/core/components/app/guards/SuperAdminGuard', () => ({ useShowSuperadminLink: () => false }))
 jest.mock('@/core/components/app/guards/DeveloperGuard', () => ({ useIsDeveloper: () => false }))
 jest.mock('@/core/components/app/misc/ThemeToggle', () => ({ ThemeToggle: () => null }))
-jest.mock('@/core/components/dashboard/misc/NotificationsDropdown', () => ({ NotificationsDropdown: () => null }))
 jest.mock('@/core/components/dashboard/misc/SearchDropdown', () => ({ SearchDropdown: () => null }))
 jest.mock('@/core/components/dashboard/misc/QuickCreateDropdown', () => ({ QuickCreateDropdown: () => null }))
 jest.mock('@/core/components/dashboard/navigation/DynamicNavigation', () => ({ DynamicNavigation: () => null }))

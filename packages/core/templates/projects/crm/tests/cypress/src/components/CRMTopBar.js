@@ -2,7 +2,7 @@
  * CRMTopBar - Page Object Model Class
  *
  * POM for the CRM theme top bar navigation.
- * Handles search, quick create, notifications, and user menu interactions.
+ * Handles search, quick create, and user menu interactions.
  */
 export class CRMTopBar {
   static selectors = {
@@ -17,9 +17,6 @@ export class CRMTopBar {
     quickCreateCompany: '[data-cy="crm-quick-create-company"]',
     quickCreateDeal: '[data-cy="crm-quick-create-deal"]',
     quickCreateActivity: '[data-cy="crm-quick-create-activity"]',
-    notifications: '[data-cy="crm-topbar-notifications"]',
-    notificationsDropdown: '[data-cy="crm-topbar-notifications-dropdown"]',
-    notificationsBadge: '[data-cy="crm-topbar-notifications-badge"]',
     help: '[data-cy="crm-topbar-help"]',
     themeToggle: '[data-cy="crm-topbar-theme-toggle"]',
     userMenu: '[data-cy="crm-topbar-user-menu"]',
@@ -91,28 +88,6 @@ export class CRMTopBar {
       throw new Error(`Invalid entity: ${entity}. Valid options: lead, contact, company, deal, activity`)
     }
     cy.get(selector).click()
-    return this
-  }
-
-  /**
-   * Open notifications dropdown
-   */
-  openNotifications() {
-    cy.get(CRMTopBar.selectors.notifications).click()
-    cy.get(CRMTopBar.selectors.notificationsDropdown).should('be.visible')
-    return this
-  }
-
-  /**
-   * Validate notifications badge count
-   * @param {number} count - Expected notification count
-   */
-  validateNotificationCount(count) {
-    if (count > 0) {
-      cy.get(CRMTopBar.selectors.notificationsBadge).should('be.visible').and('contain', count)
-    } else {
-      cy.get(CRMTopBar.selectors.notificationsBadge).should('not.exist')
-    }
     return this
   }
 

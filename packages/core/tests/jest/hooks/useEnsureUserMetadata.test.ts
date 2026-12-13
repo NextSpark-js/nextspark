@@ -23,7 +23,7 @@ jest.mock('../../../src/hooks/useUserSettings', () => ({
 
 import { getMissingMetadataDefaults } from '../../../src/hooks/useEnsureUserMetadata'
 
-const ALL_BLOCKS = ['uiPreferences', 'securityPreferences', 'notificationsPreferences']
+const ALL_BLOCKS = ['uiPreferences', 'securityPreferences']
 
 describe('getMissingMetadataDefaults', () => {
   test('returns every block when meta is missing or empty', () => {
@@ -42,10 +42,19 @@ describe('getMissingMetadataDefaults', () => {
     expect(missing).not.toHaveProperty('activeTeamId')
   })
 
+  test('seeds no block for the removed notification preferences (#711)', () => {
+    expect(getMissingMetadataDefaults({})).not.toHaveProperty('notificationsPreferences')
+    expect(getMissingMetadataDefaults({}).securityPreferences).toEqual({ loginAlertsEnabled: true })
+  })
+
+  test('seeds no block for the removed notification preferences (#711)', () => {
+    expect(getMissingMetadataDefaults({})).not.toHaveProperty('notificationsPreferences')
+    expect(getMissingMetadataDefaults({}).securityPreferences).toEqual({ loginAlertsEnabled: true })
+  })
+
   test('only returns the blocks that are actually missing', () => {
     const missing = getMissingMetadataDefaults({
       uiPreferences: { theme: 'dark', sidebarCollapsed: true },
-      notificationsPreferences: { pushEnabled: false },
     })
 
     expect(Object.keys(missing)).toEqual(['securityPreferences'])
@@ -56,7 +65,6 @@ describe('getMissingMetadataDefaults', () => {
     const missing = getMissingMetadataDefaults({
       uiPreferences: {},
       securityPreferences: {},
-      notificationsPreferences: {},
     })
 
     expect(missing).toEqual({})

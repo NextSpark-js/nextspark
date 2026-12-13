@@ -8,7 +8,7 @@
  * screen the project never had (#662).
  *
  * The same goes for the topbar features the project turned off in `config/dashboard.config.ts` (the wizard leaves Global
- * Search and Notifications off unless they are ticked, and lets you untick the others): `itWithTopbar` runs a spec only
+ * Search off unless it is ticked, and lets you untick the others): `itWithTopbar` runs a spec only
  * where the feature is on (#668).
  */
 import entitiesConfig from '../fixtures/entities.json'
@@ -23,7 +23,7 @@ export const hasEntity = (slug: string): boolean => slug in entities
 export const itWithEntity = (slug: string): Mocha.TestFunction | Mocha.PendingTestFunction => (hasEntity(slug) ? it : it.skip)
 
 /** What core uses for a topbar feature the project's config leaves out (`topbar` of core's `lib/config/dashboard.config.ts`). */
-const TOPBAR_DEFAULTS = { search: false, notifications: false, themeToggle: true, support: true, superadminAccess: true, devtoolsAccess: true }
+const TOPBAR_DEFAULTS = { search: false, themeToggle: true, support: true, superadminAccess: true, devtoolsAccess: true }
 
 /** `it` when the project has the topbar feature enabled in `config/dashboard.config.ts`, `it.skip` when it does not. */
 export const itWithTopbar = (feature: keyof typeof TOPBAR_DEFAULTS): Mocha.TestFunction | Mocha.PendingTestFunction =>

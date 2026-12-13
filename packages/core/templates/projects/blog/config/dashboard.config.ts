@@ -14,9 +14,6 @@ export const DASHBOARD_CONFIG = {
       placeholder: 'dashboard.search.placeholder',
       maxResults: 5,
     },
-    notifications: {
-      enabled: false, // No notifications for single-user blog
-    },
     themeToggle: {
       enabled: true,
     },
@@ -124,10 +121,7 @@ export const DASHBOARD_CONFIG = {
         icon: 'shield',
         order: 2,
         features: {
-          twoFactorAuth: false, // Simplified for personal blog
           sessionManagement: true,
-          loginHistory: false,
-          securityQuestions: false,
         },
       },
       password: {
@@ -141,14 +135,6 @@ export const DASHBOARD_CONFIG = {
           passwordStrength: true,
           passwordHistory: false,
         },
-      },
-      notifications: {
-        enabled: false, // No notifications
-        label: 'settings.pages.notifications',
-        description: 'settings.pages.notificationsDescription',
-        icon: 'bell',
-        order: 4,
-        features: {},
       },
       'api-keys': {
         enabled: false, // Not needed for personal blog

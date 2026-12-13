@@ -17,10 +17,6 @@ const topbarSearchSchema = z.object({
   maxResults: z.number().optional(),
 })
 
-const topbarNotificationsSchema = z.object({
-  enabled: z.boolean().optional(),
-})
-
 const topbarThemeToggleSchema = z.object({
   enabled: z.boolean().optional(),
 })
@@ -61,7 +57,6 @@ const topbarUserMenuSchema = z.object({
 
 const topbarConfigSchema = z.object({
   search: topbarSearchSchema.optional(),
-  notifications: topbarNotificationsSchema.optional(),
   themeToggle: topbarThemeToggleSchema.optional(),
   support: topbarSupportSchema.optional(),
   quickCreate: topbarQuickCreateSchema.optional(),

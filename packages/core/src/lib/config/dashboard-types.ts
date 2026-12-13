@@ -15,14 +15,6 @@ export interface TopbarConfig {
     placeholder: string
     maxResults: number
   }
-  notifications: {
-    enabled: boolean
-    maxVisible: number
-    autoRefresh: boolean
-    refreshInterval: number
-    showBadge: boolean
-    playSound: boolean
-  }
   themeToggle: {
     enabled: boolean
   }

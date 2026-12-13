@@ -474,6 +474,16 @@
   },
   {
     "kind": "route",
+    "target": "api/v1/users/me/sessions/[id]/route.ts",
+    "specifier": "@nextsparkjs/core/routes/api/v1/users/me/sessions/[id]/route"
+  },
+  {
+    "kind": "route",
+    "target": "api/v1/users/me/sessions/route.ts",
+    "specifier": "@nextsparkjs/core/routes/api/v1/users/me/sessions/route"
+  },
+  {
+    "kind": "route",
     "target": "api/v1/users/route.ts",
     "specifier": "@nextsparkjs/core/routes/api/v1/users/route"
   },
@@ -607,16 +617,6 @@
     "kind": "loading",
     "target": "dashboard/settings/loading.tsx",
     "specifier": "@nextsparkjs/core/routes/dashboard/settings/loading"
-  },
-  {
-    "kind": "loading",
-    "target": "dashboard/settings/notifications/loading.tsx",
-    "specifier": "@nextsparkjs/core/routes/dashboard/settings/notifications/loading"
-  },
-  {
-    "kind": "page",
-    "target": "dashboard/settings/notifications/page.tsx",
-    "specifier": "@nextsparkjs/core/routes/dashboard/settings/notifications/page"
   },
   {
     "kind": "page",

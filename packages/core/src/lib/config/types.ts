@@ -155,7 +155,6 @@ export interface TopbarConfig {
   features: {
     quickCreate: boolean
     search: boolean
-    notifications: boolean
     help: boolean
     theme: boolean
     admin: boolean

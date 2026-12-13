@@ -44,7 +44,6 @@ export const APP_CONFIG_OVERRIDES = {
     features: {
       quickCreate: true,
       search: false, // No search in MVP
-      notifications: false,
       help: false,
       theme: true,
       superadmin: false,

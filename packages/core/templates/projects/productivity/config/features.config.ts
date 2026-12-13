@@ -194,16 +194,6 @@ export default defineFeatures({
     docs: [],
   },
 
-  notifications: {
-    name: 'Notifications',
-    description: 'Notification preferences for card assignments and mentions',
-    category: 'settings',
-    icon: 'bell',
-    entities: [],
-    permissions: ['notifications.*'],
-    docs: [],
-  },
-
   // ===========================================================================
   // BILLING FEATURES
   // Plans, subscriptions, and payments

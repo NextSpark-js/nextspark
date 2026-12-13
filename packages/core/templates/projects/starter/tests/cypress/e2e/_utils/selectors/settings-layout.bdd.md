@@ -75,7 +75,6 @@ And I should find the sidebar nav items container
 And I should find the profile nav link
 And I should find the security nav link
 And I should find the password nav link
-And I should find the notifications nav link
 And I should find the api-keys nav link
 And I should find the billing nav link, unless nextspark.config.ts sets features.billing to false
 And I should find the teams nav link
@@ -92,7 +91,6 @@ And deberia encontrar el contenedor de items de navegacion
 And deberia encontrar el link de navegacion a perfil
 And deberia encontrar el link de navegacion a seguridad
 And deberia encontrar el link de navegacion a password
-And deberia encontrar el link de navegacion a notificaciones
 And deberia encontrar el link de navegacion a api-keys
 And deberia encontrar el link de navegacion a facturacion
 And deberia encontrar el link de navegacion a equipos
@@ -105,7 +103,6 @@ And deberia encontrar el link de navegacion a equipos
 - `settings.sidebar.nav.item` with section=profile exists (settings-sidebar-nav-profile)
 - `settings.sidebar.nav.item` with section=security exists (settings-sidebar-nav-security)
 - `settings.sidebar.nav.item` with section=password exists (settings-sidebar-nav-password)
-- `settings.sidebar.nav.item` with section=notifications exists (settings-sidebar-nav-notifications)
 - `settings.sidebar.nav.item` with section=api-keys exists (settings-sidebar-nav-api-keys)
 - `settings.sidebar.nav.item` with section=billing exists (settings-sidebar-nav-billing)
 - `settings.sidebar.nav.item` with section=teams exists (settings-sidebar-nav-teams)

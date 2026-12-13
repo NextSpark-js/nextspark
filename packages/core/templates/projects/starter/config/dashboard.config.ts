@@ -20,13 +20,6 @@ export const DASHBOARD_CONFIG = {
     },
 
     /**
-     * Notifications
-     */
-    notifications: {
-      enabled: true,
-    },
-
-    /**
      * Theme mode toggle (light/dark)
      */
     themeToggle: {

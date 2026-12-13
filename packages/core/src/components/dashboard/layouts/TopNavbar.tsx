@@ -19,7 +19,6 @@ import {
 import { Cookie, Menu, X, LogOut, User, Settings, CreditCard, HelpCircle, Shield, PanelLeft, PanelLeftClose, Key, Code, Layers, Tags } from 'lucide-react'
 import { useState, useEffect, useCallback } from 'react'
 import { ThemeToggle } from '../../app/misc/ThemeToggle'
-import { NotificationsDropdown } from '../misc/NotificationsDropdown'
 import { SearchDropdown } from '../misc/SearchDropdown'
 import { QuickCreateDropdown } from '../misc/QuickCreateDropdown'
 import { cn } from '../../../lib/utils'
@@ -222,7 +221,7 @@ export function TopNavbar({ entities, className }: TopNavbarProps) {
             )}
           </div>
 
-          {/* Right side: Notifications, Support, Theme, Admin, User Menu */}
+          {/* Right side: Support, Theme, Admin, User Menu */}
 
           <div
             className="flex items-center space-x-4 flex-shrink-0"
@@ -230,11 +229,6 @@ export function TopNavbar({ entities, className }: TopNavbarProps) {
             aria-label={t('a11y.actionsAndSettings')}
             data-cy={sel('dashboard.topnav.actions')}
           >
-            {/* Notifications - Solo visible cuando hay usuario autenticado */}
-            {user && isTopbarFeatureEnabled('notifications') && (
-              <NotificationsDropdown />
-            )}
-
             {/* Help/Support - Solo visible cuando hay usuario autenticado */}
             {user && isTopbarFeatureEnabled('support') && helpHref && (
               <Button

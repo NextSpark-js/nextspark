@@ -59,7 +59,6 @@ Given I am viewing the dashboard on a mobile viewport
 And I am logged in as a valid user
 Then I should find the mobile topbar header
 And I should find the user profile button
-And I should find the notifications button
 And I should find the theme toggle button
 ```
 
@@ -70,14 +69,12 @@ Given estoy viendo el dashboard en viewport mobile
 And estoy logueado como usuario valido
 Then deberia encontrar el header del topbar mobile
 And deberia encontrar el boton de perfil de usuario
-And deberia encontrar el boton de notificaciones
 And deberia encontrar el boton de cambio de tema
 ```
 
 ### Expected Results
 - `mobile-topbar-header` selector exists
 - `mobile-topbar-user-profile` selector exists
-- `mobile-topbar-notifications` selector exists
 - `mobile-topbar-theme-toggle` selector exists
 
 ### Notes

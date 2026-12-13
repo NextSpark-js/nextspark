@@ -15,10 +15,10 @@
  * │  👤 Profile          │                                                        │
  * │  🔒 Password         │  SECURITY PAGE:                                        │
  * │  🛡️ Security         │  ┌────────────────────────────────────────────────┐   │
- * │  🔔 Notifications    │  │ Two-Factor Auth Toggle │ Login Alerts Toggle   │   │
- * │  🔑 API Keys         │  ├────────────────────────────────────────────────┤   │
+ * │  🔑 API Keys         │  │ Login Alerts Toggle                            │   │
+ * │                      │  ├────────────────────────────────────────────────┤   │
  * │  💳 Billing          │  │ Active Sessions Table                          │   │
- * │  👥 Teams            │  │ [Device] [Browser] [Location] [Revoke]         │   │
+ * │  👥 Teams            │  │ [Device] [IP] [Last active] [Revoke]           │   │
  * │                      │  └────────────────────────────────────────────────┘   │
  * │                      │                                                        │
  * │                      │  TEAMS PAGE:                                           │
@@ -33,11 +33,10 @@
  * 2. overview             - Overview/home page with cards
  * 3. profile              - User profile editing
  * 4. password             - Password change
- * 5. security             - 2FA, login alerts, active sessions
- * 6. notifications        - Notification preferences
- * 7. apiKeys              - API key management
- * 8. billing              - Billing, invoices, payment (includes pricing, features)
- * 9. teams                - Team management (includes current team, members)
+ * 5. security             - login alerts, active sessions
+ * 6. apiKeys              - API key management
+ * 7. billing              - Billing, invoices, payment (includes pricing, features)
+ * 8. teams                - Team management (includes current team, members)
  */
 
 export const SETTINGS_SELECTORS = {
@@ -113,26 +112,11 @@ export const SETTINGS_SELECTORS = {
   },
 
   // =========================================================================
-  // 5. SECURITY - 2FA, login alerts, active sessions
+  // 5. SECURITY - login alerts, active sessions
   // =========================================================================
   security: {
     container: 'settings-security',
     header: 'security-header',
-    // Two-Factor Authentication
-    twoFactor: {
-      container: 'security-2fa',
-      toggle: 'security-2fa-toggle',
-      status: 'security-2fa-status',
-      setupButton: 'security-2fa-setup',
-      disableButton: 'security-2fa-disable',
-      setupDialog: {
-        container: 'security-2fa-dialog',
-        qrCode: 'security-2fa-qr',
-        secretKey: 'security-2fa-secret',
-        verifyInput: 'security-2fa-verify-input',
-        confirmButton: 'security-2fa-confirm',
-      },
-    },
     // Login Alerts
     loginAlerts: {
       toggle: 'security-login-alerts-toggle',
@@ -145,31 +129,16 @@ export const SETTINGS_SELECTORS = {
       row: {
         container: 'security-session-{id}',
         device: 'security-session-device-{id}',
-        browser: 'security-session-browser-{id}',
-        location: 'security-session-location-{id}',
-        lastActive: 'security-session-last-active-{id}',
+        ip: 'security-session-ip-{id}',
+        signedIn: 'security-session-signed-in-{id}',
         currentBadge: 'security-session-current-{id}',
         revokeButton: 'security-session-revoke-{id}',
       },
       revokeAllButton: 'security-sessions-revoke-all',
+      confirmButton: 'security-sessions-confirm',
+      cacheNotice: 'security-sessions-cache-notice',
     },
     successMessage: 'security-success',
-  },
-
-  // =========================================================================
-  // 6. NOTIFICATIONS - Notification preferences
-  // =========================================================================
-  notifications: {
-    container: 'settings-notifications',
-    masterToggle: 'notifications-master-toggle',
-    pushToggle: 'notifications-push-toggle',
-    category: {
-      container: 'notifications-category-{category}',
-      emailToggle: 'notifications-{category}-email',
-      pushToggle: 'notifications-{category}-push',
-    },
-    submitButton: 'notifications-submit',
-    successMessage: 'notifications-success',
   },
 
   // =========================================================================

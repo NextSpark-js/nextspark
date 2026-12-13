@@ -64,10 +64,6 @@ describe('Dashboard Topnav Selectors Validation', { tags: ['@ui-selectors', '@da
       cy.get(dashboard.selectors.topnavSidebarToggle).should('exist')
     })
 
-    it('should find notifications trigger', () => {
-      cy.get(dashboard.selectors.topnavNotificationsTrigger).should('exist')
-    })
-
     it('should find help button', () => {
       cy.get(dashboard.selectors.topnavHelp).should('exist')
     })
