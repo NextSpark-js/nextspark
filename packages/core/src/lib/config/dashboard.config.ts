@@ -418,21 +418,6 @@ export const DEFAULT_DASHBOARD_CONFIG = {
   // =============================================================================
   accessibility: {
     /**
-     * Keyboard navigation
-     * @todo Shortcuts are not implemented yet
-     */
-    keyboard: {
-      enabled: true,
-      showShortcuts: true,
-      customShortcuts: {
-        'Ctrl+K': 'openSearch',
-        'Ctrl+Shift+N': 'quickCreate',
-        'Ctrl+B': 'toggleSidebar',
-        'Esc': 'closeModals',
-      },
-    },
-
-    /**
      * Screen reader support
      */
     screenReader: {

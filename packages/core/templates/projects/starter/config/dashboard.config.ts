@@ -358,16 +358,6 @@ export const DASHBOARD_CONFIG = {
   // ACCESSIBILITY
   // =============================================================================
   accessibility: {
-    keyboard: {
-      enabled: true,
-      showShortcuts: true,
-      customShortcuts: {
-        'Ctrl+K': 'openSearch',
-        'Ctrl+Shift+N': 'quickCreate',
-        'Ctrl+B': 'toggleSidebar',
-        Esc: 'closeModals',
-      },
-    },
     screenReader: {
       announceNavigation: true,
       announceActions: true,
