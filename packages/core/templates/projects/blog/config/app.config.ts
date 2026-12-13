@@ -38,6 +38,28 @@ export const APP_CONFIG_OVERRIDES = {
   },
 
   // =============================================================================
+  // REGISTRATION
+  // =============================================================================
+  /**
+   * Who can publish on this blog: every account has its own team and can publish on the public site, so registration
+   * is closed by default (#721).
+   *
+   * - The first account needs no invitation: while no team exists (a production database has no sample data), the first
+   *   sign-up creates the owner and their team. After that registration is closed: this template uses the 'single-user'
+   *   teams mode, which has no invitations. Existing accounts sign in as usual.
+   * - Local development: the sample authors come with the sample-data migrations; sign in with the dev keyring
+   *   (config/dev.config.ts).
+   * - To add authors, set mode to 'open' while they sign up (the value is in the client build, so rebuild) and set it back
+   *   afterwards; or create the project with --teams single-tenant, which has invitations. See
+   *   docs/06-authentication/11-registration-modes.md.
+   */
+  auth: {
+    registration: {
+      mode: 'invitation-only' as const,
+    },
+  },
+
+  // =============================================================================
   // TOPBAR CONFIGURATION
   // =============================================================================
   topbar: {

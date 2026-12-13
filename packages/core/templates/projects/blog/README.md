@@ -36,6 +36,10 @@ templates/
 |-------|----------|-----|
 | blogger@nextspark.dev | Testing1234 | owner |
 
+## Registro y primer dueño
+
+El registro viene en `invitation-only` (`auth.registration.mode` de `config/app.config.ts`): cada cuenta tiene su propio equipo y puede publicar en el sitio público, así que no se abre sola. La primera cuenta no necesita invitación: mientras no exista ningún equipo (una base de producción no trae datos de ejemplo), el primer registro crea al dueño y su equipo. Después el registro queda cerrado: este template usa el modo de equipos `single-user`, que no tiene invitaciones. Para sumar autores, pon `mode: 'open'` mientras se registran (hace falta un rebuild, el valor va en el build del cliente) y vuelve a `invitation-only`; o crea el proyecto con `--teams single-tenant`, que sí tiene invitaciones. En desarrollo, los autores de ejemplo se usan con el dev keyring (`config/dev.config.ts`). Para que cualquiera pueda registrarse y publicar, pon `mode: 'open'`.
+
 ## Modo
 
 - **Teams Mode**: `single-user`
