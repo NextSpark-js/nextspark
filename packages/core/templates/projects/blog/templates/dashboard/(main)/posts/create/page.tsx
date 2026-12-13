@@ -12,7 +12,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { ArrowLeft, Save, Eye, Loader2, Check, X } from 'lucide-react'
 import { useTeamContext } from '@nextsparkjs/core/contexts/TeamContext'
@@ -69,6 +69,7 @@ function generateSlug(title: string): string {
 export default function CreatePostPage() {
   const router = useRouter()
   const locale = useLocale()
+  const t = useTranslations('blogDashboard.editor')
   const teamId = useTeamContext().currentTeam?.id
   const [post, setPost] = useState<PostData>({
     title: '',
@@ -151,10 +152,10 @@ export default function CreatePostPage() {
         })
       })
 
-      if (response.status === 409) throw new Error('A post with this URL slug already exists. Change the slug and save again.')
+      if (response.status === 409) throw new Error(t('slugTaken'))
       if (!response.ok) {
         const result = await response.json()
-        throw new Error(result.error || 'Failed to save post')
+        throw new Error(result.error || t('saveFailed'))
       }
 
       const result = await response.json()
@@ -165,7 +166,7 @@ export default function CreatePostPage() {
       }
       return true
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save post')
+      setError(err instanceof Error ? err.message : t('saveFailed'))
       return false
     } finally {
       setSaving(false)
@@ -205,7 +206,7 @@ export default function CreatePostPage() {
             <Link href="/dashboard/posts">
               <Button variant="ghost" size="sm" data-cy="post-create-back">
                 <ArrowLeft className="h-4 w-4 mr-2" />
-                Posts
+                {t('back')}
               </Button>
             </Link>
             <span
@@ -213,12 +214,12 @@ export default function CreatePostPage() {
               data-cy="post-create-status"
               data-cy-status={scheduled ? 'scheduled' : post.status === 'draft' ? 'new-draft' : 'new-post'}
             >
-              {scheduled ? `Scheduled for ${formatScheduled(post.publishedAt!, locale)}` : post.status === 'draft' ? 'New Draft' : 'New Post'}
+              {scheduled ? t('scheduledFor', { date: formatScheduled(post.publishedAt!, locale) }) : post.status === 'draft' ? t('newDraft') : t('newPost')}
             </span>
             {autoSaved && (
               <span className="text-xs text-green-600 flex items-center gap-1" data-cy="post-create-autosaved">
                 <Check className="h-3 w-3" />
-                Auto-saved
+                {t('autoSaved')}
               </span>
             )}
           </div>
@@ -230,7 +231,7 @@ export default function CreatePostPage() {
               onClick={() => setShowSidebar(!showSidebar)}
               data-cy="post-create-settings-toggle"
             >
-              {showSidebar ? 'Hide' : 'Show'} Settings
+              {showSidebar ? t('hideSettings') : t('showSettings')}
             </Button>
             <Button
               variant="outline"
@@ -244,7 +245,7 @@ export default function CreatePostPage() {
               ) : (
                 <>
                   <Save className="h-4 w-4 mr-2" />
-                  Save Draft
+                  {t('saveDraft')}
                 </>
               )}
             </Button>
@@ -255,7 +256,7 @@ export default function CreatePostPage() {
               data-cy="post-create-publish"
             >
               <Eye className="h-4 w-4 mr-2" />
-              {goesOutLater ? 'Schedule' : 'Publish'}
+              {goesOutLater ? t('schedule') : t('publish')}
             </Button>
           </div>
         </div>
@@ -269,7 +270,7 @@ export default function CreatePostPage() {
           data-cy-error={error}
         >
           <span className="text-sm text-destructive">
-            {error === 'title-required' ? 'Title is required' : error}
+            {error === 'title-required' ? t('titleRequired') : error}
           </span>
           <Button variant="ghost" size="sm" onClick={() => setError(null)} data-cy="post-create-error-dismiss">
             <X className="h-4 w-4" />
@@ -286,7 +287,7 @@ export default function CreatePostPage() {
             <Input
               value={post.title}
               onChange={handleTitleChange}
-              placeholder="Post title..."
+              placeholder={t('titlePlaceholder')}
               className="text-3xl font-bold border-0 border-b rounded-none px-0 focus-visible:ring-0 focus-visible:border-primary"
               data-cy="post-create-title"
             />
@@ -297,7 +298,17 @@ export default function CreatePostPage() {
             <WysiwygEditor
               value={post.content}
               onChange={(content) => setPost(prev => ({ ...prev, content }))}
-              placeholder="Start writing your post..."
+              placeholder={t('contentPlaceholder')}
+              labels={{
+                undo: t('toolbar.undo'), redo: t('toolbar.redo'), bold: t('toolbar.bold'), italic: t('toolbar.italic'),
+                underline: t('toolbar.underline'), strikeThrough: t('toolbar.strikeThrough'), heading1: t('toolbar.heading1'),
+                heading2: t('toolbar.heading2'), heading3: t('toolbar.heading3'), bulletList: t('toolbar.bulletList'),
+                numberedList: t('toolbar.numberedList'), quote: t('toolbar.quote'), codeBlock: t('toolbar.codeBlock'),
+                link: t('toolbar.link'), image: t('toolbar.image'), horizontalLine: t('toolbar.horizontalLine'),
+                edit: t('toolbar.edit'), preview: t('toolbar.preview'), nothingToPreview: t('toolbar.nothingToPreview'),
+                placeholder: t('toolbar.placeholder'), enterUrl: t('toolbar.enterUrl'), enterImageUrl: t('toolbar.enterImageUrl'),
+                shortcuts: t('toolbar.shortcuts'), wordCount: (count: number) => t('toolbar.words', { count }),
+              }}
               className="h-full flex flex-col"
               autoFocus
             />
@@ -310,12 +321,12 @@ export default function CreatePostPage() {
             <div className="p-4 space-y-4">
               <Card>
                 <CardHeader className="py-3">
-                  <CardTitle className="text-sm">Post Settings</CardTitle>
+                  <CardTitle className="text-sm">{t('settingsTitle')}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {/* Status */}
                   <div className="space-y-2">
-                    <Label>Status</Label>
+                    <Label>{t('status')}</Label>
                     <Select
                       value={post.status}
                       onValueChange={(value: 'draft' | 'published') =>
@@ -326,15 +337,15 @@ export default function CreatePostPage() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="draft">Draft</SelectItem>
-                        <SelectItem value="published">Published</SelectItem>
+                        <SelectItem value="draft">{t('statusDraft')}</SelectItem>
+                        <SelectItem value="published">{t('statusPublished')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   {/* Publish date: empty = now; a date that has not come keeps a published post hidden until then */}
                   <div className="space-y-2">
-                    <Label htmlFor="post-create-published-at">Publish date</Label>
+                    <Label htmlFor="post-create-published-at">{t('publishDate')}</Label>
                     <Input
                       id="post-create-published-at"
                       type="datetime-local"
@@ -343,28 +354,28 @@ export default function CreatePostPage() {
                       data-cy="post-create-published-at"
                     />
                     <p className="text-xs text-muted-foreground">
-                      Leave empty to publish now. A later date keeps the post hidden until then. Local time{timeZone ? ` (${timeZone})` : ''}.
+                      {t('publishDateHint')}{timeZone ? ` ${t('timeZone', { timeZone })}` : ''}
                     </p>
                   </div>
 
                   {/* Slug */}
                   <div className="space-y-2">
-                    <Label>URL Slug</Label>
+                    <Label>{t('slug')}</Label>
                     <Input
                       value={post.slug}
                       onChange={(e) => setPost(prev => ({ ...prev, slug: e.target.value }))}
-                      placeholder="post-url-slug"
+                      placeholder={t('slugPlaceholder')}
                       data-cy="post-create-slug"
                     />
                   </div>
 
                   {/* Excerpt */}
                   <div className="space-y-2">
-                    <Label>Excerpt</Label>
+                    <Label>{t('excerpt')}</Label>
                     <Textarea
                       value={post.excerpt}
                       onChange={(e) => setPost(prev => ({ ...prev, excerpt: e.target.value }))}
-                      placeholder="Brief description for previews..."
+                      placeholder={t('excerptPlaceholder')}
                       rows={3}
                       data-cy="post-create-excerpt"
                     />
@@ -372,19 +383,23 @@ export default function CreatePostPage() {
 
                   {/* Featured Image */}
                   <div className="space-y-2" data-cy="post-create-featured-image">
-                    <Label>Featured Image</Label>
+                    <Label>{t('featuredImage')}</Label>
                     <FeaturedImageUpload
                       value={post.featuredImage}
                       onChange={(url) => setPost(prev => ({ ...prev, featuredImage: url }))}
+                      labels={{
+                        clickToUpload: t('image.clickToUpload'), orDragAndDrop: t('image.orDragAndDrop'), formats: t('image.formats'),
+                        preview: t('image.preview'), notAnImage: t('image.notAnImage'), tooBig: t('image.tooBig'), failed: t('image.failed'),
+                      }}
                     />
                   </div>
 
                   {/* Featured Toggle */}
                   <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
-                      <Label htmlFor="featured">Featured Post</Label>
+                      <Label htmlFor="featured">{t('featuredPost')}</Label>
                       <p className="text-xs text-muted-foreground">
-                        Show on homepage
+                        {t('featuredPostHint')}
                       </p>
                     </div>
                     <Switch

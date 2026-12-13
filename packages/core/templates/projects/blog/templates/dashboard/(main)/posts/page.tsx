@@ -10,7 +10,7 @@
  * - Inline actions (edit, view, publish, unpublish, delete)
  *
  * What a user sees follows `posts.publish` and `posts.delete`: the API refuses the rest. The texts are in
- * `messages/<locale>.json` under `blog.dashboard.posts`.
+ * `messages/<locale>.json` under `blogDashboard.posts`.
  */
 
 import { useLocale, useTranslations } from 'next-intl'
@@ -168,7 +168,7 @@ interface Notice {
 
 export default function PostsListPage() {
   const locale = useLocale()
-  const t = useTranslations('blog.dashboard.posts')
+  const t = useTranslations('blogDashboard.posts')
   const router = useRouter()
   const teamId = useTeamContext().currentTeam?.id
   const { canPublish, canDelete } = usePermissions(POST_PERMISSIONS)

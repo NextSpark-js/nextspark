@@ -43,41 +43,70 @@ interface WysiwygEditorProps {
   className?: string
   minHeight?: string
   autoFocus?: boolean
+  labels?: Partial<typeof DEFAULT_LABELS>
+}
+
+/** The texts of the editor: English unless the page passes its own (the blog's dashboard pages pass the ones of its catalog). */
+export const DEFAULT_LABELS = {
+  undo: 'Undo',
+  redo: 'Redo',
+  bold: 'Bold (Ctrl+B)',
+  italic: 'Italic (Ctrl+I)',
+  underline: 'Underline (Ctrl+U)',
+  strikeThrough: 'Strikethrough',
+  heading1: 'Heading 1',
+  heading2: 'Heading 2',
+  heading3: 'Heading 3',
+  bulletList: 'Bullet List',
+  numberedList: 'Numbered List',
+  quote: 'Quote',
+  codeBlock: 'Code Block',
+  link: 'Insert Link',
+  image: 'Insert Image',
+  horizontalLine: 'Horizontal Line',
+  edit: 'Edit',
+  preview: 'Preview',
+  nothingToPreview: 'Nothing to preview...',
+  placeholder: 'Start writing...',
+  enterUrl: 'Enter URL:',
+  enterImageUrl: 'Enter image URL:',
+  shortcuts: 'Shortcuts: # H1, ## H2, ### H3, - List, 1. Numbered, > Quote',
+  wordCount: (count: number) => `${count} words`,
 }
 
 interface ToolbarButton {
   icon: React.ReactNode
   command: string
   value?: string
-  title: string
+  label: Exclude<keyof typeof DEFAULT_LABELS, 'wordCount'>
 }
 
 const TOOLBAR_GROUPS: ToolbarButton[][] = [
   [
-    { icon: <Undo className="h-4 w-4" />, command: 'undo', title: 'Undo' },
-    { icon: <Redo className="h-4 w-4" />, command: 'redo', title: 'Redo' },
+    { icon: <Undo className="h-4 w-4" />, command: 'undo', label: 'undo' },
+    { icon: <Redo className="h-4 w-4" />, command: 'redo', label: 'redo' },
   ],
   [
-    { icon: <Bold className="h-4 w-4" />, command: 'bold', title: 'Bold (Ctrl+B)' },
-    { icon: <Italic className="h-4 w-4" />, command: 'italic', title: 'Italic (Ctrl+I)' },
-    { icon: <Underline className="h-4 w-4" />, command: 'underline', title: 'Underline (Ctrl+U)' },
-    { icon: <Strikethrough className="h-4 w-4" />, command: 'strikeThrough', title: 'Strikethrough' },
+    { icon: <Bold className="h-4 w-4" />, command: 'bold', label: 'bold' },
+    { icon: <Italic className="h-4 w-4" />, command: 'italic', label: 'italic' },
+    { icon: <Underline className="h-4 w-4" />, command: 'underline', label: 'underline' },
+    { icon: <Strikethrough className="h-4 w-4" />, command: 'strikeThrough', label: 'strikeThrough' },
   ],
   [
-    { icon: <Heading1 className="h-4 w-4" />, command: 'formatBlock', value: 'h1', title: 'Heading 1' },
-    { icon: <Heading2 className="h-4 w-4" />, command: 'formatBlock', value: 'h2', title: 'Heading 2' },
-    { icon: <Heading3 className="h-4 w-4" />, command: 'formatBlock', value: 'h3', title: 'Heading 3' },
+    { icon: <Heading1 className="h-4 w-4" />, command: 'formatBlock', value: 'h1', label: 'heading1' },
+    { icon: <Heading2 className="h-4 w-4" />, command: 'formatBlock', value: 'h2', label: 'heading2' },
+    { icon: <Heading3 className="h-4 w-4" />, command: 'formatBlock', value: 'h3', label: 'heading3' },
   ],
   [
-    { icon: <List className="h-4 w-4" />, command: 'insertUnorderedList', title: 'Bullet List' },
-    { icon: <ListOrdered className="h-4 w-4" />, command: 'insertOrderedList', title: 'Numbered List' },
-    { icon: <Quote className="h-4 w-4" />, command: 'formatBlock', value: 'blockquote', title: 'Quote' },
+    { icon: <List className="h-4 w-4" />, command: 'insertUnorderedList', label: 'bulletList' },
+    { icon: <ListOrdered className="h-4 w-4" />, command: 'insertOrderedList', label: 'numberedList' },
+    { icon: <Quote className="h-4 w-4" />, command: 'formatBlock', value: 'blockquote', label: 'quote' },
   ],
   [
-    { icon: <Code className="h-4 w-4" />, command: 'formatBlock', value: 'pre', title: 'Code Block' },
-    { icon: <LinkIcon className="h-4 w-4" />, command: 'createLink', title: 'Insert Link' },
-    { icon: <Image className="h-4 w-4" />, command: 'insertImage', title: 'Insert Image' },
-    { icon: <Minus className="h-4 w-4" />, command: 'insertHorizontalRule', title: 'Horizontal Line' },
+    { icon: <Code className="h-4 w-4" />, command: 'formatBlock', value: 'pre', label: 'codeBlock' },
+    { icon: <LinkIcon className="h-4 w-4" />, command: 'createLink', label: 'link' },
+    { icon: <Image className="h-4 w-4" />, command: 'insertImage', label: 'image' },
+    { icon: <Minus className="h-4 w-4" />, command: 'insertHorizontalRule', label: 'horizontalLine' },
   ],
 ]
 
@@ -100,11 +129,14 @@ function rangeAtPoint(x: number, y: number): Range | null {
 export function WysiwygEditor({
   value,
   onChange,
-  placeholder = 'Start writing...',
+  placeholder: placeholderProp,
   className,
   minHeight = '400px',
-  autoFocus = false
+  autoFocus = false,
+  labels
 }: WysiwygEditorProps) {
+  const text = { ...DEFAULT_LABELS, ...labels }
+  const placeholder = placeholderProp ?? text.placeholder
   const editorRef = useRef<HTMLDivElement>(null)
   const [isPreview, setIsPreview] = useState(false)
   const [isFocused, setIsFocused] = useState(false)
@@ -164,12 +196,12 @@ export function WysiwygEditor({
 
   const execCommand = useCallback((command: string, value?: string) => {
     if (command === 'createLink') {
-      const url = prompt('Enter URL:')
+      const url = prompt(text.enterUrl)
       if (url) {
         document.execCommand('createLink', false, url)
       }
     } else if (command === 'insertImage') {
-      const url = prompt('Enter image URL:')
+      const url = prompt(text.enterImageUrl)
       if (url) {
         document.execCommand('insertImage', false, url)
       }
@@ -186,7 +218,7 @@ export function WysiwygEditor({
 
     // Keep focus on editor
     editorRef.current?.focus()
-  }, [onChange])
+  }, [onChange, text.enterUrl, text.enterImageUrl])
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     // Keyboard shortcuts
@@ -280,7 +312,7 @@ export function WysiwygEditor({
                 size="sm"
                 className="h-8 w-8 p-0"
                 onClick={() => execCommand(button.command, button.value)}
-                title={button.title}
+                title={text[button.label]}
                 data-cy={`wysiwyg-${button.command}${button.value ? `-${button.value}` : ''}`}
               >
                 {button.icon}
@@ -305,12 +337,12 @@ export function WysiwygEditor({
             {isPreview ? (
               <>
                 <EyeOff className="h-4 w-4 mr-1" />
-                Edit
+                {text.edit}
               </>
             ) : (
               <>
                 <Eye className="h-4 w-4 mr-1" />
-                Preview
+                {text.preview}
               </>
             )}
           </Button>
@@ -322,7 +354,7 @@ export function WysiwygEditor({
         <div
           className="flex-1 min-h-0 prose prose-sm max-w-none p-4 overflow-auto"
           style={{ minHeight }}
-          dangerouslySetInnerHTML={{ __html: sanitizePostHtml(value || '<p class="text-muted-foreground">Nothing to preview...</p>') }}
+          dangerouslySetInnerHTML={{ __html: sanitizePostHtml(value || `<p class="text-muted-foreground">${text.nothingToPreview}</p>`) }}
           data-cy="wysiwyg-preview"
         />
       ) : (
@@ -376,10 +408,10 @@ export function WysiwygEditor({
       {/* Status Bar */}
       <div className="shrink-0 flex items-center justify-between px-4 py-2 border-t border-border bg-muted/30 text-xs text-muted-foreground" data-cy="wysiwyg-statusbar">
         <span data-cy="wysiwyg-shortcuts">
-          Shortcuts: # H1, ## H2, ### H3, - List, 1. Numbered, &gt; Quote
+          {text.shortcuts}
         </span>
         <span data-cy="wysiwyg-wordcount">
-          {value.replace(/<[^>]*>/g, '').split(/\s+/).filter(Boolean).length} words
+          {text.wordCount(value.replace(/<[^>]*>/g, '').split(/\s+/).filter(Boolean).length)}
         </span>
       </div>
     </div>

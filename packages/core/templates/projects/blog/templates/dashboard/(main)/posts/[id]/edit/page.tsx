@@ -13,7 +13,7 @@
 import { useState, useCallback, useEffect, useRef, use } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { formatLocaleDate } from '@nextsparkjs/core/lib/i18n/format'
 import { ArrowLeft, Save, Eye, Loader2, Check, X, Trash2, ExternalLink } from 'lucide-react'
 import { useTeamContext } from '@nextsparkjs/core/contexts/TeamContext'
@@ -87,6 +87,7 @@ function generateSlug(title: string): string {
 export default function EditPostPage({ params }: PageProps) {
   const { id } = use(params)
   const locale = useLocale()
+  const t = useTranslations('blogDashboard.editor')
   const router = useRouter()
   const teamId = useTeamContext().currentTeam?.id
   const [post, setPost] = useState<PostData | null>(null)
@@ -115,7 +116,7 @@ export default function EditPostPage({ params }: PageProps) {
         })
 
         if (!response.ok) {
-          throw new Error('Post not found')
+          throw new Error(t('notFound'))
         }
 
         const result = await response.json()
@@ -127,7 +128,7 @@ export default function EditPostPage({ params }: PageProps) {
           featured: result.data.featured ?? false
         })
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load post')
+        setError(err instanceof Error ? err.message : t('loadFailed'))
       } finally {
         setLoading(false)
       }
@@ -175,7 +176,7 @@ export default function EditPostPage({ params }: PageProps) {
     if (!post) return false
 
     if (!post.title.trim()) {
-      setError('Title is required')
+      setError(t('titleRequired'))
       return false
     }
 
@@ -206,10 +207,10 @@ export default function EditPostPage({ params }: PageProps) {
         })
       })
 
-      if (response.status === 409) throw new Error('A post with this URL slug already exists. Change the slug and save again.')
+      if (response.status === 409) throw new Error(t('slugTaken'))
       if (!response.ok) {
         const result = await response.json()
-        throw new Error(result.error || 'Failed to save post')
+        throw new Error(result.error || t('saveFailed'))
       }
 
       // Update local state to match what was saved
@@ -222,7 +223,7 @@ export default function EditPostPage({ params }: PageProps) {
       }
       return true
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save post')
+      setError(err instanceof Error ? err.message : t('saveFailed'))
       return false
     } finally {
       setSaving(false)
@@ -271,12 +272,12 @@ export default function EditPostPage({ params }: PageProps) {
       })
 
       if (!response.ok) {
-        throw new Error('Failed to delete post')
+        throw new Error(t('deleteFailed'))
       }
 
       router.push('/dashboard/posts')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete post')
+      setError(err instanceof Error ? err.message : t('deleteFailed'))
       setDeleting(false)
     }
   }
@@ -292,9 +293,9 @@ export default function EditPostPage({ params }: PageProps) {
   if (!post) {
     return (
       <div className="h-[calc(100vh-7rem)] flex flex-col items-center justify-center gap-4" data-cy="post-edit-not-found">
-        <p className="text-muted-foreground">Post not found</p>
+        <p className="text-muted-foreground">{t('notFound')}</p>
         <Link href="/dashboard/posts">
-          <Button variant="outline">Back to Posts</Button>
+          <Button variant="outline">{t('backToPosts')}</Button>
         </Link>
       </div>
     )
@@ -312,7 +313,7 @@ export default function EditPostPage({ params }: PageProps) {
             <Link href="/dashboard/posts">
               <Button variant="ghost" size="sm" data-cy="post-edit-back">
                 <ArrowLeft className="h-4 w-4 mr-2" />
-                Posts
+                {t('back')}
               </Button>
             </Link>
             <span
@@ -320,15 +321,15 @@ export default function EditPostPage({ params }: PageProps) {
               data-cy="post-edit-status"
               data-cy-status={scheduled ? 'scheduled' : post.status}
             >
-              {scheduled ? `Scheduled for ${formatScheduled(post.publishedAt!, locale)}` : post.status === 'published' ? 'Published' : post.status === 'scheduled' ? 'Scheduled' : 'Draft'}
+              {scheduled ? t('scheduledFor', { date: formatScheduled(post.publishedAt!, locale) }) : post.status === 'published' ? t('statusPublished') : post.status === 'scheduled' ? t('statusScheduled') : t('statusDraft')}
               {hasChanges && (
-                <span data-cy="post-unsaved-indicator"> (unsaved changes)</span>
+                <span data-cy="post-unsaved-indicator"> {t('unsaved')}</span>
               )}
             </span>
             {autoSaved && (
               <span className="text-xs text-green-600 flex items-center gap-1" data-cy="post-edit-autosaved">
                 <Check className="h-3 w-3" />
-                Saved
+                {t('saved')}
               </span>
             )}
           </div>
@@ -338,7 +339,7 @@ export default function EditPostPage({ params }: PageProps) {
               <Link href={`/posts/${post.slug || post.id}`} target="_blank">
                 <Button variant="ghost" size="sm" data-cy="post-edit-view-live">
                   <ExternalLink className="h-4 w-4 mr-2" />
-                  View
+                  {t('view')}
                 </Button>
               </Link>
             )}
@@ -348,7 +349,7 @@ export default function EditPostPage({ params }: PageProps) {
               onClick={() => setShowSidebar(!showSidebar)}
               data-cy="post-edit-settings-toggle"
             >
-              {showSidebar ? 'Hide' : 'Show'} Settings
+              {showSidebar ? t('hideSettings') : t('showSettings')}
             </Button>
             <Button
               variant="outline"
@@ -362,14 +363,14 @@ export default function EditPostPage({ params }: PageProps) {
               ) : (
                 <>
                   <Save className="h-4 w-4 mr-2" />
-                  Save
+                  {t('save')}
                 </>
               )}
             </Button>
             {post.status !== 'published' ? (
               <Button size="sm" onClick={handlePublish} disabled={saving} data-cy="post-edit-publish">
                 <Eye className="h-4 w-4 mr-2" />
-                {goesOutLater ? 'Schedule' : 'Publish'}
+                {goesOutLater ? t('schedule') : t('publish')}
               </Button>
             ) : (
               <Button
@@ -379,7 +380,7 @@ export default function EditPostPage({ params }: PageProps) {
                 disabled={saving}
                 data-cy="post-edit-unpublish"
               >
-                Unpublish
+                {t('unpublish')}
               </Button>
             )}
           </div>
@@ -405,7 +406,7 @@ export default function EditPostPage({ params }: PageProps) {
             <Input
               value={post.title}
               onChange={handleTitleChange}
-              placeholder="Post title..."
+              placeholder={t('titlePlaceholder')}
               className="text-3xl font-bold border-0 border-b rounded-none px-0 focus-visible:ring-0 focus-visible:border-primary"
               data-cy="post-edit-title"
             />
@@ -416,7 +417,17 @@ export default function EditPostPage({ params }: PageProps) {
             <WysiwygEditor
               value={post.content}
               onChange={(content) => updatePost({ content })}
-              placeholder="Start writing your post..."
+              placeholder={t('contentPlaceholder')}
+              labels={{
+                undo: t('toolbar.undo'), redo: t('toolbar.redo'), bold: t('toolbar.bold'), italic: t('toolbar.italic'),
+                underline: t('toolbar.underline'), strikeThrough: t('toolbar.strikeThrough'), heading1: t('toolbar.heading1'),
+                heading2: t('toolbar.heading2'), heading3: t('toolbar.heading3'), bulletList: t('toolbar.bulletList'),
+                numberedList: t('toolbar.numberedList'), quote: t('toolbar.quote'), codeBlock: t('toolbar.codeBlock'),
+                link: t('toolbar.link'), image: t('toolbar.image'), horizontalLine: t('toolbar.horizontalLine'),
+                edit: t('toolbar.edit'), preview: t('toolbar.preview'), nothingToPreview: t('toolbar.nothingToPreview'),
+                placeholder: t('toolbar.placeholder'), enterUrl: t('toolbar.enterUrl'), enterImageUrl: t('toolbar.enterImageUrl'),
+                shortcuts: t('toolbar.shortcuts'), wordCount: (count: number) => t('toolbar.words', { count }),
+              }}
               className="h-full flex flex-col"
             />
           </div>
@@ -428,12 +439,12 @@ export default function EditPostPage({ params }: PageProps) {
             <div className="p-4 space-y-4">
               <Card>
                 <CardHeader className="py-3">
-                  <CardTitle className="text-sm">Post Settings</CardTitle>
+                  <CardTitle className="text-sm">{t('settingsTitle')}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {/* Status */}
                   <div className="space-y-2">
-                    <Label>Status</Label>
+                    <Label>{t('status')}</Label>
                     <Select
                       value={post.status}
                       onValueChange={(value: 'draft' | 'published') =>
@@ -444,15 +455,15 @@ export default function EditPostPage({ params }: PageProps) {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="draft">Draft</SelectItem>
-                        <SelectItem value="published">Published</SelectItem>
+                        <SelectItem value="draft">{t('statusDraft')}</SelectItem>
+                        <SelectItem value="published">{t('statusPublished')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   {/* Publish date: empty = now; a date that has not come keeps a published post hidden until then */}
                   <div className="space-y-2">
-                    <Label htmlFor="post-edit-published-at">Publish date</Label>
+                    <Label htmlFor="post-edit-published-at">{t('publishDate')}</Label>
                     <Input
                       id="post-edit-published-at"
                       type="datetime-local"
@@ -461,28 +472,28 @@ export default function EditPostPage({ params }: PageProps) {
                       data-cy="post-edit-published-at"
                     />
                     <p className="text-xs text-muted-foreground">
-                      Leave empty to publish now. A later date keeps the post hidden until then. Local time ({timeZone}).
+                      {t('publishDateHint')} {t('timeZone', { timeZone })}
                     </p>
                   </div>
 
                   {/* Slug */}
                   <div className="space-y-2">
-                    <Label>URL Slug</Label>
+                    <Label>{t('slug')}</Label>
                     <Input
                       value={post.slug}
                       onChange={(e) => updatePost({ slug: e.target.value })}
-                      placeholder="post-url-slug"
+                      placeholder={t('slugPlaceholder')}
                       data-cy="post-edit-slug"
                     />
                   </div>
 
                   {/* Excerpt */}
                   <div className="space-y-2">
-                    <Label>Excerpt</Label>
+                    <Label>{t('excerpt')}</Label>
                     <Textarea
                       value={post.excerpt}
                       onChange={(e) => updatePost({ excerpt: e.target.value })}
-                      placeholder="Brief description for previews..."
+                      placeholder={t('excerptPlaceholder')}
                       rows={3}
                       data-cy="post-edit-excerpt"
                     />
@@ -490,19 +501,23 @@ export default function EditPostPage({ params }: PageProps) {
 
                   {/* Featured Image */}
                   <div className="space-y-2" data-cy="post-edit-featured-image">
-                    <Label>Featured Image</Label>
+                    <Label>{t('featuredImage')}</Label>
                     <FeaturedImageUpload
                       value={post.featuredImage}
                       onChange={(url) => updatePost({ featuredImage: url })}
+                      labels={{
+                        clickToUpload: t('image.clickToUpload'), orDragAndDrop: t('image.orDragAndDrop'), formats: t('image.formats'),
+                        preview: t('image.preview'), notAnImage: t('image.notAnImage'), tooBig: t('image.tooBig'), failed: t('image.failed'),
+                      }}
                     />
                   </div>
 
                   {/* Featured Toggle */}
                   <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
-                      <Label htmlFor="featured">Featured Post</Label>
+                      <Label htmlFor="featured">{t('featuredPost')}</Label>
                       <p className="text-xs text-muted-foreground">
-                        Show on homepage
+                        {t('featuredPostHint')}
                       </p>
                     </div>
                     <Switch
@@ -518,7 +533,7 @@ export default function EditPostPage({ params }: PageProps) {
               {/* Danger Zone */}
               <Card className="border-destructive/50">
                 <CardHeader className="py-3">
-                  <CardTitle className="text-sm text-destructive">Danger Zone</CardTitle>
+                  <CardTitle className="text-sm text-destructive">{t('dangerZone')}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <Dialog>
@@ -535,26 +550,26 @@ export default function EditPostPage({ params }: PageProps) {
                         ) : (
                           <Trash2 className="h-4 w-4 mr-2" />
                         )}
-                        Delete Post
+                        {t('deletePost')}
                       </Button>
                     </DialogTrigger>
                     <DialogContent data-cy="post-edit-delete-dialog">
                       <DialogHeader>
-                        <DialogTitle>Delete Post</DialogTitle>
+                        <DialogTitle>{t('deletePost')}</DialogTitle>
                         <DialogDescription>
-                          Are you sure you want to delete &quot;{post.title}&quot;? This action cannot be undone.
+                          {t('deleteConfirm', { title: post.title })}
                         </DialogDescription>
                       </DialogHeader>
                       <DialogFooter>
                         <DialogClose asChild>
-                          <Button variant="outline" data-cy="post-edit-delete-cancel">Cancel</Button>
+                          <Button variant="outline" data-cy="post-edit-delete-cancel">{t('cancel')}</Button>
                         </DialogClose>
                         <Button
                           variant="destructive"
                           onClick={handleDelete}
                           data-cy="post-edit-delete-confirm"
                         >
-                          Delete
+                          {t('delete')}
                         </Button>
                       </DialogFooter>
                     </DialogContent>
@@ -564,10 +579,10 @@ export default function EditPostPage({ params }: PageProps) {
 
               {/* Meta Info */}
               <div className="text-xs text-muted-foreground space-y-1 pt-4">
-                <p>Created: {formatLocaleDate(post.createdAt, locale)}</p>
-                <p>Updated: {formatLocaleDate(post.updatedAt, locale)}</p>
+                <p>{t('created', { date: formatLocaleDate(post.createdAt, locale) })}</p>
+                <p>{t('updated', { date: formatLocaleDate(post.updatedAt, locale) })}</p>
                 {post.publishedAt && (
-                  <p>{scheduled ? 'Scheduled' : 'Published'}: {formatLocaleDate(post.publishedAt, locale)}</p>
+                  <p>{t(scheduled ? 'scheduledOn' : 'publishedOn', { date: formatLocaleDate(post.publishedAt, locale) })}</p>
                 )}
               </div>
             </div>

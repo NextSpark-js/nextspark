@@ -102,7 +102,10 @@ export const APP_CONFIG_OVERRIDES = {
       // Theme specific
       'posts',
       'blog',
+      'blogDashboard',
     ],
+    // texts of the dashboard pages only: the public pages do not receive this namespace
+    clientNamespaces: { dashboard: ['blogDashboard'] },
   },
 
   // =============================================================================

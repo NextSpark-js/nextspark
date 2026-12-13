@@ -88,83 +88,7 @@
       "confirmPublish": "Are you sure you want to publish this post?",
       "confirmUnpublish": "Are you sure you want to unpublish this post?",
       "statusDraft": "Draft",
-      "statusPublished": "Published",
-      "posts": {
-        "title": "Posts",
-        "subtitle": "Manage and organize your blog content",
-        "newPost": "New Post",
-        "stats": {
-          "all": "All Posts",
-          "published": "Published",
-          "draft": "Drafts",
-          "scheduled": "Scheduled"
-        },
-        "searchPlaceholder": "Search posts...",
-        "sort": {
-          "updatedAt": "Last Updated",
-          "createdAt": "Date Created",
-          "publishedAt": "Date Published",
-          "title": "Title"
-        },
-        "status": {
-          "published": "Published",
-          "draft": "Draft",
-          "scheduled": "Scheduled"
-        },
-        "scheduledFor": "Scheduled for {date}",
-        "columns": {
-          "post": "Post",
-          "status": "Status",
-          "published": "Published",
-          "updated": "Updated",
-          "actions": "Actions"
-        },
-        "untitled": "Untitled",
-        "edit": "Edit",
-        "viewLive": "View Live",
-        "publish": "Publish",
-        "unpublish": "Unpublish",
-        "delete": "Delete",
-        "view": {
-          "table": "Table view",
-          "grid": "Grid view"
-        },
-        "empty": {
-          "title": "No posts found",
-          "filtered": "Try adjusting your search or filters",
-          "start": "Get started by creating your first post",
-          "create": "Create your first post"
-        },
-        "showing": "Showing {shown} of {total} posts",
-        "loadError": "The posts could not be loaded",
-        "bulk": {
-          "selected": "{count} selected",
-          "publish": "Publish selected",
-          "unpublish": "Unpublish selected",
-          "delete": "Delete selected",
-          "clear": "Clear selection",
-          "selectAll": "Select all posts",
-          "selectPost": "Select this post"
-        },
-        "deleteDialog": {
-          "title": "Delete Post",
-          "titleMany": "Delete {count} posts",
-          "description": "Are you sure you want to delete \"{title}\"? This action cannot be undone.",
-          "descriptionMany": "Are you sure you want to delete the {count} selected posts? This action cannot be undone.",
-          "cancel": "Cancel",
-          "confirm": "Delete"
-        },
-        "notice": {
-          "publish": "{count, plural, one {# post published} other {# posts published}}",
-          "unpublish": "{count, plural, one {# post unpublished} other {# posts unpublished}}",
-          "delete": "{count, plural, one {# post deleted} other {# posts deleted}}",
-          "failed": "{count, plural, one {# post could not be changed} other {# posts could not be changed}}: {errors}",
-          "dismiss": "Dismiss"
-        },
-        "time": {
-          "scheduled": "Scheduled"
-        }
-      }
+      "statusPublished": "Published"
     },
 
     "profile": {
@@ -206,6 +130,170 @@
       "anonymous": "Anonymous",
       "draft": "Draft",
       "scheduled": "Scheduled for"
+    }
+  },
+
+  "blogDashboard": {
+    "posts": {
+      "title": "Posts",
+      "subtitle": "Manage and organize your blog content",
+      "newPost": "New Post",
+      "stats": {
+        "all": "All Posts",
+        "published": "Published",
+        "draft": "Drafts",
+        "scheduled": "Scheduled"
+      },
+      "searchPlaceholder": "Search posts...",
+      "sort": {
+        "updatedAt": "Last Updated",
+        "createdAt": "Date Created",
+        "publishedAt": "Date Published",
+        "title": "Title"
+      },
+      "status": {
+        "published": "Published",
+        "draft": "Draft",
+        "scheduled": "Scheduled"
+      },
+      "scheduledFor": "Scheduled for {date}",
+      "columns": {
+        "post": "Post",
+        "status": "Status",
+        "published": "Published",
+        "updated": "Updated",
+        "actions": "Actions"
+      },
+      "untitled": "Untitled",
+      "edit": "Edit",
+      "viewLive": "View Live",
+      "publish": "Publish",
+      "unpublish": "Unpublish",
+      "delete": "Delete",
+      "view": {
+        "table": "Table view",
+        "grid": "Grid view"
+      },
+      "empty": {
+        "title": "No posts found",
+        "filtered": "Try adjusting your search or filters",
+        "start": "Get started by creating your first post",
+        "create": "Create your first post"
+      },
+      "showing": "Showing {shown} of {total} posts",
+      "loadError": "The posts could not be loaded",
+      "bulk": {
+        "selected": "{count} selected",
+        "publish": "Publish selected",
+        "unpublish": "Unpublish selected",
+        "delete": "Delete selected",
+        "clear": "Clear selection",
+        "selectAll": "Select all posts",
+        "selectPost": "Select this post"
+      },
+      "deleteDialog": {
+        "title": "Delete Post",
+        "titleMany": "Delete {count} posts",
+        "description": "Are you sure you want to delete \"{title}\"? This action cannot be undone.",
+        "descriptionMany": "Are you sure you want to delete the {count} selected posts? This action cannot be undone.",
+        "cancel": "Cancel",
+        "confirm": "Delete"
+      },
+      "notice": {
+        "publish": "{count, plural, one {# post published} other {# posts published}}",
+        "unpublish": "{count, plural, one {# post unpublished} other {# posts unpublished}}",
+        "delete": "{count, plural, one {# post deleted} other {# posts deleted}}",
+        "failed": "{count, plural, one {# post could not be changed} other {# posts could not be changed}}: {errors}",
+        "dismiss": "Dismiss"
+      },
+      "time": {
+        "scheduled": "Scheduled"
+      }
+    },
+    "editor": {
+      "back": "Posts",
+      "showSettings": "Show Settings",
+      "hideSettings": "Hide Settings",
+      "titlePlaceholder": "Post title...",
+      "contentPlaceholder": "Start writing your post...",
+      "settingsTitle": "Post Settings",
+      "status": "Status",
+      "statusDraft": "Draft",
+      "statusPublished": "Published",
+      "statusScheduled": "Scheduled",
+      "publishDate": "Publish date",
+      "publishDateHint": "Leave empty to publish now. A later date keeps the post hidden until then.",
+      "timeZone": "Times are in your local time zone: {timeZone}.",
+      "slug": "URL Slug",
+      "slugPlaceholder": "post-url-slug",
+      "excerpt": "Excerpt",
+      "excerptPlaceholder": "Brief description for previews...",
+      "featuredImage": "Featured Image",
+      "featuredPost": "Featured Post",
+      "featuredPostHint": "Show on homepage",
+      "newDraft": "New Draft",
+      "newPost": "New Post",
+      "autoSaved": "Auto-saved",
+      "saved": "Saved",
+      "unsaved": "(unsaved changes)",
+      "scheduledFor": "Scheduled for {date}",
+      "saveDraft": "Save Draft",
+      "save": "Save",
+      "publish": "Publish",
+      "schedule": "Schedule",
+      "unpublish": "Unpublish",
+      "view": "View",
+      "titleRequired": "Title is required",
+      "slugTaken": "A post with this URL slug already exists. Change the slug and save again.",
+      "saveFailed": "Failed to save post",
+      "loadFailed": "Failed to load post",
+      "notFound": "Post not found",
+      "backToPosts": "Back to Posts",
+      "deleteFailed": "Failed to delete post",
+      "dangerZone": "Danger Zone",
+      "deletePost": "Delete Post",
+      "deleteConfirm": "Are you sure you want to delete \"{title}\"? This action cannot be undone.",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "created": "Created: {date}",
+      "updated": "Updated: {date}",
+      "publishedOn": "Published: {date}",
+      "scheduledOn": "Scheduled: {date}",
+      "toolbar": {
+        "undo": "Undo",
+        "redo": "Redo",
+        "bold": "Bold (Ctrl+B)",
+        "italic": "Italic (Ctrl+I)",
+        "underline": "Underline (Ctrl+U)",
+        "strikeThrough": "Strikethrough",
+        "heading1": "Heading 1",
+        "heading2": "Heading 2",
+        "heading3": "Heading 3",
+        "bulletList": "Bullet List",
+        "numberedList": "Numbered List",
+        "quote": "Quote",
+        "codeBlock": "Code Block",
+        "link": "Insert Link",
+        "image": "Insert Image",
+        "horizontalLine": "Horizontal Line",
+        "edit": "Edit",
+        "preview": "Preview",
+        "nothingToPreview": "Nothing to preview...",
+        "placeholder": "Start writing...",
+        "enterUrl": "Enter URL:",
+        "enterImageUrl": "Enter image URL:",
+        "shortcuts": "Shortcuts: # H1, ## H2, ### H3, - List, 1. Numbered, > Quote",
+        "words": "{count, plural, one {# word} other {# words}}"
+      },
+      "image": {
+        "clickToUpload": "Click to upload",
+        "orDragAndDrop": "or drag and drop",
+        "formats": "PNG, JPG, GIF up to 5MB",
+        "preview": "Featured image preview",
+        "notAnImage": "Please select an image file",
+        "tooBig": "Image must be less than 5MB",
+        "failed": "Failed to process image"
+      }
     }
   }
 }

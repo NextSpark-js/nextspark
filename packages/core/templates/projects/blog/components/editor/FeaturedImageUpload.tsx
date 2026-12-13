@@ -14,11 +14,23 @@ import { Button } from '@nextsparkjs/core/components/ui/button'
 import { cn } from '@nextsparkjs/core/lib/utils'
 import { withBasePathIfInApp } from '@nextsparkjs/core/lib/base-path'
 
+/** The texts of the upload: English unless the page passes its own (the blog's dashboard pages pass the ones of its catalog). */
+export const DEFAULT_LABELS = {
+  clickToUpload: 'Click to upload',
+  orDragAndDrop: 'or drag and drop',
+  formats: 'PNG, JPG, GIF up to 5MB',
+  preview: 'Featured image preview',
+  notAnImage: 'Please select an image file',
+  tooBig: 'Image must be less than 5MB',
+  failed: 'Failed to process image',
+}
+
 interface FeaturedImageUploadProps {
   value: string // URL string
   onChange: (url: string) => void
   disabled?: boolean
   className?: string
+  labels?: Partial<typeof DEFAULT_LABELS>
 }
 
 export function FeaturedImageUpload({
@@ -26,7 +38,9 @@ export function FeaturedImageUpload({
   onChange,
   disabled = false,
   className,
+  labels,
 }: FeaturedImageUploadProps) {
+  const text = { ...DEFAULT_LABELS, ...labels }
   const [isDragOver, setIsDragOver] = React.useState(false)
   const [isLoading, setIsLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -37,13 +51,13 @@ export function FeaturedImageUpload({
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      setError('Please select an image file')
+      setError(text.notAnImage)
       return
     }
 
     // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      setError('Image must be less than 5MB')
+      setError(text.tooBig)
       return
     }
 
@@ -56,7 +70,7 @@ export function FeaturedImageUpload({
       const objectUrl = URL.createObjectURL(file)
       onChange(objectUrl)
     } catch (err) {
-      setError('Failed to process image')
+      setError(text.failed)
       console.error('Image upload error:', err)
     } finally {
       setIsLoading(false)
@@ -113,7 +127,7 @@ export function FeaturedImageUpload({
         <div className="relative aspect-video rounded-lg overflow-hidden border border-border bg-muted" data-cy="featured-image-preview">
           <NextImage
             src={withBasePathIfInApp(value)}
-            alt="Featured image preview"
+            alt={text.preview}
             fill
             className="object-cover"
             unoptimized={value.startsWith('blob:')}
@@ -153,11 +167,11 @@ export function FeaturedImageUpload({
               <>
                 <ImageIcon className="h-8 w-8 text-muted-foreground mb-2" />
                 <p className="text-sm text-muted-foreground text-center px-4">
-                  <span className="font-medium text-primary">Click to upload</span>
-                  {' '}or drag and drop
+                  <span className="font-medium text-primary">{text.clickToUpload}</span>
+                  {' '}{text.orDragAndDrop}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  PNG, JPG, GIF up to 5MB
+                  {text.formats}
                 </p>
               </>
             )}

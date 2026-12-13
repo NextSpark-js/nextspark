@@ -122,13 +122,13 @@ test('the posts list texts are in the en and es catalogs with the same keys, and
     node && typeof node === 'object'
       ? Object.entries(node).flatMap(([key, value]) => keys(value, `${prefix}${key}.`))
       : [prefix.slice(0, -1)]
-  const en = read('messages/en.json').blog.dashboard.posts
-  const es = read('messages/es.json').blog.dashboard.posts
+  const en = read('messages/en.json').blogDashboard.posts
+  const es = read('messages/es.json').blogDashboard.posts
   assert.deepEqual(keys(es).sort(), keys(en).sort())
   assert.notEqual(es.bulk.publish, en.bulk.publish)
   assert.notEqual(es.notice.failed, en.notice.failed)
   const page = fs.readFileSync(path.join(BLOG, 'templates/dashboard/(main)/posts/page.tsx'), 'utf8')
-  assert.match(page, /useTranslations\('blog\.dashboard\.posts'\)/)
+  assert.match(page, /useTranslations\('blogDashboard\.posts'\)/)
   assert.doesNotMatch(page, />\s*(Publish All|Delete All|Unpublish|Delete|Edit|View Live)\s*</)
   assert.doesNotMatch(page, /Manage and organize|Showing \{|No posts found|just now|Yesterday/i)
 })
@@ -142,4 +142,35 @@ test('every public read of a post requires status published, so a draft that kee
   // the post page read, the related-posts read and the feed read (#721) of the lib each carry it
   const lib = fs.readFileSync(path.join(BLOG, 'lib/public-posts.ts'), 'utf8')
   assert.equal((lib.match(/status = 'published'/g) ?? []).length, 3)
+})
+
+// #717: the create and edit pages of the dashboard, and the editor components they use, read their texts from the catalog in
+// en and es, in a namespace that only the dashboard receives: the public pages carry the `blog` namespace, so keeping these
+// texts out of it keeps them out of every public page's payload.
+test('the create and edit pages read their texts from blogDashboard.editor, in en and es, and only the dashboard loads that namespace (#717)', () => {
+  const keys = (node: unknown, prefix = ''): string[] =>
+    node && typeof node === 'object'
+      ? Object.entries(node).flatMap(([key, value]) => keys(value, `${prefix}${key}.`))
+      : [prefix.slice(0, -1)]
+  const en = read('messages/en.json')
+  const es = read('messages/es.json')
+  assert.deepEqual(keys(es.blogDashboard).sort(), keys(en.blogDashboard).sort())
+  assert.equal(en.blog.dashboard.posts, undefined, 'the list texts moved out of the public `blog` namespace')
+  assert.equal(es.blog.dashboard.posts, undefined)
+  // every text is translated, not copied (a few are the same word in both languages)
+  const same = keys(en.blogDashboard.editor).filter(k => k.split('.').reduce((n: any, p) => n[p], en.blogDashboard.editor) === k.split('.').reduce((n: any, p) => n[p], es.blogDashboard.editor))
+  assert.deepEqual(same, [])
+  for (const file of ['templates/dashboard/(main)/posts/create/page.tsx', 'templates/dashboard/(main)/posts/[id]/edit/page.tsx']) {
+    const page = fs.readFileSync(path.join(BLOG, file), 'utf8')
+    assert.match(page, /useTranslations\('blogDashboard\.editor'\)/, file)
+    const code = page.replace(/\{\/\*[\s\S]*?\*\/\}|\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '')
+    assert.doesNotMatch(code, /Post Settings|Save Draft|Danger Zone|Delete Post|Auto-saved|Failed to (save|load|delete)|Brief description|Show on homepage|Back to Posts|unsaved changes|Publish date|Slug<|Excerpt</, file)
+  }
+  for (const file of ['components/editor/WysiwygEditor.tsx', 'components/editor/FeaturedImageUpload.tsx']) {
+    const source = fs.readFileSync(path.join(BLOG, file), 'utf8')
+    assert.match(source, /labels\?: Partial</, `${file} takes its texts from the page`)
+  }
+  const config = fs.readFileSync(path.join(BLOG, 'config/app.config.ts'), 'utf8')
+  assert.match(config, /clientNamespaces:\s*\{\s*dashboard:\s*\[[^\]]*'blogDashboard'/, 'the dashboard receives the namespace')
+  assert.doesNotMatch(config, /clientNamespaces:[^}]*public:[^}]*blogDashboard/)
 })
