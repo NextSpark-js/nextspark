@@ -76,7 +76,7 @@ export function SettingsSidebar({ className }: SettingsSidebarProps) {
     }).map((page) => ({
       name: page.key,
       href: `/dashboard/settings/${page.key}`,
-      icon: settingsIcons[page.key as keyof typeof settingsIcons],
+      icon: settingsIcons[page.key as keyof typeof settingsIcons] ?? Settings,
       label: tSettings(`navigation.${page.key}`),
       description: tSettings(`overview.${page.key}Description`),
       order: page.order

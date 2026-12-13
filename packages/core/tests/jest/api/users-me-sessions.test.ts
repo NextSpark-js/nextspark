@@ -44,12 +44,17 @@ jest.mock('@nextsparkjs/core/lib/db', () => ({
   // the list: the user's unexpired sessions, newest first (it filters "userId" by hand, as the policy lets an admin read all)
   queryWithRLS: async (sql: string, [userId]: [string]) => {
     expect(sql).toContain('"userId" = $1')
+    expect(sql).toContain('"expiresAt" > now()')
     expect(sql).not.toMatch(/SELECT[^;]*\btoken\b/)
-    return mockRows.filter(row => row.userId === userId).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    return mockRows.filter(row => row.userId === userId && row.expiresAt > new Date()).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
       .map(({ id, ipAddress, userAgent, createdAt }) => ({ id, ipAddress, userAgent, createdAt }))
   },
-  queryOneWithRLS: async (_sql: string, [id, userId]: [string, string]) => {
-    const row = mockRows.find(r => r.id === id && r.userId === userId)
+  // the token lookup: by id AND by the caller, and only while the session has not expired
+  queryOneWithRLS: async (sql: string, [id, userId]: [string, string]) => {
+    expect(sql).toContain('id = $1')
+    expect(sql).toContain('"userId" = $2')
+    expect(sql).toContain('"expiresAt" > now()')
+    const row = mockRows.find(r => r.id === id && r.userId === userId && r.expiresAt > new Date())
     return row ? { token: row.token } : null
   },
 }))
@@ -70,6 +75,7 @@ const seed = () => {
     { id: 's-current', token: TOKEN('s-current'), userId: 'alice', ipAddress: '203.0.113.5', userAgent: CHROME_MAC, createdAt: at(5), expiresAt: future },
     { id: 's-phone', token: TOKEN('s-phone'), userId: 'alice', ipAddress: '198.51.100.7', userAgent: SAFARI_IPHONE, createdAt: at(60), expiresAt: future },
     { id: 's-laptop', token: TOKEN('s-laptop'), userId: 'alice', ipAddress: null, userAgent: FIREFOX_WIN, createdAt: at(600), expiresAt: future },
+    { id: 's-expired', token: TOKEN('s-expired'), userId: 'alice', ipAddress: null, userAgent: FIREFOX_WIN, createdAt: at(9000), expiresAt: new Date(Date.UTC(2020, 0, 1)) },
     { id: 's-bob', token: TOKEN('s-bob'), userId: 'bob', ipAddress: '192.0.2.9', userAgent: CHROME_MAC, createdAt: at(1), expiresAt: future },
   ]
 }
@@ -153,6 +159,18 @@ describe('DELETE /api/v1/users/me/sessions/:id', () => {
     expect(mockRows.some(row => row.id === 's-bob')).toBe(true)
   })
 
+  it('a session that has expired is not found either', async () => {
+    expect((await item.DELETE(req('DELETE'), params('s-expired'))).status).toBe(404)
+    expect(mockRevokeSession).not.toHaveBeenCalled()
+  })
+
+  it('does not say it signed the session out when Better Auth did not', async () => {
+    mockRevokeSession.mockResolvedValue({ status: false })
+    const response = await item.DELETE(req('DELETE'), params('s-phone'))
+    expect(response.status).toBe(500)
+    expect(await response.json()).toMatchObject({ code: 'SESSION_REVOKE_FAILED' })
+  })
+
   it('an id that does not exist is the same 404', async () => {
     expect((await item.DELETE(req('DELETE'), params('nope'))).status).toBe(404)
   })
@@ -172,7 +190,7 @@ describe('DELETE /api/v1/users/me/sessions/:id', () => {
     expect(body.data).toMatchObject({ revoked: true, id: 's-phone' })
     expect(mockRevokeSession).toHaveBeenCalledTimes(1)
     expect(mockRevokeSession.mock.calls[0][0].body).toEqual({ token: TOKEN('s-phone') })
-    expect(mockRows.map(row => row.id).sort()).toEqual(['s-bob', 's-current', 's-laptop'])
+    expect(mockRows.map(row => row.id).sort()).toEqual(['s-bob', 's-current', 's-expired', 's-laptop'])
     expect(JSON.stringify(body)).not.toMatch(/secret-token/)
   })
 

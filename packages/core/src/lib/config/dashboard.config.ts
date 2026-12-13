@@ -467,8 +467,9 @@ export const DEFAULT_DASHBOARD_CONFIG = {
    * Get enabled settings pages sorted by order
    */
   getEnabledSettingsPages(this: any) {
+    // A key core has no page for (a project's config from before the page was removed still has `notifications`) is not listed (#711)
     return Object.entries(this.settings.pages)
-      .filter(([_, config]: [string, any]) => config.enabled)
+      .filter(([key, config]: [string, any]) => config.enabled && key in DEFAULT_DASHBOARD_CONFIG.settings.pages)
       .sort((a: [string, any], b: [string, any]) => a[1].order - b[1].order)
       .map(([key, config]: [string, any]) => ({
         key,

@@ -35,7 +35,9 @@ export const DELETE = withRateLimitTier(withApiLogging(async (
     const token = await findUserSessionToken(authResult.user!.id, id)
     if (!token) return addCorsHeaders(createApiError('Session not found', 404, null, 'SESSION_NOT_FOUND'), req)
 
-    await auth.api.revokeSession({ headers: req.headers, body: { token } })
+    const result = await auth.api.revokeSession({ headers: req.headers, body: { token } })
+    // Better Auth answers `{ status: false }` when the session is still there
+    if (!result?.status) throw new Error('Better Auth did not revoke the session')
     return addCorsHeaders(createApiResponse({ revoked: true, id, cookieCacheMinutes: cookieCacheMinutes() }), req)
   } catch (error) {
     console.error('[sessions] revoke failed:', error)
