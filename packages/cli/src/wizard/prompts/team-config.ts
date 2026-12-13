@@ -25,13 +25,13 @@ const TEAM_MODE_OPTIONS = [
   },
 ]
 
-export async function promptTeamConfig(step: number, total: number): Promise<TeamMode> {
+export async function promptTeamConfig(step: number, total: number, defaultMode: TeamMode = DEFAULT_TEAM_MODE): Promise<TeamMode> {
   showSection('Team mode', step, total)
 
   const teamMode = await select({
     message: 'What team mode do you need?',
     choices: TEAM_MODE_OPTIONS,
-    default: DEFAULT_TEAM_MODE,
+    default: defaultMode,
   })
 
   const selected = TEAM_MODE_OPTIONS.find(o => o.value === teamMode)

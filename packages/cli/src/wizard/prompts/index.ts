@@ -4,7 +4,7 @@
  */
 
 import type { WizardAnswers, LocaleSelection } from '../defaults.js'
-import { DEFAULT_TEAM_MODE, DEFAULT_BILLING_MODEL } from '../defaults.js'
+import { defaultTeamModeFor, DEFAULT_BILLING_MODEL } from '../defaults.js'
 import type { TeamMode, BillingModel } from '../types.js'
 import { promptTeamConfig } from './team-config.js'
 import { promptI18nConfig } from './i18n-config.js'
@@ -16,6 +16,8 @@ export interface GivenAnswers {
   teams?: TeamMode
   billing?: BillingModel
   locales?: LocaleSelection
+  /** The project template (`--theme`): the team mode asked, or taken with `--yes`, defaults to the template's own */
+  theme?: string | null
   /** `--yes`: take the default of every question that has no flag, and ask nothing */
   yes?: boolean
 }
@@ -29,7 +31,8 @@ export async function collectAnswers(given: GivenAnswers): Promise<Required<Pick
   const next = () => ++step
 
   const locales = given.locales ?? (given.yes ? { defaultLocale: 'en', supportedLocales: ['en'] } : await promptI18nConfig(next(), asked))
-  const teamMode = given.teams ?? (given.yes ? DEFAULT_TEAM_MODE : await promptTeamConfig(next(), asked))
+  const defaultMode = defaultTeamModeFor(given.theme)
+  const teamMode = given.teams ?? (given.yes ? defaultMode : await promptTeamConfig(next(), asked, defaultMode))
   const billingModel = given.billing ?? (given.yes ? DEFAULT_BILLING_MODEL : await promptBillingConfig(next(), asked))
   return { teamMode, billingModel, locales }
 }

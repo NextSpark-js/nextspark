@@ -18,10 +18,10 @@ The project's name is the directory's (`my-app`), its slug is derived from it, a
 | Question | Choices (default first) | Flag | What it changes |
 |----------|-------------------------|------|-----------------|
 | **Languages** | English pre-checked; Spanish, French, German, Italian and Portuguese. The default language is asked only when you pick more than one. | `--locales en,es` (and `--default-locale es`) | `i18n.supportedLocales` and `defaultLocale` in `config/app.config.ts`; the other languages' messages are not generated |
-| **Team mode** | `multi-tenant`, `single-tenant`, `single-user` | `--teams <mode>` | `teams.mode` in `config/app.config.ts`, for every template. The roles follow the mode: owner, admin, member and viewer, or only the owner for `single-user` |
+| **Team mode** | `multi-tenant`, `single-tenant`, `single-user`; the default (the prompt's preselected choice, and what `--yes` takes) is the template's own: `blog` single-user, `crm` single-tenant, the starter and `productivity` multi-tenant | `--teams <mode>` | `teams.mode` in `config/app.config.ts`, for every template. The roles follow the mode: owner, admin, member and viewer, or only the owner for `single-user` |
 | **Billing** | `free`, `freemium` (experimental), `paid` (experimental) | `--billing <model>` | The plans in `config/billing.config.ts`. `free` leaves the billing routes and the Stripe variables out; `freemium` and `paid` turn them on, so the two cannot contradict each other. The currency is USD; change it in `billing.config.ts` |
 
-A flag answers its question and the wizard does not ask it. `--yes` (`-y`) answers every question that has no flag with its default (English, multi-tenant, free) and skips the confirmation, so a run with flags and `--yes` never prompts. An unknown value is an error that lists the valid ones; with `create-nextspark-app` the flags are checked before anything is installed.
+A flag answers its question and the wizard does not ask it. `--yes` (`-y`) answers every question that has no flag with its default (English, the template's team mode, free) and skips the confirmation, so a run with flags and `--yes` never prompts. An unknown value is an error that lists the valid ones; with `create-nextspark-app` the flags are checked before anything is installed.
 
 ```bash
 # Nothing is asked: a single-user project in English and Spanish, free

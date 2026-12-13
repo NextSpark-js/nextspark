@@ -92,3 +92,19 @@ test('an invalid --teams, --billing or --type is an error that lists the valid v
 test('--theme none is no longer a template', () => {
   assert.throws(() => selectTheme('none'), /Unknown project template "none". Valid options: starter, blog, crm, productivity/)
 })
+
+test('without --teams the team mode is the template\'s own, with --yes: blog single-user, crm single-tenant, starter and productivity multi-tenant', async () => {
+  for (const [theme, mode] of [['blog', 'single-user'], ['crm', 'single-tenant'], ['productivity', 'multi-tenant'], ['starter', 'multi-tenant'], [undefined, 'multi-tenant']] as const) {
+    const { config } = await run({ theme, yes: true })
+    assert.equal(config.teamMode, mode, String(theme))
+  }
+  // an answer wins over the template's default
+  assert.equal((await run({ theme: 'blog', teams: 'multi-tenant' })).config.teamMode, 'multi-tenant')
+})
+
+test('--theme and --plugins are checked with the other flags, before any question', () => {
+  assert.throws(() => wizardOptionsFrom({ theme: 'none' }), /Unknown project template "none"/)
+  assert.throws(() => wizardOptionsFrom({ plugins: 'starter' }), /Unknown plugin "starter". Valid options: ai, langchain, social-media-publisher/)
+  assert.throws(() => wizardOptionsFrom({ plugins: 'ai,typo' }), /Unknown plugin "typo"/)
+  assert.deepEqual(wizardOptionsFrom({ theme: 'crm', plugins: 'ai' }).plugins, ['ai'])
+})

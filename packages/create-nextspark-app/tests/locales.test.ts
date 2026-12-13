@@ -10,10 +10,10 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { LOCALES } from '../src/utils/locales.js'
-import { TEAM_MODES, BILLING_MODELS, PROJECT_TYPES, THEMES } from '../src/utils/choices.js'
+import { TEAM_MODES, BILLING_MODELS, PROJECT_TYPES, THEMES, PLUGINS } from '../src/utils/choices.js'
 import { AVAILABLE_LOCALES } from '../../cli/src/wizard/types.js'
 import { TEAM_MODES as WIZARD_TEAM_MODES, BILLING_MODELS as WIZARD_BILLING_MODELS, PROJECT_TYPES as WIZARD_PROJECT_TYPES } from '../../cli/src/wizard/defaults.js'
-import { PROJECT_TEMPLATE_NAMES } from '../../cli/src/wizard/generators/theme-plugins-installer.js'
+import { PROJECT_TEMPLATE_NAMES, PLUGIN_PACKAGES } from '../../cli/src/wizard/generators/theme-plugins-installer.js'
 
 const PACKAGE_ROOT = path.resolve(import.meta.dirname, '..')
 
@@ -79,6 +79,7 @@ test('the values checked before the install are the wizard\'s', () => {
   assert.deepEqual(BILLING_MODELS, [...WIZARD_BILLING_MODELS])
   assert.deepEqual(PROJECT_TYPES, [...WIZARD_PROJECT_TYPES])
   assert.deepEqual(THEMES, [...PROJECT_TEMPLATE_NAMES])
+  assert.deepEqual(PLUGINS, Object.keys(PLUGIN_PACKAGES))
 })
 
 test('--teams and --billing reach the wizard; without them nothing is passed', () => {
@@ -88,11 +89,13 @@ test('--teams and --billing reach the wizard; without them nothing is passed', (
   assert.doesNotMatch(run().exec ?? '', /--teams|--billing|--preset/)
 })
 
-test('a bad --teams, --billing, --type or --theme fails with the valid values, before any install or directory', () => {
+test('a bad --teams, --billing, --type, --plugins or --theme fails with the valid values, before any install or directory', () => {
   for (const [args, valid] of [
     [['--teams', 'solo'], /for --teams. Valid values: multi-tenant, single-tenant, single-user/],
     [['--billing', 'gold'], /for --billing. Valid values: free, freemium, paid/],
     [['--type', 'mobile'], /for --type. Valid values: web, web-mobile/],
+    [['--plugins', 'starter'], /Unknown plugin "starter". Valid options: ai, langchain, social-media-publisher/],
+    [['--plugins', 'ai,typo'], /Unknown plugin "typo"/],
     [['--theme', 'none'], /Unknown project template "none". Valid options: starter, blog, crm, productivity/],
   ] as const) {
     const r = run(...args)

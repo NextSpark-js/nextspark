@@ -31,7 +31,7 @@ pnpm create nextspark-app my-app --teams single-user --billing free
 # Pick a template (starter is stable; blog, crm and productivity are experimental and flag-only)
 pnpm create nextspark-app my-app --theme starter
 
-# Skip all prompts: every question without a flag takes its default (English, multi-tenant, free)
+# Skip all prompts: every question without a flag takes its default (English, free, and the template's team mode: multi-tenant, but blog single-user and crm single-tenant)
 pnpm create nextspark-app my-app -y
 
 # Choose the languages (en, es, fr, de, it, pt; default language: en when selected,

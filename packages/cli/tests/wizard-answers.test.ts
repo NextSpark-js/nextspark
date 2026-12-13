@@ -5,7 +5,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildConfig, parseLocales, rolesFor } from '../src/wizard/defaults.js'
+import { buildConfig, defaultTeamModeFor, parseLocales, rolesFor } from '../src/wizard/defaults.js'
 import { collectAnswers } from '../src/wizard/prompts/index.js'
 
 const info = { projectName: 'my-app', projectSlug: 'my-app', projectDescription: 'd' }
@@ -53,4 +53,12 @@ test('with a flag for each question nothing is asked', async () => {
 test('--yes answers what has no flag with the defaults, and asks nothing', async () => {
   assert.deepEqual(await collectAnswers({ yes: true }), { teamMode: 'multi-tenant', billingModel: 'free', locales: { supportedLocales: ['en'], defaultLocale: 'en' } })
   assert.equal((await collectAnswers({ yes: true, billing: 'paid' })).billingModel, 'paid')
+})
+
+test('the default team mode follows the template, and an answer wins', async () => {
+  assert.equal(defaultTeamModeFor('blog'), 'single-user')
+  assert.equal(defaultTeamModeFor('crm'), 'single-tenant')
+  for (const theme of ['starter', 'productivity', null, undefined]) assert.equal(defaultTeamModeFor(theme), 'multi-tenant')
+  assert.equal((await collectAnswers({ yes: true, theme: 'blog' })).teamMode, 'single-user')
+  assert.equal((await collectAnswers({ yes: true, theme: 'crm', teams: 'single-user' })).teamMode, 'single-user')
 })

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import chalk from '../utils/colors.js';
 import ora from 'ora';
 import { runWizard } from '../wizard/index.js';
+import { selectTheme, selectPlugins } from '../wizard/generators/theme-plugins-installer.js';
 import { parseLocales, parseTeamMode, parseBillingModel, parseProjectType } from '../wizard/defaults.js';
 import type { CLIOptions, ThemeOption, PluginOption } from '../wizard/types.js';
 
@@ -219,8 +220,8 @@ export function wizardOptionsFrom(options: InitOptions): CLIOptions {
   return {
     teams: options.teams !== undefined ? parseTeamMode(options.teams) : undefined,
     billing: options.billing !== undefined ? parseBillingModel(options.billing) : undefined,
-    theme: options.theme as ThemeOption | undefined,
-    plugins: parsePlugins(options.plugins),
+    theme: options.theme !== undefined ? (selectTheme(options.theme) ?? undefined) as ThemeOption | undefined : undefined,
+    plugins: options.plugins !== undefined ? selectPlugins(parsePlugins(options.plugins) ?? []) as PluginOption[] : undefined,
     yes: options.yes,
     name: options.name,
     slug: options.slug,

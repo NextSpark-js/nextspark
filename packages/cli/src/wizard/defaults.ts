@@ -14,6 +14,16 @@ export const PROJECT_TYPES: readonly ProjectType[] = ['web', 'web-mobile']
 
 /** What the three questions answer when nobody does (`--yes`, or the Enter key). */
 export const DEFAULT_TEAM_MODE: TeamMode = 'multi-tenant'
+
+/**
+ * The team mode nobody answered: the template's own (blog is single-user, crm single-tenant), else multi-tenant. A
+ * template written for one mode would otherwise contradict its own comments and limits.
+ */
+export function defaultTeamModeFor(theme: string | null | undefined): TeamMode {
+  if (theme === 'blog') return 'single-user'
+  if (theme === 'crm') return 'single-tenant'
+  return DEFAULT_TEAM_MODE
+}
 export const DEFAULT_BILLING_MODEL: BillingModel = 'free'
 
 function parseChoice<T extends string>(flag: string, value: string, valid: readonly T[]): T {

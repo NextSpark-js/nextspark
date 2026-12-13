@@ -128,9 +128,6 @@ export async function runWizard(
     // with the defaults, and nothing else is asked. Name, slug and description come from the flags or the directory.
     const projectInfo = getProjectInfoFromOptions(options)
     showInfo(`Project: ${projectInfo.projectName} (${projectInfo.projectSlug})`)
-    const answers = await collectAnswers({ teams: options.teams, billing: options.billing, locales: options.locales, yes: options.yes })
-    config = buildConfig(projectInfo, { ...answers, projectType: options.type })
-
     // Template and plugins are flags only: the starter, and no plugins, unless asked for
     if (options.theme !== undefined) {
       selectedTheme = selectTheme(options.theme)
@@ -142,6 +139,8 @@ export async function runWizard(
         showInfo(`Selected plugins: ${selectedPlugins.join(', ')}`)
       }
     }
+    const answers = await collectAnswers({ teams: options.teams, billing: options.billing, locales: options.locales, theme: selectedTheme, yes: options.yes })
+    config = buildConfig(projectInfo, { ...answers, projectType: options.type })
 
     // Production sign-in is never configured here: the next steps say what to set
     const signInProvider: ProductionSignInResult = getDefaultProductionSignIn()

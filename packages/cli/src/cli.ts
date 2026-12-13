@@ -148,7 +148,7 @@ program
   .description('Initialize NextSpark project')
   .option('-f, --force', 'Overwrite existing configuration')
   .option('--wizard', 'Run the project wizard in an existing project')
-  .option('--teams <mode>', `Team mode (${TEAM_MODES.join(', ')}); asked in the prompts when absent (default with --yes: multi-tenant)`)
+  .option('--teams <mode>', `Team mode (${TEAM_MODES.join(', ')}); asked in the prompts when absent; the default is the template's own: blog single-user, crm single-tenant, else multi-tenant)`)
   .option('--billing <model>', `Billing model (${BILLING_MODELS.join(', ')}); anything but free turns the billing routes on and is experimental; asked in the prompts when absent (default with --yes: free)`)
   .addOption(new Option('--preset <name>').hideHelp())
   .option('--theme <name>', `Project template (${PROJECT_TEMPLATE_OPTIONS.join(', ')}; default: starter); blog, crm and productivity are experimental and not offered in the prompts`)

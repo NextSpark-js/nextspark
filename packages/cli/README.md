@@ -21,12 +21,12 @@ To use it in another project: `pnpm add -D @nextsparkjs/cli`.
 ```bash
 pnpm exec nextspark init              # The wizard: asks languages, team mode and billing
 pnpm exec nextspark init --teams single-user --billing free --locales en,es   # A flag answers its question
-pnpm exec nextspark init --yes        # Nothing asked: English, multi-tenant, free (--yes with flags answers only the rest)
+pnpm exec nextspark init --yes        # Nothing asked: English, the template's team mode (multi-tenant; blog single-user, crm single-tenant), free (--yes with flags answers only the rest)
 pnpm exec nextspark init --yes --teams single-tenant --locales en,es --default-locale es
 pnpm exec nextspark init --theme blog # Template (flag only): starter (stable); blog, crm, productivity (experimental)
 ```
 
-`--teams` is `multi-tenant`, `single-tenant` or `single-user`; `--billing` is `free`, `freemium` or `paid` (the last two are experimental and turn the billing routes on). The project name is the directory's (`--name`, `--slug` and `--description` override it), `--type web-mobile` makes a web and mobile monorepo, and an unknown value of any flag is an error that lists the valid ones. `--preset`, `--quick` and `--expert` no longer exist. See the [project wizard](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/02-getting-started/03-project-wizard.md).
+`--teams` is `multi-tenant`, `single-tenant` or `single-user` (when absent, the template's own: `--theme blog` is single-user, `--theme crm` single-tenant, the others multi-tenant); `--billing` is `free`, `freemium` or `paid` (the last two are experimental and turn the billing routes on). The project name is the directory's (`--name`, `--slug` and `--description` override it), `--type web-mobile` makes a web and mobile monorepo, and an unknown value of any flag is an error that lists the valid ones. `--preset`, `--quick` and `--expert` no longer exist. See the [project wizard](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/02-getting-started/03-project-wizard.md).
 
 > **Experimental:** the blog, crm and productivity templates, the first-party plugins (`--plugins`), and billing are not part of the stable 1.0 surface and may change without a deprecation period.
 

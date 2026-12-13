@@ -12,7 +12,7 @@ export type PluginChoice = 'ai' | 'langchain' | 'social-media-publisher'
 export const PROJECT_TEMPLATE_NAMES = ['starter', 'blog', 'crm', 'productivity'] as const
 // Keep this alongside the validator so command help cannot advertise a different set.
 export const PROJECT_TEMPLATE_OPTIONS = PROJECT_TEMPLATE_NAMES
-const PLUGIN_PACKAGES: Record<PluginChoice, string> = {
+export const PLUGIN_PACKAGES: Record<PluginChoice, string> = {
   ai: '@nextsparkjs/plugin-ai',
   langchain: '@nextsparkjs/plugin-langchain',
   'social-media-publisher': '@nextsparkjs/plugin-social-media-publisher',
