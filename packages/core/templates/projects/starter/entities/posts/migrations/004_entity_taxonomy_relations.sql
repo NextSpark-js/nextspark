@@ -64,21 +64,37 @@ DROP POLICY IF EXISTS "Entity taxonomy relations authenticated read" ON public."
 DROP POLICY IF EXISTS "Entity taxonomy relations authenticated insert" ON public."entity_taxonomy_relations";
 DROP POLICY IF EXISTS "Entity taxonomy relations authenticated delete" ON public."entity_taxonomy_relations";
 
--- Public can read relations for published entities
-CREATE POLICY "Entity taxonomy relations public read"
-ON public."entity_taxonomy_relations"
-FOR SELECT TO anon
-USING (
-  -- Posts: check status = published
-  ("entityType" = 'posts' AND EXISTS (
-    SELECT 1 FROM public.posts p WHERE p.id::text = "entityId" AND p.status = 'published'
-  ))
-  OR
-  -- Pages: check status = published
-  ("entityType" = 'pages' AND EXISTS (
-    SELECT 1 FROM public.pages p WHERE p.id::text = "entityId" AND p.status = 'published'
-  ))
-);
+-- Public can read relations for published entities. The pages entity is optional (a project can be created without
+-- it), so the pages part is added only when the table exists.
+DO $$
+BEGIN
+  IF to_regclass('public.pages') IS NOT NULL THEN
+    CREATE POLICY "Entity taxonomy relations public read"
+    ON public."entity_taxonomy_relations"
+    FOR SELECT TO anon
+    USING (
+      -- Posts: check status = published
+      ("entityType" = 'posts' AND EXISTS (
+        SELECT 1 FROM public.posts p WHERE p.id::text = "entityId" AND p.status = 'published'
+      ))
+      OR
+      -- Pages: check status = published
+      ("entityType" = 'pages' AND EXISTS (
+        SELECT 1 FROM public.pages p WHERE p.id::text = "entityId" AND p.status = 'published'
+      ))
+    );
+  ELSE
+    CREATE POLICY "Entity taxonomy relations public read"
+    ON public."entity_taxonomy_relations"
+    FOR SELECT TO anon
+    USING (
+      -- Posts: check status = published
+      ("entityType" = 'posts' AND EXISTS (
+        SELECT 1 FROM public.posts p WHERE p.id::text = "entityId" AND p.status = 'published'
+      ))
+    );
+  END IF;
+END $$;
 
 -- Signed-in users read, link and unlink the relations of their team's entities, to taxonomies without a team or of
 -- that team (core migration 033 defines auth_can_use_entity_taxonomy)
@@ -117,15 +133,25 @@ AFTER DELETE ON public."posts"
 FOR EACH ROW
 EXECUTE FUNCTION public.cleanup_entity_taxonomy_relations('posts');
 
--- Trigger for pages
-DROP TRIGGER IF EXISTS cleanup_page_entity_taxonomy ON public."pages";
-CREATE TRIGGER cleanup_page_entity_taxonomy
-AFTER DELETE ON public."pages"
-FOR EACH ROW
-EXECUTE FUNCTION public.cleanup_entity_taxonomy_relations('pages');
+-- Trigger for pages (only when the project has the pages entity)
+DO $$
+BEGIN
+  IF to_regclass('public.pages') IS NOT NULL THEN
+    DROP TRIGGER IF EXISTS cleanup_page_entity_taxonomy ON public."pages";
+    CREATE TRIGGER cleanup_page_entity_taxonomy
+    AFTER DELETE ON public."pages"
+    FOR EACH ROW
+    EXECUTE FUNCTION public.cleanup_entity_taxonomy_relations('pages');
+  END IF;
+END $$;
 
 -- ============================================
 -- Additional indexes using status
 -- ============================================
-CREATE INDEX IF NOT EXISTS idx_pages_status_locale ON public."pages"("status", locale) WHERE "status" = 'published';
+DO $$
+BEGIN
+  IF to_regclass('public.pages') IS NOT NULL THEN
+    CREATE INDEX IF NOT EXISTS idx_pages_status_locale ON public."pages"("status", locale) WHERE "status" = 'published';
+  END IF;
+END $$;
 CREATE INDEX IF NOT EXISTS idx_posts_status_locale ON public."posts"("status", locale) WHERE "status" = 'published';

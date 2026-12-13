@@ -438,7 +438,8 @@ jobs:
           retention-days: 7
 
   # The migrations of every template against the PostgreSQL versions beyond the one the builds use (15), and, on the
-  # newest one, the answers of the wizard that change what the project migrates: single-user and a paid model.
+  # newest one, the answers of the wizard that change what the project migrates: single-user, a paid model, and a
+  # project without the pages entity (#706).
   migrate:
     name: migrate (${{ matrix.scenario }}, postgres ${{ matrix.postgres }})
     needs: pack
@@ -447,13 +448,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [starter, blog, crm, productivity, starter-single-user, starter-paid]
+        scenario: [starter, blog, crm, productivity, starter-single-user, starter-paid, starter-without-pages]
         postgres: ['16', '17', '18']
         exclude:
           - { scenario: starter-single-user, postgres: '16' }
           - { scenario: starter-single-user, postgres: '17' }
           - { scenario: starter-paid, postgres: '16' }
           - { scenario: starter-paid, postgres: '17' }
+          - { scenario: starter-without-pages, postgres: '16' }
+          - { scenario: starter-without-pages, postgres: '17' }
         include:
           - { scenario: starter, theme: starter }
           - { scenario: blog, theme: blog, teams: single-user }
@@ -461,6 +464,7 @@ jobs:
           - { scenario: productivity, theme: productivity }
           - { scenario: starter-single-user, theme: starter, teams: single-user }
           - { scenario: starter-paid, theme: starter, billing: paid }
+          - { scenario: starter-without-pages, theme: starter, without-pages: true }
     services:
       postgres:
         image: postgres:${{ matrix.postgres }}
@@ -490,6 +494,11 @@ jobs:
           theme: ${{ matrix.theme }}
           teams: ${{ matrix.teams }}
           billing: ${{ matrix.billing }}
+
+      # Posts without pages: the posts migrations must not need the pages table
+      - name: Remove the pages entity
+        if: matrix.without-pages
+        run: rm -rf "$PROJECT/app/entities/pages"
 
       - name: Migrate the project
         uses: ./.github/actions/build-project
