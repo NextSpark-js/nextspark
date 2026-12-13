@@ -1,6 +1,9 @@
 {
   "name": "@nextsparkjs/dev",
   "version": "0.1.1-beta.0",
+  "nextspark": {
+    "allowPackagedPluginMigrations": ["@nextsparkjs/plugin-langchain"]
+  },
   "private": true,
   "type": "module",
   "scripts": {

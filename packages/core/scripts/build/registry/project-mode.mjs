@@ -8,7 +8,7 @@
  * @module core/scripts/build/registry/project-mode
  */
 
-import { existsSync, lstatSync, readFileSync, readlinkSync } from 'fs'
+import { existsSync, lstatSync, readFileSync, readdirSync, readlinkSync } from 'fs'
 import { createRequire } from 'module'
 import { dirname, join, posix, resolve } from 'path'
 import { fileURLToPath } from 'url'
@@ -118,6 +118,25 @@ function packagedPluginRoot(projectRoot, packageName) {
   return dirname(packageJsonPath)
 }
 
+// Does the package ship SQL migrations (migrations/, entities/**/migrations/, settings/*/migrations/)?
+// `db:migrate` reads only plugins/<name>/ of the project, so an installed package's tables are never created.
+function shipsMigrations(dir, depth = 0) {
+  if (depth > 6) return false
+  let entries
+  try {
+    entries = readdirSync(dir, { withFileTypes: true })
+  } catch {
+    return false
+  }
+  for (const entry of entries) {
+    if (!entry.isDirectory() || entry.name === 'node_modules') continue
+    const child = join(dir, entry.name)
+    if (entry.name === 'migrations' && readdirSync(child).some(file => file.endsWith('.sql'))) return true
+    if (shipsMigrations(child, depth + 1)) return true
+  }
+  return false
+}
+
 /**
  * Resolve enabled plugin source roots without scanning node_modules.
  * Local directory names keep their existing meaning. Scoped package names
@@ -136,7 +155,12 @@ export function resolveProjectPluginSources(projectRoot, enabledPlugins, project
   for (const request of enabledPlugins) {
     if (!request.startsWith('@')) {
       const sourceDir = join(projectRoot, 'plugins', request)
-      if (!existsSync(sourceDir)) continue
+      if (!existsSync(sourceDir)) {
+        throw new Error(
+          `Plugin "${request}" is enabled in nextspark.config.ts but ${join('plugins', request)} does not exist in ${projectRoot}. ` +
+          `Restore the folder, add it with "pnpm exec nextspark add:plugin <package>" (for example @nextsparkjs/plugin-${request} for a first-party plugin), or remove "${request}" from the plugins list.`
+        )
+      }
       resolved.set(request, {
         name: request,
         request,
@@ -194,6 +218,18 @@ export function resolveProjectPluginSources(projectRoot, enabledPlugins, project
           importBase: request,
           kind: 'packaged',
         }
+
+    if (
+      source.kind === 'packaged' &&
+      !(manifest.nextspark?.allowPackagedPluginMigrations ?? []).includes(request) &&
+      shipsMigrations(packageDir)
+    ) {
+      throw new Error(
+        `Packaged plugin "${request}" ships database migrations, and "pnpm db:migrate" only runs the migrations of plugins that live in this project's plugins/ folder, ` +
+        `so its tables would never be created. Install it as a local plugin instead: remove it from package.json and run "pnpm exec nextspark add:plugin ${request}". ` +
+        `To keep it as a package on purpose (for example in a monorepo app that creates the tables another way), list it in package.json under "nextspark": { "allowPackagedPluginMigrations": ["${request}"] }.`
+      )
+    }
 
     const previous = resolved.get(pluginName)
     if (previous?.kind === 'local' && source.kind === 'packaged') continue
