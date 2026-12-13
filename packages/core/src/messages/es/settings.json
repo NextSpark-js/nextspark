@@ -58,6 +58,7 @@
       "notVerified": "No verificado",
       "language": "Idioma",
       "languagePlaceholder": "Selecciona tu idioma",
+      "languageChangeFailed": "No se pudo cambiar el idioma. Inténtalo de nuevo.",
       "country": "País",
       "countryPlaceholder": "Selecciona tu país",
       "timezone": "Zona Horaria",
