@@ -47,6 +47,9 @@
       "import": "./dist/lib/index.js"
     }
   },
+  "engines": {
+    "node": ">=22.14.0"
+  },
   "files": [
     "dist",
     "templates",

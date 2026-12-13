@@ -83,13 +83,19 @@ pnpm dev
 ```
 nextspark/
 ├── packages/
-│   ├── core/          # Main framework
-│   ├── cli/           # CLI tool
-│   └── create-nextspark-app/  # Project scaffolding
+│   ├── core/                  # Main framework (@nextsparkjs/core)
+│   ├── ui/                    # Shared UI components
+│   ├── cli/                   # CLI tool
+│   ├── create-nextspark-app/  # Project scaffolding
+│   ├── testing/               # Test helpers and page objects
+│   ├── mobile/                # Mobile client
+│   ├── ai-workflow/           # AI workflow pack (.claude)
+│   └── contracts/             # Shared contracts (private)
+├── plugins/                   # First-party plugins
 ├── apps/
-│   ├── dev/           # Development app
-│   └── demo/          # Demo app
-└── docs/              # Documentation
+│   ├── dev/                   # Development app
+│   └── mobile/                # Mobile app
+└── scripts/                   # Repository scripts
 ```
 
 ## Pull Request Guidelines

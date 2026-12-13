@@ -10,10 +10,16 @@ interface SetupAIOptions {
   editor?: string;
 }
 
-const VALID_EDITORS = ['claude', 'cursor', 'antigravity', 'all'];
+const VALID_EDITORS = ['claude'];
+const PLANNED_EDITORS = ['cursor', 'antigravity', 'all'];
 
 export async function setupAICommand(options: SetupAIOptions): Promise<void> {
   const editor = options.editor || 'claude';
+
+  if (PLANNED_EDITORS.includes(editor)) {
+    console.log(chalk.red(`  Editor "${editor}" is not supported yet. Only claude is available.`));
+    process.exit(1);
+  }
 
   if (!VALID_EDITORS.includes(editor)) {
     console.log(chalk.red(`  Unknown editor: ${editor}`));

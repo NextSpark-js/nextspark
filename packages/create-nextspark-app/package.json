@@ -43,9 +43,10 @@
     "starter"
   ],
   "license": "MIT",
+  "author": "NextSpark <hello@nextspark.dev>",
   "repository": {
     "type": "git",
-    "url": "https://github.com/NextSpark-js/nextspark.git",
+    "url": "git+https://github.com/NextSpark-js/nextspark.git",
     "directory": "packages/create-nextspark-app"
   },
   "homepage": "https://www.nextspark.dev",
