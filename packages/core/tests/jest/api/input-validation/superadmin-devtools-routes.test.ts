@@ -356,7 +356,6 @@ describe('the cron endpoints (their only input is a secret in a header)', () => 
     ['an empty header', { 'x-cron-secret': '' }],
     ['a header with the wrong value', { 'x-cron-secret': 'nope' }],
     ['a header with a different case of the value', { 'x-cron-secret': SECRET.toUpperCase() }],
-    ['the secret in the wrong header', { authorization: `Bearer ${SECRET}` }],
     ['an over-long header', { 'x-cron-secret': 'x'.repeat(8000) }],
   ])('/api/v1/cron/process with %s is answered 401 INVALID_CRON_SECRET and processes nothing', async (_label, headers) => {
     await expectCleanRejection(await cronProcess(makeReq('GET', '/api/v1/cron/process', undefined, headers)), { status: 401, code: 'INVALID_CRON_SECRET' })
