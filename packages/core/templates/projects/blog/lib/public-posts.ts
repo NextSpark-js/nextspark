@@ -195,7 +195,14 @@ export async function getCategoryPosts(slug: string): Promise<{ name: string; po
   cacheTag(POSTS_TAG, CATEGORIES_TAG)
   if (typeof slug !== 'string' || slug.length === 0 || slug.length > MAX_SLUG_LENGTH) return null
 
-  const category = await queryWithRLS<{ name: string }>(`SELECT name FROM categories WHERE slug = $1 ORDER BY "createdAt" LIMIT 1`, [slug])
+  // a category with no public post is not found: its name is not public until a post in it is
+  const category = await queryWithRLS<{ name: string }>(
+    `SELECT c.name FROM categories c
+     WHERE c.slug = $1
+       AND EXISTS (SELECT 1 FROM post_categories pc JOIN posts p ON p.id = pc."postId" WHERE pc."categoryId" = c.id AND ${PUBLIC_POST})
+     ORDER BY c."createdAt" LIMIT 1`,
+    [slug],
+  )
   if (!category.length) return null
   const posts = await queryWithRLS<ListedPost>(
     `SELECT ${LISTED_COLUMNS}

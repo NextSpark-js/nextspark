@@ -31,6 +31,14 @@ describe('getCategoryPosts', () => {
     expect(queryWithRLS).toHaveBeenCalledTimes(1)
   })
 
+  test('a category is found only through a public post in it: its name is not public before that', async () => {
+    queryWithRLS.mockResolvedValueOnce([])
+    await getCategoryPosts('zz-private')
+    const sql = queryWithRLS.mock.calls[0][0]
+    expect(sql).toMatch(/SELECT c\.name FROM categories c/)
+    expect(sql).toMatch(/EXISTS \(SELECT 1 FROM post_categories pc JOIN posts p ON p\.id = pc\."postId" WHERE pc\."categoryId" = c\.id AND p\.status = 'published' AND \(p\."publishedAt" IS NULL OR p\."publishedAt" <= NOW\(\)\)\)/)
+  })
+
   test('lists the posts of the slug under the published rule, newest first', async () => {
     queryWithRLS.mockResolvedValueOnce([{ name: 'AI' }]).mockResolvedValueOnce([{ id: 'p1', title: 'One' }])
     expect(await getCategoryPosts('ai')).toEqual({ name: 'AI', posts: [{ id: 'p1', title: 'One' }] })
@@ -39,11 +47,6 @@ describe('getCategoryPosts', () => {
     expect(sql).toMatch(/c\.slug = \$1/)
     expect(sql).toMatch(/ORDER BY p\."publishedAt" DESC NULLS LAST/)
     expect(params).toEqual(['ai'])
-  })
-
-  test('a category with no public post is an empty list, not a not-found', async () => {
-    queryWithRLS.mockResolvedValueOnce([{ name: 'AI' }]).mockResolvedValueOnce([])
-    expect(await getCategoryPosts('ai')).toEqual({ name: 'AI', posts: [] })
   })
 
   test('refuses a slug that is not a short string without querying', async () => {
@@ -79,7 +82,9 @@ test('the categories of a post are read by name', async () => {
 test('the lists are cached for five minutes, so a scheduled post shows in them soon after its date', () => {
   const source = read('lib/public-posts.ts')
   for (const fn of ['getCategoryPosts', 'getTagPosts']) {
-    expect(source.slice(source.indexOf(`export async function ${fn}`))).toMatch(/^[\s\S]*?cacheLife\(\{ stale: 60, revalidate: 300, expire: 86400 \}\)/)
+    // the cacheLife call that comes first after the function's name is the function's own
+    const body = source.slice(source.indexOf(`export async function ${fn}`)).split(/\nexport /)[0]
+    expect(body).toMatch(/cacheLife\(\{ stale: 60, revalidate: 300, expire: 86400 \}\)/)
   }
 })
 

@@ -35,6 +35,15 @@ beforeEach(() => {
   mutateWithRLS.mockResolvedValue({ rows: [], rowCount: 2 })
 })
 
+describe('the post of the team', () => {
+  test.each([['GET', () => GET(req('GET'), ctx)], ['PUT', () => PUT(req('PUT', { categoryIds: ['c1'] }), ctx)]])('%s looks the post up by its id and the team in SQL, not only through RLS', async (_name, call) => {
+    await call()
+    const [sql, params] = queryWithRLS.mock.calls[0]
+    expect(sql).toMatch(/FROM posts WHERE id = \$1 AND "teamId" = \$2/)
+    expect(params).toEqual(['post-1', 'team-1'])
+  })
+})
+
 describe('GET', () => {
   test('answers the ids of the categories of a post of the team, for posts.read', async () => {
     const res = await GET(req('GET'), ctx)
