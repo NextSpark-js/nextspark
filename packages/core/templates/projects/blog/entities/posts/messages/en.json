@@ -268,7 +268,8 @@
         "preview": "Featured image preview",
         "notAnImage": "Please select an image file",
         "tooBig": "Image must be less than 5MB",
-        "failed": "Failed to process image"
+        "failed": "Failed to process image",
+        "uploading": "Uploading {percent}%"
       }
     }
   }

@@ -5,7 +5,10 @@
  * included, comes from the template's `es` catalog; the same pages in English keep their English text.
  */
 import { Suspense } from 'react'
-import { act, render, waitFor } from '@testing-library/react'
+import { act, render as rtlRender, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+
+const render = (ui: React.ReactElement) => rtlRender(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>)
 
 let mockLocale: 'es' | 'en' = 'es'
 jest.mock('@nextsparkjs/core/contexts/TeamContext', () => ({ useTeamContext: () => ({ currentTeam: { id: 'team-1' } }) }))

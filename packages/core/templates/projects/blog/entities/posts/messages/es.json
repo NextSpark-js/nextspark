@@ -268,7 +268,8 @@
         "preview": "Vista previa de la imagen destacada",
         "notAnImage": "Selecciona un archivo de imagen",
         "tooBig": "La imagen debe pesar menos de 5 MB",
-        "failed": "No se pudo procesar la imagen"
+        "failed": "No se pudo procesar la imagen",
+        "uploading": "Subiendo {percent}%"
       }
     }
   }

@@ -11,6 +11,7 @@ import * as React from 'react'
 import NextImage from 'next/image'
 import { X, Upload, Image as ImageIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useMediaUpload } from '@nextsparkjs/core/hooks/useMediaUpload'
 import { Button } from '@nextsparkjs/core/components/ui/button'
 import { cn } from '@nextsparkjs/core/lib/utils'
 import { withBasePathIfInApp } from '@nextsparkjs/core/lib/base-path'
@@ -29,8 +30,10 @@ export function FeaturedImageUpload({
   className,
 }: FeaturedImageUploadProps) {
   const t = useTranslations('posts.dashboard.editor.image')
+  const upload = useMediaUpload()
+  const [progress, setProgress] = React.useState(0)
   const [isDragOver, setIsDragOver] = React.useState(false)
-  const [isLoading, setIsLoading] = React.useState(false)
+  const isLoading = upload.isPending
   const [error, setError] = React.useState<string | null>(null)
   const inputRef = React.useRef<HTMLInputElement>(null)
 
@@ -49,19 +52,14 @@ export function FeaturedImageUpload({
       return
     }
 
-    setIsLoading(true)
     setError(null)
-
+    setProgress(0)
     try {
-      // For now, create a local object URL
-      // In production, you would upload to a storage service
-      const objectUrl = URL.createObjectURL(file)
-      onChange(objectUrl)
+      // The file goes to the media library (local, Vercel Blob or S3, as the project is set up); the post stores the URL it answers
+      const { urls } = await upload.mutateAsync({ files: [file], onProgress: setProgress })
+      onChange(urls[0])
     } catch (err) {
-      setError(t('failed'))
-      console.error('Image upload error:', err)
-    } finally {
-      setIsLoading(false)
+      setError(err instanceof Error && err.message ? err.message : t('failed'))
     }
   }
 
@@ -105,8 +103,8 @@ export function FeaturedImageUpload({
     }
   }
 
-  // Check if value is a valid URL or blob URL
-  const hasImage = value && (value.startsWith('http') || value.startsWith('blob:'))
+  // A stored URL (http(s) or a path of this app); a draft saved by an older version may still hold a blob: URL, which shows nothing
+  const hasImage = Boolean(value) && !value.startsWith('blob:')
 
   return (
     <div className={cn('w-full space-y-2', className)} data-cy="featured-image-container">
@@ -118,7 +116,6 @@ export function FeaturedImageUpload({
             alt={t('preview')}
             fill
             className="object-cover"
-            unoptimized={value.startsWith('blob:')}
           />
           {/* Remove button */}
           <Button
@@ -150,7 +147,10 @@ export function FeaturedImageUpload({
         >
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             {isLoading ? (
-              <div className="h-8 w-8 border-2 border-primary border-t-transparent rounded-full animate-spin" data-cy="featured-image-loading" />
+              <div className="flex flex-col items-center gap-2" data-cy="featured-image-loading">
+                <div className="h-8 w-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                <p className="text-xs text-muted-foreground" data-cy="featured-image-progress">{t('uploading', { percent: Math.round(progress * 100) })}</p>
+              </div>
             ) : (
               <>
                 <ImageIcon className="h-8 w-8 text-muted-foreground mb-2" />
