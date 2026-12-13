@@ -113,34 +113,7 @@
     "resultsCount": "{count, plural, one {# resultado} other {# resultados}}",
     "keyboardNavigate": "↑↓ navegar",
     "keyboardSelect": "↵ seleccionar",
-    "keyboardClose": "esc cerrar",
-    "pages": {
-      "dashboard": {
-        "title": "Panel",
-        "description": "Panel principal con estadísticas y acciones rápidas"
-      },
-      "profile": {
-        "title": "Ajustes del perfil",
-        "description": "Actualiza tu información personal y tus preferencias"
-      },
-      "security": {
-        "title": "Ajustes de seguridad",
-        "description": "Autenticación en dos pasos y sesiones activas"
-      },
-      "notifications": {
-        "title": "Ajustes de notificaciones",
-        "description": "Preferencias de notificaciones por correo y push"
-      },
-      "billing": {
-        "title": "Facturación",
-        "description": "Planes, métodos de pago e historial de facturación"
-      }
-    },
-    "categories": {
-      "navigation": "Navegación",
-      "settings": "Ajustes",
-      "entities": "Entidades"
-    }
+    "keyboardClose": "esc cerrar"
   },
   "userRoles": {
     "member": "Miembro",

@@ -58,9 +58,9 @@ test('the system pages read their title and group from the catalog of the langua
   mockMessages = es
   const results = await search('perfil')
   const profile = results.find(r => r.id === 'profile')!
-  expect(profile.title).toBe(es.common.search.pages.profile.title)
-  expect(profile.categoryLabel).toBe(es.common.search.categories.settings)
-  expect(profile.title).not.toBe(en.common.search.pages.profile.title)
+  expect(profile.title).toBe(es.dashboard.search.pages.profile.title)
+  expect(profile.categoryLabel).toBe(es.dashboard.search.categories.settings)
+  expect(profile.title).not.toBe(en.dashboard.search.pages.profile.title)
 })
 
 test('a settings page the config disables is not a result', async () => {

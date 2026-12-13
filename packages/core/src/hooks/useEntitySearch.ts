@@ -54,7 +54,7 @@ export function useEntitySearch(): EntitySearchHookResult {
   // In the active locale (#421)
   const availableEntities = useLocalizedEntityConfigs(registryEntities)
   const ui = useTranslations('entities.ui')
-  const t = useTranslations('common')
+  const t = useTranslations('dashboard')
   const locale = useLocale()
 
   useEffect(() => {
