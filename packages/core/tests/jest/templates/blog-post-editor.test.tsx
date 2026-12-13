@@ -145,6 +145,26 @@ describe('edit', () => {
     expect(body.publishedAt).toBe(future)
   })
 
+  test('an auto-save that comes due while Publish is in flight is skipped, not queued: no draft save follows the publish', async () => {
+    await renderEdit({ title: 'My Draft', slug: 'my-draft', status: 'draft', publishedAt: null, content: '<p>x</p>' })
+    fetchMock.mockClear()
+    jest.useFakeTimers()
+    try {
+      let finish: (r: unknown) => void = () => {}
+      fetchMock.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+      type('post-edit-title', 'My Draft 2') // starts the 30 s auto-save timer
+      await act(async () => { fireEvent.click(cy('post-edit-publish')) })
+      await act(async () => { jest.advanceTimersByTime(30000) }) // the auto-save is due while the publish request is open
+      await act(async () => { finish({ ok: true, status: 200, json: async () => ({ data: {} }) }) })
+      await flush()
+      await act(async () => { jest.advanceTimersByTime(60000) })
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(JSON.parse(fetchMock.mock.calls[0][1].body).status).toBe('published')
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   test('retitling a published post with no date leaves its address alone (it is public)', async () => {
     await renderEdit({ title: 'Live Post', slug: 'live-post', status: 'published', publishedAt: null })
     type('post-edit-title', 'A better title')
