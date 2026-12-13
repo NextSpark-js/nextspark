@@ -130,12 +130,15 @@ Located in `core/hooks/useLocale.ts`:
 'use client'
 
 import { useState, useCallback } from 'react'
+import { useTranslations } from 'next-intl'
 import { useUserProfile } from './useUserProfile'
 import { setUserLocaleClient } from '@nextsparkjs/core/lib/locale-client'
 import { I18N_CONFIG, type SupportedLocale } from '@nextsparkjs/core/lib/config'
 
 export function useLocale() {
   const { profile, updateProfile } = useUserProfile()
+  // `settings` is serialized for the dashboard and superadmin areas only
+  const t = useTranslations('settings')
   const [isChanging, setIsChanging] = useState(false)
 
   const currentLocale = (profile?.language as SupportedLocale) || I18N_CONFIG.defaultLocale
@@ -159,14 +162,14 @@ export function useLocale() {
       // Toast notification for user feedback
       if (typeof window !== 'undefined') {
         const { toast } = await import('sonner')
-        toast.error('Failed to change language. Please try again.')
+        toast.error(t('profile.form.languageChangeFailed'))
       }
       
       throw error
     } finally {
       setIsChanging(false)
     }
-  }, [currentLocale, updateProfile])
+  }, [currentLocale, updateProfile, t])
 
   return {
     locale: currentLocale,
@@ -176,6 +179,8 @@ export function useLocale() {
   }
 }
 ```
+
+The error toast reads `settings.profile.form.languageChangeFailed`. The `settings` namespace is part of the dashboard and superadmin groups, so use the hook in those areas; on a public or auth page, where `settings` is not serialized (adding it there would add bytes to every public page), show your own message instead.
 
 ### Hook Return Values
 
