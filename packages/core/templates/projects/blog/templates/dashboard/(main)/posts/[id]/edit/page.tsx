@@ -43,6 +43,7 @@ import { Switch } from '@nextsparkjs/core/components/ui/switch'
 import { WysiwygEditor } from '@/components/editor/WysiwygEditor'
 import { FeaturedImageUpload } from '@/components/editor/FeaturedImageUpload'
 import { withBasePath } from '@nextsparkjs/core/lib/base-path'
+import { publishedAtFor } from '@/lib/post-actions'
 
 interface PostData {
   id: string
@@ -50,7 +51,7 @@ interface PostData {
   slug: string
   content: string
   excerpt: string
-  status: 'draft' | 'published'
+  status: 'draft' | 'published' | 'scheduled'
   featuredImage: string
   featured: boolean
   publishedAt: string | null
@@ -80,7 +81,7 @@ function generateSlug(title: string): string {
     .replace(/[^a-z0-9\s-]/g, '')
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
-    .trim()
+    .replace(/^-|-$/g, '')
 }
 
 export default function EditPostPage({ params }: PageProps) {
@@ -139,14 +140,17 @@ export default function EditPostPage({ params }: PageProps) {
     setHasChanges(true)
   }, [])
 
-  // Auto-generate slug from title
+  // The slug follows the title only while it is the one the title makes (not edited by hand) and the post has never
+  // been published: the address of a published post does not change when its title does
   const handleTitleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const title = e.target.value
-    updatePost({
-      title,
-      slug: generateSlug(title)
+    setPost(prev => {
+      if (!prev) return prev
+      const followsTitle = prev.slug === generateSlug(prev.title) && prev.status !== 'published' && !prev.publishedAt
+      return { ...prev, title, slug: followsTitle ? generateSlug(title) : prev.slug }
     })
-  }, [updatePost])
+    setHasChanges(true)
+  }, [])
 
   // Auto-save draft every 30 seconds
   useEffect(() => {
@@ -174,8 +178,9 @@ export default function EditPostPage({ params }: PageProps) {
 
     // Use status override if provided (for publish/unpublish), otherwise use current post status
     const statusToSave = statusOverride ?? post.status
-    const publishedAtToSave = statusToSave === 'published' && !post.publishedAt
-      ? new Date().toISOString()
+    // Publishing keeps a publication date that has come and uses now otherwise (a post scheduled for later goes out now)
+    const publishedAtToSave = statusToSave === 'published'
+      ? (statusOverride ? publishedAtFor(post) : post.publishedAt ?? new Date().toISOString())
       : statusToSave === 'draft'
         ? null
         : post.publishedAt
@@ -198,6 +203,7 @@ export default function EditPostPage({ params }: PageProps) {
         })
       })
 
+      if (response.status === 409) throw new Error('A post with this URL slug already exists. Change the slug and save again.')
       if (!response.ok) {
         const result = await response.json()
         throw new Error(result.error || 'Failed to save post')
@@ -289,7 +295,7 @@ export default function EditPostPage({ params }: PageProps) {
               data-cy="post-edit-status"
               data-cy-status={post.status}
             >
-              {post.status === 'published' ? 'Published' : 'Draft'}
+              {post.status === 'published' ? 'Published' : post.status === 'scheduled' ? 'Scheduled' : 'Draft'}
               {hasChanges && (
                 <span data-cy="post-unsaved-indicator"> (unsaved changes)</span>
               )}
@@ -335,7 +341,7 @@ export default function EditPostPage({ params }: PageProps) {
                 </>
               )}
             </Button>
-            {post.status === 'draft' ? (
+            {post.status !== 'published' ? (
               <Button size="sm" onClick={handlePublish} disabled={saving} data-cy="post-edit-publish">
                 <Eye className="h-4 w-4 mr-2" />
                 Publish

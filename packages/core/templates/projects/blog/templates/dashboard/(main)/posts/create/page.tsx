@@ -10,7 +10,7 @@
  * fixed right sidebar, and scrollable content editor only.
  */
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Save, Eye, Loader2, Check, X } from 'lucide-react'
@@ -60,7 +60,7 @@ function generateSlug(title: string): string {
     .replace(/[^a-z0-9\s-]/g, '')
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
-    .trim()
+    .replace(/^-|-$/g, '')
 }
 
 export default function CreatePostPage() {
@@ -79,20 +79,24 @@ export default function CreatePostPage() {
   const [autoSaved, setAutoSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showSidebar, setShowSidebar] = useState(true)
+  // The id of the post once the first save created it: every later save (the auto-save, then Save Draft or Publish)
+  // updates that post instead of creating another one with the same slug
+  const savedId = useRef<string | null>(null)
 
-  // Auto-generate slug from title
+  // The slug follows the title until it is edited by hand
   const handleTitleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const title = e.target.value
     setPost(prev => ({
       ...prev,
       title,
-      slug: generateSlug(title)
+      slug: prev.slug === generateSlug(prev.title) ? generateSlug(title) : prev.slug
     }))
   }, [])
 
-  // Auto-save draft every 30 seconds
+  // Auto-save the draft 30 seconds after the last change
   useEffect(() => {
-    if (!post.title && !post.content) return
+    // the API needs a title and a content: a post with only one of them would fail on every tick
+    if (!post.title.trim() || !post.content) return
 
     const timer = setTimeout(async () => {
       if (post.status === 'draft') {
@@ -103,7 +107,8 @@ export default function CreatePostPage() {
     }, 30000)
 
     return () => clearTimeout(timer)
-  }, [post.title, post.content, post.status])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [post])
 
   const handleSave = async (redirect = true, statusOverride?: 'draft' | 'published') => {
     if (!post.title.trim()) {
@@ -119,8 +124,8 @@ export default function CreatePostPage() {
 
     try {
       const headers = buildHeaders(teamId)
-      const response = await fetch(withBasePath('/api/v1/posts'), {
-        method: 'POST',
+      const response = await fetch(withBasePath(savedId.current ? `/api/v1/posts/${savedId.current}` : '/api/v1/posts'), {
+        method: savedId.current ? 'PATCH' : 'POST',
         headers,
         credentials: 'include',
         body: JSON.stringify({
@@ -135,12 +140,14 @@ export default function CreatePostPage() {
         })
       })
 
+      if (response.status === 409) throw new Error('A post with this URL slug already exists. Change the slug and save again.')
       if (!response.ok) {
         const result = await response.json()
         throw new Error(result.error || 'Failed to save post')
       }
 
       const result = await response.json()
+      savedId.current = result.data.id
 
       if (redirect) {
         router.push(`/dashboard/posts/${result.data.id}/edit`)
