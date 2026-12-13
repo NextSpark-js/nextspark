@@ -105,7 +105,6 @@ async function runSyntheticWizard(
       slug: 'wizard-test',
       description: 'Synthetic wizard integration test',
       type: projectType,
-      theme: 'none',
       plugins: [],
     }, {
       async generateProject(config: WizardConfig) {
