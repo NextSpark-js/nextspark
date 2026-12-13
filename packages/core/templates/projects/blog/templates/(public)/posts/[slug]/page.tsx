@@ -21,7 +21,7 @@ import { sanitizeBlockHtml } from '@nextsparkjs/core/lib/blocks/sanitize-html'
 import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
 import { ARTICLE_CSS } from '@/lib/article-css'
-import { getPostAuthor, getPublishedPostBySlug, getRelatedPosts } from '@/lib/public-posts'
+import { getPostAuthor, getPostCategories, getPublishedPostBySlug, getRelatedPosts, tagsOf } from '@/lib/public-posts'
 import { ReadingProgress } from '@/components/public/ReadingProgress'
 import { PostDate } from '@/components/public/PostDate'
 import { AuthorBio } from '@/components/public/AuthorBio'
@@ -132,7 +132,8 @@ async function Post({ params }: PageProps) {
     notFound()
   }
 
-  const [t, relatedPosts, author] = await Promise.all([getPublicTranslations('blog'), getRelatedPosts(post.id), getPostAuthor(post.userId)])
+  const [t, relatedPosts, author, categories] = await Promise.all([getPublicTranslations('blog'), getRelatedPosts(post.id), getPostAuthor(post.userId), getPostCategories(post.id)])
+  const tags = tagsOf(post.tags)
   const socialLinks = [
     { type: 'twitter' as const, url: author?.socialTwitter },
     { type: 'linkedin' as const, url: author?.socialLinkedin },
@@ -158,12 +159,30 @@ async function Post({ params }: PageProps) {
 
         {/* Article Header */}
         <header className="mb-8 text-center">
-          {/* Category */}
-          {/* Text, not a link: the template has no category page, and the posts list has no category filter (#511) */}
-          {post.category && (
-            <span className="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-primary/10 text-primary mb-4">
-              {post.category}
-            </span>
+          {/* Categories and tags: links to their pages (server-rendered, no client code) */}
+          {(categories.length > 0 || tags.length > 0) && (
+            <div className="flex flex-wrap justify-center gap-2 mb-4" data-cy="post-taxonomy">
+              {categories.map(category => (
+                <Link
+                  key={category.slug}
+                  href={`/category/${encodeURIComponent(category.slug)}`}
+                  className="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                  data-cy="post-category"
+                >
+                  {category.name}
+                </Link>
+              ))}
+              {tags.map(tag => (
+                <Link
+                  key={tag}
+                  href={`/tag/${encodeURIComponent(tag)}`}
+                  className="inline-block px-3 py-1 text-xs rounded-full border border-border text-muted-foreground hover:text-foreground transition-colors"
+                  data-cy="post-tag"
+                >
+                  #{tag}
+                </Link>
+              ))}
+            </div>
           )}
 
           {/* Title */}

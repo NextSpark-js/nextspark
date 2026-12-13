@@ -35,10 +35,13 @@ jest.mock('@/components/public/RelatedPosts', () => ({ RelatedPosts: ({ posts, t
 const getPublishedPostBySlug = jest.fn()
 const getRelatedPosts = jest.fn()
 const getPostAuthor = jest.fn()
+const getPostCategories = jest.fn()
 jest.mock('@/lib/public-posts', () => ({
   getPublishedPostBySlug: (slug: string) => getPublishedPostBySlug(slug),
   getRelatedPosts: (id: string) => getRelatedPosts(id),
   getPostAuthor: (userId: string | null) => getPostAuthor(userId),
+  getPostCategories: (id: string) => getPostCategories(id),
+  tagsOf: (tags: unknown) => (Array.isArray(tags) ? tags : []),
 }), { virtual: true })
 
 import PostPage, * as postPage from '../../../templates/projects/blog/templates/(public)/posts/[slug]/page'
@@ -52,6 +55,7 @@ const post = {
   excerpt: 'Why caching matters',
   featuredImage: null,
   category: null,
+  tags: [],
   publishedAt: '2026-01-02T00:00:00.000Z',
   createdAt: '2025-12-30T00:00:00.000Z',
 }
@@ -62,6 +66,7 @@ beforeEach(() => {
     name: 'Lucia Perez', username: 'lucia_p', bio: 'Writes about food', image: null,
     socialTwitter: 'https://x.test/lucia', socialLinkedin: null, socialWebsite: 'https://lucia.test',
   })
+  getPostCategories.mockReset().mockResolvedValue([])
   getRelatedPosts.mockReset().mockResolvedValue([{ id: 'p2', title: 'Another post', slug: 'another', featuredImage: null, content: null }])
 })
 
@@ -93,11 +98,24 @@ test('the server render carries the title, the body and the related posts, with 
   expect(html).not.toContain('<script')
 })
 
-test('the category is shown as text, not as a link to a page the template does not have (#511)', async () => {
-  getPublishedPostBySlug.mockResolvedValue({ ...post, category: 'Technology' })
+test('the categories and tags are links to their pages, encoded (#717)', async () => {
+  getPostCategories.mockResolvedValue([{ name: 'Remote Work', slug: 'remote-work' }, { name: 'AI', slug: 'ai' }])
+  getPublishedPostBySlug.mockResolvedValue({ ...post, tags: ['ai', 'machine learning'] })
   const html = renderToStaticMarkup(await renderPost(post.slug))
-  expect(html).toContain('>Technology</span>')
+  expect(html).toContain('<a href="/category/remote-work">')
+  expect(html).toContain('>Remote Work</a>')
+  expect(html).toContain('href="/category/ai"')
+  expect(html).toContain('href="/tag/ai"')
+  expect(html).toContain('href="/tag/machine%20learning"')
+  expect(html).toContain('>#machine learning</a>')
+  expect(getPostCategories).toHaveBeenCalledWith('p1')
+})
+
+test('a post with no category and no tag shows neither', async () => {
+  const html = renderToStaticMarkup(await renderPost(post.slug))
   expect(html).not.toContain('/category/')
+  expect(html).not.toContain('/tag/')
+  expect(html).not.toContain('post-taxonomy')
 })
 
 test('a markdown body gets its headings, paragraphs, code and lists, with the items inside their list (#512)', async () => {

@@ -25,6 +25,7 @@ export interface PublicPost {
   excerpt: string | null
   featuredImage: string | null
   category: string | null
+  tags: unknown // a JSON array of strings; anything else is no tags
   publishedAt: Date | string | null // pg returns a Date
   createdAt: Date | string
 }
@@ -49,8 +50,11 @@ export interface RelatedPost {
 }
 
 const POSTS_TAG = 'entity:posts'
+const CATEGORIES_TAG = 'entity:categories'
 const MAX_SLUG_LENGTH = 200
 const MAX_RELATED = 12
+/** The rule of every public read of a post (the feed, the category and tag pages): published, and a date that has come or none. */
+const PUBLIC_POST = `p.status = 'published' AND (p."publishedAt" IS NULL OR p."publishedAt" <= NOW())`
 
 // A 'use cache' function is a server reference: its arguments are the cache key, so they are checked before anything else.
 export async function getPublishedPostBySlug(slug: string): Promise<PublicPost | null> {
@@ -60,7 +64,7 @@ export async function getPublishedPostBySlug(slug: string): Promise<PublicPost |
   if (typeof slug !== 'string' || slug.length === 0 || slug.length > MAX_SLUG_LENGTH) return null
 
   const rows = await queryWithRLS<PublicPost>(
-    `SELECT id, "userId", title, slug, content, excerpt, "featuredImage", category, "publishedAt", "createdAt"
+    `SELECT id, "userId", title, slug, content, excerpt, "featuredImage", category, tags, "publishedAt", "createdAt"
      FROM posts
      WHERE slug = $1 AND status = 'published' AND ("publishedAt" IS NULL OR "publishedAt" <= NOW())
      ORDER BY "publishedAt" DESC NULLS LAST
@@ -132,10 +136,92 @@ export async function getFeedPosts(): Promise<FeedPost[]> {
 
   return queryWithRLS<FeedPost>(
     `SELECT id, title, slug, excerpt, content, "publishedAt", "createdAt"
-     FROM posts
-     WHERE status = 'published' AND ("publishedAt" IS NULL OR "publishedAt" <= NOW())
+     FROM posts p
+     WHERE ${PUBLIC_POST}
      ORDER BY "publishedAt" DESC NULLS LAST, "createdAt" DESC
      LIMIT $1`,
     [FEED_MAX_ITEMS],
+  )
+}
+
+export interface PostCategory {
+  name: string
+  slug: string
+}
+
+/** A post in a category or tag page: what the list shows. */
+export interface ListedPost {
+  id: string
+  title: string
+  slug: string
+  excerpt: string | null
+  authorName: string | null
+  publishedAt: Date | string | null
+  createdAt: Date | string
+}
+
+const MAX_LISTED = 50
+const LISTED_COLUMNS = `p.id, p.title, p.slug, p.excerpt, u.name AS "authorName", p."publishedAt", p."createdAt"`
+
+/** The tags of a post as the post page shows them: the strings of its `tags` array. */
+export function tagsOf(tags: unknown): string[] {
+  return Array.isArray(tags) ? tags.filter((tag): tag is string => typeof tag === 'string' && tag.length > 0) : []
+}
+
+/** The categories a post is in, by name. */
+export async function getPostCategories(postId: string): Promise<PostCategory[]> {
+  'use cache'
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 })
+  cacheTag(POSTS_TAG, CATEGORIES_TAG)
+  if (typeof postId !== 'string' || postId.length === 0 || postId.length > MAX_SLUG_LENGTH) return []
+
+  return queryWithRLS<PostCategory>(
+    `SELECT DISTINCT c.name, c.slug
+     FROM post_categories pc JOIN categories c ON c.id = pc."categoryId"
+     WHERE pc."postId" = $1
+     ORDER BY c.name`,
+    [postId],
+  )
+}
+
+/**
+ * A category and its public posts, newest first; null when no category has this slug. Categories belong to an author's
+ * team and their slugs repeat across teams, so the page lists the posts of every category with the slug, as the home feed
+ * lists every author's posts.
+ */
+export async function getCategoryPosts(slug: string): Promise<{ name: string; posts: ListedPost[] } | null> {
+  'use cache'
+  cacheLife({ stale: 60, revalidate: 300, expire: 86400 }) // five minutes: a scheduled post shows in the lists soon after its date
+  cacheTag(POSTS_TAG, CATEGORIES_TAG)
+  if (typeof slug !== 'string' || slug.length === 0 || slug.length > MAX_SLUG_LENGTH) return null
+
+  const category = await queryWithRLS<{ name: string }>(`SELECT name FROM categories WHERE slug = $1 ORDER BY "createdAt" LIMIT 1`, [slug])
+  if (!category.length) return null
+  const posts = await queryWithRLS<ListedPost>(
+    `SELECT ${LISTED_COLUMNS}
+     FROM posts p LEFT JOIN users u ON u.id = p."userId"
+     WHERE ${PUBLIC_POST}
+       AND EXISTS (SELECT 1 FROM post_categories pc JOIN categories c ON c.id = pc."categoryId" WHERE pc."postId" = p.id AND c.slug = $1)
+     ORDER BY p."publishedAt" DESC NULLS LAST
+     LIMIT ${MAX_LISTED}`,
+    [slug],
+  )
+  return { name: category[0].name, posts }
+}
+
+/** The public posts with a tag, newest first. */
+export async function getTagPosts(tag: string): Promise<ListedPost[]> {
+  'use cache'
+  cacheLife({ stale: 60, revalidate: 300, expire: 86400 }) // five minutes: a scheduled post shows in the lists soon after its date
+  cacheTag(POSTS_TAG)
+  if (typeof tag !== 'string' || tag.length === 0 || tag.length > MAX_SLUG_LENGTH) return []
+
+  return queryWithRLS<ListedPost>(
+    `SELECT ${LISTED_COLUMNS}
+     FROM posts p LEFT JOIN users u ON u.id = p."userId"
+     WHERE ${PUBLIC_POST} AND p.tags @> $1::jsonb
+     ORDER BY p."publishedAt" DESC NULLS LAST
+     LIMIT ${MAX_LISTED}`,
+    [JSON.stringify([tag])],
   )
 }

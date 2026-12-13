@@ -32,6 +32,8 @@ import { Switch } from '@nextsparkjs/core/components/ui/switch'
 import { WysiwygEditor } from '@/components/editor/WysiwygEditor'
 import { FeaturedImageUpload } from '@/components/editor/FeaturedImageUpload'
 import { withBasePath } from '@nextsparkjs/core/lib/base-path'
+import { TaxonomyFields } from '@/components/editor/TaxonomyFields'
+import { fetchCategories, parseTags, sameIds, savePostCategoryIds, type CategoryOption } from '@/lib/post-taxonomy'
 import { publishedAtFor, displayStatus, toLocalInput, fromLocalInput, formatScheduled } from '@/lib/published-at'
 
 interface PostData {
@@ -43,6 +45,8 @@ interface PostData {
   featuredImage: string
   featured: boolean
   publishedAt: string | null
+  categoryIds: string[]
+  tagsText: string
 }
 
 function buildHeaders(teamId: string | undefined): HeadersInit {
@@ -79,7 +83,9 @@ export default function CreatePostPage() {
     status: 'draft',
     featuredImage: '',
     featured: false,
-    publishedAt: null
+    publishedAt: null,
+    categoryIds: [],
+    tagsText: ''
   })
   const [saving, setSaving] = useState(false)
   const [autoSaved, setAutoSaved] = useState(false)
@@ -91,6 +97,13 @@ export default function CreatePostPage() {
   // The id of the post once the first save created it: every later save (the auto-save, then Save Draft or Publish)
   // updates that post instead of creating another one with the same slug
   const savedId = useRef<string | null>(null)
+  // the team's categories to pick from, and the ones the last save linked to the post
+  const [categories, setCategories] = useState<CategoryOption[] | null | Error>(null)
+  const linkedCategories = useRef<string[]>([])
+  useEffect(() => {
+    if (!teamId) return
+    fetchCategories(withBasePath, teamId).then(setCategories, () => setCategories(new Error('categories')))
+  }, [teamId])
 
   // The slug follows the title until it is edited by hand
   const handleTitleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -147,6 +160,7 @@ export default function CreatePostPage() {
           status: statusToSave,
           featuredImage: post.featuredImage || null,
           featured: post.featured,
+          tags: parseTags(post.tagsText),
           // published: the date chosen (a future one schedules the post), else now; a draft keeps the date it will go out with
           publishedAt: statusToSave === 'published' ? publishedAtFor(post) : post.publishedAt
         })
@@ -160,6 +174,15 @@ export default function CreatePostPage() {
 
       const result = await response.json()
       savedId.current = result.data.id
+      // the entity API does not write the links to the categories: they have their own request, once the post exists
+      if (!sameIds(post.categoryIds, linkedCategories.current)) {
+        try {
+          await savePostCategoryIds(withBasePath, teamId, result.data.id, post.categoryIds)
+          linkedCategories.current = post.categoryIds
+        } catch (err) {
+          throw new Error(t('categoriesSaveFailed', { error: err instanceof Error ? err.message : '' }))
+        }
+      }
 
       if (redirect) {
         router.push(`/dashboard/posts/${result.data.id}/edit`)
@@ -380,6 +403,19 @@ export default function CreatePostPage() {
                       data-cy="post-create-excerpt"
                     />
                   </div>
+
+                  <TaxonomyFields
+                    prefix="post-create"
+                    categories={categories}
+                    selected={post.categoryIds}
+                    onSelect={(categoryIds) => setPost(prev => ({ ...prev, categoryIds }))}
+                    tags={post.tagsText}
+                    onTags={(tagsText) => setPost(prev => ({ ...prev, tagsText }))}
+                    labels={{
+                      categories: t('categories'), noCategories: t('noCategories'), createCategories: t('createCategories'),
+                      categoriesFailed: t('categoriesFailed'), tags: t('tags'), tagsPlaceholder: t('tagsPlaceholder'), tagsHint: t('tagsHint'),
+                    }}
+                  />
 
                   {/* Featured Image */}
                   <div className="space-y-2" data-cy="post-create-featured-image">

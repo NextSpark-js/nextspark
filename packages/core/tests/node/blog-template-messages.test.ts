@@ -139,9 +139,11 @@ test('every public read of a post requires status published, so a draft that kee
     const source = fs.readFileSync(path.join(BLOG, file), 'utf8')
     assert.match(source, /status\s*=\s*'published'/, `${file} reads posts without the published rule`)
   }
-  // the post page read, the related-posts read and the feed read (#721) of the lib each carry it
+  // the post page read, the related-posts read and the shared rule of the feed (#721) and the category and tag pages each
+  // carry it, and those reads use that rule
   const lib = fs.readFileSync(path.join(BLOG, 'lib/public-posts.ts'), 'utf8')
   assert.equal((lib.match(/status = 'published'/g) ?? []).length, 3)
+  assert.equal((lib.match(/\$\{PUBLIC_POST\}/g) ?? []).length, 3)
 })
 
 // #717: the create and edit pages of the dashboard, and the editor components they use, read their texts from the catalog in
@@ -173,4 +175,23 @@ test('the create and edit pages read their texts from blogDashboard.editor, in e
   const config = fs.readFileSync(path.join(BLOG, 'config/app.config.ts'), 'utf8')
   assert.match(config, /clientNamespaces:\s*\{\s*dashboard:\s*\[[^\]]*'blogDashboard'/, 'the dashboard receives the namespace')
   assert.doesNotMatch(config, /clientNamespaces:[^}]*public:[^}]*blogDashboard/)
+})
+
+// #717: the category and tag pages and the post's links to them read their titles from the public catalog, in en and es.
+test('the category and tag pages have their texts in en and es (#717)', () => {
+  const en = read('messages/en.json').blog
+  const es = read('messages/es.json').blog
+  for (const key of ['category.notFound', 'tag.title', 'tag.notFound']) {
+    const [a, b] = key.split('.')
+    assert.ok(en[a][b] && es[a][b] && en[a][b] !== es[a][b], key)
+  }
+  assert.match(en.tag.title, /\{tag\}/)
+  assert.match(es.tag.title, /\{tag\}/)
+  for (const file of ['templates/(public)/category/[slug]/page.tsx', 'templates/(public)/tag/[tag]/page.tsx']) {
+    const page = fs.readFileSync(path.join(BLOG, file), 'utf8')
+    assert.doesNotMatch(page, /Posts tagged|Category not found|Tag not found/, file)
+  }
+  const fields = fs.readFileSync(path.join(BLOG, 'entities/posts/posts.fields.ts'), 'utf8')
+  assert.match(fields, /name: 'tags',\s*type: 'tags'/)
+  for (const l of ['en', 'es']) assert.ok(read(`entities/posts/messages/${l}.json`).fields.tags.label, l)
 })

@@ -43,6 +43,8 @@ import { Switch } from '@nextsparkjs/core/components/ui/switch'
 import { WysiwygEditor } from '@/components/editor/WysiwygEditor'
 import { FeaturedImageUpload } from '@/components/editor/FeaturedImageUpload'
 import { withBasePath } from '@nextsparkjs/core/lib/base-path'
+import { TaxonomyFields } from '@/components/editor/TaxonomyFields'
+import { fetchCategories, fetchPostCategoryIds, parseTags, sameIds, savePostCategoryIds, tagsToText, type CategoryOption } from '@/lib/post-taxonomy'
 import { publishedAtFor, displayStatus, toLocalInput, fromLocalInput, formatScheduled } from '@/lib/published-at'
 
 interface PostData {
@@ -55,6 +57,8 @@ interface PostData {
   featuredImage: string
   featured: boolean
   publishedAt: string | null
+  categoryIds: string[]
+  tagsText: string
   createdAt: string
   updatedAt: string
 }
@@ -98,6 +102,9 @@ export default function EditPostPage({ params }: PageProps) {
   const [error, setError] = useState<string | null>(null)
   const [showSidebar, setShowSidebar] = useState(true)
   const [hasChanges, setHasChanges] = useState(false)
+  // the team's categories to pick from, and the ones the post has in the database (null: not read, so none is written)
+  const [categories, setCategories] = useState<CategoryOption[] | null | Error>(null)
+  const linkedCategories = useRef<string[] | null>(null)
   // the time zone is the browser's: the page renders after the post loads, in the browser
   const timeZone = Intl.DateTimeFormat(locale).resolvedOptions().timeZone
 
@@ -120,8 +127,15 @@ export default function EditPostPage({ params }: PageProps) {
         }
 
         const result = await response.json()
+        // the categories are a request of their own: a failure leaves them out of the save instead of emptying them
+        const linked = await fetchPostCategoryIds(withBasePath, teamId, id).catch(() => null)
+        linkedCategories.current = linked
+        if (!linked) setError(t('categoriesLoadFailed'))
+        fetchCategories(withBasePath, teamId).then(setCategories, () => setCategories(new Error('categories')))
         setPost({
           ...result.data,
+          categoryIds: linked ?? [],
+          tagsText: tagsToText(result.data.tags),
           content: result.data.content || '',
           excerpt: result.data.excerpt || '',
           featuredImage: result.data.featuredImage || '',
@@ -203,6 +217,7 @@ export default function EditPostPage({ params }: PageProps) {
           status: statusToSave,
           featuredImage: post.featuredImage || null,
           featured: post.featured,
+          tags: parseTags(post.tagsText),
           publishedAt: publishedAtToSave
         })
       })
@@ -211,6 +226,16 @@ export default function EditPostPage({ params }: PageProps) {
       if (!response.ok) {
         const result = await response.json()
         throw new Error(result.error || t('saveFailed'))
+      }
+
+      // the entity API does not write the links to the categories: they have their own request
+      if (linkedCategories.current && !sameIds(post.categoryIds, linkedCategories.current)) {
+        try {
+          await savePostCategoryIds(withBasePath, teamId, id, post.categoryIds)
+          linkedCategories.current = post.categoryIds
+        } catch (err) {
+          throw new Error(t('categoriesSaveFailed', { error: err instanceof Error ? err.message : '' }))
+        }
       }
 
       // Update local state to match what was saved
@@ -498,6 +523,19 @@ export default function EditPostPage({ params }: PageProps) {
                       data-cy="post-edit-excerpt"
                     />
                   </div>
+
+                  <TaxonomyFields
+                    prefix="post-edit"
+                    categories={categories}
+                    selected={post.categoryIds}
+                    onSelect={(categoryIds) => updatePost({ categoryIds })}
+                    tags={post.tagsText}
+                    onTags={(tagsText) => updatePost({ tagsText })}
+                    labels={{
+                      categories: t('categories'), noCategories: t('noCategories'), createCategories: t('createCategories'),
+                      categoriesFailed: t('categoriesFailed'), tags: t('tags'), tagsPlaceholder: t('tagsPlaceholder'), tagsHint: t('tagsHint'),
+                    }}
+                  />
 
                   {/* Featured Image */}
                   <div className="space-y-2" data-cy="post-edit-featured-image">

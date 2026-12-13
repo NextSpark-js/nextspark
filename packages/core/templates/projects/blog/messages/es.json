@@ -76,7 +76,13 @@
 
     "category": {
       "title": "Publicaciones en {category}",
-      "noResults": "Aún no hay publicaciones en esta categoría"
+      "noResults": "Aún no hay publicaciones en esta categoría",
+      "notFound": "Categoría no encontrada"
+    },
+
+    "tag": {
+      "title": "Publicaciones con la etiqueta {tag}",
+      "notFound": "Etiqueta no encontrada"
     },
 
     "dashboard": {
@@ -259,6 +265,15 @@
       "updated": "Actualizada: {date}",
       "publishedOn": "Publicada: {date}",
       "scheduledOn": "Programada: {date}",
+      "categories": "Categorías",
+      "noCategories": "Todavía no hay categorías.",
+      "createCategories": "Crear una",
+      "categoriesFailed": "No se pudieron cargar las categorías.",
+      "categoriesLoadFailed": "No se pudieron cargar las categorías de esta publicación; se dejan como están.",
+      "categoriesSaveFailed": "La publicación se guardó, pero sus categorías no: {error}",
+      "tags": "Etiquetas",
+      "tagsPlaceholder": "ia, startups",
+      "tagsHint": "Separadas por comas. Hasta 10, cada una con su propia página.",
       "toolbar": {
         "undo": "Deshacer",
         "redo": "Rehacer",

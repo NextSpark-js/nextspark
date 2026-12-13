@@ -10,6 +10,8 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react'
 const push = jest.fn()
 jest.mock('@nextsparkjs/core/contexts/TeamContext', () => ({ useTeamContext: () => ({ currentTeam: { id: 'team-1' } }) }))
 jest.mock('@/lib/published-at', () => jest.requireActual('../../../templates/projects/blog/lib/published-at'), { virtual: true })
+jest.mock('@/lib/post-taxonomy', () => jest.requireActual('./helpers/blog-taxonomy').taxonomyModule(), { virtual: true })
+jest.mock('@/components/editor/TaxonomyFields', () => jest.requireActual('../../../templates/projects/blog/components/editor/TaxonomyFields'), { virtual: true })
 jest.mock('@/lib/post-actions', () => jest.requireActual('../../../templates/projects/blog/lib/post-actions'), { virtual: true })
 jest.mock('next-intl', () => jest.requireActual('./helpers/blog-intl').blogIntl('en'))
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))

@@ -5,11 +5,13 @@
  * included, comes from the template's `es` catalog; the same pages in English keep their English text.
  */
 import { Suspense } from 'react'
-import { render, waitFor } from '@testing-library/react'
+import { act, render, waitFor } from '@testing-library/react'
 
 let mockLocale: 'es' | 'en' = 'es'
 jest.mock('@nextsparkjs/core/contexts/TeamContext', () => ({ useTeamContext: () => ({ currentTeam: { id: 'team-1' } }) }))
 jest.mock('@/lib/published-at', () => jest.requireActual('../../../templates/projects/blog/lib/published-at'), { virtual: true })
+jest.mock('@/lib/post-taxonomy', () => jest.requireActual('./helpers/blog-taxonomy').taxonomyModule(), { virtual: true })
+jest.mock('@/components/editor/TaxonomyFields', () => jest.requireActual('../../../templates/projects/blog/components/editor/TaxonomyFields'), { virtual: true })
 jest.mock('@/components/editor/WysiwygEditor', () => jest.requireActual('../../../templates/projects/blog/components/editor/WysiwygEditor'), { virtual: true })
 jest.mock('@/components/editor/FeaturedImageUpload', () => jest.requireActual('../../../templates/projects/blog/components/editor/FeaturedImageUpload'), { virtual: true })
 jest.mock('@/lib/sanitize-post-html', () => jest.requireActual('../../../templates/projects/blog/lib/sanitize-post-html'), { virtual: true })
@@ -27,7 +29,7 @@ import Edit from '../../../templates/projects/blog/templates/dashboard/(main)/po
 const ENGLISH = [
   'Post Settings', 'Save Draft', 'Publish', 'Danger Zone', 'Delete Post', 'URL Slug', 'Excerpt', 'Featured Image', 'Featured Post',
   'Show on homepage', 'Click to upload', 'drag and drop', 'Start writing', 'Post title', 'Brief description', 'Bold', 'Undo', 'Preview',
-  'Bullet List', 'Insert Link', 'Hide Settings', 'Show Settings', 'Shortcuts', ' word', 'Status', 'Draft', 'Created:', 'Updated:', 'Back to Posts', 'Unpublish',
+  'Bullet List', 'Insert Link', 'Hide Settings', 'Show Settings', 'Shortcuts', ' word', 'Categories', 'Tags', 'no categories', 'Separated by commas', 'Status', 'Draft', 'Created:', 'Updated:', 'Back to Posts', 'Unpublish',
 ]
 /** Everything a person can read on the page: its text, the placeholders and the tooltips of the buttons. */
 const readable = () =>
@@ -49,6 +51,7 @@ describe.each([['create'], ['edit']])('the %s page', page => {
       render(<Suspense fallback={null}><Edit params={params} /></Suspense>)
       await waitFor(() => expect(document.querySelector('[data-cy="post-edit-title"]')).not.toBeNull())
     }
+    for (let i = 0; i < 5; i++) await act(async () => {}) // the categories load
   }
 
   test('in Spanish shows no English text', async () => {
@@ -56,7 +59,7 @@ describe.each([['create'], ['edit']])('the %s page', page => {
     await renderPage()
     const text = readable()
     for (const phrase of ENGLISH) expect(text).not.toContain(phrase)
-    for (const phrase of ['Ajustes de la publicación', 'Fecha de publicación', 'Imagen destacada', 'Haz clic para subir', 'Negrita', 'Vista previa', 'Título de la publicación', 'Atajos:', ' palabra']) expect(text).toContain(phrase)
+    for (const phrase of ['Ajustes de la publicación', 'Fecha de publicación', 'Imagen destacada', 'Haz clic para subir', 'Negrita', 'Vista previa', 'Título de la publicación', 'Atajos:', ' palabra', 'Categorías', 'Etiquetas', 'Todavía no hay categorías', 'Separadas por comas']) expect(text).toContain(phrase)
     expect(text).toMatch(page === 'create' ? /Guardar borrador/ : /Zona de peligro/)
   })
 
