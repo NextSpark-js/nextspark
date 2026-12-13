@@ -170,7 +170,8 @@
         "unpublish": "{count, plural, one {# publicación despublicada} other {# publicaciones despublicadas}}",
         "delete": "{count, plural, one {# publicación eliminada} other {# publicaciones eliminadas}}",
         "failed": "{count, plural, one {No se pudo cambiar # publicación} other {No se pudieron cambiar # publicaciones}}: {errors}",
-        "dismiss": "Cerrar"
+        "dismiss": "Cerrar",
+        "scheduled": "{count, plural, one {# publicación programada} other {# publicaciones programadas}}"
       },
       "time": {
         "scheduled": "Programada"

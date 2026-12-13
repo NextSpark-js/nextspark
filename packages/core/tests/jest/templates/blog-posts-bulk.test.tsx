@@ -85,6 +85,26 @@ describe('bulk actions', () => {
     expect(screen.queryByText(/selected/)).toBeNull()
   })
 
+  test('publishing drafts that keep a date that has not come says they are scheduled, not published', async () => {
+    const later = new Date(Date.now() + 2 * 86400000).toISOString()
+    stored = [post('a', 'draft'), post('b', 'draft', { publishedAt: later }), post('d', 'draft', { publishedAt: later })]
+    await renderList()
+    select('a', 'b', 'd')
+    await act(async () => { fireEvent.click(cy('posts-bulk-publish')) })
+
+    await waitFor(() => expect(cy('posts-notice')?.textContent).toContain('scheduled'))
+    expect(cy('posts-notice').textContent).toBe('1 post published, 2 posts scheduledDismiss')
+    expect(JSON.parse(writes()[1][1].body).publishedAt).toBe(later)
+  })
+
+  test('publishing only drafts with a future date says only "scheduled"', async () => {
+    stored = [post('a', 'draft', { publishedAt: new Date(Date.now() + 86400000).toISOString() })]
+    await renderList()
+    select('a')
+    await act(async () => { fireEvent.click(cy('posts-bulk-publish')) })
+    await waitFor(() => expect(cy('posts-notice')?.textContent).toBe('1 post scheduledDismiss'))
+  })
+
   test('unpublish sends a draft, keeping its publication date, for the published posts only', async () => {
     await renderList()
     select('a', 'c')

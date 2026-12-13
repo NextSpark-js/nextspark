@@ -170,7 +170,8 @@
         "unpublish": "{count, plural, one {# post unpublished} other {# posts unpublished}}",
         "delete": "{count, plural, one {# post deleted} other {# posts deleted}}",
         "failed": "{count, plural, one {# post could not be changed} other {# posts could not be changed}}: {errors}",
-        "dismiss": "Dismiss"
+        "dismiss": "Dismiss",
+        "scheduled": "{count, plural, one {# post scheduled} other {# posts scheduled}}"
       },
       "time": {
         "scheduled": "Scheduled"

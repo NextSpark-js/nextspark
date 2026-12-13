@@ -18,7 +18,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
-import { displayStatus, formatScheduled } from '@/lib/published-at'
+import { displayStatus, formatScheduled, publishedAtFor } from '@/lib/published-at'
 import { useTeamContext } from '@nextsparkjs/core/contexts/TeamContext'
 import { usePermissions } from '@nextsparkjs/core/lib/permissions/hooks'
 import { Button } from '@nextsparkjs/core/components/ui/button'
@@ -301,7 +301,12 @@ export default function PostsListPage() {
     // the posts this action ran on leave the selection, but the ones that failed stay; the rest of the selection is kept
     const ran = new Set(targets.map((post) => post.id))
     setSelectedPosts((prev) => new Set([...prev].filter((id) => !ran.has(id) || failedIds.has(id))))
-    const doneText = t(`notice.${action}`, { count: outcome.done.length })
+    // a post published with a date that has not come is scheduled, not live
+    const scheduled = action === 'publish' ? affected.filter((post) => outcome.done.includes(post.id) && displayStatus({ status: 'published', publishedAt: publishedAtFor(post) }) === 'scheduled').length : 0
+    const doneText = [
+      outcome.done.length - scheduled > 0 || scheduled === 0 ? t(`notice.${action}`, { count: outcome.done.length - scheduled }) : '',
+      scheduled > 0 ? t('notice.scheduled', { count: scheduled }) : '',
+    ].filter(Boolean).join(', ')
     if (outcome.failed.length > 0) {
       const errors = [...new Set(outcome.failed.map((failure) => failure.error))].join('; ')
       setNotice({ kind: 'error', text: `${outcome.done.length > 0 ? `${doneText}. ` : ''}${t('notice.failed', { count: outcome.failed.length, errors })}` })
