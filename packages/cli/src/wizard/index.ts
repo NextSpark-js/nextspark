@@ -150,7 +150,7 @@ export async function runWizard(
     if (selectedTheme && EXPERIMENTAL_TEMPLATES.includes(selectedTheme)) {
       showWarning(experimentalNotice(`The ${selectedTheme} template`))
     }
-    if (selectedPlugins.some(plugin => plugin !== 'starter')) {
+    if (selectedPlugins.length > 0) {
       showWarning(experimentalNotice('The first-party plugins (ai, langchain, social-media-publisher; --plugins)'))
     }
     if (config.billingModel !== 'free') {

@@ -73,13 +73,11 @@ test('the --yes wizard generates a project when bundled theme and plugin flags a
   process.env.PATH = `${bin}${path.delimiter}${previousPath}`
   try {
     await runWizard({
-      mode: 'interactive',
       yes: true,
       name: 'My App',
       slug: 'my-app',
       description: 'A test app',
       theme: 'starter',
-      plugins: ['starter'],
     }, {
       async generateProject(config) {
         generated = true
@@ -99,7 +97,7 @@ test('the --yes wizard generates a project when bundled theme and plugin flags a
   }
 })
 
-test('a bundled starter plugin completes without fetching a package', async () => {
+test('starter is not a plugin, and no plugin means nothing is fetched', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nextspark-installer-'))
   const bin = path.join(root, 'bin')
   const fetched = path.join(root, 'npm-was-called')
@@ -112,8 +110,10 @@ test('a bundled starter plugin completes without fetching a package', async () =
   process.chdir(root)
   process.env.PATH = `${bin}${path.delimiter}${previousPath}`
   try {
-    assert.equal(await installPlugins(['starter' as never]), true)
-    assert.equal(fs.existsSync(fetched), false, 'bundled starter must not invoke npm pack')
+    // `starter` is not a plugin: it would be written into `plugins` with no folder behind it
+    await assert.rejects(installPlugins(['starter' as never]), /Unknown plugin "starter"/)
+    assert.equal(await installPlugins([]), true)
+    assert.equal(fs.existsSync(fetched), false, 'no plugin, no npm pack')
   } finally {
     process.chdir(previousCwd)
     process.env.PATH = previousPath
@@ -128,7 +128,7 @@ test('an unknown or missing theme names the invalid choice and all valid options
 })
 
 test('selectPlugins names empty and unknown plugin choices with all valid options', () => {
-  const options = 'starter, ai, langchain, social-media-publisher'
+  const options = 'ai, langchain, social-media-publisher'
   assert.throws(
     () => selectPlugins(['' as never]),
     new RegExp(`Plugin name is required\\. Valid options: ${options}\\.`)
@@ -140,7 +140,7 @@ test('selectPlugins names empty and unknown plugin choices with all valid option
 })
 
 test('installPlugins rejects empty and unknown plugin choices before fetching', async () => {
-  const options = 'starter, ai, langchain, social-media-publisher'
+  const options = 'ai, langchain, social-media-publisher'
   await assert.rejects(
     installPlugins(['' as never]),
     new RegExp(`Plugin name is required\\. Valid options: ${options}\\.`)

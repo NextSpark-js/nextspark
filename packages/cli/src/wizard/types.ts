@@ -88,7 +88,7 @@ export type ThemeOption = 'starter' | 'blog' | 'crm' | 'productivity'
 /**
  * Plugin selection options for CLI
  */
-export type PluginOption = 'starter' | 'ai' | 'langchain' | 'social-media-publisher'
+export type PluginOption = 'ai' | 'langchain' | 'social-media-publisher'
 
 /**
  * CLI options parsed from command line arguments

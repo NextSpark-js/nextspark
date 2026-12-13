@@ -41,36 +41,36 @@ async function run(flags: Parameters<typeof wizardOptionsFrom>[0]): Promise<{ co
 }
 
 test('--yes --locales en,es: the generator gets both languages and en as default', async () => {
-  const { config } = await run({ theme: 'starter', plugins: 'starter', locales: 'en,es' })
+  const { config } = await run({ theme: 'starter', locales: 'en,es' })
   assert.deepEqual(config.supportedLocales, ['en', 'es'])
   assert.equal(config.defaultLocale, 'en')
 })
 
 test('--yes --locales es,fr --default-locale fr: the generator gets that default', async () => {
-  const { config } = await run({ theme: 'starter', plugins: 'starter', locales: 'es,fr', defaultLocale: 'fr' })
+  const { config } = await run({ theme: 'starter', locales: 'es,fr', defaultLocale: 'fr' })
   assert.deepEqual(config.supportedLocales, ['es', 'fr'])
   assert.equal(config.defaultLocale, 'fr')
 })
 
 test('--yes without --locales keeps en only', async () => {
-  const { config } = await run({ theme: 'starter', plugins: 'starter' })
+  const { config } = await run({ theme: 'starter' })
   assert.deepEqual(config.supportedLocales, ['en'])
 })
 
 test('--teams and --billing reach the generator, with the roles and the billing feature that follow', async () => {
-  const single = await run({ theme: 'starter', plugins: 'starter', teams: 'single-user', billing: 'paid' })
+  const single = await run({ theme: 'starter', teams: 'single-user', billing: 'paid' })
   assert.equal(single.config.teamMode, 'single-user')
   assert.deepEqual(single.config.teamRoles, ['owner'])
   assert.equal(single.config.billingModel, 'paid')
   assert.equal(single.config.features.billing, true)
-  const tenant = await run({ theme: 'starter', plugins: 'starter', teams: 'single-tenant' })
+  const tenant = await run({ theme: 'starter', teams: 'single-tenant' })
   assert.equal(tenant.config.teamMode, 'single-tenant')
   assert.deepEqual(tenant.config.teamRoles, ['owner', 'admin', 'member', 'viewer'])
   assert.equal(tenant.config.features.billing, false)
 })
 
 test('--yes without flags takes the defaults: multi-tenant, free, en, web, the directory as the name', async () => {
-  const { config } = await run({ theme: 'starter', plugins: 'starter', name: undefined, slug: undefined, description: undefined })
+  const { config } = await run({ theme: 'starter', name: undefined, slug: undefined, description: undefined })
   assert.equal(config.teamMode, 'multi-tenant')
   assert.equal(config.billingModel, 'free')
   assert.deepEqual(config.supportedLocales, ['en'])

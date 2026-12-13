@@ -7,17 +7,17 @@ import ora from 'ora'
 import { addPlugin } from '../../commands/add-plugin.js'
 
 export type ThemeChoice = 'starter' | 'blog' | 'crm' | 'productivity' | null
-export type PluginChoice = 'starter' | 'ai' | 'langchain' | 'social-media-publisher'
+export type PluginChoice = 'ai' | 'langchain' | 'social-media-publisher'
 
 export const PROJECT_TEMPLATE_NAMES = ['starter', 'blog', 'crm', 'productivity'] as const
 // Keep this alongside the validator so command help cannot advertise a different set.
 export const PROJECT_TEMPLATE_OPTIONS = PROJECT_TEMPLATE_NAMES
-const PLUGIN_PACKAGES: Record<Exclude<PluginChoice, 'starter'>, string> = {
+const PLUGIN_PACKAGES: Record<PluginChoice, string> = {
   ai: '@nextsparkjs/plugin-ai',
   langchain: '@nextsparkjs/plugin-langchain',
   'social-media-publisher': '@nextsparkjs/plugin-social-media-publisher',
 }
-const PLUGIN_OPTIONS = ['starter', ...Object.keys(PLUGIN_PACKAGES)]
+const PLUGIN_OPTIONS = Object.keys(PLUGIN_PACKAGES)
 
 /**
  * When create-nextspark-app runs with local tarballs (.packages/), it sets this to a JSON object of package name ->
@@ -129,7 +129,6 @@ export async function installPlugins(plugins: PluginChoice[]): Promise<boolean> 
   let allSuccess = true
 
   for (const plugin of plugins) {
-    if (plugin === 'starter') continue
     const spinner = ora({ text: `Installing plugin: ${plugin}...`, prefixText: '  ' }).start()
     try {
       const target = join(appDir(), 'plugins', plugin)
@@ -143,7 +142,7 @@ export async function installPlugins(plugins: PluginChoice[]): Promise<boolean> 
         spinner.succeed(chalk.green(`Plugin ${plugin} installed!`))
         continue
       }
-      const packageName = PLUGIN_PACKAGES[plugin as Exclude<PluginChoice, 'starter'>]
+      const packageName = PLUGIN_PACKAGES[plugin]
       // The plugin is the CLI's own version, which is core's (lockstep), not the registry's `latest` (#475)
       const tarball = localPluginTarballs()[packageName]
       const success = await installPluginViaCli(tarball ?? packageName, tarball ? undefined : cliVersion())
