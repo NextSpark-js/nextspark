@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
 import { authMethods } from '../src/wizard/auth-methods.js'
-import { buildConfig } from '../src/wizard/defaults.js'
+import { buildConfig, defaultRegistrationModeFor } from '../src/wizard/defaults.js'
 import { updateAuthConfig, updateEntityPermissions } from '../src/wizard/generators/config-generator.js'
 import { pruneUnselectedContentFeatures } from '../src/wizard/generators/content-features-generator.js'
 import type { AuthConfig, WizardConfig } from '../src/wizard/types.js'
@@ -133,7 +133,7 @@ test('a template without an auth block keeps its app config and the wizard says 
   const log = console.log
   try {
     fs.mkdirSync(path.join(dir, 'config'))
-    const appConfig = path.join(STARTER, '../blog/config/app.config.ts')
+    const appConfig = path.join(STARTER, '../crm/config/app.config.ts')
     fs.copyFileSync(appConfig, path.join(dir, 'config/app.config.ts'))
     process.chdir(dir)
     console.log = (...args: unknown[]) => { printed.push(args.join(' ')) }
@@ -154,4 +154,30 @@ test('the fixed answers choose both content features, so the starter keeps pages
   const kept = await generate(buildConfig(INFO).contentFeatures)
   assert.deepEqual(kept.entities, ['pages', 'posts', 'tasks'])
   assert.ok(kept.blocks.includes('hero'))
+})
+
+test('the blog template ships invitation-only, the wizard shows it, and the default answers leave the file as it is (#721)', async () => {
+  assert.equal(defaultRegistrationModeFor('blog'), 'invitation-only')
+  for (const theme of [undefined, null, 'starter', 'crm', 'productivity']) assert.equal(defaultRegistrationModeFor(theme), 'open')
+  const info = { projectName: 'x', projectSlug: 'x', projectDescription: 'x' }
+  const config = buildConfig(info, { theme: 'blog' })
+  assert.equal(config.auth.registrationMode, 'invitation-only', 'the summary prints this value')
+  assert.equal(buildConfig(info).auth.registrationMode, 'open')
+  assert.deepEqual(authMethods(config.auth), ['email-otp', 'google'], 'sign-in is the core default: an email code plus Google')
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nextspark-auth-blog-'))
+  const previous = process.cwd()
+  try {
+    fs.mkdirSync(path.join(dir, 'config'))
+    const appConfig = path.join(STARTER, '../blog/config/app.config.ts')
+    fs.copyFileSync(appConfig, path.join(dir, 'config/app.config.ts'))
+    process.chdir(dir)
+    await updateAuthConfig(config)
+    const written = fs.readFileSync(path.join(dir, 'config/app.config.ts'), 'utf8')
+    assert.match(written, /registration:\s*\{\s*mode:\s*'invitation-only'/)
+    assert.doesNotMatch(written, /^\s*methods:/m, 'no methods line: core\'s default stays')
+  } finally {
+    process.chdir(previous)
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
 })

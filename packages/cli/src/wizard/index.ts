@@ -140,7 +140,7 @@ export async function runWizard(
       }
     }
     const answers = await collectAnswers({ teams: options.teams, billing: options.billing, locales: options.locales, theme: selectedTheme, yes: options.yes })
-    config = buildConfig(projectInfo, { ...answers, projectType: options.type })
+    config = buildConfig(projectInfo, { ...answers, projectType: options.type, theme: selectedTheme })
 
     // Production sign-in is never configured here: the next steps say what to set
     const signInProvider: ProductionSignInResult = getDefaultProductionSignIn()

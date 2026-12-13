@@ -44,7 +44,7 @@ export async function updateAuthConfig(config: WizardConfig): Promise<void> {
   const methods = authMethods(config.auth)
   const isDefault = methods.join() === 'email-otp' || methods.join() === 'email-otp,google'
 
-  // The blog, crm and productivity templates have no auth block: say so instead of dropping the answers silently
+  // The crm and productivity templates have no auth block: say so instead of dropping the answers silently
   if (!/\n[ \t]*auth:\s*\{/.test(content)) {
     if (!isDefault || config.auth.registrationMode !== 'open') showWarning('config/app.config.ts of this template has no `auth` block, so the registration and sign-in answers were not applied: the project signs in with core\'s default (an email code, and Google when configured). Add an `auth` block as in the starter template to change it.')
     return

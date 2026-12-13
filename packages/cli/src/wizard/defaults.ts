@@ -5,7 +5,7 @@
  * generated starter has always had: an email code plus Google sign-in, the full dashboard, both content features.
  */
 
-import type { WizardConfig, ProjectType, TeamMode, BillingModel } from './types.js'
+import type { WizardConfig, ProjectType, TeamMode, BillingModel, RegistrationMode } from './types.js'
 import { AVAILABLE_LOCALES } from './types.js'
 
 export const TEAM_MODES: readonly TeamMode[] = ['multi-tenant', 'single-tenant', 'single-user']
@@ -25,6 +25,15 @@ export function defaultTeamModeFor(theme: string | null | undefined): TeamMode {
   return DEFAULT_TEAM_MODE
 }
 export const DEFAULT_BILLING_MODEL: BillingModel = 'free'
+
+/**
+ * The registration mode of a project: the template's own (a blog has one account per author, each with its own team
+ * that publishes on the public site, so it ships `invitation-only`), else open. The summary shows this value, and the
+ * generator leaves the template's mode alone when it is the one in the answers.
+ */
+export function defaultRegistrationModeFor(theme: string | null | undefined): RegistrationMode {
+  return theme === 'blog' ? 'invitation-only' : 'open'
+}
 
 function parseChoice<T extends string>(flag: string, value: string, valid: readonly T[]): T {
   const chosen = value.trim().toLowerCase()
@@ -89,6 +98,8 @@ export interface WizardAnswers {
   billingModel?: BillingModel
   locales?: LocaleSelection
   projectType?: ProjectType
+  /** The template, which sets the default registration mode */
+  theme?: string | null
 }
 
 /**
@@ -120,7 +131,7 @@ export function buildConfig(
       blog: true,
     },
     auth: {
-      registrationMode: 'open',
+      registrationMode: defaultRegistrationModeFor(answers.theme),
       // the passwordless sign-in decided in #202: a code by email, and Google
       emailOtp: true,
       emailPassword: false,
