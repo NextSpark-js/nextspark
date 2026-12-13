@@ -271,14 +271,14 @@ program
 program
   .command('setup:ai')
   .description('Setup AI workflow for Claude Code (experimental; Cursor and Antigravity are not supported yet)')
-  .option('-e, --editor <editor>', 'Editor to setup (only claude is supported yet)', 'claude')
+  .option('-e, --editor <editor>', 'Editor to setup (claude; all is an alias of claude)', 'claude')
   .action(setupAICommand);
 
 // Sync AI workflow
 program
   .command('sync:ai')
   .description('Sync AI workflow files from @nextsparkjs/ai-workflow (experimental)')
-  .option('-e, --editor <editor>', 'Editor to sync (only claude is supported yet)', 'claude')
+  .option('-e, --editor <editor>', 'Editor to sync (claude; all is an alias of claude)', 'claude')
   .option('-f, --force', 'Skip confirmation prompt')
   .action(syncAICommand);
 

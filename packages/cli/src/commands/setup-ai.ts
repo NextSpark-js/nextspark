@@ -10,14 +10,15 @@ interface SetupAIOptions {
   editor?: string;
 }
 
-const VALID_EDITORS = ['claude'];
-const PLANNED_EDITORS = ['cursor', 'antigravity', 'all'];
+const VALID_EDITORS = ['claude', 'all']; // all: the editors available today, which is claude
+const PLANNED_EDITORS = ['cursor', 'antigravity'];
 
 export async function setupAICommand(options: SetupAIOptions): Promise<void> {
   const editor = options.editor || 'claude';
 
   if (PLANNED_EDITORS.includes(editor)) {
     console.log(chalk.red(`  Editor "${editor}" is not supported yet. Only claude is available.`));
+    console.log(chalk.gray('  Run: nextspark setup:ai --editor claude'));
     process.exit(1);
   }
 
