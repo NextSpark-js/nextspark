@@ -9,7 +9,6 @@ import Link from 'next/link';
 import { useState, useCallback } from 'react';
 import { sel } from '@nextsparkjs/core/selectors/auth';
 import { useTranslations } from 'next-intl';
-import { registrationErrorKey } from '@nextsparkjs/core/lib/auth/registration-error-keys';
 import { useForm } from 'react-hook-form';
 import { Button } from '@nextsparkjs/core/components/ui/button';
 import { Input } from '@nextsparkjs/core/components/ui/input';
@@ -52,8 +51,7 @@ function ForgotPasswordPage() {
       const result = await resetPassword(data.email);
 
       if (!result.success) {
-        const errorKey = registrationErrorKey(result.errorCode);
-        const errorMsg = t(errorKey ?? 'forgotPassword.errors.sendFailed');
+        const errorMsg = t('forgotPassword.errors.sendFailed');
         setError(errorMsg);
         setStatusMessage(t('forgotPassword.messages.errorPrefix', { error: errorMsg }));
       } else {

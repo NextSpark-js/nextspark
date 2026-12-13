@@ -17,21 +17,15 @@ type Translator = {
  */
 export function hookErrorMessage(error: unknown, t: Translator, fallback = '', prefix = 'errors'): string {
   if (error instanceof Error && 'code' in error && error.name === 'HookError') {
-    const { code, apiCode, serverMessage, values } = error as HookError
+    const { code, apiCode, values } = error as HookError
     const key = [apiCode, code].map(name => `${prefix}.${name}`).find(name => t.has?.(name))
-    return key ? t(key, values) : serverMessage || error.message
+    return key ? t(key, values) : error.message
   }
   return error instanceof Error && error.message ? error.message : fallback
 }
 
-/** What a failed API response says: its `error` text and its `code`, when the body is JSON and has them. */
-export async function readErrorBody(response: Response): Promise<{ serverMessage?: string; apiCode?: string }> {
-  const body = await response.json().catch(() => null)
-  const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
-  return { serverMessage: text(body?.error), apiCode: text(body?.code) }
-}
-
-/** The error of a failed response: `hookError()` with its status and what the body says. */
+/** The error of a failed response: `hookError()` with its status and the `error` text and `code` of its JSON body. */
 export async function requestError(code: HookErrorCode, message: string, response: Response) {
-  return hookError(code, message, { status: response.status, ...(await readErrorBody(response)) })
+  const body = await response.json().catch(() => null)
+  return hookError(code, message, { status: response.status, serverMessage: body?.error || undefined, apiCode: body?.code })
 }

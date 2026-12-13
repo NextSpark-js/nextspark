@@ -19,14 +19,20 @@ import ProfilePage from '../../../src/routes/dashboard/settings/profile/page'
 const refuse = (status: number, body: unknown) => { global.fetch = (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch }
 const renderPage = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}><ProfilePage /></QueryClientProvider>)
 
-test('a refused save shows the text of the page for the failure', async () => {
+test('a refused save shows the text of the page for the failure, not the API text', async () => {
   refuse(400, { success: false, error: 'Invalid data', code: 'VALIDATION_ERROR' })
   const { container } = renderPage()
   fireEvent.submit(container.querySelector('form')!)
-  await waitFor(() => expect(screen.getAllByText('profile.errors.invalidData').length).toBeGreaterThan(0))
-  expect(screen.queryByText('Invalid data')).toBeNull()
-
-  refuse(500, { success: false, error: 'Internal server error', code: 'INTERNAL_ERROR' })
-  fireEvent.submit(container.querySelector('form')!)
   await waitFor(() => expect(screen.getAllByText('profile.errors.updateFailed').length).toBeGreaterThan(0))
+  expect(screen.queryByText('Invalid data')).toBeNull()
+})
+
+test('a refused account deletion shows the text of the page for the failure, not the API text', async () => {
+  refuse(500, { success: false, error: 'Internal server error', code: 'INTERNAL_ERROR' })
+  renderPage()
+  fireEvent.click(screen.getByLabelText('profile.advanced.openLabel'))
+  fireEvent.click(await screen.findByText('profile.danger.deleteButton'))
+  fireEvent.click(await screen.findByText('profile.danger.confirmDelete'))
+  await waitFor(() => expect(screen.getAllByText(/profile\.errors\.deleteFailed/).length).toBeGreaterThan(0))
+  expect(screen.queryByText(/Internal server error/)).toBeNull()
 })

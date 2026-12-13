@@ -127,8 +127,7 @@ function ProfilePage() {
 
       if (!response.ok) {
         // The API's own texts are English: the page says what failed in its language
-        const errorData = await response.json().catch(() => ({}))
-        throw new Error(t(errorData.code === 'VALIDATION_ERROR' ? 'profile.errors.invalidData' : 'profile.errors.updateFailed'))
+        throw new Error(t('profile.errors.updateFailed'))
       }
 
       return response.json()

@@ -104,8 +104,7 @@
     },
     "errors": {
       "updateFailed": "No se pudo actualizar el perfil",
-      "deleteFailed": "No se pudo eliminar la cuenta",
-      "invalidData": "Algunos campos no son válidos. Revisa el formulario."
+      "deleteFailed": "No se pudo eliminar la cuenta"
     }
   },
   "password": {

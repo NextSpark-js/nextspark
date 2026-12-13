@@ -30,7 +30,7 @@ import { AuthTranslationPreloader } from '../../../lib/i18n/AuthTranslationPrelo
 import { PUBLIC_AUTH_CONFIG } from '../../../lib/config/public-config-client'
 import type { DevKeyringConfig } from '../../../lib/config/types'
 import { SOCIAL_PROVIDER_LABELS, getPrimaryEmailMethod, isSocialLoginMethod } from '../../../lib/auth/auth-methods'
-import { authErrorKey } from '../../../lib/auth/registration-error-keys'
+import { registrationErrorKey } from '../../../lib/auth/registration-error-keys'
 import { DEFAULT_OTP_CONFIG, formatOtpCountdown, getOtpSecondsRemaining } from '../../../lib/auth/otp-config'
 import type { AuthProviderWithNull, AuthErrorCode, AuthError } from '../../../types/auth'
 import type { AuthLoginMethod, SocialLoginMethod } from '../../../lib/config/types'
@@ -64,7 +64,7 @@ function getErrorMessageFromCode(
 ): string {
   const authError = error as AuthError
   const errorCode = authError.code || getErrorCodeFromMessage(error.message)
-  const registrationKey = authErrorKey(authError)
+  const registrationKey = registrationErrorKey(authError.code)
   if (registrationKey) return t(registrationKey)
 
   if (authError.code === 'RATE_LIMITED' && authError.retryAfter) return rateLimitedWaitMessage(authError, t)
@@ -121,7 +121,7 @@ function getErrorCodeFromMessage(message: string): AuthErrorCode {
   if (lowerMessage.includes('not found') || lowerMessage.includes('user does not exist')) {
     return 'USER_NOT_FOUND'
   }
-  if (lowerMessage.includes('verify') || lowerMessage.includes('verification')) {
+  if (lowerMessage.includes('verif')) {
     return 'EMAIL_NOT_VERIFIED'
   }
   if (lowerMessage.includes('locked') || lowerMessage.includes('suspended')) {
@@ -170,7 +170,7 @@ type EmailMode = 'otp' | 'magic-link' | 'password'
 /** What the form shows when a code or a link could not be requested. */
 function sendErrorMessage(err: unknown, fallback: string, t: (key: string, options?: any) => string): string {
   const error = err instanceof Error ? err : new Error(fallback)
-  const registrationKey = authErrorKey(error as AuthError)
+  const registrationKey = registrationErrorKey((error as AuthError).code)
   if (registrationKey) return t(registrationKey)
   return (error as AuthError).code === 'RATE_LIMITED'
     ? rateLimitedWaitMessage(error as AuthError, t)

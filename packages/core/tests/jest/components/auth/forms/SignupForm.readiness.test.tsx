@@ -16,8 +16,9 @@ const mockPush = jest.fn()
 
 jest.mock('@/core/hooks/useAuthReadiness', () => ({ useAuthReadiness: () => readiness }))
 const mockSocialSignIn = jest.fn(async () => {})
+const mockSignUp = jest.fn<(...args: any[]) => Promise<unknown>>()
 jest.mock('@/core/hooks/useAuth', () => ({
-  useAuthActions: () => ({ signUp: jest.fn(), googleSignIn: jest.fn(), socialSignIn: mockSocialSignIn, resendVerificationEmail: jest.fn() }),
+  useAuthActions: () => ({ signUp: mockSignUp, googleSignIn: jest.fn(), socialSignIn: mockSocialSignIn, resendVerificationEmail: jest.fn() }),
 }))
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
@@ -235,5 +236,24 @@ describe('SignupForm runtime readiness', () => {
 
     expect(byCy(state === 'loading' ? 'auth.signup.readinessLoading' : 'auth.signup.readinessError')).toBeInTheDocument()
     expect(byCy('auth.signup.submitButton')).not.toBeInTheDocument()
+  })
+
+  // #722: Better Auth answers in English; the form says an existing account in its own language
+  test('a "User already exists" answer shows the text of the form for an existing account', async () => {
+    readiness.state = 'ready'
+    readiness.availableMethods = ['email-password']
+    mockSignUp.mockRejectedValue(new Error('User already exists.'))
+    render(<SignupForm />)
+
+    fireEvent.change(byCy('auth.signup.firstName')!, { target: { value: 'Ana' } })
+    fireEvent.change(byCy('auth.signup.lastName')!, { target: { value: 'Diaz' } })
+    fireEvent.change(document.querySelector('input[type="email"]')!, { target: { value: 'ana@example.com' } })
+    fireEvent.change(byCy('auth.signup.password')!, { target: { value: 'NewPassw0rd!xyz' } })
+    fireEvent.change(byCy('auth.signup.confirmPassword')!, { target: { value: 'NewPassw0rd!xyz' } })
+    fireEvent.click(byCy('auth.signup.termsCheckbox')!)
+    fireEvent.click(byCy('auth.signup.submitButton')!)
+
+    await waitFor(() => expect(byCy('auth.signup.error')).toHaveTextContent('signup.errors.userAlreadyExists'))
+    expect(byCy('auth.signup.error')).not.toHaveTextContent('User already exists')
   })
 })

@@ -75,11 +75,11 @@ function ResetPasswordContent() {
       const result = await updatePassword(data.password, token);
 
       if (!result.success) {
-        // The server's texts are English: the page says it in its own language
-        const errorMsg = t(result.errorCode === 'INVALID_TOKEN' ? "errors.invalidToken" : "errors.failed");;
-        setError(errorMsg);
-        // The server's own answer for an expired or used link ("Invalid token") also offers a new link
-        setTokenError(/token/i.test(result.error ?? ''));
+        // The server's own answer for an expired or used link ("Invalid token") also offers a new link.
+        // Its texts are English: the page says it in its own language
+        const linkFailed = /token/i.test(result.error ?? '');
+        setError(t(linkFailed ? "errors.invalidToken" : "errors.failed"));
+        setTokenError(linkFailed);
       } else {
         setSuccess(true);
         if (process.env.NODE_ENV === 'development') console.log('Password updated successfully');

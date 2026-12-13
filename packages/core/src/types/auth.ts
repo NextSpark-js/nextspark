@@ -30,8 +30,6 @@ export interface AuthError extends Error {
   code?: AuthErrorCode
   /** Seconds to wait, from the `Retry-After` of a 429 (code `RATE_LIMITED`) */
   retryAfter?: number
-  /** The code Better Auth answered with, whatever it is (`code` keeps the ones the forms branch on) */
-  rawCode?: string
 }
 
 /**

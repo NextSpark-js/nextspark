@@ -7,7 +7,7 @@ import { describe, expect, jest, test } from '@jest/globals'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 let token = ''
-const updatePassword = jest.fn<(password: string, token: string) => Promise<{ success: boolean; error?: string; errorCode?: string }>>()
+const updatePassword = jest.fn<(password: string, token: string) => Promise<{ success: boolean; error?: string }>>()
 
 jest.mock('@nextsparkjs/core/hooks/useAuth', () => ({ useAuthActions: () => ({ updatePassword }) }))
 jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
@@ -55,9 +55,9 @@ describe('reset-password: the link to request a new reset', () => {
     expect(screen.queryByText('requestNew')).toBeNull()
   })
 
-  test('shows the text the catalog has for the code of the failure', async () => {
+  test('shows the own text of the page for an invalid link', async () => {
     token = 'abc'
-    updatePassword.mockResolvedValue({ success: false, error: 'Invalid token', errorCode: 'INVALID_TOKEN' })
+    updatePassword.mockResolvedValue({ success: false, error: 'Invalid token' })
     render(<ResetPasswordPage />)
     await submit()
     await waitFor(() => expect(screen.getByText('errors.invalidToken')).toBeTruthy())

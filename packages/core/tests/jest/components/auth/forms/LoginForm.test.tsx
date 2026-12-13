@@ -396,6 +396,21 @@ describe('LoginForm Component', () => {
         expect(screen.getByText('Sign in error: login.errors.invalidCredentials')).toBeInTheDocument()
       })
     })
+
+    test('should show the text of the form for an unverified email, whatever the wording of the server', async () => {
+      const user = userEvent.setup()
+      mockSignIn.mockRejectedValue(new Error('Email not verified'))
+
+      render(<LoginForm />)
+      await user.click(screen.getByRole('button', { name: /sign in with email/i }))
+      await user.type(screen.getByLabelText('Email'), 'test@example.com')
+      await user.type(screen.getByLabelText('Password'), 'wrongpassword')
+      await user.click(screen.getByRole('button', { name: 'Sign In' }))
+
+      await waitFor(() => {
+        expect(screen.getByText('Sign in error: login.errors.emailNotVerified')).toBeInTheDocument()
+      })
+    })
   })
 
   describe('Form Validation', () => {

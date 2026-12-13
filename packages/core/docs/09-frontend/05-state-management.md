@@ -160,8 +160,7 @@ export function useEntityMutations(options: UseEntityMutationsOptions) {
       })
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw hookError('ENTITY_CREATE_FAILED', 'Failed to create', { status: response.status, ...(await readErrorBody(response)) })
+        throw await requestError('ENTITY_CREATE_FAILED', 'Failed to create', response)
       }
 
       return response.json()
@@ -221,8 +220,7 @@ export function useEntityMutations(options: UseEntityMutationsOptions) {
       })
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw hookError('ENTITY_UPDATE_FAILED', 'Failed to update', { status: response.status, ...(await readErrorBody(response)) })
+        throw await requestError('ENTITY_UPDATE_FAILED', 'Failed to update', response)
       }
 
       return response.json()
@@ -412,10 +410,9 @@ removeMember(id, { onError: (error) => toast.error(hookErrorMessage(error, t)) }
 
 1. `<prefix>.<apiCode>`: the `code` of the API's error body (`ALREADY_MEMBER`, `INVITATION_EXPIRED`, ...);
 2. `<prefix>.<code>`: the code of the hook error;
-3. the text the API sent (`serverMessage`), which is English;
-4. the English `message` of the error.
+3. the `message` of the error: the text the API sent when it sent one (English), else the hook's English text.
 
-A language whose catalog has no key falls through to 3 and 4, so a missing translation shows English, never a key. A code that must show the API's own wording has no catalog key on purpose (`ENTITY_REQUEST_FAILED`). Put the texts in a namespace the page already loads (the core ships `teams.errors.*` and `entities.errors.*` in en and es); do not add them to `common` or to a namespace the public and sign-in pages load.
+A language whose catalog has no key falls through to 3, so a missing translation shows English, never a key. A code that must show the API's own wording has no catalog key on purpose (`ENTITY_REQUEST_FAILED`). Put the texts in a namespace the page already loads (the core ships `teams.errors.*` and `entities.errors.*` in en and es); do not add them to `common` or to a namespace the public and sign-in pages load.
 
 ### Error codes
 

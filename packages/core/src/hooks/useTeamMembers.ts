@@ -31,7 +31,7 @@ export function useTeamMembers(options?: UseTeamMembersOptions) {
     queryFn: async () => {
       if (!teamId) return []
       const response = await fetch(withBasePath(`/api/v1/teams/${teamId}/members`))
-      if (!response.ok) throw hookError('TEAM_MEMBERS_FETCH_FAILED', 'Failed to fetch members', { status: response.status })
+      if (!response.ok) throw new Error('Failed to fetch members')
       const json = await response.json()
       // API returns { success: true, data: [...] } with flat properties
       // Transform to include nested user object for component compatibility
@@ -79,7 +79,7 @@ export function useTeamMembers(options?: UseTeamMembersOptions) {
         body: JSON.stringify({ role })
       })
 
-      if (!response.ok) throw await requestError('TEAM_MEMBER_ROLE_UPDATE_FAILED', 'Failed to update role', response)
+      if (!response.ok) throw hookError('TEAM_MEMBER_ROLE_UPDATE_FAILED', 'Failed to update role')
       return response.json()
     },
     onSuccess: () => {
@@ -93,7 +93,7 @@ export function useTeamMembers(options?: UseTeamMembersOptions) {
         method: 'DELETE'
       })
 
-      if (!response.ok) throw await requestError('TEAM_MEMBER_REMOVE_FAILED', 'Failed to remove member', response)
+      if (!response.ok) throw hookError('TEAM_MEMBER_REMOVE_FAILED', 'Failed to remove member')
       return response.json()
     },
     onSuccess: () => {

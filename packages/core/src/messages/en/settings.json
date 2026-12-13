@@ -104,8 +104,7 @@
     },
     "errors": {
       "updateFailed": "Failed to update profile",
-      "deleteFailed": "Failed to delete account",
-      "invalidData": "Some fields are not valid. Review the form."
+      "deleteFailed": "Failed to delete account"
     }
   },
   "password": {
