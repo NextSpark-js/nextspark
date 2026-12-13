@@ -41,6 +41,7 @@ import { resolveBaseUrl } from './utils/base-url';
 import { AUTH_CLIENT_IP_HEADER } from './api/client-ip';
 import { isRateLimitingDisabled } from './api/rate-limit-disabled';
 import { runAfterResponse } from './auth/background-tasks';
+import { debugLog } from './utils/debug-log';
 
 /**
  * Does this email have a pending, unexpired team invitation waiting?
@@ -226,7 +227,7 @@ async function applySignupIntentRole(
       `UPDATE "team_members" SET role = $1, "updatedAt" = NOW() WHERE "teamId" = $2 AND "userId" = $3`,
       [mappedRole, teamId, user.id]
     );
-    console.log(`[Teams] Applied signup intent '${intent}' -> role '${mappedRole}' for user ${user.id} on team ${teamId}`);
+    debugLog(`[Teams] Applied signup intent '${intent}' -> role '${mappedRole}' for user ${user.id} on team ${teamId}`);
   } catch (error) {
     console.error(`[Teams] Failed to apply signup intent role for user ${user.id}:`, error);
   }
@@ -467,7 +468,7 @@ export const auth = betterAuth({
           if (registrationMode === 'domain-restricted' || registrationMode === 'domain-open') {
             const allowedDomains = AUTH_CONFIG?.registration?.allowedDomains ?? [];
             if (allowedDomains.length > 0 && !isDomainAllowed(user.email, allowedDomains)) {
-              console.log(`[Auth] Blocked registration for a user at ${user.email.split('@').pop()}: domain not in allowedDomains`);
+              debugLog(`[Auth] Blocked registration for a user at ${user.email.split('@').pop()}: domain not in allowedDomains`);
               throw registrationError('DOMAIN_NOT_ALLOWED', ctx);
             }
           }
@@ -479,7 +480,7 @@ export const auth = betterAuth({
           // it signs in).
           const provider = socialSignUpProvider(ctx as Parameters<typeof socialSignUpProvider>[0]);
           if (provider && provider !== 'google' && user.emailVerified !== true) {
-            console.log(`[Auth] Refused a ${provider} sign-up: the provider has not verified the email address`);
+            debugLog(`[Auth] Refused a ${provider} sign-up: the provider has not verified the email address`);
             throw registrationError('SOCIAL_EMAIL_UNVERIFIED', ctx);
           }
 
@@ -501,7 +502,7 @@ export const auth = betterAuth({
             // invite, or this email already has a pending invitation from
             // any other signup path)
             if (await shouldSkipTeamCreationForUser(user.email as string)) {
-              console.log(`[Teams] Skipping team creation for user ${user.id} (invite flow or pending invitation)`);
+              debugLog(`[Teams] Skipping team creation for user ${user.id} (invite flow or pending invitation)`);
               return;
             }
 
@@ -522,12 +523,12 @@ export const auth = betterAuth({
                 if (nonOwnerRole && AUTH_CONFIG.signupIntent?.skipTeamForNonOwnerIntents) {
                   const intent = getSignupContext()?.signupIntent ?? nonOwnerRole;
                   await recordSignupIntentMeta(user.id, intent);
-                  console.log(`[Teams] Skipping auto-team for user ${user.id} (non-owner signup intent '${intent}')`);
+                  debugLog(`[Teams] Skipping auto-team for user ${user.id} (non-owner signup intent '${intent}')`);
                   break;
                 }
                 // Create team for the user
                 const createdTeam = await TeamService.create(user.id);
-                console.log(`[Teams] Team created for user ${user.id} (mode: ${teamsMode})`);
+                debugLog(`[Teams] Team created for user ${user.id} (mode: ${teamsMode})`);
                 // Apply the signup-intent → initial team role mapping (if configured).
                 await applySignupIntentRole(user, createdTeam.id);
                 break;
@@ -544,11 +545,11 @@ export const auth = betterAuth({
                   const ownerName = user.name?.trim();
                   const teamName = ownerName ? `${ownerName}'s Company` : 'Company';
                   await TeamService.create(user.id, teamName);
-                  console.log(`[Teams] Global team created for first user ${user.id}`);
+                  debugLog(`[Teams] Global team created for first user ${user.id}`);
                 } else {
                   // Subsequent users - auto-join the global team with the configured default role
                   await TeamMemberService.addToGlobal(user.id);
-                  console.log(`[Teams] User ${user.id} auto-joined global team (single-tenant mode)`);
+                  debugLog(`[Teams] User ${user.id} auto-joined global team (single-tenant mode)`);
                 }
                 break;
 
@@ -604,7 +605,7 @@ export const auth = betterAuth({
               );
               const email = result.rows[0]?.email;
               if (email && !isDomainAllowed(email, allowedDomains)) {
-                console.log(`[Auth] Blocked sign-in for a user at ${email.split('@').pop()}: domain not in allowedDomains`);
+                debugLog(`[Auth] Blocked sign-in for a user at ${email.split('@').pop()}: domain not in allowedDomains`);
                 throw registrationError('DOMAIN_NOT_ALLOWED');
               }
             }

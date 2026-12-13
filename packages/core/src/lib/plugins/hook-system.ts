@@ -3,6 +3,8 @@
  * 
  * Provides a WordPress-like hook system for plugins to interact with the core
  */
+import { debugLog } from '../utils/debug-log'
+
 
 type HookCallback<T = Record<string, unknown>> = (data: T, ...args: unknown[]) => Promise<T> | T
 type HookCallbackVoid<T = Record<string, unknown>> = (data: T, ...args: unknown[]) => Promise<void> | void
@@ -38,7 +40,7 @@ export class HookSystem {
       hooks.splice(insertIndex, 0, callback)
     }
 
-    console.log(`[Hooks] Added filter hook: ${hookName} (priority: ${priority})`)
+    debugLog(`[Hooks] Added filter hook: ${hookName} (priority: ${priority})`)
   }
 
   /**
@@ -54,7 +56,7 @@ export class HookSystem {
     const startTime = performance.now()
     let result = data
 
-    console.log(`[Hooks] Applying ${hooks.length} filter hooks for: ${hookName}`)
+    debugLog(`[Hooks] Applying ${hooks.length} filter hooks for: ${hookName}`)
 
     for (const callback of hooks) {
       try {
@@ -89,7 +91,7 @@ export class HookSystem {
     const startTime = performance.now()
     let result = data
 
-    console.log(`[Hooks] Applying ${hooks.length} filter hooks (strict) for: ${hookName}`)
+    debugLog(`[Hooks] Applying ${hooks.length} filter hooks (strict) for: ${hookName}`)
 
     for (const callback of hooks) {
       const hookResult = await callback(result as Record<string, unknown>, ...args)
@@ -124,7 +126,7 @@ export class HookSystem {
       hooks.splice(insertIndex, 0, callback)
     }
 
-    console.log(`[Hooks] Added action hook: ${hookName} (priority: ${priority})`)
+    debugLog(`[Hooks] Added action hook: ${hookName} (priority: ${priority})`)
   }
 
   /**
@@ -136,7 +138,7 @@ export class HookSystem {
 
     const startTime = performance.now()
 
-    console.log(`[Hooks] Executing ${hooks.length} action hooks for: ${hookName}`)
+    debugLog(`[Hooks] Executing ${hooks.length} action hooks for: ${hookName}`)
 
     const promises = hooks.map(async (callback) => {
       try {
@@ -173,7 +175,7 @@ export class HookSystem {
       this.filters.delete(hookName)
     }
 
-    console.log(`[Hooks] Removed filter hook: ${hookName}`)
+    debugLog(`[Hooks] Removed filter hook: ${hookName}`)
     return true
   }
 
@@ -193,7 +195,7 @@ export class HookSystem {
       this.actions.delete(hookName)
     }
 
-    console.log(`[Hooks] Removed action hook: ${hookName}`)
+    debugLog(`[Hooks] Removed action hook: ${hookName}`)
     return true
   }
 
@@ -255,7 +257,7 @@ export class HookSystem {
     this.filters.clear()
     this.actions.clear()
     this.hookStats.clear()
-    console.log('[Hooks] Cleared all hooks')
+    debugLog('[Hooks] Cleared all hooks')
   }
 
   /**

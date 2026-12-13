@@ -51,6 +51,7 @@ import { SubscriptionService } from '../../services/subscription.service'
 import { UsageService } from '../../services/usage.service'
 import { LIKE_ESCAPE_CLAUSE, MAX_SEARCH_TERM_LENGTH, containsPattern, nullsLast, searchTermLength } from '../../utils/like-pattern'
 import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
+import { debugLog } from '../../utils/debug-log'
 
 // ==========================================
 // NAME FIELD XSS GUARD
@@ -1234,7 +1235,7 @@ export async function listEntityRecords({ entityConfig, entityName, url, userId,
   const skipUserFilter = isPublicEntity && requestingPublishedOnly
 
   if (skipUserFilter && process.env.NODE_ENV === 'development') {
-    console.log(`[GenericHandler] Public access mode: skipping userId filter for ${entityConfig.slug} (status=published)`)
+    debugLog(`[GenericHandler] Public access mode: skipping userId filter for ${entityConfig.slug} (status=published)`)
   }
 
   // Anonymous requests to a public entity have no userId to gate on (the
@@ -1672,7 +1673,6 @@ async function handleGenericCreateImpl(request: NextRequest, audit: AuditContext
 
     if (!validation.success) {
       console.error(`[${entityConfig.slug}] Validation failed:`, {
-        entityData,
         errors: validation.error.issues
       })
       const response = createApiError(
@@ -2079,7 +2079,7 @@ async function handleGenericReadImpl(request: NextRequest, audit: AuditContext, 
 
     // For public entities, allow read access without authentication
     if (!authResult.success && resolution.entityConfig.access?.public) {
-      console.log(`[GenericHandler] Public access allowed for ${resolution.entityConfig.slug} read`)
+      debugLog(`[GenericHandler] Public access allowed for ${resolution.entityConfig.slug} read`)
       // userId remains null for public access (no RLS filtering)
     } else if (!authResult.success) {
       return createAuthFailureResponse(authResult)
@@ -2301,9 +2301,8 @@ async function handleGenericUpdateImpl(request: NextRequest, audit: AuditContext
     const validation = schemas.update.safeParse(omitHandlerManagedKeys(entityConfig, entityData))
 
     if (!validation.success) {
-      // Debug logging for validation errors
-      console.log(`[${entityConfig.slug}] Validation failed:`, {
-        entityData,
+      // Field errors only: never the request body
+      debugLog(`[${entityConfig.slug}] Validation failed:`, {
         errors: validation.error.issues
       })
       const response = createApiError(

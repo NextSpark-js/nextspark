@@ -15,6 +15,7 @@ import { CreateMetaPayload } from '../../types/meta.types';
 import { getCorsOrigins } from '../utils/cors';
 import { corsGrant, requestPathname, setCorsHeaders, varyOnOrigin } from './cors-response';
 import { isValidUUID } from '../utils/uuid';
+import { debugLog } from '../utils/debug-log';
 import {
   type AuthenticateOptions,
   describeRoute,
@@ -89,7 +90,7 @@ export async function validateAndAuthenticateRequest(
         return { auth: sessionAuth };
       }
     } catch (sessionError) {
-      console.log(`[Auth] Session authentication failed:`, sessionError);
+      debugLog(`[Auth] Session authentication failed:`, sessionError);
       // Session auth failed, try API key
     }
   }
@@ -97,7 +98,7 @@ export async function validateAndAuthenticateRequest(
   // Fallback to API key authentication. `validateApiKey` already resolves to
   // null (never throws) for a missing or invalid key; keep that contract here
   // instead of delegating to the strict, throwing API-key-only variant.
-  console.log(`[Auth] Falling back to API key authentication`);
+  debugLog(`[Auth] Falling back to API key authentication`);
   const apiKeyAuth = await validateApiKey(request);
 
   if (!apiKeyAuth) {
