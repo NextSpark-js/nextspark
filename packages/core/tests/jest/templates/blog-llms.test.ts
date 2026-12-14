@@ -4,7 +4,7 @@
  * /llms.txt and /llms-full.txt (#725): the llmstxt.org shape, and the text of a post as markdown whether it was written
  * as markdown or saved by the editor as HTML.
  */
-jest.mock('@/lib/post-content', () => ({ isHtmlContent: (c: string) => c.includes('<h') || c.includes('<p>') }), { virtual: true })
+jest.mock('@/lib/post-content', () => ({ isHtmlContent: (c: string) => /^\s*<(p|h[1-6]|div|ul|ol)[\s>]/i.test(c) }), { virtual: true })
 
 import { buildLlmsFullTxt, buildLlmsTxt, contentToMarkdown } from '../../../templates/projects/blog/lib/llms'
 
