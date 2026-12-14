@@ -76,12 +76,17 @@ module.exports = {
         paths: { '@/*': ['./*'] },
       },
     }],
+    // the installed core ships ES modules: they are compiled the same way
+    '^.+\\.m?js$': ['ts-jest', {
+      diagnostics: false,
+      tsconfig: { allowJs: true, esModuleInterop: true, allowSyntheticDefaultImports: true, module: 'ESNext', moduleResolution: 'bundler' },
+    }],
   },
 
   // Transform ignore patterns - allow TypeScript from core's jest-setup
   transformIgnorePatterns: [
-    'node_modules/(?!(uncrypto|better-auth|@noble|.*jose.*|remark.*|unified.*|@nextsparkjs/core/tests|.*\\.mjs$))',
-    'node_modules/\\.pnpm/(?!(.*uncrypto.*|.*better-auth.*|.*@noble.*|.*jose.*|.*remark.*|.*unified.*|@nextsparkjs.*core.*tests|.*\\.mjs$))',
+    'node_modules/(?!(\\.pnpm|uncrypto|better-auth|@noble|.*jose.*|remark.*|unified.*|@nextsparkjs/core|.*\\.mjs$))',
+    'node_modules/\\.pnpm/(?!(.*uncrypto.*|.*better-auth.*|.*@noble.*|.*jose.*|.*remark.*|.*unified.*|@nextsparkjs.*core.*|.*\\.mjs$))',
   ],
 
   // File extensions
