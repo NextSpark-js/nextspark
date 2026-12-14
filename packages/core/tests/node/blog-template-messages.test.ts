@@ -53,35 +53,30 @@ test('the author page gets its <title> from a server layout that reads the autho
   assert.match(lib, /export async function getAuthorName[\s\S]*?'use cache'/)
 })
 
-// #702: the texts of the public pages that a client component used to hold in English come from the server.
-test('the /authors loading text and the footer line are read on the server, in en and es (#702)', () => {
+// #702, #725: the public pages are rendered on the server with their texts from the catalogs: the /authors list and the
+// author profile are not client components that fetch.
+test('the /authors page and the author profile are server components that read the list and the profile (#725)', () => {
   for (const file of ['messages/en.json', 'messages/es.json']) {
     const blog = read(file).blog
-    assert.ok(blog.authors.loading && blog.footer.description, file)
+    assert.ok(blog.footer.description && blog.authors.empty && blog.authors.post && blog.authors.posts, file)
+    assert.ok(blog.publicFeed.newer && blog.publicFeed.older && blog.publicFeed.pageOf && blog.publicFeed.page && blog.publicFeed.pagination, file)
   }
   assert.notEqual(read('messages/es.json').blog.footer.description, read('messages/en.json').blog.footer.description)
-  assert.notEqual(read('messages/es.json').blog.authors.loading, read('messages/en.json').blog.authors.loading)
-  const page = fs.readFileSync(path.join(BLOG, 'templates/(public)/authors/page.tsx'), 'utf8')
-  assert.match(page, /loadingText=\{t\('authors\.loading'\)\}/)
+  assert.notEqual(read('messages/es.json').blog.authors.empty, read('messages/en.json').blog.authors.empty)
   const layout = fs.readFileSync(path.join(BLOG, 'templates/(public)/layout.tsx'), 'utf8')
   assert.match(layout, /description=\{t\('footer\.description'\)\}/)
   assert.match(layout, /getPublicTranslations\('blog'\)/)
-})
-
-// #703: the server already knows whether the author exists, so the page does not fetch for one that does not.
-test('the author page answers an unknown author on the server and only a known one gets the fetching profile (#703)', () => {
-  const page = fs.readFileSync(path.join(BLOG, 'templates/(public)/author/[username]/page.tsx'), 'utf8')
-  assert.doesNotMatch(page, /['"]use client['"]/)
-  assert.match(page, /getAuthorName\(username\)/)
-  assert.match(page, /if \(name\) \{\s*return \(\s*<AuthorProfile/)
+  const src = (file: string) => fs.readFileSync(path.join(BLOG, file), 'utf8')
+  assert.match(src('templates/(public)/authors/page.tsx'), /getAuthorsList\(\)/)
+  const page = src('templates/(public)/author/[username]/page.tsx')
+  assert.match(page, /getAuthorProfile\(username\)/)
+  assert.match(page, /if \(profile\) \{/)
   assert.match(page, /t\('author\.notFound'\)/)
-  const profile = fs.readFileSync(path.join(BLOG, 'components/public/AuthorProfile.tsx'), 'utf8')
-  assert.match(profile, /^'use client'/m)
-  // the name is the one the server shows (the username for an author with no name), never the API's possibly empty one
-  assert.doesNotMatch(profile, /author\.name/)
-  assert.match(page, /<AuthorProfile\s+username=\{username\}\s+name=\{name\}/)
-  assert.match(profile, /fetch\(withBasePath\(`\/api\/authors\//)
-  for (const file of ['messages/en.json', 'messages/es.json']) assert.ok(read(file).blog.author.loading, file)
+  for (const file of ['templates/(public)/authors/page.tsx', 'templates/(public)/author/[username]/page.tsx', 'templates/(public)/page.tsx', 'templates/(public)/page/[page]/page.tsx', 'components/public/AuthorProfile.tsx', 'components/public/AuthorsList.tsx', 'components/public/PostFeed.tsx']) {
+    const source = src(file)
+    assert.doesNotMatch(source, /['"]use client['"]/, `${file} is a server component`)
+    assert.doesNotMatch(source, /\bfetch\(|useEffect|useState/, `${file} does not fetch in the browser`)
+  }
 })
 
 // #708: the post page, the footer and the author profile held English text in a project whose language is Spanish.
@@ -145,7 +140,7 @@ test('every public read of a post requires status published, so a draft that kee
   // carry it, and those pages use that rule
   const lib = fs.readFileSync(path.join(BLOG, 'lib/public-posts.ts'), 'utf8')
   assert.equal((lib.match(/status = 'published'/g) ?? []).length, 4)
-  assert.equal((lib.match(/\$\{PUBLIC_POST\}/g) ?? []).length, 3) // both lists, and the category's name (a category with no public post is not found)
+  assert.equal((lib.match(/\$\{PUBLIC_POST\}/g) ?? []).length, 9) // the category and tag lists and the category's name (#717), and the list, authors, profile and llms reads (#725)
 })
 
 // #717: the create and edit pages of the dashboard, and the editor components they use, read their texts from the catalog in

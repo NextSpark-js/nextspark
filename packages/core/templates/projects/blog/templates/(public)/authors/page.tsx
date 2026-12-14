@@ -1,22 +1,29 @@
 /**
  * Authors List Page
  *
- * Public page listing all blog authors. The heading is rendered on the server (in the prerendered HTML, no client
- * translation code); the grid is a client component that fetches the list.
+ * Public page listing the blog's authors, rendered on the server (#725): the heading and a link to every author are in
+ * the HTML. The list is the same read the authors API answers, cached with the posts.
  */
-
+import type { Metadata } from 'next'
 import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
+import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
 import { AuthorsList } from '@/components/public/AuthorsList'
+import { getAuthorsList } from '@/lib/public-posts'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getPublicTranslations('blog')
+  return pageMetadata({ title: t('authors.title'), description: t('authors.subtitle'), path: '/authors' })
+}
 
 export default async function AuthorsPage() {
-  const t = await getPublicTranslations('blog')
+  const [t, authors] = await Promise.all([getPublicTranslations('blog'), getAuthorsList()])
   return (
     <div className="max-w-4xl mx-auto">
       <section className="py-12 border-b border-border">
         <h1 className="font-serif text-3xl md:text-4xl font-bold mb-4">{t('authors.title')}</h1>
         <p className="text-lg text-muted-foreground">{t('authors.subtitle')}</p>
       </section>
-      <AuthorsList loadingText={t('authors.loading')} />
+      <AuthorsList authors={authors} emptyText={t('authors.empty')} postLabel={t('authors.post')} postsLabel={t('authors.posts')} />
     </div>
   )
 }

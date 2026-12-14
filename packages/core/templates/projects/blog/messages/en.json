@@ -21,7 +21,12 @@
       "recentPosts": "Recent Posts",
       "loadMore": "Load More",
       "noResults": "No posts found",
-      "filterByCategory": "Filter by Category"
+      "filterByCategory": "Filter by Category",
+      "pagination": "Pages of posts",
+      "newer": "Newer posts",
+      "older": "Older posts",
+      "pageOf": "Page {page} of {last}",
+      "page": "Page {page}"
     },
     "newsletter": {
       "title": "Stay in the loop",
@@ -43,7 +48,10 @@
     "authors": {
       "loading": "Loading authors...",
       "title": "Our Authors",
-      "subtitle": "Meet the writers who share their stories, ideas, and expertise on our platform."
+      "subtitle": "Meet the writers who share their stories, ideas, and expertise on our platform.",
+      "empty": "No authors found.",
+      "post": "post",
+      "posts": "posts"
     },
     "author": {
       "loading": "Loading author profile...",

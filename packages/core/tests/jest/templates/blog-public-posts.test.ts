@@ -15,7 +15,7 @@ const cacheLife = jest.fn()
 jest.mock('@nextsparkjs/core/lib/db', () => ({ queryWithRLS: (...args: unknown[]) => queryWithRLS(...args) }))
 jest.mock('next/cache', () => ({ cacheTag: (...a: unknown[]) => cacheTag(...a), cacheLife: (...a: unknown[]) => cacheLife(...a) }))
 
-import { getAuthorName, getPostAuthor, getPublishedPostBySlug, getRelatedPosts } from '../../../templates/projects/blog/lib/public-posts'
+import { getAuthorName, getAuthorProfile, getAuthorsList, getLlmsPosts, getPostAuthor, getPublishedPostBySlug, getPublishedPostsPage, getRelatedPosts, POSTS_PAGE_SIZE } from '../../../templates/projects/blog/lib/public-posts'
 
 beforeEach(() => {
   queryWithRLS.mockReset().mockResolvedValue([])
@@ -109,4 +109,26 @@ test('the author of a post is read by the post\'s userId and named by the userna
 test('the post read returns the author\'s id so the page can read the author (#708)', async () => {
   await getPublishedPostBySlug('a-post')
   expect(queryWithRLS.mock.calls[0][0]).toContain('"userId"')
+})
+
+test('the list, authors, profile and llms reads apply the same visibility rule, are cached with the posts tag and read the page asked for (#725)', async () => {
+  queryWithRLS.mockResolvedValue([{ id: 'u1', total: 0 }])
+  await getPublishedPostsPage(3)
+  await getAuthorsList()
+  await getAuthorProfile('ana')
+  await getLlmsPosts()
+  const posts = queryWithRLS.mock.calls.filter(([sql]) => /posts p/.test(sql))
+  expect(posts.length).toBeGreaterThanOrEqual(6)
+  for (const [sql] of posts) {
+    expect(sql).toContain("p.status = 'published'")
+    expect(sql).toContain('(p."publishedAt" IS NULL OR p."publishedAt" <= NOW())')
+  }
+  expect(queryWithRLS.mock.calls[0][1]).toEqual([POSTS_PAGE_SIZE, 2 * POSTS_PAGE_SIZE])
+  expect(cacheTag).toHaveBeenCalledTimes(4)
+  expect(cacheTag).toHaveBeenCalledWith('entity:posts')
+})
+
+test('the list read refuses a page that is not a positive integer, without querying', async () => {
+  for (const page of [0, -1, 1.5, Number.NaN, 1e9]) expect(await getPublishedPostsPage(page)).toEqual({ posts: [], total: 0 })
+  expect(queryWithRLS).not.toHaveBeenCalled()
 })

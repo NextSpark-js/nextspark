@@ -1,14 +1,17 @@
 /**
  * Author Profile Page
  *
- * A server component: the layout already looks the author up for the `<title>`, and the page uses the same read, so a
- * username with no author is answered here ("Author not found", HTTP 200 as for any missing one-segment page, #581)
- * without the browser asking the API for it. A known author gets the client profile, which fetches the posts.
+ * A server component (#725): the profile and the author's posts are read here, so the HTML has the `<h1>`, the bio and
+ * a link to every post, and a `Person` JSON-LD. A username with no author is answered here ("Author not found", HTTP 200
+ * as for any missing one-segment page, #581).
  */
 import Link from 'next/link'
+import { JsonLd } from '@nextsparkjs/core/lib/seo/json-ld'
 import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
+import { resolveAppUrl } from '@nextsparkjs/core/lib/utils/base-url'
 import { AuthorProfile } from '@/components/public/AuthorProfile'
-import { getAuthorName } from '@/lib/public-posts'
+import { authorJsonLd } from '@/lib/json-ld'
+import { getAuthorProfile } from '@/lib/public-posts'
 
 interface PageProps {
   params: Promise<{ username: string }>
@@ -16,19 +19,19 @@ interface PageProps {
 
 export default async function AuthorPage({ params }: PageProps) {
   const { username } = await params
-  const [t, name] = await Promise.all([getPublicTranslations('blog'), getAuthorName(username)])
-  if (name) {
+  const [t, profile] = await Promise.all([getPublicTranslations('blog'), getAuthorProfile(username)])
+  if (profile) {
     return (
-      <AuthorProfile
-        username={username}
-        name={name}
-        loadingText={t('author.loading')}
-        // the counts are formatted in the browser, once the profile is fetched: the templates keep their `{count}`
-        postsCountText={t.raw('author.postsCount') as string}
-        postsCountSingularText={t.raw('author.postsCountSingular') as string}
-        postsByText={t('author.postsBy', { name })}
-        noPostsText={t('author.noPosts')}
-      />
+      <>
+        <JsonLd
+          data={authorJsonLd({
+            author: profile.author,
+            origin: resolveAppUrl().replace(/\/+$/, ''),
+            basePath: (process.env.__NEXT_ROUTER_BASEPATH || '').replace(/\/+$/, ''),
+          })}
+        />
+        <AuthorProfile profile={profile} t={t} />
+      </>
     )
   }
   return (

@@ -28,6 +28,7 @@ export interface PublicPost {
   tags: unknown // a JSON array of strings; anything else is no tags
   publishedAt: Date | string | null // pg returns a Date
   createdAt: Date | string
+  updatedAt: Date | string
 }
 
 /** What the post page shows about the author of a post: the public fields of the profile (as `/api/authors/<username>`). */
@@ -64,7 +65,7 @@ export async function getPublishedPostBySlug(slug: string): Promise<PublicPost |
   if (typeof slug !== 'string' || slug.length === 0 || slug.length > MAX_SLUG_LENGTH) return null
 
   const rows = await queryWithRLS<PublicPost>(
-    `SELECT id, "userId", title, slug, content, excerpt, "featuredImage", category, tags, "publishedAt", "createdAt"
+    `SELECT id, "userId", title, slug, content, excerpt, "featuredImage", category, tags, "publishedAt", "createdAt", "updatedAt"
      FROM posts
      WHERE slug = $1 AND status = 'published' AND ("publishedAt" IS NULL OR "publishedAt" <= NOW())
      ORDER BY "publishedAt" DESC NULLS LAST
@@ -230,5 +231,142 @@ export async function getTagPosts(tag: string): Promise<ListedPost[]> {
      ORDER BY p."publishedAt" DESC NULLS LAST
      LIMIT ${MAX_LISTED}`,
     [JSON.stringify([tag])],
+  )
+}
+
+/** Posts per page of the home and its pages (`/page/2`). */
+export const POSTS_PAGE_SIZE = 12
+const MAX_PAGE = 10_000
+const MAX_LLMS_POSTS = 500
+const READING_TIME = `GREATEST(1, CEIL(cardinality(regexp_split_to_array(btrim(regexp_replace(p.content, '<[^>]*>', ' ', 'g')), '\\s+')) / 200.0))::integer AS "readingTime"`
+
+/** A post as a card of a list, with its author's public fields. */
+export interface PostListItem {
+  id: string
+  title: string
+  slug: string
+  excerpt: string | null
+  featuredImage: string | null
+  category: string | null
+  publishedAt: Date | string | null
+  createdAt: Date | string
+  readingTime: number
+  authorName: string | null
+  authorUsername: string | null
+  authorImage: string | null
+}
+
+/**
+ * One page of the published posts, newest first, and how many there are. Same visibility rule as the public feed API,
+ * the sitemap and the post page. The reading time is counted in SQL (200 words a minute over the text of the content),
+ * so the content itself is not part of the cached value.
+ */
+export async function getPublishedPostsPage(page: number): Promise<{ posts: PostListItem[]; total: number }> {
+  'use cache'
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 })
+  cacheTag(POSTS_TAG)
+  if (!Number.isInteger(page) || page < 1 || page > MAX_PAGE) return { posts: [], total: 0 }
+
+  const [posts, count] = await Promise.all([
+    queryWithRLS<PostListItem>(
+      `SELECT p.id, p.title, p.slug, p.excerpt, p."featuredImage", p.category, p."publishedAt", p."createdAt",
+              ${READING_TIME},
+              u.name AS "authorName", u.username AS "authorUsername", u.image AS "authorImage"
+       FROM posts p
+       LEFT JOIN users u ON u.id = p."userId"
+       WHERE ${PUBLIC_POST}
+       ORDER BY p."publishedAt" DESC NULLS LAST, p.id
+       LIMIT $1 OFFSET $2`,
+      [POSTS_PAGE_SIZE, (page - 1) * POSTS_PAGE_SIZE],
+    ),
+    queryWithRLS<{ total: number }>(`SELECT COUNT(*)::integer AS total FROM posts p WHERE ${PUBLIC_POST}`, []),
+  ])
+  return { posts, total: count[0]?.total ?? 0 }
+}
+
+export interface AuthorListItem {
+  id: string
+  name: string | null
+  username: string
+  bio: string | null
+  image: string | null
+  postCount: number
+}
+
+/** The authors with at least one published post (what `/api/authors` answers), for `/authors`. */
+export async function getAuthorsList(): Promise<AuthorListItem[]> {
+  'use cache'
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 })
+  cacheTag(POSTS_TAG)
+  return queryWithRLS<AuthorListItem>(
+    `SELECT u.id, u.name, u.username, u.bio, u.image, COUNT(p.id)::integer AS "postCount"
+     FROM users u
+     INNER JOIN posts p ON p."userId" = u.id
+     WHERE u.username IS NOT NULL AND ${PUBLIC_POST}
+     GROUP BY u.id, u.name, u.username, u.bio, u.image
+     ORDER BY COUNT(p.id) DESC, u.name ASC`,
+    [],
+  )
+}
+
+export interface AuthorProfileData {
+  author: PostAuthor & { id: string }
+  posts: PostListItem[]
+  totalPosts: number
+}
+
+/** The profile of an author and their latest 50 published posts (what `/api/authors/<username>` answers); null for an unknown username. */
+export async function getAuthorProfile(username: string): Promise<AuthorProfileData | null> {
+  'use cache'
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 })
+  cacheTag(POSTS_TAG)
+  if (typeof username !== 'string' || username.length === 0 || username.length > MAX_SLUG_LENGTH) return null
+
+  const authors = await queryWithRLS<Omit<PostAuthor, 'name'> & { id: string; name: string | null }>(
+    `SELECT id, name, username, bio, image, "social_twitter" AS "socialTwitter", "social_linkedin" AS "socialLinkedin", "social_website" AS "socialWebsite"
+     FROM users WHERE username = $1`,
+    [username],
+  )
+  const row = authors[0]
+  if (!row) return null
+  const [posts, count] = await Promise.all([
+    queryWithRLS<PostListItem>(
+      `SELECT p.id, p.title, p.slug, p.excerpt, p."featuredImage", p.category, p."publishedAt", p."createdAt",
+              ${READING_TIME},
+              NULL::text AS "authorName", NULL::text AS "authorUsername", NULL::text AS "authorImage"
+       FROM posts p
+       WHERE p."userId" = $1 AND ${PUBLIC_POST}
+       ORDER BY p."publishedAt" DESC NULLS LAST, p.id
+       LIMIT 50`,
+      [row.id],
+    ),
+    queryWithRLS<{ total: number }>(`SELECT COUNT(*)::integer AS total FROM posts p WHERE p."userId" = $1 AND ${PUBLIC_POST}`, [row.id]),
+  ])
+  return { author: { ...row, name: row.name?.trim() || row.username || '' }, posts, totalPosts: count[0]?.total ?? 0 }
+}
+
+export interface LlmsPost {
+  title: string
+  slug: string
+  excerpt: string | null
+  content: string
+  publishedAt: Date | string | null
+  createdAt: Date | string
+  authorName: string | null
+}
+
+/** The published posts with their text, newest first, for `/llms.txt` and `/llms-full.txt` (the latest 500). */
+export async function getLlmsPosts(): Promise<LlmsPost[]> {
+  'use cache'
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 })
+  cacheTag(POSTS_TAG)
+  return queryWithRLS<LlmsPost>(
+    `SELECT p.title, p.slug, p.excerpt, p.content, p."publishedAt", p."createdAt", u.name AS "authorName"
+     FROM posts p
+     LEFT JOIN users u ON u.id = p."userId"
+     WHERE ${PUBLIC_POST}
+     ORDER BY p."publishedAt" DESC NULLS LAST, p.id
+     LIMIT ${MAX_LLMS_POSTS}`,
+    [],
   )
 }

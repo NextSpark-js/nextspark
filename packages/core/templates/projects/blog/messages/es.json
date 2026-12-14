@@ -21,7 +21,12 @@
       "recentPosts": "Publicaciones Recientes",
       "loadMore": "Cargar Más",
       "noResults": "No se encontraron publicaciones",
-      "filterByCategory": "Filtrar por Categoría"
+      "filterByCategory": "Filtrar por Categoría",
+      "pagination": "Páginas de publicaciones",
+      "newer": "Publicaciones más nuevas",
+      "older": "Publicaciones más antiguas",
+      "pageOf": "Página {page} de {last}",
+      "page": "Página {page}"
     },
     "newsletter": {
       "title": "Mantente informado",
@@ -43,7 +48,10 @@
     "authors": {
       "loading": "Cargando autores...",
       "title": "Nuestros Autores",
-      "subtitle": "Conoce a las personas que comparten sus historias, ideas y experiencia en nuestra plataforma."
+      "subtitle": "Conoce a las personas que comparten sus historias, ideas y experiencia en nuestra plataforma.",
+      "empty": "No se encontraron autores.",
+      "post": "publicación",
+      "posts": "publicaciones"
     },
     "author": {
       "loading": "Cargando perfil del autor...",
