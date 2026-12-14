@@ -113,7 +113,7 @@ export const PLUGIN_REGISTRY = {
     apiPath: '@/plugins/billing/api',
     routeFiles: [...],
     entities: ['subscriptions', 'invoices'],
-    hasMessages: true,
+    hasMessages: false,  // a plugin-level messages/ folder is not loaded (#728); entity messages are
     hasAssets: false
   }
 }
@@ -151,7 +151,7 @@ export const PLUGIN_REGISTRY: ClientPluginRegistry = {
     hasAPI: true,
     apiPath: '@/plugins/billing/api',
     entities: ['subscriptions', 'invoices'],
-    hasMessages: true,
+    hasMessages: false,  // a plugin-level messages/ folder is not loaded (#728); entity messages are
     hasAssets: false
   }
 }

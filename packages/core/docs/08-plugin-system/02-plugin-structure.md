@@ -864,9 +864,11 @@ CREATE INDEX IF NOT EXISTS idx_my_records_status ON public."my_records"(status);
 
 ```text
 entities/widgets/messages/
-├── en.json     # { "widgets": { "title": "Widgets" } }
+├── en.json     # { "title": "Widgets" }
 └── es.json
 ```
+
+The file holds the entity's keys directly: the build puts them under the entity's name, so `useTranslations('widgets')` reads `t('title')`. Do not wrap them in the namespace.
 
 **Plugin pages under `/superadmin` and `/devtools`.** Each area sends its client components only the namespaces listed for it, so a client component of a page mounted there (`superadminPage`, `devtoolsPage`) that reads an entity namespace, with `useTranslations('widgets')`, shows raw keys until the project lists the namespace in `i18n.clientNamespaces.<area>` of `config/app.config.ts`:
 
