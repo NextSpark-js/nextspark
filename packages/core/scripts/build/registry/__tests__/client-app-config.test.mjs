@@ -11,7 +11,7 @@ import { join, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
-import { CLIENT_APP_CONFIG_PATHS, pickPaths, loadClientAppConfig } from '../generators/client-app-config.mjs'
+import { CLIENT_APP_CONFIG_PATHS, pickPaths, loadClientAppConfig, clientConfigReads } from '../generators/client-app-config.mjs'
 import { generateAppConfigClient } from '../generators/theme-registry.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -89,6 +89,7 @@ test('a config that cannot be evaluated or holds a function keeps the whole impo
   console.warn = console.log = () => {}
   try {
     assert.equal(await load(`docs: { fn: () => 1 },`), null)
+    assert.equal(await load(`docs: { when: new Date() },`), null)
     assert.equal(await load(`broken: (() => { throw new Error('x') })(),`), null)
   } finally {
     console.warn = silent
@@ -116,18 +117,62 @@ test('every key core\'s client config readers use is carried to the client', () 
   }
   walk(src)
   const tops = new Set(CLIENT_APP_CONFIG_PATHS.map(path => path.split('.')[0]))
-  // What each export of config-client is a piece of: a name here reads that top-level key of the merged config
-  const ALIASES = { TEAMS_CONFIG: 'teams', API_CONFIG: 'api', MOBILE_NAV_CONFIG: 'mobileNav', I18N_CONFIG: 'i18n', AUTH_CONFIG: 'auth' }
   const missing = []
   for (const file of files) {
-    const code = readFileSync(file, 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
+    const code = readFileSync(file, 'utf8')
     const isClientModule = /lib\/config\/(config-client|public-config-client|i18n-config-client)\.ts$/.test(file)
-    if (!isClientModule && !/config\/(config-client|public-config-client|i18n-config-client)'/.test(code)) continue
-    const keys = [...code.matchAll(isClientModule
-      ? /\b(?:APP_CONFIG_OVERRIDES|appConfig|mergedConfig)\??\.(\w+)/g
-      : /\bAPP_CONFIG_MERGED\)?\??\.(\w+)/g)].map(match => match[1])
-    if (!isClientModule) for (const [, name] of code.matchAll(/\b(TEAMS_CONFIG|API_CONFIG|MOBILE_NAV_CONFIG|AUTH_CONFIG)\b/g)) keys.push(ALIASES[name])
+    const keys = isClientModule
+      ? [...code.replace(/\/\/.*$/gm, '').matchAll(/\b(?:APP_CONFIG_OVERRIDES|appConfig|mergedConfig)\??\.(\w+)/g)].map(match => match[1])
+      : clientConfigReads(code)
     for (const key of keys) if (!tops.has(key)) missing.push({ file: file.slice(src.length + 1), key })
   }
   assert.deepEqual(missing, [], 'add the key to CLIENT_APP_CONFIG_PATHS, or read it from config-sync if only server code reads it')
+})
+
+test('clientConfigReads sees single and double quoted imports, aliases, and ignores other sources', () => {
+  assert.deepEqual(clientConfigReads(`import { APP_CONFIG_MERGED } from "@x/core/lib/config/config-client"\nAPP_CONFIG_MERGED.security?.a; APP_CONFIG_MERGED?.teams`), ['security', 'teams'])
+  assert.deepEqual(clientConfigReads(`import { TEAMS_CONFIG as t } from '../config/config-client'`), ['teams'])
+  assert.deepEqual(clientConfigReads(`import { APP_CONFIG_MERGED } from './config-sync'\nAPP_CONFIG_MERGED.security`), [])
+  assert.deepEqual(clientConfigReads(`import { APP_CONFIG_MERGED } from './config-client'\n// APP_CONFIG_MERGED.security`), [])
+})
+
+test('a variable that is not NEXT_PUBLIC_ never reaches the client config, and process.env is restored', async () => {
+  process.env.SECRET_THING = 's3cr3t'
+  process.env.NEXT_PUBLIC_THING = 'visible'
+  const root = mkdtempSync(join(tmpdir(), 'nextspark-client-config-'))
+  mkdirSync(join(root, 'config'))
+  writeFileSync(join(root, 'config', 'app.config.ts'), `export const APP_CONFIG_OVERRIDES = { app: { name: process.env.SECRET_THING ?? 'dflt', version: process.env.NEXT_PUBLIC_THING } }\n`)
+  try {
+    const picked = await loadClientAppConfig(themes, { projectRoot: root })
+    assert.equal(picked.app.name, 'dflt')
+    assert.equal(picked.app.version, 'visible')
+    assert.equal(process.env.SECRET_THING, 's3cr3t')
+  } finally {
+    delete process.env.SECRET_THING
+    delete process.env.NEXT_PUBLIC_THING
+    rmSync(root, { recursive: true })
+  }
+})
+
+test('a key whose value is undefined is dropped, not a reason to bundle the whole config', async () => {
+  const picked = await load(`docs: { label: undefined, enabled: true },`)
+  assert.deepEqual(picked.docs, { enabled: true })
+})
+
+test('the generation warns about project code that reads a key nobody carries', async () => {
+  const lines = []
+  const log = console.log
+  console.log = (...args) => lines.push(args.join(' '))
+  const root = project(`clientKeys: ['brand'],`)
+  mkdirSync(join(root, 'components'))
+  writeFileSync(join(root, 'components', 'Banner.tsx'), `import { APP_CONFIG_MERGED } from '@nextsparkjs/core/lib/config/config-client'\nexport const a = APP_CONFIG_MERGED.brand; export const b = APP_CONFIG_MERGED.pricing; export const c = APP_CONFIG_MERGED.teams\n`)
+  try {
+    await loadClientAppConfig(themes, { projectRoot: root })
+  } finally {
+    console.log = log
+    rmSync(root, { recursive: true })
+  }
+  const warnings = lines.filter(line => line.includes('WARNING'))
+  assert.equal(warnings.length, 1, warnings.join('\n'))
+  assert.match(warnings[0], /components\/Banner\.tsx reads "pricing"/)
 })

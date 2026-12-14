@@ -15,7 +15,7 @@ let mockNonce: string | null = null
 let mockCspNonce = true
 const mockHeaders = jest.fn(async () => new Headers(mockNonce ? { 'x-nonce': mockNonce } : {}))
 
-jest.mock('@nextsparkjs/core/lib/config/config-client', () => ({
+jest.mock('@nextsparkjs/core/lib/config/config-sync', () => ({
   get APP_CONFIG_MERGED() {
     return { security: { cspNonce: mockCspNonce } }
   },

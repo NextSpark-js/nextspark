@@ -453,7 +453,7 @@ export const APP_CONFIG_OVERRIDES = {
 }
 ```
 
-Without the listing the key is `undefined` in client code. A value that is not plain data (a function) in a listed or core key makes the generation keep the previous behavior, the whole config in the bundle, and print a warning.
+Without the listing, client code sees core's default for the key if core defines one, and `undefined` for a key of your own; `nextspark prepare` prints a `WARNING` for each file of the project that reads such a key through `config-client`. The file is evaluated with only the `NEXT_PUBLIC_` variables and `NODE_ENV`, and a key whose value is `undefined` is left out. A value that is not plain data (a function, a `Date`) in a listed or core key makes the generation keep the previous behavior, the whole config in the bundle, and print a `WARNING`.
 
 ## Permissions Configuration
 

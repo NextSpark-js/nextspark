@@ -21,7 +21,8 @@ import { getUserLocale } from '@nextsparkjs/core/lib/locale'
 import { TranslationContextManager } from "@nextsparkjs/core/providers/TranslationContextManager"
 import { SessionCookieRefresher } from "@nextsparkjs/core/components/auth/SessionCookieRefresher"
 import { PluginService } from '@nextsparkjs/core/lib/services/plugin.service'
-import { APP_CONFIG_MERGED } from "@nextsparkjs/core/lib/config/config-client"
+// the server's whole config: `security` is not among the keys the client bundle carries (#723)
+import { APP_CONFIG_MERGED } from "@nextsparkjs/core/lib/config/config-sync"
 import { getThemeSettings, themeProviderProps } from '@nextsparkjs/core/lib/theme/get-default-theme-mode'
 
 // Geist ships as files: the build makes no request to Google Fonts (#419). Its @font-face rules are in styles/fonts.css, inside the project's main stylesheet; the files are not preloaded, so a page downloads one only if its CSS uses the face (#560, #575)
