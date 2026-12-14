@@ -58,4 +58,12 @@ describe('Combobox (#90)', () => {
     render(<TimezoneSelect id="field-timezone" value="UTC" onChange={() => {}} />)
     expect(screen.getByRole('combobox')).toHaveAttribute('id', 'field-timezone')
   })
+
+  test('TimezoneSelect leaves room for the globe with a selector as specific as the Button padding (#727)', () => {
+    render(<TimezoneSelect value="UTC" onChange={() => {}} />)
+    const trigger = screen.getByRole('combobox')
+    // Button's default size sets `has-[>svg]:px-3`; a plain `pl-10` loses to it
+    expect(trigger).toHaveClass('has-[>svg]:pl-10')
+    expect(trigger).not.toHaveClass('pl-10')
+  })
 })
