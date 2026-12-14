@@ -63,9 +63,6 @@ plugins/[plugin-name]/
 │       └── [image].png
 ├── migrations/             # ⚠️ OPTIONAL - Database migrations
 │   └── [timestamp]_[description].sql
-├── messages/               # ⚠️ OPTIONAL - i18n translations
-│   ├── en.json
-│   └── es.json
 └── node_modules/           # ⚠️ AUTO-GENERATED - Plugin dependencies (git-ignored)
 ```
 
@@ -861,72 +858,28 @@ CREATE INDEX IF NOT EXISTS idx_my_records_status ON public."my_records"(status);
 
 ---
 
-### `messages/` Directory ⚠️ OPTIONAL
+### Translations
 
-**Purpose**: Internationalization (i18n) translations for plugin text.
+**The `messages/` folder at the root of a plugin is not loaded.** The build reads translations only from `entities/<entity>/messages/` (one `<locale>.json` per language), under the entity's namespace. A `useTranslations('my-plugin')` call against a plugin-level `messages/en.json` renders its keys as text.
 
-**Structure**:
 ```text
-messages/
-├── en.json
-├── es.json
-├── fr.json
-└── de.json
+entities/widgets/messages/
+├── en.json     # { "widgets": { "title": "Widgets" } }
+└── es.json
 ```
 
-**Example Translations:**
-```json
-// messages/en.json
-{
-  "my-plugin": {
-    "title": "My Plugin",
-    "description": "A plugin that does amazing things",
-    "actions": {
-      "process": "Process Data",
-      "cancel": "Cancel"
-    },
-    "messages": {
-      "processing": "Processing...",
-      "success": "Processing completed successfully",
-      "error": "Processing failed"
-    }
-  }
-}
+**Plugin pages under `/superadmin` and `/devtools`.** Each area sends its client components only the namespaces listed for it, so a client component of a page mounted there (`superadminPage`, `devtoolsPage`) that reads an entity namespace, with `useTranslations('widgets')`, shows raw keys until the project lists the namespace in `i18n.clientNamespaces.<area>` of `config/app.config.ts`:
 
-// messages/es.json
-{
-  "my-plugin": {
-    "title": "Mi Plugin",
-    "description": "Un plugin que hace cosas increíbles",
-    "actions": {
-      "process": "Procesar Datos",
-      "cancel": "Cancelar"
-    },
-    "messages": {
-      "processing": "Procesando...",
-      "success": "Procesamiento completado exitosamente",
-      "error": "Error en el procesamiento"
-    }
-  }
-}
-```
-
-**Usage in Components:**
 ```typescript
-import { useTranslations } from 'next-intl'
-
-export function MyComponent() {
-  const t = useTranslations('my-plugin')
-
-  return (
-    <div>
-      <h1>{t('title')}</h1>
-      <p>{t('description')}</p>
-      <button>{t('actions.process')}</button>
-    </div>
-  )
-}
+i18n: {
+  clientNamespaces: {
+    superadmin: ['widgets'],
+    devtools: ['widgets'],
+  },
+},
 ```
+
+Server components need nothing, and `/dashboard` already carries every entity namespace. When a namespace is missing, the server logs a warning that names the key, the area and this setting. See [Setup and configuration](../11-internationalization/02-setup-and-configuration.md#a-project-namespace-in-an-area-i18nclientnamespaces).
 
 ---
 
@@ -1032,9 +985,6 @@ plugins/billing/
 │   ├── stripe-client.ts
 │   ├── subscription-service.ts
 │   └── billing-utils.ts
-└── messages/
-    ├── en.json
-    └── es.json
 ```
 
 ---
@@ -1167,7 +1117,6 @@ export async function processData(input: string, options: any)
 - ⚠️ `docs/` - Comprehensive documentation
 - ⚠️ `public/` - Public assets
 - ⚠️ `migrations/` - Database migrations
-- ⚠️ `messages/` - i18n translations
 
 **Naming Conventions:**
 - Config files: `kebab-case.config.ts`
