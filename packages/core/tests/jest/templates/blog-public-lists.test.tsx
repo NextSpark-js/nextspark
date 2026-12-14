@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 jest.mock('next/link', () => ({ __esModule: true, default: ({ children, href, rel }: { children: React.ReactNode; href: string; rel?: string }) => <a href={href} rel={rel}>{children}</a> }))
 jest.mock('next/image', () => ({ __esModule: true, default: () => null }))
-jest.mock('next/navigation', () => ({ notFound: () => { throw new Error('NEXT_NOT_FOUND') }, permanentRedirect: (to: string) => { throw new Error(`REDIRECT ${to}`) } }))
+jest.mock('next/navigation', () => ({ notFound: () => { throw new Error('NEXT_NOT_FOUND') } }))
 jest.mock('@nextsparkjs/core/lib/i18n/public-translations', () => ({
   getPublicTranslations: async () => (key: string, values?: Record<string, unknown>) => `{${key}${values ? JSON.stringify(values) : ''}}`,
 }))
@@ -18,7 +18,7 @@ jest.mock('@nextsparkjs/core/lib/seo/json-ld', () => jest.requireActual('../../.
 jest.mock('@/components/public/PostCard', () => ({
   PostCard: (p: { slug: string; title: string; variant: string; authorUsername?: string }) => <article data-variant={p.variant}><a href={`/posts/${p.slug}`}>{p.title}</a>{p.authorUsername && <a href={`/author/${p.authorUsername}`}>by</a>}</article>,
 }), { virtual: true })
-jest.mock('@/lib/site', () => ({ siteDescription: (fallback: string) => fallback }), { virtual: true })
+jest.mock('@/lib/site', () => ({ siteDescription: (fallback: string) => fallback, homeTitle: (h: string) => `${h} | Site` }), { virtual: true })
 jest.mock('@/lib/json-ld', () => jest.requireActual('../../../templates/projects/blog/lib/json-ld'), { virtual: true })
 // the template's own components are the code under test: `@/` has no alias in this jest, so each maps to its file
 for (const name of ['PostFeed', 'AuthorsList', 'AuthorProfile']) {
@@ -74,7 +74,7 @@ test('the home has the h1, a link to each post and its author, and a link to the
 })
 
 test('the home metadata has its own title, description and canonical', async () => {
-  expect(await home.generateMetadata()).toEqual({ title: '{publicFeed.title}', description: '{publicFeed.subtitle}', path: '/' })
+  expect(await home.generateMetadata()).toEqual({ title: '{publicFeed.title} | Site', description: '{publicFeed.subtitle}', path: '/' })
 })
 
 test('page 2 links back to the home and on, is its own canonical, and has no featured card', async () => {
@@ -91,7 +91,9 @@ test('page 2 links back to the home and on, is its own canonical, and has no fea
   expect((await pageN.generateMetadata({ params: Promise.resolve({ page: '2' }) })).path).toBe('/page/2')
   await expect(render('4')).rejects.toThrow('NEXT_NOT_FOUND') // 5 posts, 2 a page: 3 pages
   await expect(render('abc')).rejects.toThrow('NEXT_NOT_FOUND')
-  await expect(render('1')).rejects.toThrow('REDIRECT /')
+  // page 1 is the home's content, canonical at the home
+  expect(await render('1')).toContain('data-variant="featured"')
+  expect(await pageN.generateMetadata({ params: Promise.resolve({ page: '1' }) })).toMatchObject({ path: '/', title: '{publicFeed.title} | Site' })
 })
 
 test('/authors has the h1 and a link to every author, and its own metadata', async () => {

@@ -10,11 +10,11 @@ import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-transla
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
 import { PostFeed } from '@/components/public/PostFeed'
 import { getPublishedPostsPage } from '@/lib/public-posts'
-import { siteDescription } from '@/lib/site'
+import { homeTitle, siteDescription } from '@/lib/site'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getPublicTranslations('blog')
-  return pageMetadata({ title: t('publicFeed.title'), description: siteDescription(t('publicFeed.subtitle')), path: '/' })
+  return pageMetadata({ title: homeTitle(t('publicFeed.title')), description: siteDescription(t('publicFeed.subtitle')), path: '/' })
 }
 
 export default async function BlogHomePage() {

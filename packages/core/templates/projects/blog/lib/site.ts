@@ -12,3 +12,6 @@ export function siteDescription(fallback: string): string {
   const configured = APP_CONFIG_MERGED.app.description?.trim()
   return configured && configured !== 'Application' ? configured : fallback
 }
+
+/** The title of the home and of page 1: the layout's `%s | name` template does not reach a page next to the layout, so the name is added here. */
+export const homeTitle = (heading: string) => `${heading} | ${SITE_NAME}`
