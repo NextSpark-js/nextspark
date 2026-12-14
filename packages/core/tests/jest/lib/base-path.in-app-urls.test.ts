@@ -183,6 +183,9 @@ const HELPERS = new Set(['withBasePath', 'withBasePathIfInApp', 'withBasePathInH
 /** Helpers that hand back markup with its in-app URLs already prefixed. */
 const HTML_HELPERS = new Set(['sanitizeBlockHtml', 'sanitizePostHtml', 'withBasePathInHtml'])
 
+/** Functions that take already prefixed markup and give it back with nothing but constant attributes added to it. */
+const HTML_ADDERS = new Set(['lazyImages'])
+
 /** A URL of its own, not one this app serves. */
 const ALLOWED = [
   {
@@ -273,6 +276,12 @@ function writtenPath(node: ts.Node | undefined): string | undefined {
   if (ts.isTemplateExpression(node)) return node.head.text
   if (ts.isConditionalExpression(node)) return writtenPath(node.whenTrue) ?? writtenPath(node.whenFalse)
   return undefined
+}
+
+/** A helper's output, or an adder applied to one (and so on): the sanitizer runs, and what it lets through only gains constants. */
+function isPrefixedHtml(node: ts.Node): boolean {
+  if (callsOneOf(node, HTML_HELPERS)) return true
+  return ts.isCallExpression(node) && callsOneOf(node, HTML_ADDERS) && node.arguments.length > 0 && isPrefixedHtml(node.arguments[0])
 }
 
 function callsOneOf(node: ts.Node, names: Set<string>): boolean {
@@ -666,7 +675,7 @@ function offendersIn(file: string): string[] {
           ? value.properties.find(property => property.name?.getText(source) === '__html')
           : undefined
         const expression = html && ts.isPropertyAssignment(html) ? html.initializer : undefined
-        if (expression && !callsOneOf(expression, HTML_HELPERS)) {
+        if (expression && !isPrefixedHtml(expression)) {
           report(node, 'embedded html', node.getText(source))
         }
       }
@@ -815,6 +824,8 @@ describe('in-app URLs carry the base path', () => {
       'bare-in-app-urls.tsx:299  Loaders.ReexportedImage src from data  cover',
       'bare-in-app-urls.tsx:300  TwiceReexportedImage src from data  cover',
       'bare-in-app-urls.tsx:301  X.default src from data  cover',
+      // an adder of constants is only as safe as what it is given: it needs the sanitizer inside
+      "bare-in-app-urls.tsx:318  embedded html  dangerouslySetInnerHTML={{ __html: lazyImages(body) }}",
     ])
   })
 

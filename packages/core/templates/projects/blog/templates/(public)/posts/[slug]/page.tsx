@@ -244,7 +244,7 @@ async function Post({ params }: PageProps) {
         {/* The post body's typography, inline: a stylesheet import would be preloaded by every page that links to a post (#552) */}
         <style>{ARTICLE_CSS}</style>
         <div className="article-content">
-          <div dangerouslySetInnerHTML={{ __html: sanitizeBlockHtml(lazyImages(renderContent(post.content))) }} />
+          <div dangerouslySetInnerHTML={{ __html: lazyImages(sanitizeBlockHtml(renderContent(post.content))) }} />
         </div>
 
         {/* Divider */}

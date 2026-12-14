@@ -1,7 +1,8 @@
 /**
  * The images of the body load lazily and decode off the main thread unless the author's markup says otherwise. Their size
- * is whatever the post stores (`width`/`height`, which the editor writes when it can read them). It runs before the
- * sanitizer, which keeps `loading` and `decoding` and cleans whatever this leaves in an odd tag.
+ * is whatever the post stores (`width`/`height`, which the editor writes when it can read them). It runs on the sanitizer's
+ * output, where the markup is normalized (values double-quoted, `"` and `>` escaped, no comments), so the pattern finds
+ * exactly the real `<img>` tags and only ever adds two constants.
  */
 export function lazyImages(html: string): string {
   return html.replace(/<img\b([^>]*?)(\/?)>/gi, (_tag, attrs: string, close: string) => {

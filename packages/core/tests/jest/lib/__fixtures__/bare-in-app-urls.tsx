@@ -309,3 +309,14 @@ export function AssignedAfter(props: React.ComponentProps<'a'>) {
   Comp = 'a'
   return element
 }
+
+// a function that adds constants to markup passes a sanitized value, and only that
+declare function lazyImages(html: string): string
+export function Lazy({ body }: { body: string }) {
+  return (
+    <>
+      <div dangerouslySetInnerHTML={{ __html: lazyImages(body) }} />
+      <div dangerouslySetInnerHTML={{ __html: lazyImages(sanitizeBlockHtml(body)) }} />
+    </>
+  )
+}

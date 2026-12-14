@@ -18,7 +18,6 @@ const moduleNameMapper = {
   '^@/plugins/(.*)$': '<rootDir>/plugins/$1',
   '^@/(.*)$': '<rootDir>/$1',
   'next/server': path.join(testsRoot, '__mocks__/next-server.js'),
-  '^next-intl$': path.join(testsRoot, '__mocks__/next-intl.js'),
   '^jose$': path.join(testsRoot, '__mocks__/jose.js'),
   '^jose/(.*)$': path.join(testsRoot, '__mocks__/jose.js'),
 }
