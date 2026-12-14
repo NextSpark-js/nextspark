@@ -43,7 +43,8 @@ export function postJsonLd({ post, author, description, ...site }: Site & { post
     description,
     ...(post.featuredImage ? { image: absolute(site, post.featuredImage) } : {}),
     ...(published ? { datePublished: published } : {}),
-    dateModified: iso(post.updatedAt) ?? published,
+    // a post scheduled for later is saved before its date: modified is never earlier than published
+    dateModified: [iso(post.updatedAt), published].filter((d): d is string => !!d).sort().pop(),
     ...(author ? { author: person(site, author) } : {}),
     mainEntityOfPage: { '@type': 'WebPage', '@id': url },
   }

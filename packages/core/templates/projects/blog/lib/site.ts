@@ -7,10 +7,13 @@ import { APP_CONFIG_MERGED } from '@nextsparkjs/core/lib/config/config-client'
 
 export const SITE_NAME = APP_NAME
 
-/** The configured description; `fallback` (a translated sentence) when the project sets none or keeps core's placeholder. */
+/** What the wizard writes when no description is given (`<name> - built with NextSpark`), and core's own default: placeholders, not a description. */
+export const isPlaceholderDescription = (description: string) => description === 'Application' || / - built with NextSpark$/.test(description)
+
+/** The configured description; `fallback` (a translated sentence) when the project sets none or keeps a placeholder. */
 export function siteDescription(fallback: string): string {
   const configured = APP_CONFIG_MERGED.app.description?.trim()
-  return configured && configured !== 'Application' ? configured : fallback
+  return configured && !isPlaceholderDescription(configured) ? configured : fallback
 }
 
 /** The title of the home and of page 1: the layout's `%s | name` template does not reach a page next to the layout, so the name is added here. */
