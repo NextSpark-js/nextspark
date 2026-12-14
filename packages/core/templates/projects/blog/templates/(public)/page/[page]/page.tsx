@@ -11,7 +11,7 @@ import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-transla
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
 import { PostFeed, lastPage, pagePath } from '@/components/public/PostFeed'
 import { getPublishedPostsPage } from '@/lib/public-posts'
-import { homeTitle, siteDescription } from '@/lib/site'
+import { siteDescription } from '@/lib/site'
 
 interface PageProps {
   params: Promise<{ page: string }>
@@ -23,7 +23,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const page = parse((await params).page)
   if (!page) return { robots: { index: false } }
   const t = await getPublicTranslations('blog')
-  if (page === 1) return pageMetadata({ title: homeTitle(t('publicFeed.title')), description: siteDescription(t('publicFeed.subtitle')), path: '/' })
+  // the layout's `%s | name` template adds the name here (it does not reach the home itself)
+  if (page === 1) return pageMetadata({ title: t('publicFeed.title'), description: siteDescription(t('publicFeed.subtitle')), path: '/' })
   return pageMetadata({
     title: `${t('publicFeed.title')} - ${t('publicFeed.page', { page })}`,
     description: siteDescription(t('publicFeed.subtitle')),

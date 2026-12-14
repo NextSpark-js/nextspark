@@ -93,7 +93,7 @@ test('page 2 links back to the home and on, is its own canonical, and has no fea
   await expect(render('abc')).rejects.toThrow('NEXT_NOT_FOUND')
   // page 1 is the home's content, canonical at the home
   expect(await render('1')).toContain('data-variant="featured"')
-  expect(await pageN.generateMetadata({ params: Promise.resolve({ page: '1' }) })).toMatchObject({ path: '/', title: '{publicFeed.title} | Site' })
+  expect(await pageN.generateMetadata({ params: Promise.resolve({ page: '1' }) })).toMatchObject({ path: '/', title: '{publicFeed.title}' })
 })
 
 test('/authors has the h1 and a link to every author, and its own metadata', async () => {
