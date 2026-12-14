@@ -204,6 +204,11 @@ const ALLOWED = [
     why: 'preconnect and dns-prefetch name the billing provider’s origin, not a path this app serves',
   },
   {
+    file: 'packages/core/src/lib/seo/json-ld.tsx',
+    text: 'serializeJsonLd(data)',
+    why: 'structured data is JSON the caller builds with absolute URLs (the app URL and base path included), not markup with in-app links',
+  },
+  {
     file: 'packages/core/src/providers/theme-provider.tsx',
     text: 'script.toString()',
     why: 'the inline script that applies the stored theme before paint, which carries no URL',
