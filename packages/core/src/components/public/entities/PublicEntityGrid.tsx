@@ -1,32 +1,45 @@
 /**
  * Public Entity Grid
- * 
- * Generic grid component for displaying public entities in a website-friendly layout.
- * Handles loading, pagination, and responsive grid display.
+ *
+ * The listing of a public entity's published items, rendered on the server (#724): a page of items is in the HTML the
+ * server sends, as real links with title and excerpt, so a crawler or an AI engine that reads the HTML finds them, and
+ * the component is not a client component and fetches nothing in the browser.
+ *
+ * Two ways to use it. With `page` (and no `searchParams`) it is one page of the plain listing: the pager links are the
+ * paths `<archivePath>/page/N` and the read is the caller's (the archive routes pass a cached one), so the page can be
+ * static. With `searchParams` it is the dynamic variant: search, sort, order and the list/grid view are query
+ * parameters of `<archivePath>/page/search`, and the pager keeps them.
  */
 
-'use client'
-
-import { useTranslations } from 'next-intl'
-import React, { useState, useEffect, useMemo } from 'react'
+import React from 'react'
+import Link from 'next/link'
+import { Search, SortAsc, SortDesc, Grid, List, ChevronDown } from 'lucide-react'
 import { PublicEntityCard } from './PublicEntityCard'
+import { notFound } from 'next/navigation'
 import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
-import { Skeleton } from '../../ui/skeleton'
 import { Alert, AlertDescription } from '../../ui/alert'
-import { Search, SortAsc, SortDesc, Grid, List } from 'lucide-react'
-import { withBasePath } from '../../../lib/base-path'
-import { getAllEntityConfigs } from '../../../lib/entities/registry.client'
+import { listEntityRecords, type ListEntityPage } from '../../../lib/api/entity/generic-handler'
+import { resolveEntityFromUrl } from '../../../lib/api/entity/resolver'
+import { getPublicLocale, getPublicTranslations } from '../../../lib/i18n/public-translations'
 import type { EntityConfig, EntityField } from '../../../lib/entities/types'
-import type { EntityListResponse } from '../../../lib/api/entities'
+import { withBasePath } from '../../../lib/base-path'
 
 interface PublicEntityGridProps {
   entityType: string
   entitySlug: string
+  /** The entity's config (localized by the route); read from the registry by `entitySlug` when not given. */
+  entityConfig?: EntityConfig
   /** Where the entity's items are served (`/blog`; '' at the site root), so a card links to the URL the item page answers (#573). */
   basePath?: string
-  searchParams: { [key: string]: string | string[] | undefined }
+  /** The query of the dynamic variant (search, sort, order, view, page); without it the grid is page `page` of the plain listing. */
+  searchParams?: { [key: string]: string | string[] | undefined }
+  /** The page of the plain listing (1 when not given); ignored with `searchParams`. */
+  page?: number
+  /** The archive's own path (`/blog`): the pager links of the plain listing are `<archivePath>/page/N` and the search controls go to `<archivePath>/page/search`. */
+  archivePath?: string
+  /** Where a page of items comes from: the visitor's anonymous read of the entity by default; the archive routes pass a cached one. */
+  read?: (query: ArchiveQuery) => Promise<ListEntityPage | null>
   className?: string
   /** The creation and update date fields, labelled in the page's locale by the server route (#702); without it the sort list has no date options */
   timestampFields?: EntityField[]
@@ -34,207 +47,177 @@ interface PublicEntityGridProps {
   entityName?: string
 }
 
-export function PublicEntityGrid({ entityType, entitySlug, basePath, searchParams, className, timestampFields, entityName }: PublicEntityGridProps) {
-  const text = useTranslations('public.entities')
-  const [data, setData] = useState<EntityListResponse | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [searchTerm, setSearchTerm] = useState(searchParams.search as string || '')
-  const [sortField, setSortField] = useState(searchParams.sort as string || 'createdAt')
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>(
-    (searchParams.order as string) === 'asc' ? 'asc' : 'desc'
-  )
-  const [currentPage, setCurrentPage] = useState(parseInt(searchParams.page as string) || 1)
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
-  const [entityConfig, setEntityConfig] = useState<EntityConfig | null>(null)
+/** Items per page of a public listing. */
+const PAGE_SIZE = 12
 
-  const pageSize = 12 // Public pages typically show more items
+/** What a page of the listing asks of its source. */
+export interface ArchiveQuery {
+  page: number
+  search: string
+  sortBy: string
+  sortOrder: 'asc' | 'desc'
+}
 
-  // Load entity configuration from client registry
-  useEffect(() => {
-    try {
-      const configs = getAllEntityConfigs()
-      const config = configs.find(c => c.slug === entitySlug)
-      setEntityConfig(config || null)
-    } catch {
-      // no config: the cards fall back to the item's own fields (this log was dropped to pay for #573's bytes on /blog)
-    }
-  }, [entitySlug])
+const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? ''
 
-  // Get sortable fields from entity config, including implicit system timestamp fields
-  const sortableFields = useMemo(() => {
-    const configFields = entityConfig?.fields.filter(field =>
-      field.api?.sortable && field.display.showInList
-    ) || []
+/** The anonymous read of `GET /api/v1/<entity>`: published items whose date has come, public fields only. */
+export async function readAnonymous(config: EntityConfig, { page, search, sortBy, sortOrder }: ArchiveQuery): Promise<ListEntityPage | null> {
+  const url = new URL('http://list/')
+  url.searchParams.set('page', String(page))
+  url.searchParams.set('limit', String(PAGE_SIZE))
+  if (search) url.searchParams.set('search', search)
+  url.searchParams.set('sortBy', sortBy)
+  url.searchParams.set('sortOrder', sortOrder)
+  const result = await listEntityRecords({ entityConfig: config, entityName: config.slug, url, userId: null, teamId: null, isBypass: false })
+  return 'meta' in result ? result : null
+}
 
-    // Add implicit timestamp fields that are always sortable (if not already in config)
-    const implicitFields = (timestampFields ?? []).filter(field =>
-      !configFields.some(f => f.name === field.name)
-    )
+export async function PublicEntityGrid({ entitySlug, entityConfig, basePath, searchParams, page: pageProp, archivePath, read, className, timestampFields, entityName }: PublicEntityGridProps) {
+  const [text, locale] = await Promise.all([getPublicTranslations('public.entities'), getPublicLocale()])
+  const config = entityConfig ?? (await resolveEntityFromUrl(`/api/v1/${entitySlug}`)).entityConfig
+  const plain = searchParams === undefined // one page of the plain listing: its pager links are paths
 
-    return [...configFields, ...implicitFields]
-  }, [entityConfig])
+  const searchTerm = first(searchParams?.search).trim()
+  const requestedPage = plain ? pageProp ?? 1 : Math.max(1, parseInt(first(searchParams?.page), 10) || 1)
+  const viewMode = first(searchParams?.view) === 'list' ? 'list' : 'grid'
+  const sortDirection = first(searchParams?.order) === 'asc' ? 'asc' : 'desc'
 
-  // Load data
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        setLoading(true)
-        setError(null)
+  // Sortable fields: the entity's own plus the implicit timestamps; a sort the list does not offer is ignored
+  const configFields = config?.fields.filter(field => field.api?.sortable && field.display.showInList) ?? []
+  const sortableFields = [...configFields, ...(timestampFields ?? []).filter(field => !configFields.some(f => f.name === field.name))]
+  const requestedSort = first(searchParams?.sort)
+  const sortField = sortableFields.some(field => field.name === requestedSort) ? requestedSort : 'createdAt'
 
-        // A public page reads what a visitor reads, signed in or not: no session cookie and no team, because with a
-        // session the API asks for a team and answers 400 TEAM_CONTEXT_REQUIRED (#570)
-        const response = await fetch(
-          withBasePath(`/api/v1/${entityType}?page=${currentPage}&limit=${pageSize}`),
-          { credentials: 'omit' }
-        )
-        if (!response.ok) throw new Error(text('loadFailed'))
-        const result: EntityListResponse = await response.json()
-        setData(result)
-      } catch (err) {
-        console.error('Error loading public entities:', err)
-        setError(err instanceof Error ? err.message : text('loadFailed'))
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    loadData()
-  }, [entityType, currentPage]) // the request carries no search or sort, so changing them asks for nothing again (#573)
-
-  // Handle search
-  const handleSearch = (value: string) => {
-    setSearchTerm(value)
-    setCurrentPage(1) // Reset to first page on search
-  }
-
-  // Handle sort change
-  // const handleSortChange = (field: string) => {
-  //   if (field === sortField) {
-  //     setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')
-  //   } else {
-  //     setSortField(field)
-  //     setSortDirection('desc')
-  //   }
-  //   setCurrentPage(1)
-  // }
-
-  // Handle page change
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-
-  if (error) {
+  const result = config ? await (read ?? ((query: ArchiveQuery) => readAnonymous(config, query)))({ page: requestedPage, search: searchTerm, sortBy: sortField, sortOrder: sortDirection }) : null
+  if (!result) {
     return (
       <Alert variant="destructive">
-        <AlertDescription>
-          {error}
-        </AlertDescription>
+        <AlertDescription>{text('loadFailed')}</AlertDescription>
       </Alert>
     )
   }
 
+  const { data, meta } = result
+  // A page past the last one has no rows (and no count): it is not a page
+  if (meta.page > 1 && data.length === 0) notFound()
+  const page = meta.page // the read's own (capped) page, never the raw parameter
+  const plural = config!.names.plural.toLowerCase()
+
+  // The search, sort, order and view are served by the variant; the plain listing keeps the URL of its own pages
+  const controlsPath = archivePath === undefined ? '' : `${archivePath}/page/search`
+  /** The variant's URL with `change` applied; empty values, the defaults and page 1 stay out of it. */
+  const href = (change: Record<string, string | number | undefined>) => {
+    const next = new URLSearchParams()
+    const values: Record<string, string | number | undefined> = {
+      search: searchTerm, sort: sortField === 'createdAt' ? undefined : sortField, order: sortDirection === 'asc' ? 'asc' : undefined,
+      view: viewMode === 'list' ? 'list' : undefined, page: plain ? undefined : page, ...change,
+    }
+    for (const [key, value] of Object.entries(values)) if (value !== undefined && value !== '' && !(key === 'page' && value === 1)) next.set(key, String(value))
+    const query = next.toString()
+    return `${controlsPath}${query ? `?${query}` : controlsPath ? '' : '?'}`
+  }
+  /** The URL of page `number`: a path in the plain listing, a query of the variant otherwise. */
+  const pageHref = (number: number) => (plain && archivePath !== undefined ? (number <= 1 ? archivePath || '/' : `${archivePath}/page/${number}`) : href({ page: number }))
+
+  const gridClass = `grid gap-6 ${viewMode === 'grid' ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'}`
+  const sortLabel = sortableFields.find(field => field.name === sortField)?.display.label ?? text('sortBy')
+
   return (
-    <div className={`space-y-6 ${className}`}>
-      {/* Search and Filters */}
+    <div className={`space-y-6 ${className ?? ''}`}>
+      {/* Search, sort, order and view: a GET form and plain links to the variant */}
       <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder={entityConfig ? text('searchEntities', { entities: entityConfig.names.plural.toLowerCase() }) : text('search')}
-            value={searchTerm}
-            onChange={(e) => handleSearch(e.target.value)}
-            className="pl-10"
-          />
-        </div>
+        <form method="get" action={controlsPath && withBasePath(controlsPath)} role="search" className="flex flex-1 max-w-xl items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              type="search"
+              name="search"
+              defaultValue={searchTerm}
+              aria-label={text('search')}
+              placeholder={text('searchEntities', { entities: plural })}
+              className="pl-10"
+            />
+          </div>
+          {sortField !== 'createdAt' && <input type="hidden" name="sort" value={sortField} />}
+          {sortDirection === 'asc' && <input type="hidden" name="order" value="asc" />}
+          {viewMode === 'list' && <input type="hidden" name="view" value="list" />}
+          <Button type="submit" variant="outline" size="sm" aria-label={text('search')}>
+            <Search className="h-4 w-4" />
+          </Button>
+        </form>
 
         <div className="flex items-center gap-2">
-          {/* Sort Dropdown */}
           {sortableFields.length > 0 && (
-            <Select value={sortField} onValueChange={setSortField}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder={text('sortBy')} />
-              </SelectTrigger>
-              <SelectContent>
-                {sortableFields.map((field) => (
-                  <SelectItem key={field.name} value={field.name}>
+            <details className="relative">
+              <summary
+                aria-label={text('sortBy')}
+                className="flex h-9 w-[180px] cursor-pointer list-none items-center justify-between rounded-md border border-input bg-transparent px-3 text-sm shadow-xs [&::-webkit-details-marker]:hidden"
+              >
+                <span className="truncate">{sortLabel}</span>
+                <ChevronDown className="h-4 w-4 opacity-50" />
+              </summary>
+              <div className="absolute z-10 mt-1 w-[180px] rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
+                {sortableFields.map(field => (
+                  <Link
+                    key={field.name}
+                    href={href({ sort: field.name === 'createdAt' ? undefined : field.name, page: undefined })}
+                    prefetch={false}
+                    rel="nofollow"
+                    aria-current={field.name === sortField ? 'true' : undefined}
+                    className="block rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground aria-[current=true]:font-medium"
+                  >
                     {field.display.label}
-                  </SelectItem>
+                  </Link>
                 ))}
-              </SelectContent>
-            </Select>
+              </div>
+            </details>
           )}
-
-          {/* Sort Direction */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')}
-          >
-            {sortDirection === 'asc' ? <SortAsc className="h-4 w-4" /> : <SortDesc className="h-4 w-4" />}
+          <Button asChild variant="outline" size="sm">
+            <Link href={href({ order: sortDirection === 'asc' ? undefined : 'asc', page: undefined })} aria-label={text('sortBy')} prefetch={false} rel="nofollow">
+              {sortDirection === 'asc' ? <SortAsc className="h-4 w-4" /> : <SortDesc className="h-4 w-4" />}
+            </Link>
           </Button>
-
-          {/* View Mode Toggle */}
           <div className="flex border rounded-md">
-            <Button
-              variant={viewMode === 'grid' ? 'default' : 'ghost'}
-              size="sm"
-              onClick={() => setViewMode('grid')}
-              className="rounded-r-none"
-            >
-              <Grid className="h-4 w-4" />
+            <Button asChild variant={viewMode === 'grid' ? 'default' : 'ghost'} size="sm" className="rounded-r-none">
+              <Link href={href({ view: undefined, page: undefined })} aria-current={viewMode === 'grid' ? 'true' : undefined} prefetch={false} rel="nofollow">
+                <Grid className="h-4 w-4" />
+              </Link>
             </Button>
-            <Button
-              variant={viewMode === 'list' ? 'default' : 'ghost'}
-              size="sm"
-              onClick={() => setViewMode('list')}
-              className="rounded-l-none"
-            >
-              <List className="h-4 w-4" />
+            <Button asChild variant={viewMode === 'list' ? 'default' : 'ghost'} size="sm" className="rounded-l-none">
+              <Link href={href({ view: 'list', page: undefined })} aria-current={viewMode === 'list' ? 'true' : undefined} prefetch={false} rel="nofollow">
+                <List className="h-4 w-4" />
+              </Link>
             </Button>
           </div>
         </div>
       </div>
 
-      {/* Results Count */}
-      {data && data.info && entityConfig && (
+      {data.length > 0 && (
         <div className="text-sm text-muted-foreground">
-          {text('showing', { shown: data.data.length, total: data.info.total, entities: entityConfig.names.plural.toLowerCase() })}
+          {text('showing', { shown: data.length, total: meta.total, entities: plural })}
         </div>
       )}
 
-      {/* Loading State */}
-      {loading && (
-        <div className={`grid gap-6 ${viewMode === 'grid' ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'}`}>
-          {Array.from({ length: pageSize }).map((_, i) => (
-            <Skeleton key={i} className="h-48 w-full" />
-          ))}
-        </div>
-      )}
-
-      {/* Data Grid */}
-      {data && data.data.length > 0 && (
-        <div className={`grid gap-6 ${viewMode === 'grid' ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'}`}>
-          {data.data.map((item) => (
+      {data.length > 0 ? (
+        <div className={gridClass}>
+          {(data as Record<string, unknown>[]).map(item => (
             <PublicEntityCard
-              key={item.id}
-              entityConfig={entityConfig}
+              key={String(item.id)}
+              entityConfig={config!}
               entitySlug={entitySlug}
               basePath={basePath}
               entityName={entityName}
               data={item}
+              locale={locale}
+              text={text as (key: string, values?: Record<string, string | number>) => string}
               className={viewMode === 'list' ? 'flex-row' : ''}
             />
           ))}
         </div>
-      )}
-
-      {/* Empty State */}
-      {data && data.data.length === 0 && entityConfig && (
+      ) : (
         <div className="text-center py-12">
           <div className="text-muted-foreground text-lg mb-2">
-            {text('noneFound', { entities: entityConfig.names.plural.toLowerCase() })}
+            {text('noneFound', { entities: plural })}
           </div>
           {searchTerm && (
             <div className="text-sm text-muted-foreground">
@@ -244,43 +227,29 @@ export function PublicEntityGrid({ entityType, entitySlug, basePath, searchParam
         </div>
       )}
 
-      {/* Pagination */}
-      {data && data.info && data.info.totalPages > 1 && (
-        <div className="flex justify-center items-center gap-2">
-          <Button
-            variant="outline"
-            disabled={!data.info.hasPrevPage}
-            onClick={() => handlePageChange(currentPage - 1)}
-          >
-            {text('previous')}
-          </Button>
-          
+      {/* Pagination: plain links, so every page is a URL a crawler follows */}
+      {meta.totalPages > 1 && (
+        <nav className="flex justify-center items-center gap-2">
+          {meta.hasPrevPage
+            ? <Button asChild variant="outline"><Link href={pageHref(page - 1)} rel="prev" prefetch={false}>{text('previous')}</Link></Button>
+            : <Button asChild variant="outline" className="pointer-events-none opacity-50"><span aria-disabled="true">{text('previous')}</span></Button>}
+
           <div className="flex items-center gap-1">
-            {Array.from({ length: Math.min(5, data.info.totalPages) }, (_, i) => {
-              const page = currentPage <= 3 ? i + 1 : currentPage - 2 + i
-              if (page > data.info.totalPages) return null
-              
+            {Array.from({ length: Math.min(5, meta.totalPages) }, (_, i) => {
+              const number = page <= 3 ? i + 1 : page - 2 + i
+              if (number > meta.totalPages) return null
               return (
-                <Button
-                  key={page}
-                  variant={page === currentPage ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => handlePageChange(page)}
-                >
-                  {page}
+                <Button key={number} asChild variant={number === page ? 'default' : 'outline'} size="sm">
+                  <Link href={pageHref(number)} prefetch={false} aria-current={number === page ? 'page' : undefined}>{number}</Link>
                 </Button>
               )
             })}
           </div>
 
-          <Button
-            variant="outline"
-            disabled={!data.info.hasNextPage}
-            onClick={() => handlePageChange(currentPage + 1)}
-          >
-            {text('next')}
-          </Button>
-        </div>
+          {meta.hasNextPage
+            ? <Button asChild variant="outline"><Link href={pageHref(page + 1)} rel="next" prefetch={false}>{text('next')}</Link></Button>
+            : <Button asChild variant="outline" className="pointer-events-none opacity-50"><span aria-disabled="true">{text('next')}</span></Button>}
+        </nav>
       )}
     </div>
   )

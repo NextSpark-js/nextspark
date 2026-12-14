@@ -602,7 +602,9 @@ test('the Cache Components main dashboard layout checks the entity permission be
 
 test('the public archive page reads the search parameters behind Suspense (request data outside it makes the route not instant)', () => {
   const archive = fs.readFileSync(path.join(ROUTES, '_internal/public-archive-route.tsx'), 'utf8')
-  assert.match(archive, /<Suspense fallback=\{null\}>\s*<ArchiveGrid config=\{config\} searchParams=\{searchParams\} \/>\s*<\/Suspense>/)
+  // only the variant (it reads request data) goes behind the boundary; the plain pages render their items in place
+  assert.match(archive, /\{streamed \? <Suspense fallback=\{null\}>\{children\}<\/Suspense> : children\}/)
+  assert.match(archive, /<ArchiveGrid config=\{config\} source=\{source\} searchParams=\{searchParams\} \/>, true\)/)
   assert.doesNotMatch(archive.replace(/async function ArchiveGrid[\s\S]*?\n}\n/, ''), /await searchParams/)
 })
 

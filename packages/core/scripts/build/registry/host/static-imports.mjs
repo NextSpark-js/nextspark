@@ -94,7 +94,8 @@ export const CORE_COMPOSITION_WRAPPERS = Object.freeze({
   [`${INTERNAL}entity-edit-route.cc`]: ['createEntityEditRoute'],
   [`${INTERNAL}public-item-route`]: ['createPublicItemRoute', 'createPublicItemMetadata', 'createPublicItemStaticParams'],
   [`${INTERNAL}public-item-route.cc`]: ['createPublicItemRoute', 'createPublicItemRouteWithNotFound', 'createPublicItemMetadata', 'createPublicItemStaticParams'],
-  [`${INTERNAL}public-archive-route`]: ['createPublicArchiveRoute', 'createPublicArchiveMetadata'],
+  [`${INTERNAL}public-archive-route`]: ['createPublicArchiveRoute', 'createPublicArchiveMetadata', 'createPublicArchiveSearchRoute', 'createPublicArchiveSearchMetadata', 'createPublicArchivePageRoute', 'createPublicArchivePageMetadata', 'createPublicArchiveStaticParams'],
+  [`${INTERNAL}public-archive-route.cc`]: ['createPublicArchiveRoute', 'createPublicArchiveMetadata', 'createPublicArchiveSearchRoute', 'createPublicArchiveSearchMetadata', 'createPublicArchivePageRoute', 'createPublicArchivePageMetadata', 'createPublicArchiveStaticParams'],
   [`${INTERNAL}billing-webhooks`]: ['createStripeWebhookRoute', 'createPolarWebhookRoute', 'createLemonSqueezyWebhookRoute'],
   // /sitemap.xml and /robots.txt with the project's settings (sitemap.mjs).
   [`${INTERNAL}sitemap-route`]: ['createSitemapRoute'],

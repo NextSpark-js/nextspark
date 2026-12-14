@@ -25,10 +25,9 @@ const posts = { slug: 'posts', fields: [], enabled: true, names: { singular: 'po
 
 async function gridProps(config: EntityConfig) {
   const root = createPublicArchiveRoute(config)({ searchParams: Promise.resolve({}) }) as ReactElement<{ children: ReactElement[] }>
-  const suspense = root.props.children.find(child => (child.props as { fallback?: unknown }).fallback === null) as ReactElement<{ children: ReactElement }>
-  const archiveGrid = suspense.props.children
+  const archiveGrid = root.props.children.find(child => (child.type as { name?: string }).name === 'ArchiveGrid') as ReactElement
   const grid = await (archiveGrid.type as (props: object) => Promise<ReactElement>)(archiveGrid.props)
-  return grid.props as { entityName: string; timestampFields: { name: string; display: { label: string } }[] }
+  return grid.props as { entityName: string; entityConfig: EntityConfig; timestampFields: { name: string; display: { label: string } }[] }
 }
 
 test('the grid gets the singular name and the date fields of the catalog', async () => {
@@ -39,4 +38,8 @@ test('the grid gets the singular name and the date fields of the catalog', async
 test('an entity without those catalog keys keeps its config name and the core labels', async () => {
   expect(await gridProps({ ...posts, slug: 'items', names: { singular: 'item', plural: 'Items' } } as EntityConfig)).toMatchObject({ entityName: 'Item' })
   expect((await gridProps({ ...posts, slug: 'items', names: { singular: 'item', plural: 'Items' } } as EntityConfig)).timestampFields.map(f => f.display.label)).toEqual(['Created At', 'Updated At'])
+})
+
+test('the config the grid gets carries the names of the catalog (#724)', async () => {
+  expect((await gridProps(posts)).entityConfig.names.singular).toBe('publicación')
 })

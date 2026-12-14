@@ -1,0 +1,62 @@
+/**
+ * The public archive pages of a host with `cacheComponents` on (the Cache Components counterpart of
+ * public-archive-route; the host imports this module for them, see `ENTITY_MODULES.publicArchiveCc`).
+ *
+ * Same routes and metadata, different source (#724): a page of the plain listing is read in a `'use cache'` function,
+ * so a visit does not query the database and the page is part of the static shell, with its items in the HTML.
+ * Lifetime and tags as the item pages (`cacheLife({ stale: 300, revalidate: 3600, expire: 86400 })`, tag `entity:<slug>`,
+ * which a write of the entity revalidates). A read that fails throws inside the cached function, so a failure is never
+ * cached as an empty page.
+ */
+import { cacheLife, cacheTag } from 'next/cache'
+import type { EntityConfig } from '@nextsparkjs/core/lib/entities/types'
+import { readAnonymous, type ArchiveQuery } from '@nextsparkjs/core/components/public/entities/PublicEntityGrid'
+import type { ListEntityPage } from '@nextsparkjs/core/lib/api/entity/generic-handler'
+import { bindPublicArchiveRoutes } from './public-archive-route'
+
+/**
+ * A Next.js build registers a `'use cache'` function as a server reference, so whoever reaches it can call it with any
+ * arguments: it takes a plain identifier and numbers, checks them first and derives the rest from the entity's own config.
+ */
+const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/
+
+/** The public entities whose routes this process built, by slug: where a cached read finds the entity's config. */
+const archiveEntities = new Map<string, EntityConfig>()
+
+/** One page of an entity's published items in the plain listing's order (the page and the order are the cache key). */
+export async function readArchivePage(entitySlug: string, page: number, sortBy: string, sortOrder: string): Promise<ListEntityPage | null> {
+  'use cache'
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 })
+
+  if (typeof entitySlug !== 'string' || !IDENTIFIER.test(entitySlug) || !Number.isSafeInteger(page) || page < 1 || page > 99999 || typeof sortBy !== 'string' || !IDENTIFIER.test(sortBy)) return null
+  const entity = archiveEntities.get(entitySlug)
+  // Not an empty page: the entry would be cached under the key the page uses once it is registered. A throw is not cached.
+  if (!entity) throw new Error(`[readArchivePage] no route of this process serves the archive of "${entitySlug}"`)
+  if (entity.access?.public !== true) return null
+  cacheTag(`entity:${entitySlug}`)
+
+  const result = await readAnonymous(entity, { page, search: '', sortBy, sortOrder: sortOrder === 'asc' ? 'asc' : 'desc' })
+  if (!result) throw new Error(`[readArchivePage] the read of "${entitySlug}" was refused`)
+  // The JSON the API sends (dates as strings), which is what a cache entry holds
+  return JSON.parse(JSON.stringify(result))
+}
+
+const cached = bindPublicArchiveRoutes({
+  read(config: EntityConfig, query: ArchiveQuery) {
+    archiveEntities.set(config.slug, config)
+    return readArchivePage(config.slug, query.page, query.sortBy, query.sortOrder)
+  },
+})
+
+// The facade calls these when its module loads, so the entity is known before any request.
+const registering = <R,>(make: (config: EntityConfig) => R) => (config: EntityConfig) => {
+  archiveEntities.set(config.slug, config)
+  return make(config)
+}
+export const createPublicArchiveRoute = registering(cached.createPublicArchiveRoute)
+export const createPublicArchiveMetadata = registering(cached.createPublicArchiveMetadata)
+export const createPublicArchiveSearchRoute = registering(cached.createPublicArchiveSearchRoute)
+export const createPublicArchiveSearchMetadata = registering(cached.createPublicArchiveSearchMetadata)
+export const createPublicArchivePageRoute = registering(cached.createPublicArchivePageRoute)
+export const createPublicArchivePageMetadata = registering(cached.createPublicArchivePageMetadata)
+export const createPublicArchiveStaticParams = registering(cached.createPublicArchiveStaticParams)

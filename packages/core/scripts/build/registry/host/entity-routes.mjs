@@ -72,6 +72,8 @@ export const ENTITY_MODULES = Object.freeze({
   // The item pages of a host with `cacheComponents` on: same factories, `'use cache'` reads instead of `revalidate`.
   publicItemCc: `${CORE_ROUTES_SPECIFIER}_internal/public-item-route.cc`,
   publicArchive: `${CORE_ROUTES_SPECIFIER}_internal/public-archive-route`,
+  // The archive pages of a host with `cacheComponents` on: same factories, a `'use cache'` read of the pages instead of `revalidate`.
+  publicArchiveCc: `${CORE_ROUTES_SPECIFIER}_internal/public-archive-route.cc`,
   listMetadata: `${CORE_ROUTES_SPECIFIER}_internal/entity-list-metadata`,
   detailMetadata: `${CORE_ROUTES_SPECIFIER}_internal/entity-detail-metadata`,
   error: `${CORE_ROUTES_SPECIFIER}_internal/entity-error`,
@@ -242,6 +244,7 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
   // conformance fixture) or does not know keeps the module that works in either.
   const ccOnly = cacheComponents === true && modes.length === 0
   const publicItemModule = ccOnly && modules.publicItemCc ? modules.publicItemCc : modules.publicItem
+  const publicArchiveModule = ccOnly && modules.publicArchiveCc ? modules.publicArchiveCc : modules.publicArchive
   const detailModule = ccOnly && modules.detailCc ? modules.detailCc : modules.detail
   const editModule = ccOnly && modules.editCc ? modules.editCc : modules.edit
   const editFormModule = ccOnly && modules.editFormCc ? modules.editFormCc : modules.editForm
@@ -364,6 +367,30 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
       generated: true,
       entityRoute: { ...configSource.entity, reexport: [], ...extra, ...exportsSpec },
     })
+    // The archive of the entity (`<archive>`) and its pages (`<archive>/page/[page]`: page N, and `<archive>/page/search`, the variant, #724)
+    const archiveRoutes = (target, pagesTarget) => {
+      const archive = {
+        default: { factory: factory('createPublicArchiveRoute', publicArchiveModule), args: [config] },
+        named: [{ name: 'generateMetadata', factory: factory('createPublicArchiveMetadata', publicArchiveModule), args: [config] }],
+        literals: revalidates ? [{ name: 'revalidate', value: PUBLIC_REVALIDATE }] : [],
+      }
+      const pages = {
+        default: { factory: factory('createPublicArchivePageRoute', publicArchiveModule), args: [config] },
+        named: [
+          { name: 'generateMetadata', factory: factory('createPublicArchivePageMetadata', publicArchiveModule), args: [config] },
+          { name: 'generateStaticParams', factory: factory('createPublicArchiveStaticParams', publicArchiveModule), args: [config] },
+        ],
+        literals: revalidates ? [{ name: 'revalidate', value: PUBLIC_REVALIDATE }] : [],
+      }
+      // `<archive>/page/search` reads the request, so it is its own route without `revalidate` or static params: on an ISR host a
+      // page that revalidates cannot read the request (DYNAMIC_SERVER_USAGE)
+      const search = {
+        default: { factory: factory('createPublicArchiveSearchRoute', publicArchiveModule), args: [config] },
+        named: [{ name: 'generateMetadata', factory: factory('createPublicArchiveSearchMetadata', publicArchiveModule), args: [config] }],
+        literals: [],
+      }
+      return [publicComposed('page', target, archive), publicComposed('page', pagesTarget, pages), publicComposed('page', pagesTarget.replace('[page]', 'search'), search)]
+    }
     const hasArchive = hasValue(f.hasArchivePage, true)
     if (builder && basePath.state === 'value') {
       const path = String(basePath.value)
@@ -393,24 +420,13 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
       } else {
         routes.push(publicComposed('page', `(public)${path}/[...slug]/page.tsx`, item, { acceptsTemplate: true, absorbs: `(public)${path}/[slug]/page.tsx` }))
         if (hasArchive) {
-          routes.push(
-            publicComposed('page', `(public)${path}/page.tsx`, {
-              default: { factory: factory('createPublicArchiveRoute', modules.publicArchive), args: [config] },
-              named: [{ name: 'generateMetadata', factory: factory('createPublicArchiveMetadata', modules.publicArchive), args: [config] }],
-              literals: [],
-            })
-          )
+          routes.push(...archiveRoutes(`(public)${path}/page.tsx`, `(public)${path}/page/[page]/page.tsx`))
         }
       }
     } else if (hasArchive && hasValue(f.isPublic, true) && !hasValue(f.enabled, false)) {
-      routes.push(
-        publicComposed('page', `(public)/${entity.name}/[[...rest]]/page.tsx`, {
-          default: { factory: factory('createPublicArchiveRoute', modules.publicArchive), args: [config] },
-          named: [{ name: 'generateMetadata', factory: factory('createPublicArchiveMetadata', modules.publicArchive), args: [config] }],
-          literals: [],
-        // planHost serves it at `(public)/<entity>/page.tsx` instead when a project or plugin page is a dynamic route under it (#540)
-        }, { listOnlyUnderDynamic: true })
-      )
+      const [archive, ...pages] = archiveRoutes(`(public)/${entity.name}/[[...rest]]/page.tsx`, `(public)/${entity.name}/page/[page]/page.tsx`)
+      // planHost serves the archive at `(public)/<entity>/page.tsx` instead when a project or plugin page is a dynamic route under it (#540)
+      routes.push({ ...archive, entityRoute: { ...archive.entityRoute, listOnlyUnderDynamic: true } }, ...pages)
     }
   }
   for (const route of routes) {

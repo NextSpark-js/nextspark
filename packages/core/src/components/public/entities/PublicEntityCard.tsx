@@ -5,9 +5,6 @@
  * Focuses on clean, website-friendly presentation.
  */
 
-'use client'
-
-import { useTranslations, useLocale } from 'next-intl'
 import React from 'react'
 import Link from 'next/link'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../ui/card'
@@ -24,11 +21,14 @@ interface PublicEntityCardProps {
   className?: string
   /** The entity's singular name in the page's locale (#702); the config's name, else the slug, when not given. */
   entityName?: string
+  /** The locale dates and numbers are written in (the page's, from `getPublicLocale()`). */
+  locale: string
+  /** The `public.entities` translator of the page (`getPublicTranslations('public.entities')`). */
+  text: (key: string, values?: Record<string, string | number>) => string
 }
 
-export function PublicEntityCard({ entityConfig, entitySlug, basePath, data, className, entityName }: PublicEntityCardProps) {
-  const text = useTranslations('public.entities')
-  const locale = useLocale()
+/** A server component (#724): the card is in the page's HTML and ships no JavaScript of its own. */
+export function PublicEntityCard({ entityConfig, entitySlug, basePath, data, className, entityName, locale, text }: PublicEntityCardProps) {
   const entityId = data.id as string
 
   // Use entityConfig if available, otherwise use fallback logic
@@ -70,18 +70,18 @@ export function PublicEntityCard({ entityConfig, entitySlug, basePath, data, cla
 
   if (entityName) entityDisplayName = entityName
 
-  const createdAt = data.createdAt as string
+  const createdAt = data.createdAt as string | Date | undefined
 
-  // Format date
-  const formatDate = (dateString: string) => {
+  // Format date (the server read gives a Date, JSON a string)
+  const formatDate = (value: string | Date) => {
     try {
-      return new Date(dateString).toLocaleDateString(locale, {
+      return new Date(value).toLocaleDateString(locale, {
         year: 'numeric',
         month: 'short',
         day: 'numeric'
       })
     } catch {
-      return dateString
+      return String(value)
     }
   }
 
@@ -92,7 +92,7 @@ export function PublicEntityCard({ entityConfig, entitySlug, basePath, data, cla
     switch (field.type) {
       case 'date':
       case 'datetime':
-        return formatDate(value as string)
+        return formatDate(value as string | Date)
       case 'boolean':
         return value ? text('yes') : text('no')
       case 'number':

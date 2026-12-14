@@ -40,7 +40,8 @@ describe('expirePublicEntity', () => {
   it('expires the tag of a public entity without a base path, which a project page can cache its reads under', () => {
     expirePublicEntity({ slug: 'posts', access: { public: true } } as never)
     expect(tag).toHaveBeenCalledWith('entity:posts', { expire: 0 })
-    expect(path).not.toHaveBeenCalled()
+    // the archive and its pages are core's route at (public)/<slug>: an ISR host caches them by that path (#724)
+    expect(path).toHaveBeenCalledWith('/(public)/posts', 'layout')
   })
 
   it('leaves an entity without public pages alone', () => {

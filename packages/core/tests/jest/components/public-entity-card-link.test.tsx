@@ -4,12 +4,10 @@
  */
 import { render } from '@testing-library/react'
 
-jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key, useLocale: () => 'en' }))
-
 import { PublicEntityCard } from '@/core/components/public/entities/PublicEntityCard'
 
 const href = (props: { basePath?: string; entityConfig?: unknown }, data: Record<string, unknown>) =>
-  render(<PublicEntityCard entityConfig={(props.entityConfig ?? null) as never} entitySlug="posts" basePath={props.basePath} data={data} />).container
+  render(<PublicEntityCard entityConfig={(props.entityConfig ?? null) as never} entitySlug="posts" basePath={props.basePath} data={data} locale="en" text={key => key} />).container
     .querySelector('a')
     ?.getAttribute('href')
 

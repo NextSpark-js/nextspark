@@ -14,12 +14,13 @@ import type { EntityConfig } from '../../../src/lib/entities/types'
 const entity = (access: Record<string, unknown>, builder?: Record<string, unknown>) =>
   ({ slug: 'posts', fields: [], enabled: true, names: { singular: 'Post', plural: 'Posts' }, access: { public: true, ...access }, ui: { public: { hasArchivePage: true } }, builder }) as unknown as EntityConfig
 
-/** The props the route gives its grid: Route > Suspense > ArchiveGrid (async) > PublicEntityGrid. */
+/** The props the route gives its grid: Route > ArchiveGrid (async) > PublicEntityGrid. */
 async function gridProps(config: EntityConfig) {
   const root = createPublicArchiveRoute(config)({ searchParams: Promise.resolve({}) }) as ReactElement<{ children: ReactElement[] }>
-  const suspense = root.props.children.find(child => child.type === Suspense) as ReactElement<{ children: ReactElement<{ config: EntityConfig; searchParams: Promise<object> }> }>
-  const archiveGrid = suspense.props.children
-  const grid = await (archiveGrid.type as (props: unknown) => Promise<ReactElement<{ basePath?: string }>>)(archiveGrid.props)
+  // The plain archive renders its grid in place, with no boundary around it (#724)
+  expect(root.props.children.some(child => child.type === Suspense)).toBe(false)
+  const archiveGrid = root.props.children.find(child => (child.type as { name?: string }).name === 'ArchiveGrid') as ReactElement<{ config: EntityConfig }>
+  const grid = await (archiveGrid.type as (props: unknown) => Promise<ReactElement<{ basePath?: string; entityConfig?: EntityConfig }>>)(archiveGrid.props)
   return grid.props
 }
 
@@ -34,4 +35,9 @@ test('the deprecated builder base path is read too', async () => {
 test('an entity at the site root gets an empty base path, and one without a base path gets none', async () => {
   expect((await gridProps(entity({ basePath: '/' }))).basePath).toBe('')
   expect((await gridProps(entity({}))).basePath).toBeUndefined()
+})
+
+test('the grid is given the entity config of the route (localized by it), not left to look it up (#724)', async () => {
+  const config = entity({ basePath: '/blog' })
+  expect((await gridProps(config)).entityConfig).toMatchObject({ slug: 'posts', names: config.names })
 })
