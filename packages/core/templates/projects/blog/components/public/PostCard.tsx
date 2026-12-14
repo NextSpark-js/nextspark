@@ -3,7 +3,7 @@
 /**
  * Post Card Component
  *
- * Blog-style post card with featured image, category badge,
+ * Blog-style post card with featured image, category badge (text: the template has no category page, #511, #725),
  * title, excerpt, author info, and reading time.
  */
 
@@ -21,7 +21,6 @@ interface PostCardProps {
   excerpt?: string | null
   featuredImage?: string | null
   category?: string | null
-  categorySlug?: string | null
   authorName: string
   authorUsername?: string
   authorAvatar?: string | null
@@ -51,7 +50,6 @@ export function PostCard({
   excerpt,
   featuredImage,
   category,
-  categorySlug,
   authorName,
   authorUsername,
   authorAvatar,
@@ -95,13 +93,12 @@ export function PostCard({
         {/* Content */}
         <div data-cy={`post-card-content-${id}`} className="absolute bottom-0 left-0 right-0 p-6">
           {category && (
-            <Link
-              href={categorySlug ? `/category/${categorySlug}` : '#'}
+            <span
               data-cy={`post-card-category-${id}`}
-              className="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-primary text-primary-foreground mb-3 hover:bg-primary/90 transition-colors"
+              className="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-primary text-primary-foreground mb-3"
             >
               {category}
-            </Link>
+            </span>
           )}
 
           <Link href={postUrl} data-cy={`post-card-title-link-${id}`}>
@@ -236,13 +233,12 @@ export function PostCard({
       {/* Content */}
       <div data-cy={`post-card-content-${id}`} className="p-5">
         {category && (
-          <Link
-            href={categorySlug ? `/category/${categorySlug}` : '#'}
+          <span
             data-cy={`post-card-category-${id}`}
-            className="inline-block px-2 py-0.5 text-xs font-medium rounded bg-primary/10 text-primary mb-3 hover:bg-primary/20 transition-colors"
+            className="inline-block px-2 py-0.5 text-xs font-medium rounded bg-primary/10 text-primary mb-3"
           >
             {category}
-          </Link>
+          </span>
         )}
 
         <Link href={postUrl} data-cy={`post-card-title-link-${id}`}>

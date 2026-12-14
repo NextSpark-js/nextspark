@@ -24,3 +24,11 @@ test('a card with no author name shows the name it is given, not a fixed "Anonym
   expect(html).toContain('Anónimo')
   expect(html).not.toContain('Anonymous')
 })
+
+test('the category is text in every variant: the template has no /category page, so a link would be a 404 in the HTML (#725)', () => {
+  for (const variant of ['default', 'featured'] as const) {
+    const html = renderToStaticMarkup(<PostCard id="p1" title="T" slug="t" category="Finance" authorName="Ana" variant={variant} publishedAt="2026-01-02T00:00:00.000Z" />)
+    expect(html).toContain('>Finance</span>')
+    expect(html).not.toContain('/category/')
+  }
+})

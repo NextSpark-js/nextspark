@@ -23,7 +23,6 @@ export function PostCards({ posts, featured, t, headingless = false }: { posts: 
       excerpt={post.excerpt}
       featuredImage={post.featuredImage}
       category={post.category}
-      categorySlug={post.category?.toLowerCase().replace(/\s+/g, '-') || null}
       authorName={post.authorName || t('meta.anonymous')}
       authorUsername={post.authorUsername || undefined}
       authorAvatar={post.authorImage || undefined}
