@@ -86,7 +86,8 @@ test('clientKeys adds the project\'s own keys, and is not sent to the client', a
 test('a config that cannot be evaluated or holds a function keeps the whole import', async () => {
   const silent = console.warn
   const log = console.log
-  console.warn = console.log = () => {}
+  const lines = []
+  console.warn = console.log = (...args) => lines.push(args.join(' '))
   try {
     assert.equal(await load(`docs: { fn: () => 1 },`), null)
     assert.equal(await load(`docs: { when: new Date() },`), null)
@@ -95,6 +96,10 @@ test('a config that cannot be evaluated or holds a function keeps the whole impo
     console.warn = silent
     console.log = log
   }
+  // stagedRegistryBuild shows only the lines of a successful build that contain WARNING or ERROR
+  const bundled = lines.filter(line => line.includes('is bundled whole into the client'))
+  assert.equal(bundled.length, 3)
+  for (const line of bundled) assert.match(line, /WARNING: config\/app\.config\.ts is bundled whole/)
   const out = generateAppConfigClient(themes, { outputDir: '/x/.nextspark/registries', projectRoot: '/x' }, null)
   assert.match(out, /import \{ APP_CONFIG_OVERRIDES as projectAppConfigOverrides \} from '@\/config\/app\.config'/)
 })
