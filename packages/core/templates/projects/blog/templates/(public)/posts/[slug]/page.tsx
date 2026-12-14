@@ -21,7 +21,11 @@ import { lazyImages } from '@/lib/lazy-images'
 import { sanitizeBlockHtml } from '@nextsparkjs/core/lib/blocks/sanitize-html'
 import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
+import { JsonLd } from '@nextsparkjs/core/lib/seo/json-ld'
+import { resolveAppUrl } from '@nextsparkjs/core/lib/utils/base-url'
 import { ARTICLE_CSS } from '@/lib/article-css'
+import { postJsonLd } from '@/lib/json-ld'
+import { renderPostContent } from '@/lib/post-content'
 import { getPostAuthor, getPostCategories, getPublishedPostBySlug, getRelatedPosts, tagsOf } from '@/lib/public-posts'
 import { ReadingProgress } from '@/components/public/ReadingProgress'
 import { PostDate } from '@/components/public/PostDate'
@@ -43,67 +47,6 @@ function calculateReadTime(content: string): number {
   return Math.max(1, Math.ceil(words / wordsPerMinute))
 }
 
-const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-const renderInline = (text: string) =>
-  text
-    .replace(/`([^`]+)`/g, (_, code: string) => `<code>${escapeHtml(code)}</code>`)
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.+?)\*/g, '<em>$1</em>')
-
-/**
- * The post body as HTML. HTML (what the editor saves) is used as it is; markdown (the sample posts) is converted
- * block by block: headings, fenced code, bulleted and numbered lists (their items inside `<ul>`/`<ol>`, #512) and
- * paragraphs. The result is sanitized by the caller.
- */
-function renderContent(content: string): string {
-  if (!content) return ''
-
-  if (content.includes('<h') || content.includes('<p>')) {
-    return content
-  }
-
-  const html: string[] = []
-  const lines = content.replace(/\r\n/g, '\n').split('\n')
-  let paragraph: string[] = []
-  let list: { tag: 'ul' | 'ol'; items: string[] } | null = null
-  const flush = () => {
-    if (paragraph.length) html.push(`<p>${renderInline(paragraph.join(' '))}</p>`)
-    if (list) html.push(`<${list.tag}>${list.items.map(item => `<li>${renderInline(item)}</li>`).join('')}</${list.tag}>`)
-    paragraph = []
-    list = null
-  }
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]
-    if (line.trim().startsWith('```')) {
-      flush()
-      const code: string[] = []
-      while (++i < lines.length && !lines[i].trim().startsWith('```')) code.push(lines[i])
-      html.push(`<pre><code>${escapeHtml(code.join('\n'))}</code></pre>`)
-      continue
-    }
-    const heading = /^(#{1,6})\s+(.*)$/.exec(line)
-    const bullet = /^\s*[-*]\s+(.*)$/.exec(line)
-    const numbered = /^\s*\d+[.)]\s+(.*)$/.exec(line)
-    if (heading) {
-      flush()
-      html.push(`<h${heading[1].length}>${renderInline(heading[2])}</h${heading[1].length}>`)
-    } else if (bullet || numbered) {
-      const tag = bullet ? 'ul' : 'ol'
-      if (paragraph.length || (list && list.tag !== tag)) flush()
-      list ??= { tag, items: [] }
-      list.items.push((bullet ?? numbered)![1])
-    } else if (!line.trim()) {
-      flush()
-    } else {
-      if (list) flush()
-      paragraph.push(line.trim())
-    }
-  }
-  flush()
-  return html.join('')
-}
-
 function postDescription(post: { excerpt: string | null; content: string }): string {
   if (post.excerpt) return post.excerpt
   const text = post.content.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
@@ -114,7 +57,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params
   const post = await getPublishedPostBySlug(slug)
   if (!post) return { title: 'Post not found', robots: { index: false } }
-  return pageMetadata({ title: post.title, description: postDescription(post), path: `/posts/${encodeURIComponent(post.slug)}` })
+  return pageMetadata({
+    title: post.title,
+    description: postDescription(post),
+    path: `/posts/${encodeURIComponent(post.slug)}`,
+    type: 'article',
+    image: post.featuredImage,
+    publishedTime: post.publishedAt ?? post.createdAt,
+    modifiedTime: post.updatedAt,
+  })
 }
 
 export default function PostPage({ params }: PageProps) {
@@ -142,11 +93,21 @@ async function Post({ params }: PageProps) {
   ].flatMap(({ type, url }) => (url ? [{ type, url }] : []))
 
   const readTime = calculateReadTime(post.content)
+  const bodyHtml = await renderPostContent(post.content)
 
   return (
     <>
       {/* Reading Progress Bar */}
       <ReadingProgress />
+      <JsonLd
+        data={postJsonLd({
+          post,
+          author,
+          description: postDescription(post),
+          origin: resolveAppUrl().replace(/\/+$/, ''),
+          basePath: (process.env.__NEXT_ROUTER_BASEPATH || '').replace(/\/+$/, ''),
+        })}
+      />
 
       <article className="max-w-4xl mx-auto">
         {/* Back Link */}
@@ -244,7 +205,7 @@ async function Post({ params }: PageProps) {
         {/* The post body's typography, inline: a stylesheet import would be preloaded by every page that links to a post (#552) */}
         <style>{ARTICLE_CSS}</style>
         <div className="article-content">
-          <div dangerouslySetInnerHTML={{ __html: lazyImages(sanitizeBlockHtml(renderContent(post.content))) }} />
+          <div dangerouslySetInnerHTML={{ __html: lazyImages(sanitizeBlockHtml(bodyHtml)) }} />
         </div>
 
         {/* Divider */}

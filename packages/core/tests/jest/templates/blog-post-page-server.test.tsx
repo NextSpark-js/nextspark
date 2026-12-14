@@ -16,8 +16,12 @@ jest.mock('next/image', () => ({ __esModule: true, default: () => null }))
 const sanitizeBlockHtml = jest.fn((html: string) => html.replace(/<script[\s\S]*?<\/script>/g, ''))
 jest.mock('@nextsparkjs/core/lib/blocks/sanitize-html', () => ({ sanitizeBlockHtml: (html: string) => sanitizeBlockHtml(html) }))
 jest.mock('@nextsparkjs/core/lib/seo/page-metadata', () => ({
-  pageMetadata: (m: { title: string; description: string; path: string }) => ({ title: m.title, description: m.description, alternates: { canonical: m.path } }),
+  pageMetadata: (m: Record<string, unknown>) => ({ title: m.title, description: m.description, alternates: { canonical: m.path }, openGraph: { type: m.type, images: m.image ? [m.image] : [], publishedTime: m.publishedTime, modifiedTime: m.modifiedTime } }),
 }))
+// the body is rendered by lib/post-content (core's markdown pipeline, an ESM package this jest cannot load; tested in tests/node)
+const renderPostContent = jest.fn(async (content: string) => `<div data-rendered>${content}</div>`)
+jest.mock('@/lib/post-content', () => ({ renderPostContent: (content: string) => renderPostContent(content) }), { virtual: true })
+jest.mock('@/lib/json-ld', () => jest.requireActual('../../../templates/projects/blog/lib/json-ld'), { virtual: true })
 // the page's texts come from the template catalog: here a key shows as `{key}` so the test sees which one is read
 jest.mock('@nextsparkjs/core/lib/i18n/public-translations', () => ({ getPublicTranslations: async () => (key: string) => `{${key}}` }))
 // the old client page's own import: lets the suite reach its assertions
@@ -53,6 +57,7 @@ const post = {
   title: 'A post about caching',
   slug: 'a-post-about-caching',
   content: '<p>The body of the post.</p><script>globalThis.pwned = 1</script>',
+  updatedAt: '2026-01-05T00:00:00.000Z',
   excerpt: 'Why caching matters',
   featuredImage: null,
   category: null,
@@ -95,8 +100,9 @@ test('the server render carries the title, the body and the related posts, with 
   expect(html).toContain('A post about caching')
   expect(html).toContain('The body of the post.')
   expect(html).toContain('Another post')
-  expect(sanitizeBlockHtml).toHaveBeenCalledWith(post.content)
-  expect(html).not.toContain('<script')
+  expect(renderPostContent).toHaveBeenCalledWith(post.content)
+  expect(sanitizeBlockHtml).toHaveBeenCalledWith(`<div data-rendered>${post.content}</div>`)
+  expect(html).not.toContain('globalThis.pwned')
 })
 
 test('the categories and tags are links to their pages, encoded (#717)', async () => {
@@ -128,14 +134,30 @@ test('a post with no category and no tag shows neither', async () => {
   expect(html).not.toContain('post-taxonomy')
 })
 
-test('a markdown body gets its headings, paragraphs, code and lists, with the items inside their list (#512)', async () => {
-  const markdown = '# Title\n\nIntro with **bold** and `a<b>`.\n\n## Points\n\n- one\n- two\n\n1. first\n2. second\n\n```ts\nconst x = 1 < 2\n```\n\nThe end.'
-  getPublishedPostBySlug.mockResolvedValue({ ...post, content: markdown })
+test('the body shown is what renderPostContent made of the content, sanitised after it (#725)', async () => {
+  getPublishedPostBySlug.mockResolvedValue({ ...post, content: '# Title\n\nmarkdown' })
   await renderPost(post.slug)
-  expect(sanitizeBlockHtml).toHaveBeenLastCalledWith(
-    '<h1>Title</h1><p>Intro with <strong>bold</strong> and <code>a&lt;b&gt;</code>.</p><h2>Points</h2>' +
-      '<ul><li>one</li><li>two</li></ul><ol><li>first</li><li>second</li></ol><pre><code>const x = 1 &lt; 2</code></pre><p>The end.</p>',
-  )
+  expect(renderPostContent).toHaveBeenLastCalledWith('# Title\n\nmarkdown')
+  expect(sanitizeBlockHtml).toHaveBeenLastCalledWith('<div data-rendered># Title\n\nmarkdown</div>')
+})
+
+test('the post emits a BlogPosting JSON-LD that parses, with its author, dates and image, and cannot be closed by the post text (#725)', async () => {
+  getPublishedPostBySlug.mockResolvedValue({ ...post, title: '</script><b>x</b>', featuredImage: '/api/v1/media/files/1.png' })
+  const html = renderToStaticMarkup(await renderPost(post.slug))
+  const scripts = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+  expect(scripts).toHaveLength(1)
+  const data = JSON.parse(scripts[0][1])
+  expect(data).toMatchObject({
+    '@type': 'BlogPosting',
+    headline: '</script><b>x</b>',
+    description: 'Why caching matters',
+    datePublished: '2026-01-02T00:00:00.000Z',
+    dateModified: '2026-01-05T00:00:00.000Z',
+    author: { '@type': 'Person', name: 'Lucia Perez' },
+  })
+  expect(data.author.url).toMatch(/\/author\/lucia_p$/)
+  expect(data.image).toMatch(/^https?:\/\/.*\/api\/v1\/media\/files\/1\.png$/)
+  expect(scripts[0][1]).not.toContain('</script')
 })
 
 test('the post page carries the article styles inline, and imports no stylesheet that a link to a post would preload (#552)', async () => {
@@ -168,6 +190,12 @@ test('a slug with no published post is a notFound(), and the related posts are n
 test('generateMetadata gives the post its own title and description', async () => {
   const metadata = await postPage.generateMetadata({ params: params(post.slug) })
   expect(metadata).toMatchObject({ title: 'A post about caching', description: 'Why caching matters' })
+})
+
+test('generateMetadata makes the post an article with its image and times (#725)', async () => {
+  getPublishedPostBySlug.mockResolvedValue({ ...post, featuredImage: '/api/v1/media/files/1.png' })
+  const metadata = await postPage.generateMetadata({ params: params(post.slug) })
+  expect(metadata.openGraph).toMatchObject({ type: 'article', images: ['/api/v1/media/files/1.png'], publishedTime: post.publishedAt, modifiedTime: '2026-01-05T00:00:00.000Z' })
 })
 
 test('generateMetadata of an unknown slug is not indexed', async () => {
