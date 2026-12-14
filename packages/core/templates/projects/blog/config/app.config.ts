@@ -13,7 +13,9 @@ export const APP_CONFIG_OVERRIDES = {
   // APPLICATION METADATA
   // =============================================================================
   app: {
-    name: 'Blog Platform',
+    // The blog's name and description: the navbar, footer, titles, og:site_name, feed and llms.txt read them
+    name: 'My Blog',
+    description: 'Thoughts, stories, and ideas',
     version: '2.0.0',
   },
 
@@ -124,7 +126,8 @@ export const APP_CONFIG_OVERRIDES = {
   // =============================================================================
   docs: {
     enabled: true,
-    publicAccess: true,
+    // Off: a blog has no public documentation, and an empty /docs page is thin content for search engines (/docs asks for a session)
+    publicAccess: false,
     searchEnabled: true,
     breadcrumbs: true,
     public: {

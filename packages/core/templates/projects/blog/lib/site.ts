@@ -1,0 +1,14 @@
+/**
+ * The blog's identity, read from the project's config (`app.name` and `app.description` of config/app.config.ts, or
+ * NEXT_PUBLIC_APP_NAME): the navbar, the footer, the titles, `og:site_name`, the feed and `llms.txt` all use it (#725).
+ */
+import { APP_NAME } from '@nextsparkjs/core/lib/config/public-config-client'
+import { APP_CONFIG_MERGED } from '@nextsparkjs/core/lib/config/config-client'
+
+export const SITE_NAME = APP_NAME
+
+/** The configured description; `fallback` (a translated sentence) when the project sets none or keeps core's placeholder. */
+export function siteDescription(fallback: string): string {
+  const configured = APP_CONFIG_MERGED.app.description?.trim()
+  return configured && configured !== 'Application' ? configured : fallback
+}

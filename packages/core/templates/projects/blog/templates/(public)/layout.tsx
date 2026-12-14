@@ -10,10 +10,11 @@
 
 import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
 import { withBasePath } from '@nextsparkjs/core/lib/base-path'
-import { BLOG_TITLE, FEED_PATH } from '@/lib/feed'
+import { FEED_PATH } from '@/lib/feed'
 import { BlogNavbar } from '@/components/public/BlogNavbar'
 import { BlogFooter } from '@/components/public/BlogFooter'
 import { CopyrightYear } from '@/components/public/CopyrightYear'
+import { SITE_NAME } from '@/lib/site'
 
 interface BlogLayoutProps {
   children: React.ReactNode
@@ -29,11 +30,11 @@ export default async function BlogLayout({ children }: BlogLayoutProps) {
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Feed discovery (#721): a <link> in a server component is hoisted into <head>; the pages' own `alternates` metadata would replace one set here */}
-      <link rel="alternate" type="application/rss+xml" title={BLOG_TITLE} href={withBasePath(FEED_PATH)} />
+      <link rel="alternate" type="application/rss+xml" title={SITE_NAME} href={withBasePath(FEED_PATH)} />
 
       {/* Navigation */}
       <BlogNavbar
-        blogTitle={BLOG_TITLE}
+        blogTitle={SITE_NAME}
         navLinks={NAV_LINKS}
       />
 
@@ -44,8 +45,8 @@ export default async function BlogLayout({ children }: BlogLayoutProps) {
 
       {/* Footer */}
       <BlogFooter
-        blogTitle={BLOG_TITLE}
-        authorName="Your Name"
+        blogTitle={SITE_NAME}
+        authorName={SITE_NAME}
         showNewsletter={false}
         description={t('footer.description')}
         labels={{
