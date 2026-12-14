@@ -181,3 +181,8 @@ test('the blog template ships invitation-only, the wizard shows it, and the defa
     fs.rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('the wizard hands the selected template to buildConfig, or the summary shows the wrong registration (#721)', () => {
+  const source = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/wizard/index.ts'), 'utf8')
+  assert.match(source, /buildConfig\(projectInfo,\s*\{[^}]*theme:\s*selectedTheme/)
+})
