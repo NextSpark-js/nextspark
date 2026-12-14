@@ -13,9 +13,10 @@ export const APP_CONFIG_OVERRIDES = {
   // APPLICATION METADATA
   // =============================================================================
   app: {
-    // The blog's name and description: the navbar, footer, titles, og:site_name, feed and llms.txt read them
+    // The blog's name: the navbar, footer, titles, og:site_name, feed and llms.txt read it. The description of the home and
+    // llms.txt is the translated `blog.publicFeed.subtitle`; set `description` here to replace it (it is part of the client
+    // config, so it adds its few bytes to every page)
     name: 'My Blog',
-    description: 'Thoughts, stories, and ideas',
     version: '2.0.0',
   },
 
