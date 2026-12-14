@@ -102,7 +102,7 @@ export function Combobox({
             aria-expanded={open}
             className={cn(
               "w-full justify-between",
-              showClear && "pr-14",
+              showClear && "has-[>svg]:pr-14",
               disabled && "opacity-50 cursor-not-allowed",
               className
             )}

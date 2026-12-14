@@ -11,6 +11,8 @@ import { describe, test, expect, jest } from '@jest/globals'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { Combobox } from '@/core/components/ui/combobox'
 import { TimezoneSelect } from '@/core/components/ui/timezone-select'
+import { CountrySelect } from '@/core/components/ui/country-select'
+import { CurrencySelect } from '@/core/components/ui/currency-select'
 
 const options = [
   { value: 'a', label: 'Option A' },
@@ -65,5 +67,22 @@ describe('Combobox (#90)', () => {
     // Button's default size sets `has-[>svg]:px-3`; a plain `pl-10` loses to it
     expect(trigger).toHaveClass('has-[>svg]:pl-10')
     expect(trigger).not.toHaveClass('pl-10')
+  })
+
+  test.each([
+    ['CountrySelect', <CountrySelect value="US" onChange={() => {}} />],
+    ['CurrencySelect', <CurrencySelect value="USD" onChange={() => {}} />],
+  ])('%s leaves room for its icon with a selector as specific as the Button padding (#727)', (_name, element) => {
+    render(element)
+    const trigger = screen.getByRole('combobox')
+    expect(trigger).toHaveClass('has-[>svg]:pl-10')
+    expect(trigger).not.toHaveClass('pl-10')
+  })
+
+  test('a clearable Combobox reserves room for the clear control with a selector as specific as the Button padding (#727)', () => {
+    render(<Combobox options={options} value="a" onChange={() => {}} clearable />)
+    const trigger = screen.getByRole('combobox')
+    expect(trigger).toHaveClass('has-[>svg]:pr-14')
+    expect(trigger).not.toHaveClass('pr-14')
   })
 })
