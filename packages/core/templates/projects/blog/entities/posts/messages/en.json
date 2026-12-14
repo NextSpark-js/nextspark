@@ -242,7 +242,6 @@
         "italic": "Italic (Ctrl+I)",
         "underline": "Underline (Ctrl+U)",
         "strikeThrough": "Strikethrough",
-        "heading1": "Heading 1",
         "heading2": "Heading 2",
         "heading3": "Heading 3",
         "bulletList": "Bullet List",
@@ -258,8 +257,9 @@
         "placeholder": "Start writing...",
         "enterUrl": "Enter URL:",
         "enterImageUrl": "Enter image URL:",
-        "shortcuts": "Shortcuts: # H1, ## H2, ### H3, - List, 1. Numbered, > Quote",
-        "words": "{count, plural, one {# word} other {# words}}"
+        "shortcuts": "Shortcuts: ## H2, ### H3, - List, 1. Numbered, > Quote",
+        "words": "{count, plural, one {# word} other {# words}}",
+        "enterImageAlt": "Describe the image (alt text):"
       },
       "image": {
         "clickToUpload": "Click to upload",

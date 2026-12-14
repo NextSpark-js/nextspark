@@ -17,6 +17,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowLeft, Calendar, Clock, Share2, Bookmark } from 'lucide-react'
+import { lazyImages } from '@/lib/lazy-images'
 import { sanitizeBlockHtml } from '@nextsparkjs/core/lib/blocks/sanitize-html'
 import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
@@ -243,7 +244,7 @@ async function Post({ params }: PageProps) {
         {/* The post body's typography, inline: a stylesheet import would be preloaded by every page that links to a post (#552) */}
         <style>{ARTICLE_CSS}</style>
         <div className="article-content">
-          <div dangerouslySetInnerHTML={{ __html: sanitizeBlockHtml(renderContent(post.content)) }} />
+          <div dangerouslySetInnerHTML={{ __html: sanitizeBlockHtml(lazyImages(renderContent(post.content))) }} />
         </div>
 
         {/* Divider */}

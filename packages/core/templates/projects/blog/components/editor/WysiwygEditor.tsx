@@ -21,7 +21,6 @@ import {
   Italic,
   Underline,
   Strikethrough,
-  Heading1,
   Heading2,
   Heading3,
   List,
@@ -65,7 +64,6 @@ const TOOLBAR_GROUPS: ToolbarButton[][] = [
     { icon: <Strikethrough className="h-4 w-4" />, command: 'strikeThrough', label: 'strikeThrough' },
   ],
   [
-    { icon: <Heading1 className="h-4 w-4" />, command: 'formatBlock', value: 'h1', label: 'heading1' },
     { icon: <Heading2 className="h-4 w-4" />, command: 'formatBlock', value: 'h2', label: 'heading2' },
     { icon: <Heading3 className="h-4 w-4" />, command: 'formatBlock', value: 'h3', label: 'heading3' },
   ],
@@ -165,6 +163,12 @@ export function WysiwygEditor({
     document.execCommand('insertHTML', false, sanitizePostHtml(html))
   }, [])
 
+  const insertImage = useCallback((img: HTMLImageElement) => {
+    editorRef.current?.focus()
+    document.execCommand('insertHTML', false, img.outerHTML)
+    if (editorRef.current) onChange(editorRef.current.innerHTML)
+  }, [onChange])
+
   const execCommand = useCallback((command: string, value?: string) => {
     if (command === 'createLink') {
       const url = prompt(t('enterUrl'))
@@ -172,9 +176,29 @@ export function WysiwygEditor({
         document.execCommand('createLink', false, url)
       }
     } else if (command === 'insertImage') {
-      const url = prompt(t('enterImageUrl'))
-      if (url) {
-        document.execCommand('insertImage', false, url)
+      // an image without a description is not inserted: the alt text is what a search engine and a screen reader read
+      const url = prompt(t('enterImageUrl'))?.trim()
+      const alt = url ? prompt(t('enterImageAlt'))?.trim() : ''
+      if (url && alt) {
+        const img = document.createElement('img')
+        img.src = url
+        img.alt = alt
+        img.setAttribute('loading', 'lazy')
+        img.setAttribute('decoding', 'async')
+        // the size, when the browser can read it, so the page does not jump when the image arrives
+        const probe = new window.Image() // `Image` is the toolbar icon here
+        let inserted = false
+        const insert = () => {
+          if (inserted) return
+          inserted = true
+          if (probe.naturalWidth && probe.naturalHeight) { img.setAttribute('width', String(probe.naturalWidth)); img.setAttribute('height', String(probe.naturalHeight)) }
+          insertImage(img)
+        }
+        probe.onload = insert
+        probe.onerror = insert
+        setTimeout(insert, 3000) // a slow host does not hold the insertion back
+        probe.src = url
+        return
       }
     } else if (command === 'formatBlock' && value) {
       document.execCommand('formatBlock', false, `<${value}>`)
@@ -189,7 +213,7 @@ export function WysiwygEditor({
 
     // Keep focus on editor
     editorRef.current?.focus()
-  }, [onChange, t])
+  }, [onChange, t, insertImage])
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     // Keyboard shortcuts
@@ -230,11 +254,8 @@ export function WysiwygEditor({
         if (offset <= 3) {
           const line = text.substring(0, offset)
 
-          if (line === '#') {
-            e.preventDefault()
-            selection.anchorNode.textContent = text.substring(1)
-            execCommand('formatBlock', 'h1')
-          } else if (line === '##') {
+          // no `#` shortcut: the post's title is its only h1
+          if (line === '##') {
             e.preventDefault()
             selection.anchorNode.textContent = text.substring(2)
             execCommand('formatBlock', 'h2')

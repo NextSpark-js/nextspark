@@ -242,7 +242,6 @@
         "italic": "Cursiva (Ctrl+I)",
         "underline": "Subrayado (Ctrl+U)",
         "strikeThrough": "Tachado",
-        "heading1": "Título 1",
         "heading2": "Título 2",
         "heading3": "Título 3",
         "bulletList": "Lista con viñetas",
@@ -258,8 +257,9 @@
         "placeholder": "Empieza a escribir...",
         "enterUrl": "Escribe la URL:",
         "enterImageUrl": "Escribe la URL de la imagen:",
-        "shortcuts": "Atajos: # H1, ## H2, ### H3, - Lista, 1. Numerada, > Cita",
-        "words": "{count, plural, one {# palabra} other {# palabras}}"
+        "shortcuts": "Atajos: ## H2, ### H3, - Lista, 1. Numerada, > Cita",
+        "words": "{count, plural, one {# palabra} other {# palabras}}",
+        "enterImageAlt": "Describe la imagen (texto alternativo):"
       },
       "image": {
         "clickToUpload": "Haz clic para subir",

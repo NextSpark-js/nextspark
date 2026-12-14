@@ -22,6 +22,7 @@ jest.mock('@nextsparkjs/core/lib/seo/page-metadata', () => ({
 jest.mock('@nextsparkjs/core/lib/i18n/public-translations', () => ({ getPublicTranslations: async () => (key: string) => `{${key}}` }))
 // the old client page's own import: lets the suite reach its assertions
 jest.mock('@/lib/sanitize-post-html', () => ({ sanitizePostHtml: (html: string) => html }), { virtual: true })
+jest.mock('@/lib/lazy-images', () => jest.requireActual('../../../templates/projects/blog/lib/lazy-images'), { virtual: true })
 jest.mock('@/lib/article-css', () => ({ ARTICLE_CSS: '.article-content{margin:0}' }), { virtual: true })
 jest.mock('@/components/public/ReadingProgress', () => ({ ReadingProgress: () => null }), { virtual: true })
 jest.mock('@/components/public/PostDate', () => ({ PostDate: ({ value }: { value: string }) => <time>date:{value}</time> }), { virtual: true })
@@ -109,6 +110,15 @@ test('the categories and tags are links to their pages, encoded (#717)', async (
   expect(html).toContain('href="/tag/machine%20learning"')
   expect(html).toContain('>#machine learning</a>')
   expect(getPostCategories).toHaveBeenCalledWith('p1')
+})
+
+test('the images of the body load lazily and decode async, and keep the size and the loading the author set (#717)', async () => {
+  getPublishedPostBySlug.mockResolvedValue({ ...post, content: '<p>x</p><img src="/a.png" alt="A"><img src="/b.png" alt="B" width="640" height="480"><img src="/c.png" alt="C" loading="eager" /><img src="/d.png" alt="D" decoding="sync">' })
+  const html = renderToStaticMarkup(await renderPost(post.slug))
+  expect(html).toContain('<img src="/a.png" alt="A" loading="lazy" decoding="async">')
+  expect(html).toContain('<img src="/b.png" alt="B" width="640" height="480" loading="lazy" decoding="async">')
+  expect(html).toContain('<img src="/c.png" alt="C" loading="eager" decoding="async" />')
+  expect(html).toContain('<img src="/d.png" alt="D" decoding="sync" loading="lazy">')
 })
 
 test('a post with no category and no tag shows neither', async () => {
