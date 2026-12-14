@@ -138,48 +138,26 @@ A top-level `og` segment is a route of its own: a page-builder page with the slu
 
 ## JSON-LD
 
-Structured data goes in a `<script type="application/ld+json">` in the page. Escape `<` so a title cannot close the tag:
+Structured data goes in a `<script type="application/ld+json">` in the page. Core ships the element, `JsonLd` from `@nextsparkjs/core/lib/seo/json-ld`, which writes `<`, `>`, `&` and the line separators as `\uXXXX` escapes, so a title or a bio cannot close the tag:
 
 ```tsx
-// lib/seo/json-ld.tsx
-export function JsonLd({ data }: { data: Record<string, unknown> }) {
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />
-}
+import { JsonLd } from '@nextsparkjs/core/lib/seo/json-ld'
+
+<JsonLd data={{ '@context': 'https://schema.org', '@type': 'Person', name: 'Ada' }} />
 ```
 
-A post (`BlogPosting`) in the blog template, next to the content:
+The blog template does this for every post (`BlogPosting`: `headline`, `description`, `image`, `datePublished`, `dateModified`, `author` and `mainEntityOfPage`) and for every author page (`Person`), with the data built in its `lib/json-ld.ts`. The post page in short:
 
 ```tsx
-// templates/(public)/blog/[slug]/page.tsx (excerpt)
-import { notFound } from 'next/navigation'
-import { withBasePath } from '@nextsparkjs/core/lib/base-path'
-import { PostsService } from '@/entities/posts/posts.service'
-import { JsonLd } from '@/lib/seo/json-ld'
+// templates/(public)/posts/[slug]/page.tsx (excerpt)
+import { JsonLd } from '@nextsparkjs/core/lib/seo/json-ld'
+import { postJsonLd } from '@/lib/json-ld'
 
-export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params
-  const post = await PostsService.getPublishedBySlug(slug)
-  if (!post) notFound()
-
-  const origin = (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/+$/, '')
-  return (
-    <>
-      <JsonLd
-        data={{
-          '@context': 'https://schema.org',
-          '@type': 'BlogPosting',
-          headline: post.title,
-          description: post.excerpt,
-          image: post.featuredImage,
-          datePublished: post.createdAt,
-          mainEntityOfPage: `${origin}${withBasePath(`/blog/${post.slug}`)}`,
-        }}
-      />
-      {/* the post's content */}
-    </>
-  )
-}
+// inside the post component, once `post` and `author` are read
+<JsonLd data={postJsonLd({ post, author, origin: resolveAppUrl(), basePath })} />
 ```
+
+The same page passes `type: 'article'`, `image`, `publishedTime` and `modifiedTime` to `pageMetadata` for `og:image`, `og:type` and the large Twitter card.
 
 A page-builder page uses `@type: 'WebPage'` with `name` and `url`. Describe the organization once, in the home page. Check the result with Google's Rich Results Test; the markup must match what a visitor sees on the page.
 
