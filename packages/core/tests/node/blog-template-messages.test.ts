@@ -141,11 +141,11 @@ test('every public read of a post requires status published, so a draft that kee
     const source = fs.readFileSync(path.join(BLOG, file), 'utf8')
     assert.match(source, /status\s*=\s*'published'/, `${file} reads posts without the published rule`)
   }
-  // the post page read, the related-posts read and the shared rule of the feed (#721) and the category and tag pages each
-  // carry it, and those reads use that rule
+  // the post page read, the related-posts read, the feed read (#721) and the shared rule of the category and tag pages each
+  // carry it, and those pages use that rule
   const lib = fs.readFileSync(path.join(BLOG, 'lib/public-posts.ts'), 'utf8')
-  assert.equal((lib.match(/status = 'published'/g) ?? []).length, 3)
-  assert.equal((lib.match(/\$\{PUBLIC_POST\}/g) ?? []).length, 4) // the feed, both lists, and the category's name (a category with no public post is not found)
+  assert.equal((lib.match(/status = 'published'/g) ?? []).length, 4)
+  assert.equal((lib.match(/\$\{PUBLIC_POST\}/g) ?? []).length, 3) // both lists, and the category's name (a category with no public post is not found)
 })
 
 // #717: the create and edit pages of the dashboard, and the editor components they use, read their texts from the catalog in

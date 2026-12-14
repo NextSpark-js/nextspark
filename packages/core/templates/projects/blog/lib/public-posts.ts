@@ -53,7 +53,7 @@ const POSTS_TAG = 'entity:posts'
 const CATEGORIES_TAG = 'entity:categories'
 const MAX_SLUG_LENGTH = 200
 const MAX_RELATED = 12
-/** The rule of every public read of a post (the feed, the category and tag pages): published, and a date that has come or none. */
+/** The rule of every public read of a post (the category and tag pages, whose queries alias `posts` as `p`): published, and a date that has come or none. */
 const PUBLIC_POST = `p.status = 'published' AND (p."publishedAt" IS NULL OR p."publishedAt" <= NOW())`
 
 // A 'use cache' function is a server reference: its arguments are the cache key, so they are checked before anything else.
@@ -136,8 +136,8 @@ export async function getFeedPosts(): Promise<FeedPost[]> {
 
   return queryWithRLS<FeedPost>(
     `SELECT id, title, slug, excerpt, content, "publishedAt", "createdAt"
-     FROM posts p
-     WHERE ${PUBLIC_POST}
+     FROM posts
+     WHERE status = 'published' AND ("publishedAt" IS NULL OR "publishedAt" <= NOW())
      ORDER BY "publishedAt" DESC NULLS LAST, "createdAt" DESC
      LIMIT $1`,
     [FEED_MAX_ITEMS],
