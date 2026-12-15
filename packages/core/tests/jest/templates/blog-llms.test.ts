@@ -69,3 +69,21 @@ test('indented blocks and unclosed fences are not recognised as code: their tags
 test('editor content with a bare first line is converted whole, with a code span inside a tag', () => {
   expect(contentToMarkdown('Intro<h2>Use `npm` now</h2>')).toBe('Intro\n\n## Use `npm` now')
 })
+
+test('a code block of the editor keeps its lines: <br> inside <pre> is a line break (#725)', () => {
+  const md = contentToMarkdown('<p>Run:</p><pre># install<br>npm i x &lt;y&gt;<br><br>done</pre>')
+  expect(md).toBe('Run:\n\n```\n# install\nnpm i x <y>\n\ndone\n```')
+  expect(contentToMarkdown('Intro<h2>T</h2><pre>a<br/>b</pre>')).toContain('```\na\nb\n```')
+})
+
+test('llms-full.txt lowers the post\'s headings but not a # comment inside a code fence', () => {
+  const text = buildLlmsFullTxt({
+    ...base,
+    posts: [{ title: 'T', slug: 's', excerpt: null, content: '# Head\n\n```sh\n# install\nnpm i\n```\n\n~~~\n# tilde\n~~~\n\n## Two', publishedAt: null, createdAt: '2026-01-01T00:00:00.000Z', authorName: null }],
+  })
+  expect(text).toContain('\n## Head\n')
+  expect(text).toContain('\n### Two\n')
+  expect(text).toContain('```sh\n# install\nnpm i\n```')
+  expect(text).toContain('~~~\n# tilde\n~~~')
+  expect(text).not.toContain('## install')
+})

@@ -41,7 +41,7 @@ const TAG = /<\/?[a-z][a-z0-9-]*(?:\s[^>]*)?\/?>/gi
 function htmlToMarkdown(html: string): string {
   // ponytail: regex conversion of the editor's own markup; a library (turndown) if posts start to carry tables or nested lists
   return html
-    .replace(/<pre[^>]*>\s*(?:<code[^>]*>)?([\s\S]*?)(?:<\/code>)?\s*<\/pre>/gi, (_, code: string) => `\n\n\`\`\`\n${code.replace(TAG, '')}\n\`\`\`\n\n`)
+    .replace(/<pre[^>]*>\s*(?:<code[^>]*>)?([\s\S]*?)(?:<\/code>)?\s*<\/pre>/gi, (_, code: string) => `\n\n\`\`\`\n${code.replace(/<br\s*\/?>/gi, '\n').replace(TAG, '')}\n\`\`\`\n\n`)
     .replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, n: string, text: string) => `\n\n${'#'.repeat(Number(n))} ${text.replace(TAG, '')}\n\n`)
     .replace(/<a\s[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_, href: string, text: string) => `[${text.replace(TAG, '')}](${href})`)
     .replace(/<img\s[^>]*?src="([^"]*)"[^>]*?(?:alt="([^"]*)")?[^>]*>/gi, (_, src: string, alt = '') => `![${alt}](${src})`)
@@ -106,8 +106,8 @@ export function buildLlmsFullTxt({ name, description, posts, origin, basePath = 
       ...(date ? [`Published: ${date}`] : []),
       ...(post.authorName ? [`Author: ${oneLine(post.authorName)}`] : []),
       '',
-      // the post's own headings sit under its title
-      contentToMarkdown(post.content).replace(/^#{1,5} /gm, m => `#${m}`),
+      // the post's own headings sit under its title (a `#` comment inside a code fence is not a heading)
+      outsideCode(contentToMarkdown(post.content), text => text.replace(/^#{1,5} /gm, m => `#${m}`)),
     ].join('\n')
   })
   return [`# ${oneLine(name)}`, '', `> ${oneLine(description)}`, '', ...sections.flatMap(section => [section, '', '---', ''])].join('\n')
