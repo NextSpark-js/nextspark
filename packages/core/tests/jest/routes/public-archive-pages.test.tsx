@@ -3,6 +3,8 @@
  * every page's canonical is its own path, and the host prerenders the pages that exist.
  */
 const catalog: Record<string, string> = { 'public.route.browseAll': 'Browse {entities}' }
+const connection = jest.fn()
+jest.mock('next/server', () => ({ connection: () => connection() }))
 jest.mock('next/navigation', () => ({ notFound: () => { throw new Error('NEXT_NOT_FOUND') } }))
 jest.mock('@nextsparkjs/core/components/public/entities/PublicEntityGrid', () => ({ PublicEntityGrid: () => null, readAnonymous: jest.fn() }))
 jest.mock('@nextsparkjs/core/lib/seo/page-metadata', () => ({ pageMetadata: ({ path, title }: { path: string; title: string }) => ({ title, alternates: { canonical: path } }) }))
@@ -81,4 +83,31 @@ test('the host prerenders the pages that exist (at most 100), and page 1 when th
 test('an archive at the entity\'s own path (no base path) uses /<slug> for its pages', async () => {
   const own = { ...config, access: { public: true } } as unknown as EntityConfig
   expect(await routes.createPublicArchivePageMetadata(own)({ params: Promise.resolve({ page: '2' }) })).toMatchObject({ alternates: { canonical: '/posts/page/2' } })
+})
+
+describe('no database while building (#724)', () => {
+  const phase = process.env.NEXT_PHASE
+  afterEach(() => { process.env.NEXT_PHASE = phase })
+  const query = { page: 1, search: '', sortBy: 'createdAt', sortOrder: 'desc' }
+
+  test('a page whose read fails is left for its first request, and the list of pages falls back to page 1', async () => {
+    process.env.NEXT_PHASE = 'phase-production-build'
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    read.mockRejectedValue(new Error('connect ECONNREFUSED 127.0.0.1:5432'))
+    const props = await gridProps('2')
+    await expect((props.read as (q: typeof query) => Promise<unknown>)(query)).rejects.toThrow('ECONNREFUSED')
+    expect(connection).toHaveBeenCalled()
+    expect(await routes.createPublicArchiveStaticParams(config)()).toEqual([{ page: '1' }])
+    expect(warn.mock.calls.some(([line]) => String(line).includes('/blog') && String(line).includes('first request'))).toBe(true)
+    warn.mockRestore()
+  })
+
+  test('at request time the same failure is just an error', async () => {
+    process.env.NEXT_PHASE = 'phase-production-server'
+    connection.mockClear()
+    read.mockRejectedValue(new Error('down'))
+    const props = await gridProps('2')
+    await expect((props.read as (q: typeof query) => Promise<unknown>)(query)).rejects.toThrow('down')
+    expect(connection).not.toHaveBeenCalled()
+  })
 })

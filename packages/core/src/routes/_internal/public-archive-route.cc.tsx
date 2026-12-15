@@ -12,6 +12,7 @@ import { cacheLife, cacheTag } from 'next/cache'
 import type { EntityConfig } from '@nextsparkjs/core/lib/entities/types'
 import { readAnonymous, type ArchiveQuery } from '@nextsparkjs/core/components/public/entities/PublicEntityGrid'
 import type { ListEntityPage } from '@nextsparkjs/core/lib/api/entity/generic-handler'
+import { deferWhileBuilding, type DeferredRead } from '@nextsparkjs/core/lib/build-phase-read'
 import { bindPublicArchiveRoutes } from './public-archive-route'
 
 /**
@@ -24,7 +25,7 @@ const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/
 const archiveEntities = new Map<string, EntityConfig>()
 
 /** One page of an entity's published items in the plain listing's order (the page and the order are the cache key). */
-export async function readArchivePage(entitySlug: string, page: number, sortBy: string, sortOrder: string): Promise<ListEntityPage | null> {
+export async function readArchivePage(entitySlug: string, page: number, sortBy: string, sortOrder: string): Promise<ListEntityPage | DeferredRead | null> {
   'use cache'
   cacheLife({ stale: 300, revalidate: 3600, expire: 86400 })
 
@@ -35,8 +36,14 @@ export async function readArchivePage(entitySlug: string, page: number, sortBy: 
   if (entity.access?.public !== true) return null
   cacheTag(`entity:${entitySlug}`)
 
-  const result = await readAnonymous(entity, { page, search: '', sortBy, sortOrder: sortOrder === 'asc' ? 'asc' : 'desc' })
-  if (!result) throw new Error(`[readArchivePage] the read of "${entitySlug}" was refused`)
+  let result: ListEntityPage | null
+  try {
+    result = await readAnonymous(entity, { page, search: '', sortBy, sortOrder: sortOrder === 'asc' ? 'asc' : 'desc' })
+    if (!result) throw new Error(`[readArchivePage] the read of "${entitySlug}" was refused`)
+  } catch (error) {
+    // While building, a database that is not there yet is not a failed build: see lib/build-phase-read
+    return deferWhileBuilding(error)
+  }
   // The JSON the API sends (dates as strings), which is what a cache entry holds
   return JSON.parse(JSON.stringify(result))
 }

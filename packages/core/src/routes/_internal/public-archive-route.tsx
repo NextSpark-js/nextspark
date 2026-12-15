@@ -22,6 +22,7 @@ import type { EntityConfig } from '@nextsparkjs/core/lib/entities/types'
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
 import { SYSTEM_TIMESTAMP_FIELDS } from '@nextsparkjs/core/lib/entities/system-fields'
 import { getPublicLocale, getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
+import { inBuildPhase, readOrDefer, warnDeferredRead, type DeferredRead } from '@nextsparkjs/core/lib/build-phase-read'
 import { entityNameInText, localizeEntityConfig, localizeEntityField, type EntityTextTranslator } from '@nextsparkjs/core/lib/entities/entity-text'
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>
@@ -29,10 +30,15 @@ type PageParams = Promise<{ page: string }>
 
 /** Where a page of the plain listing is read from (an anonymous visitor's read, the database or a cache). */
 export interface ArchiveSource {
-  read(config: EntityConfig, query: ArchiveQuery): Promise<ListEntityPage | null>
+  read(config: EntityConfig, query: ArchiveQuery): Promise<ListEntityPage | DeferredRead | null>
 }
 
 const databaseSource: ArchiveSource = { read: readAnonymous }
+
+/** The source of a route, with its failed reads left for the first request while building (#724). */
+const deferring = (source: ArchiveSource, config: EntityConfig) => ({
+  read: (_config: EntityConfig, query: ArchiveQuery) => readOrDefer<ListEntityPage>(archivePathOf(config) || '/', () => source.read(config, query)),
+})
 
 /** Pages the host prerenders at most; the others are rendered on first request. */
 const MAX_STATIC_PAGES = 100
@@ -67,7 +73,7 @@ async function ArchiveGrid({ config, source, page, searchParams }: { config: Ent
       archivePath={archivePathOf(config)}
       page={page}
       searchParams={searchParams && (await searchParams)}
-      read={searchParams ? undefined : query => source.read(config, query)}
+      read={searchParams ? undefined : query => deferring(source, config).read(config, query)}
       entityName={localized.names.singular.charAt(0).toLocaleUpperCase(locale) + localized.names.singular.slice(1)}
       timestampFields={timestampFields}
     />
@@ -185,9 +191,11 @@ export function bindPublicArchiveRoutes(source: ArchiveSource) {
     return async function generateStaticParams() {
       try {
         const first = await source.read(config, { page: 1, search: '', sortBy: 'createdAt', sortOrder: 'desc' })
-        const last = Math.min(first?.meta.totalPages ?? 1, MAX_STATIC_PAGES)
+        const last = Math.min((first && 'meta' in first ? first.meta.totalPages : 1) ?? 1, MAX_STATIC_PAGES)
         return Array.from({ length: Math.max(1, last) }, (_, i) => ({ page: String(i + 1) }))
-      } catch {
+      } catch (error) {
+        // No database while building: page 1 is prerendered as a page that waits for its first request (readOrDefer)
+        if (inBuildPhase()) warnDeferredRead(archivePathOf(config) || '/', error)
         return [{ page: '1' }]
       }
     }

@@ -4,7 +4,8 @@
  */
 const cacheTag = jest.fn()
 const readAnonymous = jest.fn()
-jest.mock('next/cache', () => ({ cacheLife: jest.fn(), cacheTag: (...a: unknown[]) => cacheTag(...a) }))
+const cacheLife = jest.fn()
+jest.mock('next/cache', () => ({ cacheLife: (...a: unknown[]) => cacheLife(...a), cacheTag: (...a: unknown[]) => cacheTag(...a) }))
 jest.mock('next/navigation', () => ({ notFound: () => { throw new Error('NEXT_NOT_FOUND') } }))
 jest.mock('@nextsparkjs/core/components/public/entities/PublicEntityGrid', () => ({ PublicEntityGrid: () => null, readAnonymous: (...a: unknown[]) => readAnonymous(...a) }))
 jest.mock('@nextsparkjs/core/lib/seo/page-metadata', () => ({ pageMetadata: jest.fn() }))
@@ -48,4 +49,14 @@ test('an entity that is not public is never read', async () => {
   createPublicArchiveRoute(entity({ public: false, basePath: '/blog' }))
   expect(await readArchivePage('posts', 1, 'createdAt', 'desc')).toBeNull()
   expect(readAnonymous).not.toHaveBeenCalled()
+})
+
+test('while building, a failed read answers an expiring marker instead of throwing, and is not cached (#724)', async () => {
+  const phase = process.env.NEXT_PHASE
+  process.env.NEXT_PHASE = 'phase-production-build'
+  createPublicArchiveRoute(entity({ public: true, basePath: '/blog' }))
+  readAnonymous.mockRejectedValue(new Error('connect ECONNREFUSED 127.0.0.1:5432'))
+  await expect(readArchivePage('posts', 1, 'createdAt', 'desc')).resolves.toEqual({ deferredRead: 'connect ECONNREFUSED 127.0.0.1:5432' })
+  expect(cacheLife).toHaveBeenCalledWith({ stale: 0, revalidate: 0, expire: 0 })
+  process.env.NEXT_PHASE = phase
 })
