@@ -475,7 +475,9 @@ export async function updatePackageJson(
  */
 export function nextsparkConfigSource({ plugins, template, version, billing }: { plugins: readonly string[]; template: string; version: string; billing: boolean }): string {
   const features = billing ? '' : '  features: { billing: false },\n'
-  return `import { defineConfig } from '@nextsparkjs/core/lib/config'\n\nexport default defineConfig({\n  plugins: ${JSON.stringify(plugins)},\n${features}  template: { name: ${JSON.stringify(template)}, version: ${JSON.stringify(version)} },\n})\n`
+  // the blog's archive is its home (#725): `/posts` has its canonical there, so the sitemap does not list it as a page of its own
+  const sitemap = template === 'blog' ? "  sitemap: { exclude: ['/posts'] },\n" : ''
+  return `import { defineConfig } from '@nextsparkjs/core/lib/config'\n\nexport default defineConfig({\n  plugins: ${JSON.stringify(plugins)},\n${features}${sitemap}  template: { name: ${JSON.stringify(template)}, version: ${JSON.stringify(version)} },\n})\n`
 }
 
 export interface ProjectGenerationResult {

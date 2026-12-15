@@ -26,3 +26,11 @@ test('billing left off writes features.billing: false to nextspark.config.ts, an
   assert.doesNotMatch(on, /features/)
   assert.match(on, /plugins: \["x"\],\n  template: \{ name: "crm", version: "1\.0\.0" \},\n\}\)\n$/)
 })
+
+test('a blog project keeps /posts out of its sitemap: the home is the archive its canonical points to (#725)', () => {
+  const blog = nextsparkConfigSource({ plugins: [], template: 'blog', version: '1.0.0', billing: true })
+  assert.match(blog, /\n  sitemap: \{ exclude: \['\/posts'\] \},\n  template: \{ name: "blog"/)
+  for (const template of ['starter', 'crm', 'productivity']) {
+    assert.doesNotMatch(nextsparkConfigSource({ plugins: [], template, version: '1.0.0', billing: true }), /sitemap/, template)
+  }
+})
