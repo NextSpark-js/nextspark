@@ -14,6 +14,7 @@
  */
 import { cacheLife, cacheTag } from 'next/cache'
 import { queryWithRLS } from '@nextsparkjs/core/lib/db'
+import { deferWhileBuilding, type DeferredRead } from '@nextsparkjs/core/lib/build-phase-read'
 import { FEED_MAX_ITEMS, type FeedPost } from './feed'
 
 export interface PublicPost {
@@ -264,27 +265,31 @@ export interface PostListItem {
  * the sitemap and the post page. The reading time is counted in SQL (200 words a minute over the text of the content),
  * so the content itself is not part of the cached value.
  */
-export async function getPublishedPostsPage(page: number): Promise<{ posts: PostListItem[]; total: number }> {
+export async function getPublishedPostsPage(page: number): Promise<{ posts: PostListItem[]; total: number } | DeferredRead> {
   'use cache'
   cacheLife({ stale: 300, revalidate: 3600, expire: 86400 })
   cacheTag(POSTS_TAG, CATEGORIES_TAG)
-  if (!Number.isInteger(page) || page < 1 || page > MAX_PAGE) return { posts: [], total: 0 }
+  try {
+    if (!Number.isInteger(page) || page < 1 || page > MAX_PAGE) return { posts: [], total: 0 }
 
-  const [posts, count] = await Promise.all([
-    queryWithRLS<PostListItem>(
-      `SELECT p.id, p.title, p.slug, p.excerpt, p."featuredImage", p.category, p."publishedAt", p."createdAt",
-              ${READING_TIME}, ${CATEGORIES},
-              u.name AS "authorName", u.username AS "authorUsername", u.image AS "authorImage"
-       FROM posts p
-       LEFT JOIN users u ON u.id = p."userId"
-       WHERE ${PUBLIC_POST}
-       ORDER BY p."publishedAt" DESC NULLS LAST, p.id
-       LIMIT $1 OFFSET $2`,
-      [POSTS_PAGE_SIZE, (page - 1) * POSTS_PAGE_SIZE],
-    ),
-    queryWithRLS<{ total: number }>(`SELECT COUNT(*)::integer AS total FROM posts p WHERE ${PUBLIC_POST}`, []),
-  ])
-  return { posts, total: count[0]?.total ?? 0 }
+    const [posts, count] = await Promise.all([
+      queryWithRLS<PostListItem>(
+        `SELECT p.id, p.title, p.slug, p.excerpt, p."featuredImage", p.category, p."publishedAt", p."createdAt",
+                ${READING_TIME}, ${CATEGORIES},
+                u.name AS "authorName", u.username AS "authorUsername", u.image AS "authorImage"
+         FROM posts p
+         LEFT JOIN users u ON u.id = p."userId"
+         WHERE ${PUBLIC_POST}
+         ORDER BY p."publishedAt" DESC NULLS LAST, p.id
+         LIMIT $1 OFFSET $2`,
+        [POSTS_PAGE_SIZE, (page - 1) * POSTS_PAGE_SIZE],
+      ),
+      queryWithRLS<{ total: number }>(`SELECT COUNT(*)::integer AS total FROM posts p WHERE ${PUBLIC_POST}`, []),
+    ])
+    return { posts, total: count[0]?.total ?? 0 }
+  } catch (error) {
+    return deferWhileBuilding(error) // while building, a failed read is left for the first request (lib/build-phase-read)
+  }
 }
 
 export interface AuthorListItem {
@@ -297,19 +302,23 @@ export interface AuthorListItem {
 }
 
 /** The authors with at least one published post (what `/api/authors` answers), for `/authors`. */
-export async function getAuthorsList(): Promise<AuthorListItem[]> {
+export async function getAuthorsList(): Promise<AuthorListItem[] | DeferredRead> {
   'use cache'
   cacheLife({ stale: 300, revalidate: 3600, expire: 86400 })
   cacheTag(POSTS_TAG)
-  return queryWithRLS<AuthorListItem>(
-    `SELECT u.id, u.name, u.username, u.bio, u.image, COUNT(p.id)::integer AS "postCount"
-     FROM users u
-     INNER JOIN posts p ON p."userId" = u.id
-     WHERE u.username IS NOT NULL AND ${PUBLIC_POST}
-     GROUP BY u.id, u.name, u.username, u.bio, u.image
-     ORDER BY COUNT(p.id) DESC, u.name ASC`,
-    [],
-  )
+  try {
+    return await queryWithRLS<AuthorListItem>(
+      `SELECT u.id, u.name, u.username, u.bio, u.image, COUNT(p.id)::integer AS "postCount"
+       FROM users u
+       INNER JOIN posts p ON p."userId" = u.id
+       WHERE u.username IS NOT NULL AND ${PUBLIC_POST}
+       GROUP BY u.id, u.name, u.username, u.bio, u.image
+       ORDER BY COUNT(p.id) DESC, u.name ASC`,
+      [],
+    )
+  } catch (error) {
+    return deferWhileBuilding(error) // while building, a failed read is left for the first request (lib/build-phase-read)
+  }
 }
 
 export interface AuthorProfileData {

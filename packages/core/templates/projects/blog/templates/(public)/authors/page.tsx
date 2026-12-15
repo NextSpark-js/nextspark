@@ -9,6 +9,7 @@ import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-transla
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
 import { AuthorsList } from '@/components/public/AuthorsList'
 import { getAuthorsList } from '@/lib/public-posts'
+import { readOrDefer } from '@nextsparkjs/core/lib/build-phase-read'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getPublicTranslations('blog')
@@ -16,14 +17,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AuthorsPage() {
-  const [t, authors] = await Promise.all([getPublicTranslations('blog'), getAuthorsList()])
+  const [t, authors] = await Promise.all([getPublicTranslations('blog'), readOrDefer('/authors', () => getAuthorsList())])
   return (
     <div className="max-w-4xl mx-auto">
       <section className="py-12 border-b border-border">
         <h1 className="font-serif text-3xl md:text-4xl font-bold mb-4">{t('authors.title')}</h1>
         <p className="text-lg text-muted-foreground">{t('authors.subtitle')}</p>
       </section>
-      <AuthorsList authors={authors} emptyText={t('authors.empty')} postLabel={t('authors.post')} postsLabel={t('authors.posts')} />
+      <AuthorsList authors={authors!} emptyText={t('authors.empty')} postLabel={t('authors.post')} postsLabel={t('authors.posts')} />
     </div>
   )
 }

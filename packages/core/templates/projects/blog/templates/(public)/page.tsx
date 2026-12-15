@@ -10,6 +10,7 @@ import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-transla
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
 import { PostFeed } from '@/components/public/PostFeed'
 import { getPublishedPostsPage } from '@/lib/public-posts'
+import { readOrDefer } from '@nextsparkjs/core/lib/build-phase-read'
 import { homeTitle, siteDescription } from '@/lib/site'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,6 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BlogHomePage() {
-  const { posts, total } = await getPublishedPostsPage(1)
+  // while building without a database the page is left for its first request (a failed read is never baked in)
+  const { posts, total } = (await readOrDefer('/', () => getPublishedPostsPage(1)))!
   return <PostFeed page={1} posts={posts} total={total} />
 }

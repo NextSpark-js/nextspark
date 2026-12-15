@@ -147,3 +147,28 @@ test('the list and profile reads carry the categories tag too, so renaming a cat
   await getAuthorProfile('ana')
   expect(cacheTag.mock.calls).toEqual([['entity:posts', 'entity:categories'], ['entity:posts', 'entity:categories']])
 })
+
+describe('a build without a database (#725)', () => {
+  const phase = process.env.NEXT_PHASE
+  afterEach(() => { process.env.NEXT_PHASE = phase })
+
+  test('the home and authors reads answer a marker that expires at once while building, and throw otherwise', async () => {
+    queryWithRLS.mockRejectedValue(new Error('connect ECONNREFUSED'))
+    process.env.NEXT_PHASE = 'phase-production-build'
+    expect(await getPublishedPostsPage(1)).toEqual({ deferredRead: 'connect ECONNREFUSED' })
+    expect(await getAuthorsList()).toEqual({ deferredRead: 'connect ECONNREFUSED' })
+    expect(cacheLife).toHaveBeenLastCalledWith({ stale: 0, revalidate: 0, expire: 0 })
+    process.env.NEXT_PHASE = 'phase-production-server'
+    await expect(getPublishedPostsPage(1)).rejects.toThrow('ECONNREFUSED')
+    await expect(getAuthorsList()).rejects.toThrow('ECONNREFUSED')
+  })
+
+  test('the pages that read at build time hand the read to readOrDefer, and the other reads are not prerendered', () => {
+    const page = (file: string) => readFileSync(join(__dirname, '../../../templates/projects/blog/templates', file), 'utf8')
+    expect(page('(public)/page.tsx')).toMatch(/readOrDefer\('\/', \(\) => getPublishedPostsPage\(1\)\)/)
+    expect(page('(public)/page/[page]/page.tsx')).toMatch(/readOrDefer\('\/page\/\[page\]', \(\) => getPublishedPostsPage\(page\)\)/)
+    expect(page('(public)/authors/page.tsx')).toMatch(/readOrDefer\('\/authors', \(\) => getAuthorsList\(\)\)/)
+    // Route Handlers open with connection(): they never read while building
+    for (const route of ['feed.xml', 'llms.txt', 'llms-full.txt']) expect(page(`${route}/route.ts`)).toMatch(/await connection\(\)/)
+  })
+})
