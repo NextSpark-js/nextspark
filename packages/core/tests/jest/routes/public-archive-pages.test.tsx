@@ -98,7 +98,16 @@ describe('no database while building (#724)', () => {
     await expect((props.read as (q: typeof query) => Promise<unknown>)(query)).rejects.toThrow('ECONNREFUSED')
     expect(connection).toHaveBeenCalled()
     expect(await routes.createPublicArchiveStaticParams(config)()).toEqual([{ page: '1' }])
-    expect(warn.mock.calls.some(([line]) => String(line).includes('/blog') && String(line).includes('first request'))).toBe(true)
+    expect(warn.mock.calls.some(([line]) => String(line).includes('/blog') && String(line).includes('on request'))).toBe(true)
+    warn.mockRestore()
+  })
+
+  test('a marker that comes back from a persistent cache handler warns in the list of pages', async () => {
+    process.env.NEXT_PHASE = 'phase-production-build'
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    read.mockResolvedValue({ deferredRead: 'stored marker for /blog-cache' })
+    expect(await routes.createPublicArchiveStaticParams(config)()).toEqual([{ page: '1' }])
+    expect(warn.mock.calls.some(([line]) => String(line).includes('stored marker for /blog-cache'))).toBe(true)
     warn.mockRestore()
   })
 

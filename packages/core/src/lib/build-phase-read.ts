@@ -3,15 +3,24 @@ import { connection } from 'next/server'
 
 /**
  * A page that reads the database while Next.js prerenders it (`next build`) must not fail the build when the database is not
- * there yet: a Docker image, a CI job and a deploy that migrates after building have none. Such a read is left for the first
- * request instead (#724): in the build phase a failed read (a throw, or `null` for a refused one) prints one warning naming the
- * route and the cause, and `connection()` makes Next.js leave the page for request time, so no empty list or error page is baked
- * into the static output. At request time nothing changes: an error is an error, and `null` is returned for the caller to show.
+ * there yet: a Docker image, a CI job and a deploy that migrates after building have none. Such a read is left for request time
+ * instead (#724): in the build phase a failed read prints one warning naming the route and the cause, and `connection()` makes
+ * Next.js leave the page for request time, so no empty list or error page is baked into the static output. At request time
+ * nothing changes: an error is an error, and `null` is returned for the caller to show.
  *
- * Call it outside any `'use cache'` function (`connection()` is not allowed inside one); the read it wraps may be one, and a
- * cached read that throws is not cached.
+ * A project's own cached read needs both functions (docs/13-performance/05-caching-strategies.md, "A cached read of a project
+ * that builds without a database"): `deferWhileBuilding` in the catch of the `'use cache'` function, because a throw inside it
+ * fails the build whatever the caller does, and `readOrDefer` in the code that calls it, outside any `'use cache'` function
+ * (`connection()` is not allowed inside one).
+ *
+ * What a page left for request time costs: on the default host it is rendered on each visit, with the cached read behind it (one
+ * query per page and process until it expires or a write), and a CDN cannot cache it; on an ISR host it is dynamic, so every
+ * request queries, until a build that has a database.
  */
 export const inBuildPhase = () => process.env.NEXT_PHASE === 'phase-production-build'
+
+/** The text of the warning that tells a read was left for request time. CI fails a build that has a database if its log has it. */
+export const DEFERRED_READ_WARNING = 'the data could not be read while building'
 
 const warned = new Set<string>()
 
@@ -23,7 +32,7 @@ export function warnDeferredRead(route: string, cause: unknown) {
   const key = `${route}\n${text}`
   if (warned.has(key)) return
   warned.add(key)
-  console.warn(`[build] ${route}: the data could not be read while building (${text}); the page is rendered on its first request instead`)
+  console.warn(`[build] ${route}: ${DEFERRED_READ_WARNING} (${text}); the page is rendered on request, not at build time, until a build that has the data`)
 }
 
 /** What a cached read returns, instead of throwing, when it fails while building (a throw inside `'use cache'` fails the build). */

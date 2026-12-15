@@ -60,9 +60,21 @@ runs:
       if: inputs.migrate-only != 'true'
       shell: bash
       working-directory: ${{ runner.temp }}/project/app
-      run: pnpm build
+      run: |
+        set -o pipefail
+        pnpm build 2>&1 | tee "$RUNNER_TEMP/build.log"
       env:
         NEXTSPARK_AUTH_RUNTIME_ONLY: email,google
+
+    # This action builds with a database. A read left for request time (core's build-phase-read, #724) would pass the build
+    # and the status checks below, so it fails here: a bug in a read must not go unnoticed.
+    - name: Check no read was left for request time
+      if: inputs.migrate-only != 'true'
+      shell: bash
+      run: |
+        if grep -q 'the data could not be read while building' "$RUNNER_TEMP/build.log"; then
+          echo '::error::a read failed while building, with a database available'; grep '\[build\]' "$RUNNER_TEMP/build.log"; exit 1
+        fi
 
     - name: Serve the project and request a page of the template
       if: inputs.migrate-only != 'true'

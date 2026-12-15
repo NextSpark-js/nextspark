@@ -35,7 +35,7 @@ export interface ArchiveSource {
 
 const databaseSource: ArchiveSource = { read: readAnonymous }
 
-/** The source of a route, with its failed reads left for the first request while building (#724). */
+/** The source of a route, with its failed reads left for request time while building (#724). */
 const deferring = (source: ArchiveSource, config: EntityConfig) => ({
   read: (_config: EntityConfig, query: ArchiveQuery) => readOrDefer<ListEntityPage>(archivePathOf(config) || '/', () => source.read(config, query)),
 })
@@ -191,10 +191,12 @@ export function bindPublicArchiveRoutes(source: ArchiveSource) {
     return async function generateStaticParams() {
       try {
         const first = await source.read(config, { page: 1, search: '', sortBy: 'createdAt', sortOrder: 'desc' })
+        // With a persistent cache handler the marker of a failed read comes back here, and the pages then read the stored entry
+        if (first && 'deferredRead' in first) warnDeferredRead(archivePathOf(config) || '/', first.deferredRead)
         const last = Math.min((first && 'meta' in first ? first.meta.totalPages : 1) ?? 1, MAX_STATIC_PAGES)
         return Array.from({ length: Math.max(1, last) }, (_, i) => ({ page: String(i + 1) }))
       } catch (error) {
-        // No database while building: page 1 is prerendered as a page that waits for its first request (readOrDefer)
+        // No database while building: page 1 is prerendered as a page that waits for a request (readOrDefer)
         if (inBuildPhase()) warnDeferredRead(archivePathOf(config) || '/', error)
         return [{ page: '1' }]
       }

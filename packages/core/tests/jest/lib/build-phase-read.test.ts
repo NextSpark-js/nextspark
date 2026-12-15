@@ -7,7 +7,7 @@ const cacheLife = jest.fn()
 jest.mock('next/cache', () => ({ cacheLife: (...a: unknown[]) => cacheLife(...a) }))
 jest.mock('next/server', () => ({ connection: () => connection() }))
 
-import { deferWhileBuilding, describeReadError, readOrDefer, warnDeferredRead } from '../../../src/lib/build-phase-read'
+import { DEFERRED_READ_WARNING, deferWhileBuilding, describeReadError, readOrDefer, warnDeferredRead } from '../../../src/lib/build-phase-read'
 
 const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
 const phase = process.env.NEXT_PHASE
@@ -29,7 +29,7 @@ describe('while building', () => {
     await expect(readOrDefer('/blog', failing)).rejects.toThrow('ECONNREFUSED')
     expect(connection).toHaveBeenCalledTimes(2)
     expect(warn).toHaveBeenCalledTimes(1)
-    expect(warn.mock.calls[0][0]).toMatch(/\[build\] \/blog: .*ECONNREFUSED.*first request/)
+    expect(warn.mock.calls[0][0]).toMatch(/\[build\] \/blog: .*ECONNREFUSED.*on request/)
   })
 
   it('a refused read (null) is deferred too, never baked as a failed page', async () => {
@@ -47,6 +47,12 @@ describe('while building', () => {
     warnDeferredRead('/x', new Error('a')); warnDeferredRead('/x', new Error('a')); warnDeferredRead('/y', new Error('a'))
     expect(warn).toHaveBeenCalledTimes(2)
   })
+})
+
+it('the warning carries the text CI looks for', async () => {
+  process.env.NEXT_PHASE = 'phase-production-build'
+  await expect(readOrDefer('/w', async () => { throw new Error('x') })).rejects.toThrow()
+  expect(String(warn.mock.calls.at(-1)?.[0])).toContain(DEFERRED_READ_WARNING)
 })
 
 describe('at request time', () => {
