@@ -62,6 +62,39 @@ test('markdownToHtml drops raw html unless allowHtml is asked for', async () => 
   assert.match(await markdownToHtml('Intro<h2>T</h2>', { allowHtml: true }), /<h2/)
 })
 
+// What main showed for these: the saved text as it is (HTML through the sanitizer). Ids are the only addition of #725.
+const main = (saved: string) => sanitizeBlockHtml(saved)
+const noIds = (html: string) => html.replace(/ id="[^"]*"/g, '')
+
+test('editor content whose first line is bare text comes out as main showed it, whatever markdown would read in it', async () => {
+  for (const saved of [
+    'Run this<h2>Install</h2><pre>ls *.ts *.js __init__ [a](b)</pre>',
+    '2026. A year<h2>T</h2><div>x</div>',
+    '# Big<h2>T</h2><div>x</div>',
+    '1. first<div>x</div><h2>T</h2>',
+    'a*b*c<h2>T</h2><div>x</div>',
+    'snake_case_name<h2>T</h2><div>2 * 3 * 4</div>',
+  ]) {
+    assert.equal(isHtmlContent(saved), true, saved)
+    assert.equal(noIds(await render(saved)), main(saved), saved)
+  }
+  const code = await render('Run this<h2>Install</h2><pre>ls *.ts *.js __init__ [a](b)</pre>')
+  assert.doesNotMatch(code, /<strong>|<a /)
+})
+
+test('multi-line markdown that mentions a tag in code is still markdown, one-line markdown with a raw h2 p or hr is html as on main', async () => {
+  const md = '# Intro\n\nUse `<header>` and `<h2>` here, see [docs](https://example.com).\n\n* one\n* two'
+  assert.equal(isHtmlContent(md), false)
+  const html = await render(md)
+  assert.match(html, /<code>&lt;header&gt;<\/code>/)
+  assert.match(html, /<a href="https:\/\/example\.com">docs<\/a>/)
+  assert.match(html, /<ul>/)
+  assert.equal(isHtmlContent('Use `<h2>` in code, see [a](b)'), false) // inside backticks it is not a tag
+  assert.equal(isHtmlContent('A line of *markdown* with a <hr> in it'), true)
+  assert.equal(isHtmlContent('Pasted\n<h2>Title</h2>'), false) // pasted HTML with a line break: allowHtml keeps its tags
+  assert.match(await render('Pasted\n<h2>Title</h2>\n\nmore'), /<h2 id="title">Title<\/h2>/)
+})
+
 test('text that markdown reads as syntax: the ones that stay as typed', async () => {
   for (const [typed, expected] of [
     ['snake_case_name<div>x</div>', /<p>snake_case_name<\/p>/],

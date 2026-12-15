@@ -56,6 +56,23 @@ function htmlToMarkdown(html: string): string {
 }
 
 /**
+ * Code the conversion must not touch: a closed fence (three or more backticks or tildes; the closing one at least as
+ * long) and an inline span (a run of backticks closed by a run of the same length). Indented blocks and unclosed
+ * fences are not recognised: their tags are converted like any other text.
+ */
+const CODE = /^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n {0,3}\1[`~]*[ \t]*$|(`+)(?!`)[\s\S]*?[^`]\2(?!`)/gm
+
+function outsideCode(text: string, convert: (text: string) => string): string {
+  let out = ''
+  let last = 0
+  for (const match of text.matchAll(CODE)) {
+    out += convert(text.slice(last, match.index)) + match[0]
+    last = match.index + match[0].length
+  }
+  return out + convert(text.slice(last))
+}
+
+/**
  * The text of a post as markdown. Editor HTML is converted. Markdown stays, but raw tags in it (the editor can save
  * `Intro<h2>Title</h2>` with a bare first line) are converted the same way outside code, so no raw HTML reaches the text.
  */
@@ -63,7 +80,7 @@ export function contentToMarkdown(content: string): string {
   const text = content.replace(/\r\n/g, '\n')
   const out = isHtmlContent(text)
     ? htmlToMarkdown(text)
-    : text.split(/(```[\s\S]*?```|`[^`\n]+`)/g).map((part, i) => (i % 2 ? part : htmlToMarkdown(part))).join('')
+    : outsideCode(text, htmlToMarkdown)
   return out.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
 }
 

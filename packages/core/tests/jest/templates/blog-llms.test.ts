@@ -4,7 +4,7 @@
  * /llms.txt and /llms-full.txt (#725): the llmstxt.org shape, and the text of a post as markdown whether it was written
  * as markdown or saved by the editor as HTML.
  */
-jest.mock('@/lib/html-content', () => ({ isHtmlContent: (c: string) => /^\s*<(p|h[1-6]|div|ul|ol)[\s>]/i.test(c) }), { virtual: true })
+jest.mock('@/lib/html-content', () => jest.requireActual('../../../templates/projects/blog/lib/html-content'), { virtual: true })
 
 import { buildLlmsFullTxt, buildLlmsTxt, contentToMarkdown } from '../../../templates/projects/blog/lib/llms'
 
@@ -48,4 +48,24 @@ test('raw html in markdown (a bare first line saved by the editor) is converted 
   expect(keep).toContain('`<header>`')
   expect(keep).toContain('<div class="a">x</div>')
   expect(contentToMarkdown('x <script>alert(1)</script><img src="a.png" onerror="1"> y')).not.toMatch(/<(script|img)/i)
+})
+
+test('code is left as written: ~~~ fences, fences of four or more backticks holding a shorter one, double-backtick spans', () => {
+  const tilde = contentToMarkdown('a <b>x</b>\n\n~~~html\n<div class="a">x</div>\n~~~\n\nb <i>y</i>')
+  expect(tilde).toContain('~~~html\n<div class="a">x</div>\n~~~')
+  expect(tilde).toContain('a **x**')
+  expect(tilde).toContain('b *y*')
+  const long = contentToMarkdown('a\n\n````md\n```html\n<p>x</p>\n```\n````\n\nz <b>w</b>')
+  expect(long).toContain('````md\n```html\n<p>x</p>\n```\n````')
+  expect(long).toContain('z **w**')
+  expect(contentToMarkdown('Use ``<b>x`<i>y</i>`` and <u>u</u>')).toBe('Use ``<b>x`<i>y</i>`` and u')
+})
+
+test('indented blocks and unclosed fences are not recognised as code: their tags are converted', () => {
+  expect(contentToMarkdown('a\n\n```\n<div>open</div>\n\n<b>x</b>')).not.toMatch(/<(div|b)>/)
+  expect(contentToMarkdown('    <div>indented</div>\n\nz')).not.toMatch(/<div>/)
+})
+
+test('editor content with a bare first line is converted whole, with a code span inside a tag', () => {
+  expect(contentToMarkdown('Intro<h2>Use `npm` now</h2>')).toBe('Intro\n\n## Use `npm` now')
 })
