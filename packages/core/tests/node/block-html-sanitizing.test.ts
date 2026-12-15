@@ -217,7 +217,7 @@ describe('the blog post page lazy images, on the real sanitizer', async () => {
 
   test('the post page applies it to the sanitizer\'s output, not to the author\'s markup', () => {
     const page = fs.readFileSync(new URL('../../templates/projects/blog/templates/(public)/posts/[slug]/page.tsx', import.meta.url), 'utf8')
-    assert.match(page, /lazyImages\(sanitizeBlockHtml\(renderContent\(post\.content\)\)\)/)
+    assert.match(page, /lazyImages\(sanitizeBlockHtml\(bodyHtml\)\)/)
   })
 
   test('leaves the sanitizer\'s output otherwise as it was', () => {
