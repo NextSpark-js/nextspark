@@ -8,8 +8,6 @@
 import { Suspense } from 'react'
 import { act, fireEvent, render, waitFor } from '@testing-library/react'
 
-// the zone of the person writing: UTC-3 (Argentina has no daylight saving time, so the offset is the same all year)
-process.env.TZ = 'America/Argentina/Buenos_Aires'
 
 const push = jest.fn()
 jest.mock('@nextsparkjs/core/contexts/TeamContext', () => ({ useTeamContext: () => ({ currentTeam: { id: 'team-1' } }) }))
@@ -39,6 +37,12 @@ import Edit from '../../../templates/projects/blog/templates/dashboard/(main)/po
 import PostsList from '../../../templates/projects/blog/templates/dashboard/(main)/posts/page'
 import { displayStatus, fromLocalInput, toLocalInput } from '../../../templates/projects/blog/lib/published-at'
 
+// The expected instants come from the Date constructor in the zone the test runs in, not from the helpers under test, so
+// the file passes in any zone: 10:00 local is a different UTC instant in each (and a day apart from it in some).
+const AT_10 = new Date('2030-01-15T10:00').toISOString()
+const AT_0815 = new Date('2030-06-01T08:15').toISOString()
+const AT_2230 = new Date('2030-01-15T22:30').toISOString()
+
 const fetchMock = jest.fn()
 const cy = (name: string) => document.querySelector(`[data-cy="${name}"]`) as HTMLInputElement
 const type = (name: string, value: string) => fireEvent.change(cy(name), { target: { value } })
@@ -52,12 +56,11 @@ beforeEach(() => {
 
 describe('the date as the browser field and as the API see it', () => {
   test('the field reads and writes local time; the API gets UTC', () => {
-    // 10:00 in UTC-3 is 13:00 UTC
-    expect(fromLocalInput('2030-01-15T10:00')).toBe('2030-01-15T13:00:00.000Z')
-    expect(toLocalInput('2030-01-15T13:00:00.000Z')).toBe('2030-01-15T10:00')
-    // a late evening is already the next day in UTC
-    expect(fromLocalInput('2030-01-15T22:30')).toBe('2030-01-16T01:30:00.000Z')
-    expect(toLocalInput('2030-01-16T01:30:00.000Z')).toBe('2030-01-15T22:30')
+    expect(fromLocalInput('2030-01-15T10:00')).toBe(AT_10)
+    expect(toLocalInput(AT_10)).toBe('2030-01-15T10:00')
+    // a late evening can be the next day in UTC: the local day and time survive the round trip either way
+    expect(fromLocalInput('2030-01-15T22:30')).toBe(AT_2230)
+    expect(toLocalInput(AT_2230)).toBe('2030-01-15T22:30')
     expect(fromLocalInput('')).toBeNull()
     expect(toLocalInput(null)).toBe('')
   })
@@ -88,7 +91,7 @@ describe('create', () => {
     await act(async () => { fireEvent.click(cy('post-create-publish')) })
     const body = JSON.parse(fetchMock.mock.calls[0][1].body)
     expect(body.status).toBe('published')
-    expect(body.publishedAt).toBe('2030-01-15T13:00:00.000Z')
+    expect(body.publishedAt).toBe(AT_10)
   })
 
   test('Publish with no date goes out now', async () => {
@@ -110,7 +113,7 @@ describe('create', () => {
     type('post-create-published-at', '2030-01-15T10:00')
     await act(async () => { fireEvent.click(cy('post-create-save')) })
     const body = JSON.parse(fetchMock.mock.calls[0][1].body)
-    expect(body).toMatchObject({ status: 'draft', publishedAt: '2030-01-15T13:00:00.000Z' })
+    expect(body).toMatchObject({ status: 'draft', publishedAt: AT_10 })
     expect(cy('post-create-status').getAttribute('data-cy-status')).toBe('new-draft')
   })
 })
@@ -125,7 +128,7 @@ describe('edit', () => {
   }
 
   test('a published post with a date that has not come shows as scheduled, with that date in local time, and is not viewable yet', async () => {
-    await renderEdit({ title: 'Later', slug: 'later', status: 'published', publishedAt: '2030-01-15T13:00:00.000Z' })
+    await renderEdit({ title: 'Later', slug: 'later', status: 'published', publishedAt: AT_10 })
     expect(cy('post-edit-status').getAttribute('data-cy-status')).toBe('scheduled')
     expect(cy('post-edit-status').textContent).toMatch(/^Scheduled for .*2030/)
     expect(cy('post-edit-status').textContent).toMatch(/10:00/)
@@ -146,7 +149,7 @@ describe('edit', () => {
     type('post-edit-published-at', '2030-06-01T08:15')
     expect(cy('post-edit-publish').textContent).toMatch(/Schedule/)
     await act(async () => { fireEvent.click(cy('post-edit-publish')) })
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ status: 'published', publishedAt: '2030-06-01T11:15:00.000Z' })
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ status: 'published', publishedAt: AT_0815 })
   })
 
   test('clearing the date of a draft and publishing goes out now', async () => {
@@ -158,15 +161,15 @@ describe('edit', () => {
   })
 
   test('saving a scheduled post keeps it scheduled for the same instant', async () => {
-    await renderEdit({ title: 'Later', slug: 'later', status: 'published', publishedAt: '2030-01-15T13:00:00.000Z' })
+    await renderEdit({ title: 'Later', slug: 'later', status: 'published', publishedAt: AT_10 })
     await act(async () => { fireEvent.click(cy('post-edit-save')) })
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ status: 'published', publishedAt: '2030-01-15T13:00:00.000Z' })
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ status: 'published', publishedAt: AT_10 })
   })
 
   test('unpublishing a scheduled post makes it a draft and keeps the date', async () => {
-    await renderEdit({ title: 'Later', slug: 'later', status: 'published', publishedAt: '2030-01-15T13:00:00.000Z' })
+    await renderEdit({ title: 'Later', slug: 'later', status: 'published', publishedAt: AT_10 })
     await act(async () => { fireEvent.click(cy('post-edit-unpublish')) })
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ status: 'draft', publishedAt: '2030-01-15T13:00:00.000Z' })
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ status: 'draft', publishedAt: AT_10 })
   })
 
   test('a draft with a date that has not come still follows its title for the address (it was never public)', async () => {
@@ -189,7 +192,7 @@ describe('the list', () => {
   })
 
   test('a published post with a date that has not come is a scheduled one: badge with the date, counted as scheduled, no View, filterable', async () => {
-    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ data: [row('a', 'published', '2030-01-15T13:00:00.000Z'), row('b', 'published', days(-2)), row('c', 'draft', null)] }) })
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ data: [row('a', 'published', AT_10), row('b', 'published', days(-2)), row('c', 'draft', null)] }) })
     render(<PostsList />)
     await waitFor(() => expect(cy('posts-row-a')).not.toBeNull())
     expect(cy('posts-status-a').getAttribute('data-cy-status')).toBe('scheduled')
