@@ -468,7 +468,11 @@ export function planHost({ coreRoutes: manifestRoutes, entityRoutes = [], entity
   // An entity archive at `(public)/<entity>/[[...rest]]` matches every URL below the entity's too. When a project or plugin
   // page is a dynamic route under that URL (the blog template's `posts/[slug]`), both match `/posts/<slug>`: the server
   // renders the more specific one, but the router's segment prefetch can resolve the URL to the archive and get a 404
-  // (#540). The archive is then served at the entity's URL only, unless a page is already there.
+  // (#540). The archive is then served at the entity's URL only.
+  // A project or plugin page at the entity's URL itself replaces the archive, as a page of the project's replaces any
+  // route of core's (#725): core does not emit one there, and the entity's `/page/[page]` and `/page/search` stay.
+  // It is the archive only: a page at any other URL that the catch-all would also match still conflicts.
+  const archiveReplaced = []
   for (const [index, route] of routes.entries()) {
     if (route.layer !== 'core' || !route.entityRoute?.listOnlyUnderDynamic) continue
     const url = servedUrlSegments(route.target).slice(0, -1)
@@ -479,8 +483,13 @@ export function planHost({ coreRoutes: manifestRoutes, entityRoutes = [], entity
       return served.length > url.length && url.every((segment, i) => served[i] === segment) && Boolean(dynamicKind(served[url.length]))
     })
     const target = route.target.replace(/\[\[\.\.\.rest\]\]\/page\.tsx$/, 'page.tsx')
-    if (dynamicBelow && !routes.some(other => slotOf(other) === slotOf({ target, mode: route.mode }))) routes[index] = { ...route, target }
+    const projectPageAtUrl = routes.some(
+      other => other.layer !== 'core' && other.kind === 'page' && !other.mode && replaces(other) && servedUrlSegments(other.target).join('/') === url.join('/')
+    )
+    if (projectPageAtUrl) archiveReplaced.push(index)
+    else if (dynamicBelow && !routes.some(other => slotOf(other) === slotOf({ target, mode: route.mode }))) routes[index] = { ...route, target }
   }
+  for (const index of archiveReplaced.reverse()) routes.splice(index, 1)
 
   // Next.js refuses a page and a Route Handler for the same path.
   const byDirectory = new Map()
