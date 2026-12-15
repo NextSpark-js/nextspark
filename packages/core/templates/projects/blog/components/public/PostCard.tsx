@@ -3,7 +3,7 @@
 /**
  * Post Card Component
  *
- * Blog-style post card with featured image, category badge (text: the template has no category page, #511, #725),
+ * Blog-style post card with featured image, category badge (a link to the category page when the post has real categories, #725),
  * title, excerpt, author info, and reading time.
  */
 
@@ -21,6 +21,8 @@ interface PostCardProps {
   excerpt?: string | null
   featuredImage?: string | null
   category?: string | null
+  /** The post's real categories: the first one is linked to its page. Without one the card links nothing (a slug made from the text would 404). */
+  categories?: { name: string; slug: string }[]
   authorName: string
   authorUsername?: string
   authorAvatar?: string | null
@@ -50,6 +52,7 @@ export function PostCard({
   excerpt,
   featuredImage,
   category,
+  categories = [],
   authorName,
   authorUsername,
   authorAvatar,
@@ -92,13 +95,23 @@ export function PostCard({
 
         {/* Content */}
         <div data-cy={`post-card-content-${id}`} className="absolute bottom-0 left-0 right-0 p-6">
-          {category && (
-            <span
-              data-cy={`post-card-category-${id}`}
-              className="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-primary text-primary-foreground mb-3"
-            >
-              {category}
-            </span>
+          {(categories[0] || category) && (
+            categories[0] ? (
+              <Link
+                href={`/category/${encodeURIComponent(categories[0].slug)}`}
+                data-cy={`post-card-category-${id}`}
+                className="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-primary text-primary-foreground mb-3 hover:opacity-90 transition-opacity"
+              >
+                {categories[0].name}
+              </Link>
+            ) : (
+              <span
+                data-cy={`post-card-category-${id}`}
+                className="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-primary text-primary-foreground mb-3"
+              >
+                {category}
+              </span>
+            )
           )}
 
           <Link href={postUrl} data-cy={`post-card-title-link-${id}`}>
@@ -232,13 +245,23 @@ export function PostCard({
 
       {/* Content */}
       <div data-cy={`post-card-content-${id}`} className="p-5">
-        {category && (
-          <span
-            data-cy={`post-card-category-${id}`}
-            className="inline-block px-2 py-0.5 text-xs font-medium rounded bg-primary/10 text-primary mb-3"
-          >
-            {category}
-          </span>
+        {(categories[0] || category) && (
+          categories[0] ? (
+            <Link
+              href={`/category/${encodeURIComponent(categories[0].slug)}`}
+              data-cy={`post-card-category-${id}`}
+              className="inline-block px-2 py-0.5 text-xs font-medium rounded bg-primary/10 text-primary mb-3 hover:opacity-90 transition-opacity"
+            >
+              {categories[0].name}
+            </Link>
+          ) : (
+            <span
+              data-cy={`post-card-category-${id}`}
+              className="inline-block px-2 py-0.5 text-xs font-medium rounded bg-primary/10 text-primary mb-3"
+            >
+              {category}
+            </span>
+          )
         )}
 
         <Link href={postUrl} data-cy={`post-card-title-link-${id}`}>

@@ -238,6 +238,7 @@ export async function getTagPosts(tag: string): Promise<ListedPost[]> {
 export const POSTS_PAGE_SIZE = 12
 const MAX_PAGE = 10_000
 const MAX_LLMS_POSTS = 500
+const CATEGORIES = `COALESCE((SELECT json_agg(json_build_object('name', c.name, 'slug', c.slug) ORDER BY c.name) FROM post_categories pc JOIN categories c ON c.id = pc."categoryId" WHERE pc."postId" = p.id), '[]'::json) AS categories`
 const READING_TIME = `GREATEST(1, CEIL(cardinality(regexp_split_to_array(btrim(regexp_replace(p.content, '<[^>]*>', ' ', 'g')), '\\s+')) / 200.0))::integer AS "readingTime"`
 
 /** A post as a card of a list, with its author's public fields. */
@@ -251,6 +252,8 @@ export interface PostListItem {
   publishedAt: Date | string | null
   createdAt: Date | string
   readingTime: number
+  /** The post's real categories (`post_categories`), by name: what a card may link to */
+  categories: PostCategory[]
   authorName: string | null
   authorUsername: string | null
   authorImage: string | null
@@ -270,7 +273,7 @@ export async function getPublishedPostsPage(page: number): Promise<{ posts: Post
   const [posts, count] = await Promise.all([
     queryWithRLS<PostListItem>(
       `SELECT p.id, p.title, p.slug, p.excerpt, p."featuredImage", p.category, p."publishedAt", p."createdAt",
-              ${READING_TIME},
+              ${READING_TIME}, ${CATEGORIES},
               u.name AS "authorName", u.username AS "authorUsername", u.image AS "authorImage"
        FROM posts p
        LEFT JOIN users u ON u.id = p."userId"
@@ -332,7 +335,7 @@ export async function getAuthorProfile(username: string): Promise<AuthorProfileD
   const [posts, count] = await Promise.all([
     queryWithRLS<PostListItem>(
       `SELECT p.id, p.title, p.slug, p.excerpt, p."featuredImage", p.category, p."publishedAt", p."createdAt",
-              ${READING_TIME},
+              ${READING_TIME}, ${CATEGORIES},
               NULL::text AS "authorName", NULL::text AS "authorUsername", NULL::text AS "authorImage"
        FROM posts p
        WHERE p."userId" = $1 AND ${PUBLIC_POST}

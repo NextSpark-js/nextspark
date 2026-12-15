@@ -13,6 +13,7 @@ jest.mock('next/cache', () => ({ cacheTag: jest.fn(), cacheLife: jest.fn() }))
 const connection = jest.fn(async () => undefined)
 jest.mock('next/server', () => ({ connection: () => connection() }))
 jest.mock('@/lib/feed', () => jest.requireActual('../../../templates/projects/blog/lib/feed'), { virtual: true })
+jest.mock('@/lib/site', () => ({ SITE_NAME: 'My Blog' }), { virtual: true })
 const getFeedPosts = jest.fn()
 jest.mock('@/lib/public-posts', () => ({ getFeedPosts: () => getFeedPosts() }), { virtual: true })
 

@@ -41,7 +41,7 @@ import AuthorsPage from '../../../templates/projects/blog/templates/(public)/aut
 import * as authors from '../../../templates/projects/blog/templates/(public)/authors/page'
 import AuthorPage from '../../../templates/projects/blog/templates/(public)/author/[username]/page'
 
-const post = (n: number) => ({ id: `p${n}`, title: `Post ${n}`, slug: `post-${n}`, excerpt: null, featuredImage: null, category: null, publishedAt: '2026-01-01T00:00:00.000Z', createdAt: '2026-01-01T00:00:00.000Z', readingTime: 2, authorName: 'Ana', authorUsername: 'ana', authorImage: null })
+const post = (n: number) => ({ id: `p${n}`, title: `Post ${n}`, slug: `post-${n}`, excerpt: null, featuredImage: null, category: null, publishedAt: '2026-01-01T00:00:00.000Z', createdAt: '2026-01-01T00:00:00.000Z', readingTime: 2, categories: [], authorName: 'Ana', authorUsername: 'ana', authorImage: null })
 
 /** Renders an element whose component is async (a server component), which renderToStaticMarkup cannot do itself. */
 async function html(el: React.ReactElement): Promise<string> {

@@ -9,12 +9,14 @@ import { connection } from 'next/server'
 import { resolveAppUrl } from '@nextsparkjs/core/lib/utils/base-url'
 import { buildFeed } from '@/lib/feed'
 import { getFeedPosts } from '@/lib/public-posts'
+import { SITE_NAME } from '@/lib/site'
 
 export async function GET() {
   await connection()
   const posts = await getFeedPosts()
   const body = buildFeed({
     posts,
+    title: SITE_NAME,
     origin: resolveAppUrl().replace(/\/+$/, ''),
     basePath: (process.env.__NEXT_ROUTER_BASEPATH || '').replace(/\/+$/, ''),
   })

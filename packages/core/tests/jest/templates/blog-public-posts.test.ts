@@ -132,3 +132,12 @@ test('the list read refuses a page that is not a positive integer, without query
   for (const page of [0, -1, 1.5, Number.NaN, 1e9]) expect(await getPublishedPostsPage(page)).toEqual({ posts: [], total: 0 })
   expect(queryWithRLS).not.toHaveBeenCalled()
 })
+
+test('the list and profile reads bring each post\'s real categories from post_categories (#725)', async () => {
+  queryWithRLS.mockResolvedValue([{ id: 'u1', total: 0 }])
+  await getPublishedPostsPage(1)
+  await getAuthorProfile('ana')
+  const lists = queryWithRLS.mock.calls.map(([sql]) => sql as string).filter(sql => sql.includes('AS "readingTime"'))
+  expect(lists).toHaveLength(2)
+  for (const sql of lists) expect(sql).toMatch(/FROM post_categories pc JOIN categories c ON c\.id = pc\."categoryId" WHERE pc\."postId" = p\.id\), '\[\]'::json\) AS categories/)
+})

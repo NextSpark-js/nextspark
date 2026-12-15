@@ -25,10 +25,14 @@ test('a card with no author name shows the name it is given, not a fixed "Anonym
   expect(html).not.toContain('Anonymous')
 })
 
-test('the category is text in every variant: the template has no /category page, so a link would be a 404 in the HTML (#725)', () => {
+test('the card links a category only by the slug of one of the post\'s real categories, never one made from its text (#725)', () => {
   for (const variant of ['default', 'featured'] as const) {
-    const html = renderToStaticMarkup(<PostCard id="p1" title="T" slug="t" category="Finance" authorName="Ana" variant={variant} publishedAt="2026-01-02T00:00:00.000Z" />)
-    expect(html).toContain('>Finance</span>')
-    expect(html).not.toContain('/category/')
+    const linked = renderToStaticMarkup(<PostCard id="p1" title="T" slug="t" category="Finance" categories={[{ name: 'Money', slug: 'money' }]} authorName="Ana" variant={variant} publishedAt="2026-01-02T00:00:00.000Z" />)
+    expect(linked).toContain('<a href="/category/money"')
+    expect(linked).toContain('>Money</a>')
+    expect(linked).not.toContain('/category/finance')
+    const plain = renderToStaticMarkup(<PostCard id="p1" title="T" slug="t" category="Finance" authorName="Ana" variant={variant} publishedAt="2026-01-02T00:00:00.000Z" />)
+    expect(plain).toContain('>Finance</span>')
+    expect(plain).not.toContain('/category/')
   }
 })
