@@ -106,9 +106,9 @@ function guard(config: EntityConfig) {
 
 /**
  * The page: the heading and the grid (called, not rendered, so the page's own element is the container). The grid of the
- * variant reads request data, so it streams behind a boundary; the plain pages have none, so their items are rendered in
- * place (React moves a boundary's content out of the page into a hidden segment when it is large, which is what a page
- * whose items are the point must not have).
+ * variant reads request data, so it streams behind a boundary; the plain pages add none of their own. On a Cache
+ * Components host the layouts still wrap the page in theirs, and React moves the content of a large boundary into a hidden
+ * segment that a script puts in place: the items are in the HTML, but not in their final position.
  */
 function frame(config: EntityConfig, children: ReactNode, streamed = false) {
   return (

@@ -25,7 +25,7 @@ async function gridProps(page: string, searchParams: object = {}) {
   const root = (page === 'search'
     ? routes.createPublicArchiveSearchRoute(config)({ searchParams: Promise.resolve(searchParams) })
     : await routes.createPublicArchivePageRoute(config)({ params: Promise.resolve({ page }) })) as ReactElement<{ children: ReactElement[] }>
-  // Only the variant, which reads request data, streams behind a boundary; the plain pages render their items in place
+  // Only the variant, which reads request data, streams behind a boundary; the plain pages add no boundary of their own
   const suspense = root.props.children.find(child => child.type === Suspense) as ReactElement<{ children: ReactElement }> | undefined
   expect(Boolean(suspense)).toBe(page === 'search')
   const archiveGrid = suspense ? suspense.props.children : root.props.children.find(child => (child.type as { name?: string }).name === 'ArchiveGrid')!

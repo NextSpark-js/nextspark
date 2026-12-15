@@ -17,7 +17,7 @@ const entity = (access: Record<string, unknown>, builder?: Record<string, unknow
 /** The props the route gives its grid: Route > ArchiveGrid (async) > PublicEntityGrid. */
 async function gridProps(config: EntityConfig) {
   const root = createPublicArchiveRoute(config)({ searchParams: Promise.resolve({}) }) as ReactElement<{ children: ReactElement[] }>
-  // The plain archive renders its grid in place, with no boundary around it (#724)
+  // The plain archive adds no boundary of its own around the grid (#724)
   expect(root.props.children.some(child => child.type === Suspense)).toBe(false)
   const archiveGrid = root.props.children.find(child => (child.type as { name?: string }).name === 'ArchiveGrid') as ReactElement<{ config: EntityConfig }>
   const grid = await (archiveGrid.type as (props: unknown) => Promise<ReactElement<{ basePath?: string; entityConfig?: EntityConfig }>>)(archiveGrid.props)
