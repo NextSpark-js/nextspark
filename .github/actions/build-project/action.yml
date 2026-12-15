@@ -18,6 +18,9 @@ inputs:
       Build once with webpack (`next build --webpack`) before the build that is served. Its type check runs on the
       `.next/types` Next generates for webpack, which flags a layout that takes a prop Next does not declare (#291).
     default: 'false'
+  after-migrate:
+    description: A shell command to run in the project after db:migrate and before the build (a row the build should read)
+    default: ''
   probes:
     description: Run the security probes against the build and the server
     default: 'false'
@@ -38,6 +41,12 @@ runs:
       shell: bash
       working-directory: ${{ runner.temp }}/project/app
       run: pnpm db:migrate
+
+    - name: After the migration
+      if: inputs.after-migrate != '' && inputs.migrate-only != 'true'
+      shell: bash
+      working-directory: ${{ runner.temp }}/project/app
+      run: ${{ inputs.after-migrate }}
 
     - name: Turn Cache Components off (legacy ISR)
       if: inputs.legacy-isr == 'true' && inputs.migrate-only != 'true'

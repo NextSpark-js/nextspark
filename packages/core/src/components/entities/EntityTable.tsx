@@ -17,6 +17,7 @@
 
 'use client'
 
+import { hasPublicItemPage } from '../../lib/entities/public-item-page'
 import { useLocale, useTranslations } from 'next-intl'
 import { entityNameInText } from '../../lib/entities/entity-text'
 import { useState, useCallback, useMemo, useRef } from 'react'
@@ -205,12 +206,12 @@ export function EntityTable<T extends { id: string } = { id: string }>({
   const getPublicUrlForItem = useCallback((item: T): string | null => {
     // Use custom getPublicUrl if provided, otherwise auto-detect
     if (getPublicUrl) return getPublicUrl(item)
-    if (!publicBasePath) return null
+    if (!publicBasePath || !hasPublicItemPage(entityConfig)) return null
     const itemSlug = (item as Record<string, unknown>).slug as string
     if (!itemSlug) return null
     // Handle root basePath (/) vs subpath (/blog)
     return publicBasePath === '/' ? `/${itemSlug}` : `${publicBasePath}/${itemSlug}`
-  }, [getPublicUrl, publicBasePath])
+  }, [getPublicUrl, publicBasePath, entityConfig])
 
   // Check if item is published (for public view visibility)
   const isPublished = useCallback((item: T): boolean => {

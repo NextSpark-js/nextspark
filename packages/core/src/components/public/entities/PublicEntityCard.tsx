@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../..
 import { Badge } from '../../ui/badge'
 import { CalendarDays, Eye } from 'lucide-react'
 import type { EntityConfig, EntityField } from '../../../lib/entities/types'
+import { hasPublicItemPage } from '../../../lib/entities/public-item-page'
 
 interface PublicEntityCardProps {
   entityConfig: EntityConfig | null
@@ -106,13 +107,19 @@ export function PublicEntityCard({ entityConfig, entitySlug, basePath, data, cla
     }
   }
 
+  // A card is a link only where the item has a page: the URL of an entity without one answers 404. Without its config the card keeps the link.
+  const linked = !entityConfig || hasPublicItemPage(entityConfig)
+  const Wrapper = ({ children }: { children: React.ReactNode }) =>
+    linked ? <Link href={`${basePath ?? `/${entitySlug}`}/${data.slug || entityId}`} className="block">{children}</Link> : <div>{children}</div>
+  const hover = linked ? 'group-hover:text-primary transition-colors' : ''
+
   return (
-    <Card className={`group hover:shadow-lg transition-all duration-200 ${className}`}>
-      <Link href={`${basePath ?? `/${entitySlug}`}/${data.slug || entityId}`} className="block">
+    <Card className={`${linked ? 'group hover:shadow-lg transition-all duration-200' : ''} ${className}`}>
+      <Wrapper>
         <CardHeader className="pb-3">
           <div className="flex items-start justify-between">
             <div className="flex-1">
-              <CardTitle className="text-lg font-semibold group-hover:text-primary transition-colors line-clamp-2">
+              <CardTitle className={`text-lg font-semibold ${hover} line-clamp-2`}>
                 {title}
               </CardTitle>
               {description && (
@@ -121,7 +128,7 @@ export function PublicEntityCard({ entityConfig, entitySlug, basePath, data, cla
                 </CardDescription>
               )}
             </div>
-            <Eye className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors ml-2 flex-shrink-0" />
+            {linked && <Eye className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors ml-2 flex-shrink-0" />}
           </div>
         </CardHeader>
         
@@ -156,7 +163,7 @@ export function PublicEntityCard({ entityConfig, entitySlug, basePath, data, cla
             </Badge>
           </div>
         </CardContent>
-      </Link>
+      </Wrapper>
     </Card>
   )
 }

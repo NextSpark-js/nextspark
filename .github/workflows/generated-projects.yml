@@ -146,6 +146,8 @@ jobs:
         with:
           pages: ${{ matrix.page }}
           probes: ${{ matrix.theme == 'starter' }}
+          # one public row for the archive to list (foreign keys off for this session: no user or team is needed)
+          after-migrate: ${{ matrix.publicArchive && 'PGPASSWORD=postgres psql -h localhost -U dbuser -d app -v ON_ERROR_STOP=1 -c "SET session_replication_role = replica; INSERT INTO tasks (\"userId\", \"teamId\", title) VALUES (''u'', ''t'', ''CI task'')"' || '' }}
 
       # The archive is a page of its own at /tasks (prerendered, not rendered on each request) and nothing is served below it
       - name: Check the archive with no base path
@@ -154,6 +156,12 @@ jobs:
           grep -E '^[├└┌] [○◐] /tasks( |$)' "$RUNNER_TEMP/build.log"
           test ! -e "$PROJECT/app/src/app/(public)/tasks/[[...rest]]"
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:3100/tasks/anything)" = 404
+          # the row is listed, and no link of the page answers 404 (tasks has no item page, so its card is not a link)
+          curl -s localhost:3100/tasks | tee "$PROJECT/tasks.html" | grep -q 'CI task'
+          for href in $(grep -o 'href="/tasks/[^"]*"' "$PROJECT/tasks.html" | cut -d'"' -f2 | sort -u); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "localhost:3100$href"); echo "$href -> $code"
+            [ "$code" != 404 ] || { echo "::error::$href is linked and answers 404"; exit 1; }
+          done
 
       - name: Check per-route client JavaScript against the budget
         if: matrix.theme == 'starter' && matrix.node == env.NODE_OLDEST

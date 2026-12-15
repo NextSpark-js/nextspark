@@ -22,7 +22,8 @@ const { mocks } = harness
 const field = (name: string, extra: object = {}) => ({ name, type: 'text', api: { readOnly: false }, display: { label: name, showInList: true }, ...extra })
 const posts = {
   slug: 'posts', tableName: 'posts', enabled: true, names: { singular: 'post', plural: 'Posts' },
-  access: { api: true, public: true, shared: true },
+  access: { api: true, public: true, shared: true, basePath: '/blog' },
+  builder: { enabled: true },
   fields: [field('title'), field('slug'), field('excerpt'), field('status'), field('publishedAt', { type: 'datetime' })],
 } as unknown as EntityConfig
 

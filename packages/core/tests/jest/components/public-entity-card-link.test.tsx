@@ -28,3 +28,25 @@ test('an entity with no base path links to /<entity>/<slug>, and by id when the 
 test('a nested slug keeps its levels', () => {
   expect(href({ basePath: '/qa' }, { id: 'x', slug: 'block/home' })).toBe('/qa/block/home')
 })
+
+describe('a card is a link only where the entity has an item page', () => {
+  const config = (extra: Record<string, unknown>) => ({ slug: 'tasks', fields: [{ name: 'title', type: 'text', display: { label: 'Title', showInList: true } }], names: { singular: 'Task', plural: 'Tasks' }, access: { public: true }, ui: { public: { hasArchivePage: true } }, ...extra })
+  const card = (entityConfig: unknown) => render(<PublicEntityCard entityConfig={entityConfig as never} entitySlug="tasks" data={{ id: 't1', slug: 'a-task', title: 'A task' }} locale="en" text={key => key} />).container
+
+  test('hasSinglePage: false (the starter tasks): no link and the same content', () => {
+    const container = card(config({ ui: { public: { hasArchivePage: true, hasSinglePage: false } } }))
+    expect(container.querySelector('a')).toBeNull()
+    expect(container.textContent).toContain('A task')
+    expect(container.querySelector('.group')).toBeNull()
+  })
+
+  test('hasSinglePage: true links to /<entity>/<slug>', () => {
+    expect(card(config({ ui: { public: { hasArchivePage: true, hasSinglePage: true } } })).querySelector('a')?.getAttribute('href')).toBe('/tasks/a-task')
+  })
+
+  test('a builder entity with a base path links; a builder entity without one does not', () => {
+    const builder = { builder: { enabled: true } }
+    expect(card(config({ ...builder, access: { public: true, basePath: '/blog' } })).querySelector('a')).not.toBeNull()
+    expect(card(config(builder)).querySelector('a')).toBeNull()
+  })
+})

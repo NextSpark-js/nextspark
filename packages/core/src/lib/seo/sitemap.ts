@@ -12,6 +12,7 @@
 
 import type { MetadataRoute } from 'next'
 import { getEntityItemPath } from '../entities/schema-generator'
+import { hasPublicItemPage } from '../entities/public-item-page'
 import type { EntityConfig } from '../entities/types'
 
 /** What a project sets in nextspark.config.ts `sitemap` (validated by validateNextSparkConfig). */
@@ -76,7 +77,7 @@ function lastModified(value: SitemapRow['updatedAt']): Date | undefined {
  * entity, or one that says so with `ui.public.hasSinglePage` (a project's own page at `<basePath>/<slug>`, #551).
  */
 export function isSitemapEntity(config: EntityConfig): boolean {
-  return (config.builder?.enabled === true || config.ui?.public?.hasSinglePage === true) && config.access?.public === true && getEntityItemPath(config, 'x') !== undefined
+  return hasPublicItemPage(config) && config.access?.public === true && getEntityItemPath(config, 'x') !== undefined
 }
 
 export function buildSitemap(input: BuildSitemapInput): MetadataRoute.Sitemap {
