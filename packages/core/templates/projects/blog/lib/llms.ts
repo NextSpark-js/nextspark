@@ -4,6 +4,7 @@
  * summary, then H2 sections of links with a one-line note.
  */
 import { isHtmlContent } from '@/lib/html-content'
+import { decodeEntities } from '@/lib/plain-text'
 
 export interface LlmsPostInput {
   title: string
@@ -32,15 +33,13 @@ const day = (value: Date | string) => {
   return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10)
 }
 
-const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' }
-
 /** Real tags only (`<div>`, `</p>`, `<img src=..>`): an autolink such as `<https://x.test>` has none of these shapes. */
 const TAG = /<\/?[a-z][a-z0-9-]*(?:\s[^>]*)?\/?>/gi
 
 /** The editor's HTML as markdown (headings, links, lists, code, emphasis); the rest of the tags are dropped. */
 function htmlToMarkdown(html: string): string {
   // ponytail: regex conversion of the editor's own markup; a library (turndown) if posts start to carry tables or nested lists
-  return html
+  return decodeEntities(html
     .replace(/<pre[^>]*>\s*(?:<code[^>]*>)?([\s\S]*?)(?:<\/code>)?\s*<\/pre>/gi, (_, code: string) => `\n\n\`\`\`\n${code.replace(/<br\s*\/?>/gi, '\n').replace(TAG, '')}\n\`\`\`\n\n`)
     .replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, n: string, text: string) => `\n\n${'#'.repeat(Number(n))} ${text.replace(TAG, '')}\n\n`)
     .replace(/<a\s[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_, href: string, text: string) => `[${text.replace(TAG, '')}](${href})`)
@@ -51,8 +50,7 @@ function htmlToMarkdown(html: string): string {
     .replace(/<li[^>]*>/gi, '\n- ')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|div|ul|ol|blockquote|figure)>/gi, '\n\n')
-    .replace(TAG, '')
-    .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, e => ENTITIES[e])
+    .replace(TAG, ''))
 }
 
 /**

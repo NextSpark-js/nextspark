@@ -9,6 +9,7 @@ import { Suspense, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 class NotFound extends Error {}
+jest.mock('@/lib/plain-text', () => jest.requireActual('../../../templates/projects/blog/lib/plain-text'), { virtual: true })
 jest.mock('next/navigation', () => ({ notFound: () => { throw new NotFound('NEXT_NOT_FOUND') } }))
 jest.mock('next/link', () => ({ __esModule: true, default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }))
 jest.mock('next/image', () => ({ __esModule: true, default: () => null }))

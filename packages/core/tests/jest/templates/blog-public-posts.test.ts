@@ -12,6 +12,7 @@ import { join } from 'node:path'
 const queryWithRLS = jest.fn()
 const cacheTag = jest.fn()
 const cacheLife = jest.fn()
+jest.mock('@/lib/plain-text', () => jest.requireActual('../../../templates/projects/blog/lib/plain-text'), { virtual: true })
 jest.mock('@nextsparkjs/core/lib/db', () => ({ queryWithRLS: (...args: unknown[]) => queryWithRLS(...args) }))
 jest.mock('next/cache', () => ({ cacheTag: (...a: unknown[]) => cacheTag(...a), cacheLife: (...a: unknown[]) => cacheLife(...a) }))
 

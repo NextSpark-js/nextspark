@@ -29,6 +29,7 @@ import { renderPostContent } from '@/lib/post-content'
 import { getPostAuthor, getPostCategories, getPublishedPostBySlug, getRelatedPosts, tagsOf } from '@/lib/public-posts'
 import { ReadingProgress } from '@/components/public/ReadingProgress'
 import { PostDate } from '@/components/public/PostDate'
+import { plainText } from '@/lib/plain-text'
 import { AuthorBio } from '@/components/public/AuthorBio'
 import { RelatedPosts } from '@/components/public/RelatedPosts'
 import { Button } from '@nextsparkjs/core/components/ui/button'
@@ -49,7 +50,7 @@ function calculateReadTime(content: string): number {
 
 function postDescription(post: { excerpt: string | null; content: string }): string {
   if (post.excerpt) return post.excerpt
-  const text = post.content.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+  const text = plainText(post.content)
   return text.length > 160 ? `${text.slice(0, 157)}...` : text
 }
 

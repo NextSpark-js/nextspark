@@ -6,6 +6,7 @@
  */
 jest.mock('@/lib/html-content', () => jest.requireActual('../../../templates/projects/blog/lib/html-content'), { virtual: true })
 
+jest.mock('@/lib/plain-text', () => jest.requireActual('../../../templates/projects/blog/lib/plain-text'), { virtual: true })
 import { buildLlmsFullTxt, buildLlmsTxt, contentToMarkdown } from '../../../templates/projects/blog/lib/llms'
 
 const posts = [

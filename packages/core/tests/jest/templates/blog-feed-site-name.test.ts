@@ -7,6 +7,7 @@ jest.mock('next/server', () => ({ connection: async () => undefined }))
 jest.mock('@nextsparkjs/core/lib/utils/base-url', () => ({ resolveAppUrl: () => 'https://example.com' }))
 jest.mock('@/lib/public-posts', () => ({ getFeedPosts: async () => [] }), { virtual: true })
 jest.mock('@/lib/site', () => ({ SITE_NAME: 'Ana Notes' }), { virtual: true })
+jest.mock('@/lib/plain-text', () => jest.requireActual('../../../templates/projects/blog/lib/plain-text'), { virtual: true })
 jest.mock('@/lib/feed', () => jest.requireActual('../../../templates/projects/blog/lib/feed'), { virtual: true })
 
 import { GET } from '../../../templates/projects/blog/templates/feed.xml/route'

@@ -4,6 +4,7 @@
  * The blog's RSS feed (#721): the document built by lib/feed.ts, the read behind it (the rule of the sitemap and of the
  * public pages: published, date come or empty), the route, and the discovery link of the public layout.
  */
+jest.mock('@/lib/plain-text', () => jest.requireActual('../../../templates/projects/blog/lib/plain-text'), { virtual: true })
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 

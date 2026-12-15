@@ -3,6 +3,8 @@
  * by `getFeedPosts` (lib/public-posts.ts), so the document is testable without a database.
  */
 
+import { plainText } from '@/lib/plain-text'
+
 /** The name of the blog in the navbar, the footer and the feed. */
 export const BLOG_TITLE = 'My Blog'
 
@@ -28,7 +30,7 @@ const escapeXml = (text: string) =>
 function summary(post: FeedPost): string {
   const excerpt = post.excerpt?.trim()
   if (excerpt) return excerpt
-  const text = (post.content ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+  const text = plainText(post.content ?? '')
   return text.length > 300 ? `${text.slice(0, 297).trimEnd()}...` : text
 }
 

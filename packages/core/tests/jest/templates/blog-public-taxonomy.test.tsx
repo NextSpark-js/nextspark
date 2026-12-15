@@ -10,6 +10,7 @@ import path from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 const queryWithRLS = jest.fn()
+jest.mock('@/lib/plain-text', () => jest.requireActual('../../../templates/projects/blog/lib/plain-text'), { virtual: true })
 jest.mock('@nextsparkjs/core/lib/db', () => ({ queryWithRLS: (...a: unknown[]) => queryWithRLS(...a) }))
 jest.mock('next/cache', () => ({ cacheLife: jest.fn(), cacheTag: jest.fn() }))
 jest.mock('next/link', () => ({ __esModule: true, default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }))
