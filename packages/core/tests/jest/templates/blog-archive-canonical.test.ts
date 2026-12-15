@@ -34,7 +34,7 @@ test('the two pages are core\'s archive factories over the posts config, with on
 test('/posts/page/N is core\'s page with noindex and follow, since its order is not the home\'s', () => {
   const pages = readFileSync(join(blog, 'templates/(public)/posts/page/[page]/page.tsx'), 'utf8')
   expect(pages).toMatch(/export default createPublicArchivePageRoute\(postEntityConfig\)/)
-  expect(pages).toMatch(/export const generateStaticParams = createPublicArchiveStaticParams\(postEntityConfig\)/)
+  expect(pages).toMatch(/export async function generateStaticParams\(\) \{\s*return createPublicArchiveStaticParams\(postEntityConfig\)\(\)/)
   expect(pages).toMatch(/\.\.\.\(await createPublicArchivePageMetadata\(postEntityConfig\)\(props\)\), robots: \{ index: false, follow: true \}/)
   expect(pages).not.toMatch(/withHomeCanonical/)
 })

@@ -9,7 +9,9 @@ import { createPublicArchivePageMetadata, createPublicArchivePageRoute, createPu
 
 export default createPublicArchivePageRoute(postEntityConfig)
 
-export const generateStaticParams = createPublicArchiveStaticParams(postEntityConfig)
+export async function generateStaticParams() {
+  return createPublicArchiveStaticParams(postEntityConfig)()
+}
 
 export async function generateMetadata(props: { params: Promise<{ page: string }> }): Promise<Metadata> {
   return { ...(await createPublicArchivePageMetadata(postEntityConfig)(props)), robots: { index: false, follow: true } }
