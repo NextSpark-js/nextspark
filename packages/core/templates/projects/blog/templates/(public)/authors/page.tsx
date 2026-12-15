@@ -10,6 +10,12 @@ import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
 import { AuthorsList } from '@/components/public/AuthorsList'
 import { getAuthorsList } from '@/lib/public-posts'
 import { readOrDefer } from '@nextsparkjs/core/lib/build-phase-read'
+import { renderInPlace } from '@nextsparkjs/core/lib/render-in-place'
+
+// Renders in its place in the HTML (#724): the layouts put no boundary around the page (it reads no request data)
+renderInPlace('/authors')
+// A read left for request time (a build with no database, lib/build-phase-read) blocks the route, which Next.js accepts only with `instant = false`
+export const instant = false
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getPublicTranslations('blog')

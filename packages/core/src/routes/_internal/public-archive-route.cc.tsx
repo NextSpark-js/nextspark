@@ -13,7 +13,9 @@ import type { EntityConfig } from '@nextsparkjs/core/lib/entities/types'
 import { readAnonymous, type ArchiveQuery } from '@nextsparkjs/core/components/public/entities/PublicEntityGrid'
 import type { ListEntityPage } from '@nextsparkjs/core/lib/api/entity/generic-handler'
 import { deferWhileBuilding, type DeferredRead } from '@nextsparkjs/core/lib/build-phase-read'
-import { bindPublicArchiveRoutes } from './public-archive-route'
+import { renderInPlace } from '@nextsparkjs/core/lib/render-in-place'
+import { APP_CONFIG_MERGED } from '@nextsparkjs/core/lib/config/config-sync'
+import { archivePathOf, bindPublicArchiveRoutes } from './public-archive-route'
 
 /**
  * A Next.js build registers a `'use cache'` function as a server reference, so whoever reaches it can call it with any
@@ -60,10 +62,28 @@ const registering = <R,>(make: (config: EntityConfig) => R) => (config: EntityCo
   archiveEntities.set(config.slug, config)
   return make(config)
 }
-export const createPublicArchiveRoute = registering(cached.createPublicArchiveRoute)
+
+/**
+ * The plain pages of the archive render in place (lib/render-in-place): the layouts put no boundary around them, so a large page is
+ * not moved into a hidden segment. They read no request data, and the pages of `<archive>/page/[page]` have static params; the search variant
+ * reads `searchParams`, so it is not registered. `publicArchivesInPlace: false` in app.config.ts leaves every archive behind its boundary (a
+ * project whose public layout reads cookies or headers outside Suspense needs that).
+ */
+const inPlace = (config: EntityConfig, ...suffixes: string[]) => {
+  const archive = archivePathOf(config)
+  if (APP_CONFIG_MERGED.publicArchivesInPlace === false || !archive) return
+  for (const suffix of suffixes) renderInPlace(archive + suffix)
+}
+export const createPublicArchiveRoute = registering(config => {
+  inPlace(config, '', '/[[...rest]]') // the archive's own route, or the catch-all it is served at without a base path
+  return cached.createPublicArchiveRoute(config)
+})
 export const createPublicArchiveMetadata = registering(cached.createPublicArchiveMetadata)
 export const createPublicArchiveSearchRoute = registering(cached.createPublicArchiveSearchRoute)
 export const createPublicArchiveSearchMetadata = registering(cached.createPublicArchiveSearchMetadata)
-export const createPublicArchivePageRoute = registering(cached.createPublicArchivePageRoute)
+export const createPublicArchivePageRoute = registering(config => {
+  inPlace(config, '/page/[page]')
+  return cached.createPublicArchivePageRoute(config)
+})
 export const createPublicArchivePageMetadata = registering(cached.createPublicArchivePageMetadata)
 export const createPublicArchiveStaticParams = registering(cached.createPublicArchiveStaticParams)

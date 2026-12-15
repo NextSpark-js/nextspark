@@ -369,10 +369,13 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
     })
     // The archive of the entity (`<archive>`) and its pages (`<archive>/page/[page]`: page N, and `<archive>/page/search`, the variant, #724)
     const archiveRoutes = (target, pagesTarget) => {
+      // The plain pages render in place on a Cache Components host (lib/render-in-place): no boundary of the layouts around them, so a read
+      // left for request time (`readOrDefer`, a build with no database) is a blocking route, which Next.js accepts only with `instant = false`
+      const plainLiterals = [...(revalidates ? [{ name: 'revalidate', value: PUBLIC_REVALIDATE }] : []), ...(ccOnly ? [{ name: 'instant', value: false }] : [])]
       const archive = {
         default: { factory: factory('createPublicArchiveRoute', publicArchiveModule), args: [config] },
         named: [{ name: 'generateMetadata', factory: factory('createPublicArchiveMetadata', publicArchiveModule), args: [config] }],
-        literals: revalidates ? [{ name: 'revalidate', value: PUBLIC_REVALIDATE }] : [],
+        literals: plainLiterals,
       }
       const pages = {
         default: { factory: factory('createPublicArchivePageRoute', publicArchiveModule), args: [config] },
@@ -380,7 +383,7 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
           { name: 'generateMetadata', factory: factory('createPublicArchivePageMetadata', publicArchiveModule), args: [config] },
           { name: 'generateStaticParams', factory: factory('createPublicArchiveStaticParams', publicArchiveModule), args: [config] },
         ],
-        literals: revalidates ? [{ name: 'revalidate', value: PUBLIC_REVALIDATE }] : [],
+        literals: plainLiterals,
       }
       // `<archive>/page/search` reads the request, so it is its own route without `revalidate` or static params: on an ISR host a
       // page that revalidates cannot read the request (DYNAMIC_SERVER_USAGE)

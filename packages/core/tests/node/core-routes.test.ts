@@ -272,12 +272,15 @@ test('a layout that awaits getMessages() has a Cache Components variant that doe
   }
 })
 
-test('the Cache Components root layout puts the page behind Suspense and the group wrappers keep their shells', () => {
+test('the Cache Components root layout puts the page behind Suspense and the group wrappers keep their shells, unless the page renders in place (#724)', () => {
   const ppr = fs.readFileSync(path.join(ROUTES, 'layout.ppr.tsx'), 'utf8')
-  assert.match(ppr, /<Suspense fallback=\{null\}>\{children\}<\/Suspense>/)
+  assert.match(ppr, /<PageBoundary>\{children\}<\/PageBoundary>/)
+  assert.doesNotMatch(ppr, /<Suspense fallback=\{null\}>\{children\}<\/Suspense>/, 'the boundary is PageBoundary, which a page registered with renderInPlace skips')
   assert.doesNotMatch(ppr, /<main/, 'each area of the app renders its own <main>')
   const groups = fs.readFileSync(path.join(ROUTES, '_internal/group-layouts.cc.tsx'), 'utf8')
-  assert.match(groups, /<Suspense fallback=\{null\}>\{(?:props\.)?children\}<\/Suspense>/, 'the static wrappers put the group pages behind Suspense')
+  assert.match(groups, /<PageBoundary>\{props\.children\}<\/PageBoundary>/, 'the static wrappers put the group pages behind the same boundary')
+  const boundary = fs.readFileSync(path.join(ROUTES, '_internal/page-boundary.tsx'), 'utf8')
+  assert.match(boundary, /isRenderedInPlace\(\) \? <>\{children\}<\/> : <Suspense fallback=\{null\}>\{children\}<\/Suspense>/, 'a page not registered keeps its Suspense boundary')
   assert.match(groups, /DynamicMarker/, 'the request-messages wrappers declare their area request-time')
 })
 

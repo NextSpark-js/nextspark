@@ -21,6 +21,7 @@
 
 import type { Metadata } from "next"
 import { Suspense } from "react"
+import { PageBoundary } from "./_internal/page-boundary"
 
 import { getBillingResourceHints } from "@nextsparkjs/core/lib/billing/gateways/factory"
 import { StaticIntlProvider } from "@nextsparkjs/core/providers/static-intl-provider"
@@ -55,8 +56,9 @@ export default async function RootLayout({
   const content = (
     <>
       {/* The boundary every page falls back to when it reads runtime data (params, cookies, headers) and
-          no layout below has put one around it; the group layouts' own boundaries keep their shells. */}
-      <Suspense fallback={null}>{children}</Suspense>
+          no layout below has put one around it; the group layouts' own boundaries keep their shells. A page registered
+          with `renderInPlace` has none of these two (lib/render-in-place). */}
+      <PageBoundary>{children}</PageBoundary>
       <SessionCookieRefresher />
       {RootToaster && <Suspense><RootToaster position="bottom-left" containerAriaLabel={readCommonText(STATIC_MESSAGES, 'notifications', 'title')} /></Suspense>}
       {/* The banner reads the cookie in the browser, so it fits the static shell. A request nonce is not

@@ -5,7 +5,6 @@
  * with no published post is a real notFound() (#493). As a client component it fetched in an effect: the server HTML
  * was empty and an unknown slug answered like an existing one.
  */
-import { Suspense, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 class NotFound extends Error {}
@@ -43,6 +42,7 @@ const getRelatedPosts = jest.fn()
 const getPostAuthor = jest.fn()
 const getPostCategories = jest.fn()
 jest.mock('@/lib/public-posts', () => ({
+  PLACEHOLDER_SLUG: '_',
   getPublishedPostBySlug: (slug: string) => getPublishedPostBySlug(slug),
   getRelatedPosts: (id: string) => getRelatedPosts(id),
   getPostAuthor: (userId: string | null) => getPostAuthor(userId),
@@ -79,15 +79,9 @@ beforeEach(() => {
 
 const params = (slug: string) => Promise.resolve({ slug })
 
-/**
- * The page awaits `params` behind a Suspense boundary of its own (Cache Components: without it the dev server reports
- * runtime data outside <Suspense> and a navigation to a post waits for the request). Renders what is inside it.
- */
+/** The page renders in place (no Suspense of its own, #724): it awaits `params` and returns the post. */
 async function renderPost(slug: string) {
-  const page = PostPage({ params: params(slug) }) as ReactElement<{ children: ReactElement<{ params: Promise<{ slug: string }> }> }>
-  expect(page.type).toBe(Suspense)
-  const post = page.props.children
-  return (post.type as (props: typeof post.props) => Promise<ReactElement>)(post.props)
+  return PostPage({ params: params(slug) })
 }
 
 test('is not a client component', () => {

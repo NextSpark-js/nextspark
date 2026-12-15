@@ -948,6 +948,14 @@ export interface AppConfig {
   auth?: AuthConfig
 
   /**
+   * Cache Components only. By default the layouts leave out the Suspense boundary around the plain pages of an entity's public
+   * archive (`/blog`, `/blog/page/2`), so their items are in their place in the server HTML instead of in a hidden segment
+   * that a script moves (see `lib/render-in-place`). Set it to `false` to keep the boundary: a project whose `(public)` layout
+   * reads cookies or headers outside Suspense needs that, or its build stops. Default: true.
+   */
+  publicArchivesInPlace?: boolean
+
+  /**
    * Keys of this file that client code of the project reads through `APP_CONFIG_MERGED` of `config-client`, as dotted
    * paths (`['pricing.banner', 'brand']`; a path keeps its whole subtree). The client bundle carries only the keys core's
    * client code reads and the ones listed here; the server always has the whole file. Read when the registries are generated.

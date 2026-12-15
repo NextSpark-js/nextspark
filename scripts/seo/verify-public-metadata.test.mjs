@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import test from 'node:test'
 
-import { judge, readMetadata, verifyPublicMetadata } from './verify-public-metadata.mjs'
+import { h1InHiddenSegment, judge, readMetadata, verifyPublicMetadata } from './verify-public-metadata.mjs'
 
 const head = ({ title, path, desc = 'A description', og = true, canonical = true }) =>
   `<html><head><title>${title}</title>` +
@@ -38,4 +38,21 @@ test('requests every path of a running server', async t => {
   const result = await verifyPublicMetadata({ baseUrl: `http://localhost:${server.address().port}` })
   assert.equal(result.ok, true, result.problems.join('\n'))
   assert.equal(result.pages.length, 4)
+})
+
+test('flags a page whose <h1> is in the hidden segment React writes for a large Suspense boundary (#724)', async t => {
+  const inPlace = '<body><main><h1>Posts</h1></main><footer></footer></body>'
+  const moved = '<body><main><!--$?--><template id="B:0"></template><!--/$--></main><footer></footer><div hidden id="S:0"><h1>Posts</h1></div><script>$RC("B:0","S:0")</script></body>'
+  assert.equal(h1InHiddenSegment(inPlace), false)
+  assert.equal(h1InHiddenSegment(moved), true)
+  assert.equal(h1InHiddenSegment('<body><h1>A</h1><div hidden id="S:1"><p>x</p></div></body>'), false, 'a hidden segment after an h1 in place is not the h1 moved')
+  const server = createServer((req, res) => {
+    const title = req.url === '/' ? 'Home' : req.url.slice(1)
+    res.writeHead(200).end(head({ title, path: req.url }) + (req.url === '/blog' ? moved : inPlace))
+  })
+  await new Promise(resolve => server.listen(0, resolve))
+  t.after(() => server.close())
+  const result = await verifyPublicMetadata({ baseUrl: `http://localhost:${server.address().port}` })
+  assert.equal(result.ok, false)
+  assert.deepEqual(result.problems.map(problem => problem.split(':')[0]), ['/blog'])
 })

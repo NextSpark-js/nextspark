@@ -47,7 +47,7 @@ const MAX_STATIC_PAGES = 100
 const parsePage = (value: string) => (/^[1-9]\d{0,4}$/.test(value) ? Number(value) : null)
 
 /** Where the entity's archive is served (`/blog`, or `/<slug>` without a base path). */
-const archivePathOf = (config: EntityConfig) => {
+export const archivePathOf = (config: EntityConfig) => {
   const path = config.access?.basePath ?? config.builder?.public?.basePath ?? `/${config.slug}`
   return path === '/' ? '' : path
 }
@@ -113,8 +113,9 @@ function guard(config: EntityConfig) {
 /**
  * The page: the heading and the grid (called, not rendered, so the page's own element is the container). The grid of the
  * variant reads request data, so it streams behind a boundary; the plain pages add none of their own. On a Cache
- * Components host the layouts still wrap the page in theirs, and React moves the content of a large boundary into a hidden
- * segment that a script puts in place: the items are in the HTML, but not in their final position.
+ * Components host the layouts add none either for them (public-archive-route.cc registers them with `renderInPlace`), so a
+ * large page is not moved into a hidden segment: its items are where this page puts them. With `publicArchivesInPlace:
+ * false` the layouts wrap the page in theirs, and React moves the content of a boundary over 12.8 kB into a hidden segment.
  */
 function frame(config: EntityConfig, children: ReactNode, streamed = false) {
   return (

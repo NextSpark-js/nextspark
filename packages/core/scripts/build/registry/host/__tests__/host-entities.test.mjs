@@ -1037,6 +1037,14 @@ test('a host that builds in Cache Components mode only imports the cached item s
     assert.match(await archive({ cacheComponents: true }), new RegExp(`from "${ENTITY_MODULES.publicArchiveCc}"`))
     assert.doesNotMatch(await archive({ cacheComponents: true }), /revalidate/)
     assert.match(await archive({ cacheComponents: false }), new RegExp(`from "${ENTITY_MODULES.publicArchive}"`))
+    // The plain pages render in place there (lib/render-in-place), so a read left for request time blocks the route: `instant = false`, on a Cache Components host only (#724)
+    const instantOn = async (options, file) => /export const instant = false/.test(at(await render((await plan(...args, options)).routes), file))
+    for (const file of ['(public)/blog/page.tsx', '(public)/blog/page/[page]/page.tsx']) {
+      assert.equal(await instantOn({ cacheComponents: true }, file), true, file)
+      assert.equal(await instantOn({ cacheComponents: false }, file), false, `${file}: Next.js rejects \`instant\` without Cache Components`)
+      assert.equal(await instantOn({ cacheComponents: true, modes: ['isr', 'cc'] }, file), false, `${file}: a host that builds both ways writes what is valid in both`)
+    }
+    assert.equal(await instantOn({ cacheComponents: true }, '(public)/blog/page/search/page.tsx'), false, 'the search variant reads the request and keeps its boundary')
   } finally {
     w.cleanup()
   }

@@ -2,7 +2,8 @@
 /**
  * Requests the public pages of a running NextSpark app (the starter's /, /support, /docs and /blog by default) and
  * checks the metadata in the server-rendered HTML (#365): a <title> no other page shares, a <link rel="canonical">
- * that is an absolute URL whose path is the page's own, and an og:title and an og:description with text.
+ * that is an absolute URL whose path is the page's own, and an og:title and an og:description with text. It also checks that
+ * the page's <h1> is in its place in the document and not in React's hidden segment at the end of it (#724).
  *
  * Usage: node scripts/seo/verify-public-metadata.mjs --base-url http://localhost:3000 [--path /docs ...] [--json report.json]
  * Exits 1 when any page breaks the rules.
@@ -32,6 +33,15 @@ export function readMetadata(html) {
   }
 }
 
+/**
+ * Whether the first <h1> comes after a hidden segment (`<div hidden id="S:N">`): React writes the content of a Suspense boundary
+ * over 12.8 kB there, at the end of the document, and a script moves it, so a reader without JavaScript does not see it.
+ */
+export const h1InHiddenSegment = html => {
+  const hidden = html.indexOf('<div hidden id="S:')
+  return hidden !== -1 && html.search(/<h1[\s>]/i) > hidden
+}
+
 /** The problems of the pages' metadata; `pages` is [{ path, ...readMetadata() }]. */
 export function judge(pages) {
   const problems = []
@@ -58,12 +68,15 @@ export function judge(pages) {
 
 export async function verifyPublicMetadata({ baseUrl, paths = DEFAULT_PATHS }) {
   const pages = []
+  const hiddenPages = []
   for (const path of paths) {
     const res = await fetch(new URL(path, baseUrl))
     if (res.status !== 200) throw new Error(`GET ${path} answered ${res.status}`)
-    pages.push({ path, ...readMetadata(await res.text()) })
+    const html = await res.text()
+    pages.push({ path, ...readMetadata(html) })
+    if (h1InHiddenSegment(html)) hiddenPages.push(path)
   }
-  const problems = judge(pages)
+  const problems = [...judge(pages), ...hiddenPages.map(path => `${path}: its <h1> is in a hidden segment at the end of the document, not in its place (a Suspense boundary around a large page, #724)`)]
   return { ok: problems.length === 0, pages, problems }
 }
 

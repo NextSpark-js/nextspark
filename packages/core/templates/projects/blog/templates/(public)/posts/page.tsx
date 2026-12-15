@@ -9,6 +9,9 @@ import { withHomeCanonical } from '@/lib/archive-canonical'
 
 export default createPublicArchiveRoute(postEntityConfig)
 
+// A read left for request time (a build with no database, lib/build-phase-read) blocks the route, which Next.js accepts only with `instant = false`
+export const instant = false
+
 export async function generateMetadata(): Promise<Metadata> {
   return withHomeCanonical(await createPublicArchiveMetadata(postEntityConfig)())
 }

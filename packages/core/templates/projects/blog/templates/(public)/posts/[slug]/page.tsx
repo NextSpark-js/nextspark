@@ -7,11 +7,11 @@
  * Rendered on the server: the published post is read here, so the HTML carries its content and metadata,
  * and a slug with no published post is a not-found. Only the reading progress bar and the date (locale) are client islands.
  *
- * Cache Components: the post is read with cached functions (lib/public-posts.ts), and the part that awaits `params` is
- * behind its own Suspense boundary, so the layout shell is prerendered and a navigation to a post does not wait for
- * request data (#493). A slug with no published post never gets here: the request hook answers it with a 404.
+ * Cache Components: the post is read with cached functions (lib/public-posts.ts), and the page renders in place (#724): no
+ * Suspense boundary of the layouts around it, which would move a long post into a hidden segment at the end of the document.
+ * The newest posts are prerendered (`generateStaticParams`); a post published later renders on its first visit and is stored
+ * from then on. A slug with no published post never gets here: the request hook answers it with a 404.
  */
-import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
@@ -26,7 +26,8 @@ import { resolveAppUrl } from '@nextsparkjs/core/lib/utils/base-url'
 import { ARTICLE_CSS } from '@/lib/article-css'
 import { modifiedAt, postJsonLd } from '@/lib/json-ld'
 import { renderPostContent } from '@/lib/post-content'
-import { getPostAuthor, getPostCategories, getPublishedPostBySlug, getRelatedPosts, tagsOf } from '@/lib/public-posts'
+import { renderInPlace } from '@nextsparkjs/core/lib/render-in-place'
+import { PLACEHOLDER_SLUG, getPostAuthor, getPostCategories, getPublishedPostBySlug, getRelatedPosts, getStaticPostSlugs, tagsOf } from '@/lib/public-posts'
 import { ReadingProgress } from '@/components/public/ReadingProgress'
 import { PostDate } from '@/components/public/PostDate'
 import { plainText } from '@/lib/plain-text'
@@ -54,9 +55,19 @@ function postDescription(post: { excerpt: string | null; content: string }): str
   return text.length > 160 ? `${text.slice(0, 157)}...` : text
 }
 
+// The post renders in its place in the HTML, not in a hidden segment (core's docs, "Rendering a page in place"): the layouts put no
+// boundary around it, so the page must be complete without request data, and `generateStaticParams` gives Next.js its params.
+renderInPlace('/posts/[slug]')
+// A read left for request time (a build with no database, lib/build-phase-read) blocks the route, which Next.js accepts only with `instant = false`
+export const instant = false
+
+export async function generateStaticParams() {
+  return (await getStaticPostSlugs()).map(slug => ({ slug }))
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
-  const post = await getPublishedPostBySlug(slug)
+  const post = slug === PLACEHOLDER_SLUG ? null : await getPublishedPostBySlug(slug)
   if (!post) return { title: 'Post not found', robots: { index: false } }
   return pageMetadata({
     title: post.title,
@@ -69,17 +80,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   })
 }
 
-export default function PostPage({ params }: PageProps) {
-  return (
-    <Suspense fallback={null}>
-      <Post params={params} />
-    </Suspense>
-  )
-}
-
-async function Post({ params }: PageProps) {
+export default async function PostPage({ params }: PageProps) {
   const { slug } = await params
-  const post = await getPublishedPostBySlug(slug)
+  const post = slug === PLACEHOLDER_SLUG ? null : await getPublishedPostBySlug(slug)
 
   if (!post) {
     notFound()

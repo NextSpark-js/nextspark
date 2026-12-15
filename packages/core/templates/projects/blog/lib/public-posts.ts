@@ -14,7 +14,7 @@
  */
 import { cacheLife, cacheTag } from 'next/cache'
 import { queryWithRLS } from '@nextsparkjs/core/lib/db'
-import { deferWhileBuilding, type DeferredRead } from '@nextsparkjs/core/lib/build-phase-read'
+import { deferWhileBuilding, warnDeferredRead, type DeferredRead } from '@nextsparkjs/core/lib/build-phase-read'
 import { FEED_MAX_ITEMS, type FeedPost } from './feed'
 
 export interface PublicPost {
@@ -235,8 +235,44 @@ export async function getTagPosts(tag: string): Promise<ListedPost[]> {
   )
 }
 
+/**
+ * The slug of a page the build lists when there is nothing to list (no post yet, or no database while building): Next.js
+ * needs one parameter for a route that awaits `params` and has no Suspense boundary (the page renders in place). It is
+ * not a slug a post can have (`^[a-z0-9-]+$`), so the page answers a not-found for it without reading anything.
+ */
+export const PLACEHOLDER_SLUG = '_'
+const MAX_STATIC_POSTS = 100
+
+/** The slugs of the newest published posts, prerendered when the site is built; the others render on their first visit. */
+export async function getStaticPostSlugs(): Promise<string[]> {
+  try {
+    const rows = await queryWithRLS<{ slug: string }>(
+      `SELECT p.slug FROM posts p WHERE ${PUBLIC_POST} ORDER BY p."publishedAt" DESC NULLS LAST, p.id LIMIT ${MAX_STATIC_POSTS}`,
+      [],
+    )
+    if (rows.length) return rows.map(row => row.slug)
+  } catch (error) {
+    // No database while building: the page is left for its first request (lib/build-phase-read)
+    warnDeferredRead('/posts/[slug]', error)
+  }
+  return [PLACEHOLDER_SLUG]
+}
+
 /** Posts per page of the home and its pages (`/page/2`). */
 export const POSTS_PAGE_SIZE = 12
+const MAX_STATIC_PAGES = 100
+
+/** The page numbers `/page/N` lists when the site is built (page 1 always: a route needs one param); a page past those renders on its first visit. */
+export async function getStaticPageNumbers(): Promise<number[]> {
+  try {
+    const rows = await queryWithRLS<{ total: number }>(`SELECT COUNT(*)::integer AS total FROM posts p WHERE ${PUBLIC_POST}`, [])
+    const last = Math.min(Math.max(1, Math.ceil((rows[0]?.total ?? 0) / POSTS_PAGE_SIZE)), MAX_STATIC_PAGES)
+    return Array.from({ length: last }, (_, index) => index + 1)
+  } catch (error) {
+    warnDeferredRead('/page/[page]', error) // no database while building: page 1 is left for its first request
+    return [1]
+  }
+}
 const MAX_PAGE = 10_000
 const MAX_LLMS_POSTS = 500
 const CATEGORIES = `COALESCE((SELECT json_agg(json_build_object('name', c.name, 'slug', c.slug) ORDER BY c.name) FROM post_categories pc JOIN categories c ON c.id = pc."categoryId" WHERE pc."postId" = p.id), '[]'::json) AS categories`

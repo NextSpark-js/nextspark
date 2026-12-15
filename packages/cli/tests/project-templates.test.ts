@@ -95,7 +95,7 @@ for (const name of NAMES) {
   })
 
   test(`${name}: page, layout and template files export only what Next accepts`, () => {
-    const allowed = /^export (?:default\b|(?:const|let) (?:metadata|viewport|dynamic|dynamicParams|revalidate|fetchCache|runtime|preferredRegion|maxDuration|experimental_ppr|unstable_instant)\b|(?:async )?function (?:generateMetadata|generateViewport|generateStaticParams)\b|(?:const|async function|function) (?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b|(?:\{|type |interface ))/
+    const allowed = /^export (?:default\b|(?:const|let) (?:metadata|viewport|dynamic|dynamicParams|revalidate|fetchCache|runtime|preferredRegion|maxDuration|experimental_ppr|unstable_instant|instant)\b|(?:async )?function (?:generateMetadata|generateViewport|generateStaticParams)\b|(?:const|async function|function) (?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b|(?:\{|type |interface ))/
     const offenders: string[] = []
     for (const file of walk(path.join(TEMPLATES, 'projects', name))) {
       if (!/[\\/](?:page|layout|template|default|loading|error|not-found|route)\.[tj]sx?$/.test(file)) continue
