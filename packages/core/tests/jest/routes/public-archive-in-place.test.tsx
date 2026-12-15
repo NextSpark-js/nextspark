@@ -1,7 +1,6 @@
 /**
- * The plain pages of an entity's archive render in place (#724): the archive, the catch-all it is served at without a base
- * path and `page/[page]` are registered when their factories run; the search variant, which reads `searchParams`, is not;
- * and `publicArchivesInPlace: false` leaves every archive behind its boundary.
+ * The plain pages of an entity's archive render in place (#724): the first page of the archive at its base path is registered when the facade's factory call asks for it; `page/[page]`, with an address for every number, and the
+ * search variant, which reads `searchParams`, are not; and `publicArchivesInPlace: false` leaves every archive behind its boundary.
  */
 let store: { route?: unknown } | undefined
 let appConfig: Record<string, unknown> = {}
@@ -30,37 +29,33 @@ function load(config: Record<string, unknown> = {}) {
   return { archive, at }
 }
 
-test('the archive and its pages register their routes when the factories run', () => {
+test('the facade asks for the first page of the archive, and no page of the archive registers itself', () => {
   const { archive, at } = load()
+  const config = entity('posts', { public: true, basePath: '/blog' })
   expect(at('/blog')).toBe(false)
-  archive.createPublicArchiveRoute(entity('posts', { public: true, basePath: '/blog' }))
+  archive.createPublicArchiveRoute(config, true)
   expect(at('/blog')).toBe(true)
-  expect(at('/blog/[[...rest]]')).toBe(true)
+  // `<archive>/page/N` has an address for every number: a not-found rendered in place would be stored for each
+  archive.createPublicArchivePageRoute(config)
   expect(at('/blog/page/[page]')).toBe(false)
-  archive.createPublicArchivePageRoute(entity('posts', { public: true, basePath: '/blog' }))
-  expect(at('/blog/page/[page]')).toBe(true)
 })
 
-test('an archive without a base path registers the route it is served at', () => {
+test('a page of a project that calls the factory without asking keeps its boundary', () => {
   const { archive, at } = load()
-  archive.createPublicArchiveRoute(entity('tasks', { public: true }))
-  expect(at('/tasks')).toBe(true)
-  expect(at('/tasks/[[...rest]]')).toBe(true)
+  archive.createPublicArchiveRoute(entity('posts', { public: true, basePath: '/blog' }))
+  expect(at('/blog')).toBe(false)
 })
 
 test('the search variant reads searchParams, so it keeps its boundary', () => {
   const { archive, at } = load()
   const config = entity('posts', { public: true, basePath: '/blog' })
-  archive.createPublicArchiveRoute(config)
-  archive.createPublicArchivePageRoute(config)
+  archive.createPublicArchiveRoute(config, true)
   archive.createPublicArchiveSearchRoute(config)
   expect(at('/blog/page/search')).toBe(false)
 })
 
 test('publicArchivesInPlace: false keeps every archive behind its boundary', () => {
   const { archive, at } = load({ publicArchivesInPlace: false })
-  const config = entity('posts', { public: true, basePath: '/blog' })
-  archive.createPublicArchiveRoute(config)
-  archive.createPublicArchivePageRoute(config)
-  for (const route of ['/blog', '/blog/[[...rest]]', '/blog/page/[page]']) expect(at(route)).toBe(false)
+  archive.createPublicArchiveRoute(entity('posts', { public: true, basePath: '/blog' }), true)
+  expect(at('/blog')).toBe(false)
 })

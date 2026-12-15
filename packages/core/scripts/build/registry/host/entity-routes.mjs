@@ -368,14 +368,15 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
       entityRoute: { ...configSource.entity, reexport: [], ...extra, ...exportsSpec },
     })
     // The archive of the entity (`<archive>`) and its pages (`<archive>/page/[page]`: page N, and `<archive>/page/search`, the variant, #724)
-    const archiveRoutes = (target, pagesTarget) => {
-      // The plain pages render in place on a Cache Components host (lib/render-in-place): no boundary of the layouts around them, so a read
-      // left for request time (`readOrDefer`, a build with no database) is a blocking route, which Next.js accepts only with `instant = false`
-      const plainLiterals = [...(revalidates ? [{ name: 'revalidate', value: PUBLIC_REVALIDATE }] : []), ...(ccOnly ? [{ name: 'instant', value: false }] : [])]
+    const archiveRoutes = (target, pagesTarget, inPlace = false) => {
+      // The first page of an archive at its base path renders in place on a Cache Components host (lib/render-in-place): its facade asks for it
+      // (the `true` it passes; `inPlace`, which the archive without a base path, served at `[[...rest]]`, does not set), and a read left for request time (`readOrDefer`, a build with no database) is then a blocking route, which Next.js accepts only
+      // with `instant = false`. The pages `<archive>/page/[page]` keep their boundary: their addresses are unbounded. A project's own archive page
+      // is not this facade, so it asks for none of this itself.
       const archive = {
-        default: { factory: factory('createPublicArchiveRoute', publicArchiveModule), args: [config] },
+        default: { factory: factory('createPublicArchiveRoute', publicArchiveModule), args: ccOnly && inPlace ? [config, arg.literal(true)] : [config] },
         named: [{ name: 'generateMetadata', factory: factory('createPublicArchiveMetadata', publicArchiveModule), args: [config] }],
-        literals: plainLiterals,
+        literals: [...(revalidates ? [{ name: 'revalidate', value: PUBLIC_REVALIDATE }] : []), ...(ccOnly && inPlace ? [{ name: 'instant', value: false }] : [])],
       }
       const pages = {
         default: { factory: factory('createPublicArchivePageRoute', publicArchiveModule), args: [config] },
@@ -383,7 +384,7 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
           { name: 'generateMetadata', factory: factory('createPublicArchivePageMetadata', publicArchiveModule), args: [config] },
           { name: 'generateStaticParams', factory: factory('createPublicArchiveStaticParams', publicArchiveModule), args: [config] },
         ],
-        literals: plainLiterals,
+        literals: revalidates ? [{ name: 'revalidate', value: PUBLIC_REVALIDATE }] : [],
       }
       // `<archive>/page/search` reads the request, so it is its own route without `revalidate` or static params: on an ISR host a
       // page that revalidates cannot read the request (DYNAMIC_SERVER_USAGE)
@@ -423,7 +424,7 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
       } else {
         routes.push(publicComposed('page', `(public)${path}/[...slug]/page.tsx`, item, { acceptsTemplate: true, absorbs: `(public)${path}/[slug]/page.tsx` }))
         if (hasArchive) {
-          routes.push(...archiveRoutes(`(public)${path}/page.tsx`, `(public)${path}/page/[page]/page.tsx`))
+          routes.push(...archiveRoutes(`(public)${path}/page.tsx`, `(public)${path}/page/[page]/page.tsx`, true))
         }
       }
     } else if (hasArchive && hasValue(f.isPublic, true) && !hasValue(f.enabled, false)) {

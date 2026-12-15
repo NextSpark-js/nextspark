@@ -5,7 +5,12 @@
 import type { Metadata } from 'next'
 import { postEntityConfig } from '@/entities/posts/posts.config'
 import { createPublicArchiveMetadata, createPublicArchiveRoute } from '@nextsparkjs/core/routes/_internal/public-archive-route.cc'
+import { renderInPlace } from '@nextsparkjs/core/lib/render-in-place'
 import { withHomeCanonical } from '@/lib/archive-canonical'
+
+// Renders in its place in the HTML (#724): no boundary of the layouts around it. Core's factory does not register the page, so one a
+// project replaces keeps its boundary
+renderInPlace('/posts')
 
 export default createPublicArchiveRoute(postEntityConfig)
 

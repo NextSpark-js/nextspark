@@ -280,7 +280,9 @@ test('the Cache Components root layout puts the page behind Suspense and the gro
   const groups = fs.readFileSync(path.join(ROUTES, '_internal/group-layouts.cc.tsx'), 'utf8')
   assert.match(groups, /<PageBoundary>\{props\.children\}<\/PageBoundary>/, 'the static wrappers put the group pages behind the same boundary')
   const boundary = fs.readFileSync(path.join(ROUTES, '_internal/page-boundary.tsx'), 'utf8')
-  assert.match(boundary, /isRenderedInPlace\(\) \? <>\{children\}<\/> : <Suspense fallback=\{null\}>\{children\}<\/Suspense>/, 'a page not registered keeps its Suspense boundary')
+  assert.match(boundary, /<PageBoundaryGate inPlace=\{isRenderedInPlace\(\)\}>\{children\}<\/PageBoundaryGate>/, 'the route decides the first render only')
+  const gate = fs.readFileSync(path.join(CORE, 'src/providers/static-intl-provider.tsx'), 'utf8')
+  assert.match(gate, /const \[first\] = useState\(inPlace\)\n  return first \? <>\{children\}<\/> : <Suspense fallback=\{null\}>\{children\}<\/Suspense>/, 'a page not registered keeps its Suspense boundary, and the shape is kept while the layout is mounted')
   assert.match(groups, /DynamicMarker/, 'the request-messages wrappers declare their area request-time')
 })
 

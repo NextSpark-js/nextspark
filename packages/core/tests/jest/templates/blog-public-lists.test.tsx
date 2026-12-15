@@ -79,7 +79,9 @@ test('the home metadata has its own title, description and canonical', async () 
 
 test('page 2 links back to the home and on, is its own canonical, and has no featured card', async () => {
   const render = async (page: string) => {
-    return html(await pageN.default({ params: Promise.resolve({ page }) }))
+    const el = pageN.default({ params: Promise.resolve({ page }) }) as React.ReactElement<{ children: React.ReactElement<{ params: Promise<{ page: string }> }> }>
+    const inner = el.props.children
+    return html(inner)
   }
   getPublishedPostsPage.mockResolvedValue({ posts: [post(3), post(4)], total: 5 })
   const out = await render('2')

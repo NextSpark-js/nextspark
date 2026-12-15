@@ -1039,12 +1039,22 @@ test('a host that builds in Cache Components mode only imports the cached item s
     assert.match(await archive({ cacheComponents: false }), new RegExp(`from "${ENTITY_MODULES.publicArchive}"`))
     // The plain pages render in place there (lib/render-in-place), so a read left for request time blocks the route: `instant = false`, on a Cache Components host only (#724)
     const instantOn = async (options, file) => /export const instant = false/.test(at(await render((await plan(...args, options)).routes), file))
-    for (const file of ['(public)/blog/page.tsx', '(public)/blog/page/[page]/page.tsx']) {
-      assert.equal(await instantOn({ cacheComponents: true }, file), true, file)
-      assert.equal(await instantOn({ cacheComponents: false }, file), false, `${file}: Next.js rejects \`instant\` without Cache Components`)
-      assert.equal(await instantOn({ cacheComponents: true, modes: ['isr', 'cc'] }, file), false, `${file}: a host that builds both ways writes what is valid in both`)
+    const file = '(public)/blog/page.tsx'
+    assert.equal(await instantOn({ cacheComponents: true }, file), true, file)
+    assert.equal(await instantOn({ cacheComponents: false }, file), false, `${file}: Next.js rejects \`instant\` without Cache Components`)
+    assert.equal(await instantOn({ cacheComponents: true, modes: ['isr', 'cc'] }, file), false, `${file}: a host that builds both ways writes what is valid in both`)
+    // only the first page asks to be registered (the `true`): the pages by number and the search variant keep their boundary
+    const asks = async (options, target) => /createPublicArchive(?:Page)?Route\([^)]*, true\)/.test(at(await render((await plan(...args, options)).routes), target))
+    assert.equal(await asks({ cacheComponents: true }, file), true)
+    assert.equal(await asks({ cacheComponents: false }, file), false)
+    // an archive without a base path is served at `[[...rest]]`, which does not ask: it keeps its boundary
+    const rest = await plan(w, [entity('customers', 'customersEntityConfig')], { customers: await factsOf("slug: 'customers', enabled: true, access: { public: true }, ui: { public: { hasArchivePage: true } }") }, { cacheComponents: true })
+    const restPage = at(await render(rest.routes), '(public)/customers/[[...rest]]/page.tsx')
+    assert.doesNotMatch(restPage, /instant|, true\)/, restPage)
+    for (const other of ['(public)/blog/page/[page]/page.tsx', '(public)/blog/page/search/page.tsx']) {
+      assert.equal(await instantOn({ cacheComponents: true }, other), false, `${other}: its addresses are not bounded, or it reads the request`)
+      assert.equal(await asks({ cacheComponents: true }, other), false, other)
     }
-    assert.equal(await instantOn({ cacheComponents: true }, '(public)/blog/page/search/page.tsx'), false, 'the search variant reads the request and keeps its boundary')
   } finally {
     w.cleanup()
   }

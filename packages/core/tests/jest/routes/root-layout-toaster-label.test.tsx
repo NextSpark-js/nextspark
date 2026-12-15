@@ -25,7 +25,7 @@ jest.mock('@nextsparkjs/core/lib/billing/gateways/factory', () => ({
 jest.mock('@nextsparkjs/core/lib/locale', () => ({ getUserLocale: async () => 'es' }))
 jest.mock('@nextsparkjs/core/lib/services/plugin.service', () => ({ PluginService: { initializeAll: async () => {} } }))
 jest.mock('@nextsparkjs/core/lib/theme/ThemeProvider', () => ({ ThemeProvider: ({ children }: { children: React.ReactNode }) => children }))
-jest.mock('@nextsparkjs/core/providers/static-intl-provider', () => ({ StaticIntlProvider: ({ children }: { children: React.ReactNode }) => children }))
+jest.mock('@nextsparkjs/core/providers/static-intl-provider', () => ({ StaticIntlProvider: ({ children }: { children: React.ReactNode }) => children, PageBoundaryGate: ({ children }: { children: React.ReactNode }) => children }))
 jest.mock('@nextsparkjs/core/providers/TranslationContextManager', () => ({ TranslationContextManager: () => null }))
 jest.mock('@nextsparkjs/core/components/auth/SessionCookieRefresher', () => ({ SessionCookieRefresher: () => null }))
 jest.mock('@nextsparkjs/core/components/consent/LazyConsentManager', () => ({ LazyConsentManager: () => null }))

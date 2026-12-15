@@ -260,19 +260,6 @@ export async function getStaticPostSlugs(): Promise<string[]> {
 
 /** Posts per page of the home and its pages (`/page/2`). */
 export const POSTS_PAGE_SIZE = 12
-const MAX_STATIC_PAGES = 100
-
-/** The page numbers `/page/N` lists when the site is built (page 1 always: a route needs one param); a page past those renders on its first visit. */
-export async function getStaticPageNumbers(): Promise<number[]> {
-  try {
-    const rows = await queryWithRLS<{ total: number }>(`SELECT COUNT(*)::integer AS total FROM posts p WHERE ${PUBLIC_POST}`, [])
-    const last = Math.min(Math.max(1, Math.ceil((rows[0]?.total ?? 0) / POSTS_PAGE_SIZE)), MAX_STATIC_PAGES)
-    return Array.from({ length: last }, (_, index) => index + 1)
-  } catch (error) {
-    warnDeferredRead('/page/[page]', error) // no database while building: page 1 is left for its first request
-    return [1]
-  }
-}
 const MAX_PAGE = 10_000
 const MAX_LLMS_POSTS = 500
 const CATEGORIES = `COALESCE((SELECT json_agg(json_build_object('name', c.name, 'slug', c.slug) ORDER BY c.name) FROM post_categories pc JOIN categories c ON c.id = pc."categoryId" WHERE pc."postId" = p.id), '[]'::json) AS categories`

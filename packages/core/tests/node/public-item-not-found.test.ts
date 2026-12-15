@@ -39,5 +39,5 @@ test("core's default public layout does not put the page behind a Suspense bound
   assert.doesNotMatch(source, /<Suspense/)
   // the wrapper's boundary is PageBoundary's: a Suspense for a page that is not registered with renderInPlace (#724)
   assert.match(read('group-layouts.cc.tsx'), /<PageBoundary>\{(?:props\.)?children\}<\/PageBoundary>/)
-  assert.match(read('page-boundary.tsx'), /<Suspense fallback=\{null\}>/)
+  assert.match(read('../../providers/static-intl-provider.tsx'), /<Suspense fallback=\{null\}>/)
 })

@@ -107,8 +107,8 @@ export const CORE_COMPOSITION_WRAPPERS = Object.freeze({
 
 /** The callees that take the array of child entity names as their second argument. */
 const CHILD_NAMES_CALLEES = new Set(['createEntityDetailRoute'])
-/** The callees whose second argument is a boolean literal (whether the route is a catch-all). */
-const BOOLEAN_FLAG_CALLEES = new Set(['createPublicItemStaticParams'])
+/** The callees whose second argument is a boolean literal (whether the route is a catch-all; whether the archive asks to render in place). */
+const BOOLEAN_FLAG_CALLEES = new Set(['createPublicItemStaticParams', 'createPublicArchiveRoute'])
 /** The callees whose first argument is a JSON literal of settings (nextspark.config.ts `sitemap`, the static public pages). */
 const LITERAL_SETTINGS_CALLEES = new Set(['createSitemapRoute', 'createRobotsRoute'])
 
@@ -283,7 +283,7 @@ function compositionProblem(node, ts, imported, importedFrom, wrappers) {
       const nested = compositionProblem(argument, ts, imported, importedFrom, wrappers)
       if (nested) return nested
     } else {
-      return 'arguments are imported names or nested compositions (only createEntityDetailRoute takes a second argument that is an array of child entity names, and createSitemapRoute / createRobotsRoute a JSON literal of settings, createPublicItemStaticParams a true or false)'
+      return 'arguments are imported names or nested compositions (only createEntityDetailRoute takes a second argument that is an array of child entity names, and createSitemapRoute / createRobotsRoute a JSON literal of settings, createPublicItemStaticParams and createPublicArchiveRoute a true or false)'
     }
   }
   return null

@@ -46,6 +46,8 @@ test('flags a page whose <h1> is in the hidden segment React writes for a large 
   assert.equal(h1InHiddenSegment(inPlace), false)
   assert.equal(h1InHiddenSegment(moved), true)
   assert.equal(h1InHiddenSegment('<body><h1>A</h1><div hidden id="S:1"><p>x</p></div></body>'), false, 'a hidden segment after an h1 in place is not the h1 moved')
+  assert.equal(h1InHiddenSegment('<body><main><div hidden id="S:0"><div><p>small</p></div></div><h1>A</h1></main></body>'), false, 'a small hidden segment before an h1 in place is not the h1 moved')
+  assert.equal(h1InHiddenSegment('<body><div hidden id="S:0"><div><p>x</p></div><section><h1>A</h1></section></div></body>'), true, 'an h1 inside the segment, after a nested div')
   const server = createServer((req, res) => {
     const title = req.url === '/' ? 'Home' : req.url.slice(1)
     res.writeHead(200).end(head({ title, path: req.url }) + (req.url === '/blog' ? moved : inPlace))

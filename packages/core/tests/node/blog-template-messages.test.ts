@@ -140,7 +140,7 @@ test('every public read of a post requires status published, so a draft that kee
   // carry it, and those pages use that rule
   const lib = fs.readFileSync(path.join(BLOG, 'lib/public-posts.ts'), 'utf8')
   assert.equal((lib.match(/status = 'published'/g) ?? []).length, 4)
-  assert.equal((lib.match(/\$\{PUBLIC_POST\}/g) ?? []).length, 11) // the category and tag lists and the category's name (#717), the list, authors, profile and llms reads (#725), the slugs and the page count prerendered (#724)
+  assert.equal((lib.match(/\$\{PUBLIC_POST\}/g) ?? []).length, 10) // the category and tag lists and the category's name (#717), the list, authors, profile and llms reads (#725), the slugs prerendered (#724)
 })
 
 // #717: the create and edit pages of the dashboard, and the editor components they use, read their texts from the catalog in

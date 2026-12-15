@@ -34,12 +34,25 @@ export function readMetadata(html) {
 }
 
 /**
- * Whether the first <h1> comes after a hidden segment (`<div hidden id="S:N">`): React writes the content of a Suspense boundary
- * over 12.8 kB there, at the end of the document, and a script moves it, so a reader without JavaScript does not see it.
+ * Whether the first <h1> is inside a hidden segment (`<div hidden id="S:N">`): React writes the content of a Suspense boundary
+ * over 12.8 kB there, at the end of the document, and a script moves it, so a reader without JavaScript does not see it. A small
+ * hidden segment before an <h1> that is in its place is not that.
  */
 export const h1InHiddenSegment = html => {
-  const hidden = html.indexOf('<div hidden id="S:')
-  return hidden !== -1 && html.search(/<h1[\s>]/i) > hidden
+  const h1 = html.search(/<h1[\s>]/i)
+  if (h1 === -1) return false
+  for (let start = html.indexOf('<div hidden id="S:'); start !== -1; start = html.indexOf('<div hidden id="S:', start + 1)) {
+    let depth = 0
+    const tag = /<(\/?)div[\s>]/gi
+    tag.lastIndex = start
+    for (let match = tag.exec(html); match; match = tag.exec(html)) {
+      depth += match[1] ? -1 : 1
+      if (depth === 0) break
+    }
+    // the segment's end: its closing tag, or the end of the document when it is not closed
+    if (h1 > start && h1 < (depth === 0 ? tag.lastIndex : html.length)) return true
+  }
+  return false
 }
 
 /** The problems of the pages' metadata; `pages` is [{ path, ...readMetadata() }]. */

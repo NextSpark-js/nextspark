@@ -31,7 +31,7 @@
  */
 import { IntlProvider } from 'use-intl/react'
 import type { IntlError } from 'use-intl'
-import type { ReactNode } from 'react'
+import { Suspense, useState, type ReactNode } from 'react'
 
 interface StaticIntlProviderProps {
   locale: string
@@ -55,4 +55,16 @@ export function StaticIntlProvider({ locale, messages, children }: StaticIntlPro
       {children}
     </IntlProvider>
   )
+}
+
+/**
+ * The boundary the layouts put around a page (routes/_internal/page-boundary), with its shape fixed for as long as the layout is
+ * mounted. The server says whether the page in progress renders in place, and a refresh brings the answer of the route the browser is
+ * on, which is not the one the layout was entered by: a layout that kept the first one never changes the type of the element above its
+ * children, so a refresh does not remount the dashboard's forms. It lives in this module because the root and group layouts already
+ * ship it, so it adds no module to a route.
+ */
+export function PageBoundaryGate({ inPlace, children }: { inPlace: boolean; children: ReactNode }) {
+  const [first] = useState(inPlace)
+  return first ? <>{children}</> : <Suspense fallback={null}>{children}</Suspense>
 }
