@@ -224,6 +224,7 @@ const arg = {
  *   `dashboard/(main)/<entity>/` directory is served by it)
  * @param {(specifier: string) => string|null} input.resolveFile - core module specifier -> file
  * @param {boolean} [input.cacheComponents] - the host's setting (public item pages revalidate only without it)
+ * @param {boolean} [input.archivesInPlace] - `publicArchivesInPlace: true` of the project's app.config.ts (off by default)
  * @param {string[]} [input.modes] - cache modes the host serves (a host that builds both omits `revalidate`)
  * @param {Record<string, string>} [input.modules] - the specifiers of the modules the routes import (`ENTITY_MODULES`)
  * @param {Set<string>} [input.apiOverrides] - the entities whose `GET /api/v1/<entity>` the project replaces (`collectionApiOverrides`): their
@@ -231,7 +232,7 @@ const arg = {
  * @returns {{ routes: object[], diagnostics: object[], notices: object[], withheld: object[], entities: string[] }} `entities`: the names of the entities the host serves (the ones a project may override the API of);
  *   `withheld`: `{ source, basePath }` per builder entity whose public routes were not written (planHost serves nothing at its item URLs)
  */
-export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cacheComponents, modes = [], modules = ENTITY_MODULES, apiOverrides = new Set() }) {
+export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cacheComponents, archivesInPlace = false, modes = [], modules = ENTITY_MODULES, apiOverrides = new Set() }) {
   const routes = []
   const diagnostics = []
   const notices = []
@@ -241,6 +242,8 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
   // A host that builds in Cache Components mode only gets the cached item source; one that builds both (the
   // conformance fixture) or does not know keeps the module that works in either.
   const ccOnly = cacheComponents === true && modes.length === 0
+  // `publicArchivesInPlace: true` of app.config.ts, on a Cache Components host: the first page of an archive asks to render in place
+  const inPlace = ccOnly && archivesInPlace === true
   const publicItemModule = ccOnly && modules.publicItemCc ? modules.publicItemCc : modules.publicItem
   const publicArchiveModule = ccOnly && modules.publicArchiveCc ? modules.publicArchiveCc : modules.publicArchive
   const detailModule = ccOnly && modules.detailCc ? modules.detailCc : modules.detail
@@ -372,9 +375,9 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
       // with `instant = false`. The pages `<archive>/page/[page]` keep their boundary: their addresses are unbounded. A project's own archive page
       // is not this facade, so it asks for none of this itself.
       const archive = {
-        default: { factory: factory('createPublicArchiveRoute', publicArchiveModule), args: ccOnly ? [config, arg.literal(true)] : [config] },
+        default: { factory: factory('createPublicArchiveRoute', publicArchiveModule), args: inPlace ? [config, arg.literal(true)] : [config] },
         named: [{ name: 'generateMetadata', factory: factory('createPublicArchiveMetadata', publicArchiveModule), args: [config] }],
-        literals: [...(revalidates ? [{ name: 'revalidate', value: PUBLIC_REVALIDATE }] : []), ...(ccOnly ? [{ name: 'instant', value: false }] : [])],
+        literals: [...(revalidates ? [{ name: 'revalidate', value: PUBLIC_REVALIDATE }] : []), ...(inPlace ? [{ name: 'instant', value: false }] : [])],
       }
       const pages = {
         default: { factory: factory('createPublicArchivePageRoute', publicArchiveModule), args: [config] },

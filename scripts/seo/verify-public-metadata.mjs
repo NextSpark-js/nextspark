@@ -5,10 +5,12 @@
  * that is an absolute URL whose path is the page's own, and an og:title and an og:description with text. It also checks that
  * the page's <h1> is in its place in the document and not in React's hidden segment at the end of it (#724).
  *
- * Usage: node scripts/seo/verify-public-metadata.mjs --base-url http://localhost:3000 [--path /docs ...] [--json report.json]
+ * Usage: node scripts/seo/verify-public-metadata.mjs --base-url http://localhost:3000 [--path /docs ...] [--json report.json] [--app <project dir>]
  * Exits 1 when any page breaks the rules.
  */
+import { readFileSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const DEFAULT_PATHS = ['/', '/support', '/docs', '/blog']
@@ -79,7 +81,17 @@ export function judge(pages) {
   return problems
 }
 
-export async function verifyPublicMetadata({ baseUrl, paths = DEFAULT_PATHS }) {
+/** `publicArchivesInPlace: true` in the project's config/app.config.ts (the option that puts a page's content in its place, off by default). */
+export const archivesInPlaceOn = appDir => {
+  try {
+    return /^\s*publicArchivesInPlace\s*:\s*true\b/m.test(readFileSync(join(appDir, 'config', 'app.config.ts'), 'utf8'))
+  } catch {
+    return false
+  }
+}
+
+/** `inPlace`: the project has the option on, so a page whose <h1> is in a hidden segment is a problem. With it off a large page is there by design. */
+export async function verifyPublicMetadata({ baseUrl, paths = DEFAULT_PATHS, inPlace = false }) {
   const pages = []
   const hiddenPages = []
   for (const path of paths) {
@@ -87,7 +99,7 @@ export async function verifyPublicMetadata({ baseUrl, paths = DEFAULT_PATHS }) {
     if (res.status !== 200) throw new Error(`GET ${path} answered ${res.status}`)
     const html = await res.text()
     pages.push({ path, ...readMetadata(html) })
-    if (h1InHiddenSegment(html)) hiddenPages.push(path)
+    if (inPlace && h1InHiddenSegment(html)) hiddenPages.push(path)
   }
   const problems = [...judge(pages), ...hiddenPages.map(path => `${path}: its <h1> is in a hidden segment at the end of the document, not in its place (a Suspense boundary around a large page, #724)`)]
   return { ok: problems.length === 0, pages, problems }
@@ -100,6 +112,7 @@ async function main() {
     if (argv[i] === '--base-url') options.baseUrl = argv[i + 1]
     else if (argv[i] === '--path') options.paths.push(argv[i + 1])
     else if (argv[i] === '--json') options.json = argv[i + 1]
+    else if (argv[i] === '--app') options.inPlace = archivesInPlaceOn(argv[i + 1])
     else throw new Error(`Unknown argument ${argv[i]}`)
   }
   if (!options.baseUrl) throw new Error('--base-url is required')

@@ -551,6 +551,17 @@ export function readCacheComponents(projectRoot) {
 }
 
 /**
+ * `publicArchivesInPlace` of the project's config/app.config.ts, read as the literal `true` (anything else, and no file, is off):
+ * the generated archive pages ask to render in place only when it is on.
+ */
+export function readArchivesInPlace(projectRoot) {
+  const path = join(projectRoot, 'config', 'app.config.ts')
+  if (!existsSync(path)) return false
+  const source = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+  return /\bpublicArchivesInPlace\s*:\s*true\b/.test(source)
+}
+
+/**
  * The host config of a real root-first project: core routes from the installed core's
  * manifest, enabled plugins from nextspark.config.ts, project `templates/` and `api/` (or `apiDir`),
  * registries from the registry build.
@@ -609,6 +620,7 @@ export function projectHostConfig({ projectRoot = process.cwd(), env = process.e
         coreRoutes: manifest.routes,
         resolveFile: specifier => resolveCoreRouteFile(coreRoot, specifier),
         cacheComponents: readCacheComponents(config.projectRoot),
+        archivesInPlace: readArchivesInPlace(config.projectRoot),
       })
     },
     // The contracts are generated with the core that runs this script (its portable sources are what the server runs too)

@@ -14,7 +14,6 @@ import { readAnonymous, type ArchiveQuery } from '@nextsparkjs/core/components/p
 import type { ListEntityPage } from '@nextsparkjs/core/lib/api/entity/generic-handler'
 import { deferWhileBuilding, type DeferredRead } from '@nextsparkjs/core/lib/build-phase-read'
 import { renderInPlace } from '@nextsparkjs/core/lib/render-in-place'
-import { APP_CONFIG_MERGED } from '@nextsparkjs/core/lib/config/config-sync'
 import { archivePathOf, bindPublicArchiveRoutes } from './public-archive-route'
 
 /**
@@ -69,12 +68,12 @@ const registering = <R, A extends unknown[] = []>(make: (config: EntityConfig, .
  * the page the host generates asks (`inPlace`, the second argument of its facade): a project's own page that calls the factory keeps its
  * boundary and registers itself, as the blog's pages do. The pages `<archive>/page/[page]` stay behind theirs: their addresses are
  * unbounded, and a not-found rendered in place would be stored on disk for each one. The search variant reads `searchParams`.
- * `publicArchivesInPlace: false` in app.config.ts leaves every generated archive behind its boundary (a project whose public layout reads
- * cookies or headers outside Suspense needs that).
+ * The host passes the second argument only when `publicArchivesInPlace: true` is in app.config.ts when it is generated (off by default: a
+ * public layout that reads cookies or headers, or renders a client component that waits for the browser, needs the boundary).
  */
 const inPlace = (config: EntityConfig, ...suffixes: string[]) => {
   const archive = archivePathOf(config)
-  if (APP_CONFIG_MERGED.publicArchivesInPlace === false || !archive) return
+  if (!archive) return
   for (const suffix of suffixes) renderInPlace(archive + suffix)
 }
 export const createPublicArchiveRoute = registering((config, asksInPlace?: boolean) => {

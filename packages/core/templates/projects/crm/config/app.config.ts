@@ -9,6 +9,9 @@ export const APP_CONFIG_OVERRIDES = {
   // Mount React Query and the toaster per route group, so public pages do not load them. Set 'root' to mount them in the root layout again.
   providers: { scope: 'groups' },
 
+  // The first page of each public entity archive is in its place in the server HTML (see docs/13-performance/ppr-migration.md): the default public layout reads no request data.
+  publicArchivesInPlace: true,
+
   // =============================================================================
   // APPLICATION METADATA
   // =============================================================================

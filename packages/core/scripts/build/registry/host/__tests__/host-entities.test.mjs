@@ -152,13 +152,14 @@ test('a config file is found from its import specifier: the project\'s, a plugin
 // Dashboard routes
 // ---------------------------------------------------------------------------
 
-async function plan(w, entities, factsByName, { coreRoutes = [], plugins = [], modes = [], cacheComponents } = {}) {
+async function plan(w, entities, factsByName, { coreRoutes = [], plugins = [], modes = [], cacheComponents, archivesInPlace } = {}) {
   const { routes: entityRoutes, diagnostics: entityDiagnostics, notices: entityNotices = [], withheld } = planEntityRoutes({
     entities,
     facts: new Map(Object.entries(factsByName)),
     coreRoutes,
     resolveFile: w.resolveFile,
     cacheComponents,
+    archivesInPlace,
     modes,
   })
   const planned = planHost({ coreRoutes, entityRoutes, withheld, plugins, modes, project: { root: w.source } })
@@ -1060,22 +1061,26 @@ test('a host that builds in Cache Components mode only imports the cached item s
     // The plain pages render in place there (lib/render-in-place), so a read left for request time blocks the route: `instant = false`, on a Cache Components host only (#724)
     const instantOn = async (options, file) => /export const instant = false/.test(at(await render((await plan(...args, options)).routes), file))
     const file = '(public)/blog/page.tsx'
-    assert.equal(await instantOn({ cacheComponents: true }, file), true, file)
+    assert.equal(await instantOn({ cacheComponents: true, archivesInPlace: true }, file), true, file)
+    // off by default: the archive keeps its boundary and its facade has neither the `true` nor `instant` (a layout of the project may not allow it)
+    assert.equal(await instantOn({ cacheComponents: true }, file), false, `${file}: publicArchivesInPlace is off by default`)
+    assert.equal(await instantOn({ cacheComponents: true, archivesInPlace: false }, file), false, file)
     assert.equal(await instantOn({ cacheComponents: false }, file), false, `${file}: Next.js rejects \`instant\` without Cache Components`)
     assert.equal(await instantOn({ cacheComponents: true, modes: ['isr', 'cc'] }, file), false, `${file}: a host that builds both ways writes what is valid in both`)
     // only the first page asks to be registered (the `true`): the pages by number and the search variant keep their boundary
     const asks = async (options, target) => /createPublicArchive(?:Page)?Route\([^)]*, true\)/.test(at(await render((await plan(...args, options)).routes), target))
-    assert.equal(await asks({ cacheComponents: true }, file), true)
-    assert.equal(await asks({ cacheComponents: false }, file), false)
+    assert.equal(await asks({ cacheComponents: true, archivesInPlace: true }, file), true)
+    assert.equal(await asks({ cacheComponents: true }, file), false)
+    assert.equal(await asks({ cacheComponents: false, archivesInPlace: true }, file), false)
     // an archive without a base path is at `(public)/<entity>/page.tsx`: it asks like the one with a base path, and has no catch-all
-    const bare = await plan(w, [entity('customers', 'customersEntityConfig')], { customers: await factsOf("slug: 'customers', enabled: true, access: { public: true }, ui: { public: { hasArchivePage: true } }") }, { cacheComponents: true })
+    const bare = await plan(w, [entity('customers', 'customersEntityConfig')], { customers: await factsOf("slug: 'customers', enabled: true, access: { public: true }, ui: { public: { hasArchivePage: true } }") }, { cacheComponents: true, archivesInPlace: true })
     const barePage = at(await render(bare.routes), '(public)/customers/page.tsx')
     assert.match(barePage, /createPublicArchiveRoute\([^)]*, true\)/, barePage)
     assert.match(barePage, /export const instant = false/, barePage)
     assert.ok(!targets(bare.routes).some(target => target.includes('[[...rest]]')), 'no optional catch-all')
     for (const other of ['(public)/blog/page/[page]/page.tsx', '(public)/blog/page/search/page.tsx']) {
-      assert.equal(await instantOn({ cacheComponents: true }, other), false, `${other}: its addresses are not bounded, or it reads the request`)
-      assert.equal(await asks({ cacheComponents: true }, other), false, other)
+      assert.equal(await instantOn({ cacheComponents: true, archivesInPlace: true }, other), false, `${other}: its addresses are not bounded, or it reads the request`)
+      assert.equal(await asks({ cacheComponents: true, archivesInPlace: true }, other), false, other)
     }
   } finally {
     w.cleanup()

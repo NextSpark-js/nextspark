@@ -262,6 +262,25 @@ test('core route variants: variants.json replaces entries by target only when th
   }
 })
 
+test("readArchivesInPlace is on only for the literal true in config/app.config.ts", async () => {
+  const { readArchivesInPlace } = await import('../prepare.mjs')
+  for (const [files, expected] of [
+    [{}, false],
+    [{ 'config/app.config.ts': 'export const APP_CONFIG_OVERRIDES = { app: { name: "x" } }\n' }, false],
+    [{ 'config/app.config.ts': 'export const APP_CONFIG_OVERRIDES = {\n  publicArchivesInPlace: true,\n}\n' }, true],
+    [{ 'config/app.config.ts': 'export const APP_CONFIG_OVERRIDES = {\n  publicArchivesInPlace: false,\n}\n' }, false],
+    [{ 'config/app.config.ts': 'export const APP_CONFIG_OVERRIDES = {\n  // publicArchivesInPlace: true,\n}\n' }, false],
+    [{ 'config/app.config.ts': 'export const APP_CONFIG_OVERRIDES = { publicArchivesInPlace: flag }\n' }, false],
+  ]) {
+    const { root, cleanup } = project(files)
+    try {
+      assert.equal(readArchivesInPlace(root), expected, JSON.stringify(files))
+    } finally {
+      cleanup()
+    }
+  }
+})
+
 test("readCacheComponents reads only a literal next.config setting", async () => {
   const { readCacheComponents } = await import('../prepare.mjs')
   const cases = [

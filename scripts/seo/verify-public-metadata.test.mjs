@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
 
-import { h1InHiddenSegment, judge, readMetadata, verifyPublicMetadata } from './verify-public-metadata.mjs'
+import { archivesInPlaceOn, h1InHiddenSegment, judge, readMetadata, verifyPublicMetadata } from './verify-public-metadata.mjs'
 
 const head = ({ title, path, desc = 'A description', og = true, canonical = true }) =>
   `<html><head><title>${title}</title>` +
@@ -54,7 +57,22 @@ test('flags a page whose <h1> is in the hidden segment React writes for a large 
   })
   await new Promise(resolve => server.listen(0, resolve))
   t.after(() => server.close())
-  const result = await verifyPublicMetadata({ baseUrl: `http://localhost:${server.address().port}` })
+  const baseUrl = `http://localhost:${server.address().port}`
+  const result = await verifyPublicMetadata({ baseUrl, inPlace: true })
   assert.equal(result.ok, false)
   assert.deepEqual(result.problems.map(problem => problem.split(':')[0]), ['/blog'])
+  // a project with the option off (the default) has its large pages there by design
+  assert.equal((await verifyPublicMetadata({ baseUrl })).ok, true)
+})
+
+test('archivesInPlaceOn reads the literal true in the project config only', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'inplace-'))
+  t.after(() => rmSync(dir, { recursive: true }))
+  mkdirSync(join(dir, 'config'))
+  const write = text => writeFileSync(join(dir, 'config', 'app.config.ts'), text)
+  assert.equal(archivesInPlaceOn(dir), false, 'no config')
+  write('export const APP_CONFIG_OVERRIDES = {\n  publicArchivesInPlace: true,\n}\n')
+  assert.equal(archivesInPlaceOn(dir), true)
+  write('export const APP_CONFIG_OVERRIDES = {\n  // publicArchivesInPlace: true,\n  publicArchivesInPlace: false,\n}\n')
+  assert.equal(archivesInPlaceOn(dir), false)
 })

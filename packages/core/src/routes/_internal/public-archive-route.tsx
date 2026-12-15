@@ -113,8 +113,8 @@ function guard(config: EntityConfig) {
  * The page: the heading and the grid (called, not rendered, so the page's own element is the container). The grid of the
  * variant reads request data, so it streams behind a boundary; the plain pages add none of their own. On a Cache
  * Components host the layouts add none either for them (public-archive-route.cc registers them with `renderInPlace`), so a
- * large page is not moved into a hidden segment: its items are where this page puts them. With `publicArchivesInPlace:
- * false` the layouts wrap the page in theirs, and React moves the content of a boundary over 12.8 kB into a hidden segment.
+ * large page is not moved into a hidden segment: its items are where this page puts them. Without `publicArchivesInPlace: true`
+ * (the default) the layouts wrap the page in theirs, and React moves the content of a boundary over 12.8 kB into a hidden segment.
  */
 function frame(config: EntityConfig, children: ReactNode, streamed = false) {
   return (

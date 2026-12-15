@@ -948,11 +948,12 @@ export interface AppConfig {
   auth?: AuthConfig
 
   /**
-   * Cache Components only. By default the layouts leave out the Suspense boundary around the first page of an entity's public
-   * archive the host generates (`/blog`), so its items are in their place in the server HTML instead of in a hidden segment
-   * that a script moves (see `lib/render-in-place`). Set it to `false` to keep the boundary: a project whose `(public)` layout
-   * reads cookies or headers outside Suspense needs that, or its archives are no longer prerendered (they show as `ƒ` in the
-   * build output and render on each request). Default: true.
+   * Cache Components only. Set it to `true` and the layouts leave out the Suspense boundary around the first page of an entity's
+   * public archive the host generates (`/blog`), so its items are in their place in the server HTML instead of in a hidden segment
+   * that a script moves (see `lib/render-in-place`). Off by default: the `(public)` layout must then read no cookies or headers and
+   * render no client component that waits for the browser (`useSearchParams()` without its own Suspense), or the build fails with
+   * "client rendering was requested outside a Suspense boundary" or the archive stops being prerendered (`ƒ` in the build output).
+   * Read as the literal `true` when the registries are generated (`nextspark prepare`).
    */
   publicArchivesInPlace?: boolean
 
