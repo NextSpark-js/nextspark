@@ -19,6 +19,10 @@ const iso = (value: Date | string | null | undefined) => {
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
 }
 
+/** When a post was last modified, as an ISO date: never before it was published (a scheduled post is saved before its date). */
+export const modifiedAt = (post: Pick<PublicPost, 'updatedAt' | 'publishedAt' | 'createdAt'>) =>
+  [iso(post.updatedAt), iso(post.publishedAt ?? post.createdAt)].filter((d): d is string => !!d).sort().pop()
+
 export const authorPath = (username: string) => `/author/${encodeURIComponent(username)}`
 
 function person(site: Site, author: Pick<PostAuthor, 'name' | 'username' | 'bio' | 'image' | 'socialTwitter' | 'socialLinkedin' | 'socialWebsite'>) {
@@ -43,8 +47,7 @@ export function postJsonLd({ post, author, description, ...site }: Site & { post
     description,
     ...(post.featuredImage ? { image: absolute(site, post.featuredImage) } : {}),
     ...(published ? { datePublished: published } : {}),
-    // a post scheduled for later is saved before its date: modified is never earlier than published
-    dateModified: [iso(post.updatedAt), published].filter((d): d is string => !!d).sort().pop(),
+    dateModified: modifiedAt(post),
     ...(author ? { author: person(site, author) } : {}),
     mainEntityOfPage: { '@type': 'WebPage', '@id': url },
   }

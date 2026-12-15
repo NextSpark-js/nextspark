@@ -4,7 +4,7 @@
  * /llms.txt and /llms-full.txt (#725): the llmstxt.org shape, and the text of a post as markdown whether it was written
  * as markdown or saved by the editor as HTML.
  */
-jest.mock('@/lib/post-content', () => ({ isHtmlContent: (c: string) => /^\s*<(p|h[1-6]|div|ul|ol)[\s>]/i.test(c) }), { virtual: true })
+jest.mock('@/lib/html-content', () => ({ isHtmlContent: (c: string) => /^\s*<(p|h[1-6]|div|ul|ol)[\s>]/i.test(c) }), { virtual: true })
 
 import { buildLlmsFullTxt, buildLlmsTxt, contentToMarkdown } from '../../../templates/projects/blog/lib/llms'
 
@@ -37,4 +37,15 @@ test('llms-full.txt carries each post as markdown under its title, with url, dat
 test('contentToMarkdown leaves markdown alone and strips what it cannot convert', () => {
   expect(contentToMarkdown('# T\r\n\r\ntext')).toBe('# T\n\ntext')
   expect(contentToMarkdown('<p>a<script>x</script></p>')).not.toContain('<')
+})
+
+test('raw html in markdown (a bare first line saved by the editor) is converted outside code, and an autolink or code stays', () => {
+  const md = contentToMarkdown('Intro<h2>Title</h2><div>Body <b>bold</b></div>')
+  expect(md).toBe('Intro\n\n## Title\n\nBody **bold**')
+  expect(md).not.toMatch(/<[a-z]/i)
+  const keep = contentToMarkdown('See <https://x.test> and `<header>` here\n\n```html\n<div class="a">x</div>\n```')
+  expect(keep).toContain('<https://x.test>')
+  expect(keep).toContain('`<header>`')
+  expect(keep).toContain('<div class="a">x</div>')
+  expect(contentToMarkdown('x <script>alert(1)</script><img src="a.png" onerror="1"> y')).not.toMatch(/<(script|img)/i)
 })

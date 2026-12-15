@@ -267,7 +267,7 @@ export interface PostListItem {
 export async function getPublishedPostsPage(page: number): Promise<{ posts: PostListItem[]; total: number }> {
   'use cache'
   cacheLife({ stale: 300, revalidate: 3600, expire: 86400 })
-  cacheTag(POSTS_TAG)
+  cacheTag(POSTS_TAG, CATEGORIES_TAG)
   if (!Number.isInteger(page) || page < 1 || page > MAX_PAGE) return { posts: [], total: 0 }
 
   const [posts, count] = await Promise.all([
@@ -322,7 +322,7 @@ export interface AuthorProfileData {
 export async function getAuthorProfile(username: string): Promise<AuthorProfileData | null> {
   'use cache'
   cacheLife({ stale: 300, revalidate: 3600, expire: 86400 })
-  cacheTag(POSTS_TAG)
+  cacheTag(POSTS_TAG, CATEGORIES_TAG)
   if (typeof username !== 'string' || username.length === 0 || username.length > MAX_SLUG_LENGTH) return null
 
   const authors = await queryWithRLS<Omit<PostAuthor, 'name'> & { id: string; name: string | null }>(

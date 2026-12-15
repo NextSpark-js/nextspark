@@ -1,7 +1,7 @@
 /**
  * Markdown to HTML for user content such as a blog post (#725), with the remark pipeline the docs already use.
  *
- * Raw HTML written inside the markdown is dropped (not passed through), links, images, tables and code render, and
+ * Raw HTML written inside the markdown is dropped unless `allowHtml` is asked for (then the caller sanitizes), links, images, tables and code render, and
  * the result still goes through `sanitizeBlockHtml` where it is shown. Headings: if the text has a top-level heading, all
  * levels move down one so the page keeps a single `<h1>` (the title), and each heading gets a stable `id`.
  */
@@ -36,7 +36,16 @@ export function normalizeHeadings(html: string): string {
   })
 }
 
-export async function markdownToHtml(markdown: string): Promise<string> {
-  const file = await remark().use(remarkGfm).use(remarkRehype).use(rehypeStringify).process(markdown)
+export interface MarkdownToHtmlOptions {
+  /**
+   * Let raw HTML written inside the markdown through (`Intro<h2>Title</h2>`, an `<img>`), as the editor's own saved HTML
+   * has it. Off by default: the HTML is dropped. When on, the result is NOT safe: the caller must sanitize it
+   * (`sanitizeBlockHtml`) before it is shown.
+   */
+  allowHtml?: boolean
+}
+
+export async function markdownToHtml(markdown: string, { allowHtml = false }: MarkdownToHtmlOptions = {}): Promise<string> {
+  const file = await remark().use(remarkGfm).use(remarkRehype, { allowDangerousHtml: allowHtml }).use(rehypeStringify, { allowDangerousHtml: allowHtml }).process(markdown)
   return normalizeHeadings(String(file))
 }

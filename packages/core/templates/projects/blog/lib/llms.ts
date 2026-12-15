@@ -3,7 +3,7 @@
  * are read by `getLlmsPosts` (lib/public-posts.ts). Format of llmstxt.org: an H1 with the site name, a blockquote
  * summary, then H2 sections of links with a one-line note.
  */
-import { isHtmlContent } from '@/lib/post-content'
+import { isHtmlContent } from '@/lib/html-content'
 
 export interface LlmsPostInput {
   title: string
@@ -34,14 +34,16 @@ const day = (value: Date | string) => {
 
 const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' }
 
-/** The text of a post as markdown: markdown stays, the editor's HTML is converted (headings, links, lists, code, emphasis). */
-export function contentToMarkdown(content: string): string {
-  if (!isHtmlContent(content)) return content.replace(/\r\n/g, '\n').trim()
+/** Real tags only (`<div>`, `</p>`, `<img src=..>`): an autolink such as `<https://x.test>` has none of these shapes. */
+const TAG = /<\/?[a-z][a-z0-9-]*(?:\s[^>]*)?\/?>/gi
+
+/** The editor's HTML as markdown (headings, links, lists, code, emphasis); the rest of the tags are dropped. */
+function htmlToMarkdown(html: string): string {
   // ponytail: regex conversion of the editor's own markup; a library (turndown) if posts start to carry tables or nested lists
-  return content
-    .replace(/<pre[^>]*>\s*(?:<code[^>]*>)?([\s\S]*?)(?:<\/code>)?\s*<\/pre>/gi, (_, code: string) => `\n\n\`\`\`\n${code.replace(/<[^>]*>/g, '')}\n\`\`\`\n\n`)
-    .replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, n: string, text: string) => `\n\n${'#'.repeat(Number(n))} ${text.replace(/<[^>]*>/g, '')}\n\n`)
-    .replace(/<a\s[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_, href: string, text: string) => `[${text.replace(/<[^>]*>/g, '')}](${href})`)
+  return html
+    .replace(/<pre[^>]*>\s*(?:<code[^>]*>)?([\s\S]*?)(?:<\/code>)?\s*<\/pre>/gi, (_, code: string) => `\n\n\`\`\`\n${code.replace(TAG, '')}\n\`\`\`\n\n`)
+    .replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, n: string, text: string) => `\n\n${'#'.repeat(Number(n))} ${text.replace(TAG, '')}\n\n`)
+    .replace(/<a\s[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_, href: string, text: string) => `[${text.replace(TAG, '')}](${href})`)
     .replace(/<img\s[^>]*?src="([^"]*)"[^>]*?(?:alt="([^"]*)")?[^>]*>/gi, (_, src: string, alt = '') => `![${alt}](${src})`)
     .replace(/<(strong|b)>([\s\S]*?)<\/\1>/gi, '**$2**')
     .replace(/<(em|i)>([\s\S]*?)<\/\1>/gi, '*$2*')
@@ -49,11 +51,20 @@ export function contentToMarkdown(content: string): string {
     .replace(/<li[^>]*>/gi, '\n- ')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|div|ul|ol|blockquote|figure)>/gi, '\n\n')
-    .replace(/<[^>]*>/g, '')
+    .replace(TAG, '')
     .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, e => ENTITIES[e])
-    .replace(/[ \t]+\n/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
+}
+
+/**
+ * The text of a post as markdown. Editor HTML is converted. Markdown stays, but raw tags in it (the editor can save
+ * `Intro<h2>Title</h2>` with a bare first line) are converted the same way outside code, so no raw HTML reaches the text.
+ */
+export function contentToMarkdown(content: string): string {
+  const text = content.replace(/\r\n/g, '\n')
+  const out = isHtmlContent(text)
+    ? htmlToMarkdown(text)
+    : text.split(/(```[\s\S]*?```|`[^`\n]+`)/g).map((part, i) => (i % 2 ? part : htmlToMarkdown(part))).join('')
+  return out.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
 }
 
 /** The index: the site, its summary and a link with a one-line description to each post. */

@@ -141,3 +141,9 @@ test('the list and profile reads bring each post\'s real categories from post_ca
   expect(lists).toHaveLength(2)
   for (const sql of lists) expect(sql).toMatch(/FROM post_categories pc JOIN categories c ON c\.id = pc\."categoryId" WHERE pc\."postId" = p\.id\), '\[\]'::json\) AS categories/)
 })
+
+test('the list and profile reads carry the categories tag too, so renaming a category expires the links on the cards (#725)', async () => {
+  await getPublishedPostsPage(1)
+  await getAuthorProfile('ana')
+  expect(cacheTag.mock.calls).toEqual([['entity:posts', 'entity:categories'], ['entity:posts', 'entity:categories']])
+})

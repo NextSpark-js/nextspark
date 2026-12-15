@@ -24,7 +24,7 @@ import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
 import { JsonLd } from '@nextsparkjs/core/lib/seo/json-ld'
 import { resolveAppUrl } from '@nextsparkjs/core/lib/utils/base-url'
 import { ARTICLE_CSS } from '@/lib/article-css'
-import { postJsonLd } from '@/lib/json-ld'
+import { modifiedAt, postJsonLd } from '@/lib/json-ld'
 import { renderPostContent } from '@/lib/post-content'
 import { getPostAuthor, getPostCategories, getPublishedPostBySlug, getRelatedPosts, tagsOf } from '@/lib/public-posts'
 import { ReadingProgress } from '@/components/public/ReadingProgress'
@@ -64,7 +64,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     type: 'article',
     image: post.featuredImage,
     publishedTime: post.publishedAt ?? post.createdAt,
-    modifiedTime: post.updatedAt,
+    modifiedTime: modifiedAt(post),
   })
 }
 
