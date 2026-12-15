@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import Link from 'next/link'
 import { Separator } from '../../ui/separator'
 import { useTranslations } from 'next-intl'
@@ -54,7 +55,7 @@ export function PublicFooter() {
               <span className="text-primary-foreground font-bold text-xs">{appName.charAt(0)}</span>
             </div>
             <span className="text-sm text-muted-foreground">
-              © <CurrentYear /> {appName}. {t('allRightsReserved')}
+              © <Suspense fallback={<span className="inline-block w-[4ch]" />}><CurrentYear /></Suspense> {appName}. {t('allRightsReserved')}
             </span>
           </div>
 
