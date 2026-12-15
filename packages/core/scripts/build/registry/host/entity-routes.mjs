@@ -11,9 +11,7 @@
  * - public: a builder entity with `access.basePath` and `access.public: true` gets `(public)<basePath>/[...slug]` (item pages,
  *   nested slugs included, as the catch-all served them; `[slug]` / `[...slug]` at the root for basePath
  *   `/`) and, with an archive page, `(public)<basePath>`. A public entity with an archive page and no
- *   builder basePath gets `(public)/<entity>/[[...rest]]` (the catch-all's archive fallback answered any
- *   depth under the entity's slug), or `(public)/<entity>` when the project or a plugin has a dynamic page under that
- *   URL (`posts/[slug]`): both would match its URLs, and the router could prefetch the archive for them (#540).
+ *   builder basePath gets `(public)/<entity>`, and nothing below it: a URL under the entity's is the project's or a 404.
  *
  * What decides the routes (`enabled`, `ui.dashboard.showInMenu`, `access.basePath`, `builder.enabled`,
  * `ui.public.hasArchivePage`, ...) is read from the entity config's source, as literals: a value the
@@ -368,15 +366,15 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
       entityRoute: { ...configSource.entity, reexport: [], ...extra, ...exportsSpec },
     })
     // The archive of the entity (`<archive>`) and its pages (`<archive>/page/[page]`: page N, and `<archive>/page/search`, the variant, #724)
-    const archiveRoutes = (target, pagesTarget, inPlace = false) => {
-      // The first page of an archive at its base path renders in place on a Cache Components host (lib/render-in-place): its facade asks for it
-      // (the `true` it passes; `inPlace`, which the archive without a base path, served at `[[...rest]]`, does not set), and a read left for request time (`readOrDefer`, a build with no database) is then a blocking route, which Next.js accepts only
+    const archiveRoutes = (target, pagesTarget) => {
+      // The first page of an archive renders in place on a Cache Components host (lib/render-in-place): its facade asks for it
+      // (the `true` it passes), and a read left for request time (`readOrDefer`, a build with no database) is then a blocking route, which Next.js accepts only
       // with `instant = false`. The pages `<archive>/page/[page]` keep their boundary: their addresses are unbounded. A project's own archive page
       // is not this facade, so it asks for none of this itself.
       const archive = {
-        default: { factory: factory('createPublicArchiveRoute', publicArchiveModule), args: ccOnly && inPlace ? [config, arg.literal(true)] : [config] },
+        default: { factory: factory('createPublicArchiveRoute', publicArchiveModule), args: ccOnly ? [config, arg.literal(true)] : [config] },
         named: [{ name: 'generateMetadata', factory: factory('createPublicArchiveMetadata', publicArchiveModule), args: [config] }],
-        literals: [...(revalidates ? [{ name: 'revalidate', value: PUBLIC_REVALIDATE }] : []), ...(ccOnly && inPlace ? [{ name: 'instant', value: false }] : [])],
+        literals: [...(revalidates ? [{ name: 'revalidate', value: PUBLIC_REVALIDATE }] : []), ...(ccOnly ? [{ name: 'instant', value: false }] : [])],
       }
       const pages = {
         default: { factory: factory('createPublicArchivePageRoute', publicArchiveModule), args: [config] },
@@ -424,13 +422,13 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
       } else {
         routes.push(publicComposed('page', `(public)${path}/[...slug]/page.tsx`, item, { acceptsTemplate: true, absorbs: `(public)${path}/[slug]/page.tsx` }))
         if (hasArchive) {
-          routes.push(...archiveRoutes(`(public)${path}/page.tsx`, `(public)${path}/page/[page]/page.tsx`, true))
+          routes.push(...archiveRoutes(`(public)${path}/page.tsx`, `(public)${path}/page/[page]/page.tsx`))
         }
       }
     } else if (hasArchive && hasValue(f.isPublic, true) && !hasValue(f.enabled, false)) {
-      const [archive, ...pages] = archiveRoutes(`(public)/${entity.name}/[[...rest]]/page.tsx`, `(public)/${entity.name}/page/[page]/page.tsx`)
-      // planHost serves the archive at `(public)/<entity>/page.tsx` instead when a project or plugin page is a dynamic route under it (#540)
-      routes.push({ ...archive, entityRoute: { ...archive.entityRoute, listOnlyUnderDynamic: true } }, ...pages)
+      // A page of the project or of a plugin at the entity's URL replaces the archive, whatever its route group (#725); its `/page/[page]` and `/page/search` stay
+      const [archive, ...pages] = archiveRoutes(`(public)/${entity.name}/page.tsx`, `(public)/${entity.name}/page/[page]/page.tsx`)
+      routes.push({ ...archive, yieldsToUrl: true }, ...pages)
     }
   }
   for (const route of routes) {

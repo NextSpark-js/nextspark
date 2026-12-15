@@ -949,7 +949,7 @@ export interface AppConfig {
 
   /**
    * Cache Components only. By default the layouts leave out the Suspense boundary around the first page of an entity's public
-   * archive the host generates at its base path (`/blog`), so its items are in their place in the server HTML instead of in a hidden segment
+   * archive the host generates (`/blog`), so its items are in their place in the server HTML instead of in a hidden segment
    * that a script moves (see `lib/render-in-place`). Set it to `false` to keep the boundary: a project whose `(public)` layout
    * reads cookies or headers outside Suspense needs that, or its archives are no longer prerendered (they show as `ƒ` in the
    * build output and render on each request). Default: true.

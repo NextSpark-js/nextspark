@@ -87,7 +87,8 @@ jobs:
           - { theme: blog, teams: single-user, page: /authors, node: 22.14.0 }
           - { theme: crm, teams: single-tenant, billing: paid, page: /dashboard, node: 22.14.0 }
           - { theme: productivity, page: /dashboard, node: 22.14.0 }
-          - { theme: starter, page: /, node: '24' }
+          # A public entity with an archive page and no base path (the tasks entity, made public below): the build with a database must pass (#724)
+          - { theme: starter, page: '/ /tasks', node: '24', publicArchive: true }
           # Two languages through --locales (#443): the same build, plus the check below
           - { theme: starter, page: /, node: '24', locales: 'en,es' }
     services:
@@ -121,6 +122,15 @@ jobs:
           billing: ${{ matrix.billing }}
           locales: ${{ matrix.locales }}
 
+      # The starter's tasks entity has no public page: make it a public archive at /tasks, with no base path
+      - name: Make the tasks entity a public archive with no base path
+        if: matrix.publicArchive
+        working-directory: ${{ runner.temp }}/project/app
+        run: |
+          sed -i 's#public: false, // If accessible#public: true, // If accessible#; s#hasArchivePage: false#hasArchivePage: true#' entities/tasks/tasks.config.ts
+          grep -q 'public: true, // If accessible' entities/tasks/tasks.config.ts
+          grep -q 'hasArchivePage: true' entities/tasks/tasks.config.ts
+
       # --locales en,es must give what choosing both in the prompts gives: the es catalogs next to the en ones, both
       # in supportedLocales, en the default. The build below then runs with the two languages.
       - name: Check the languages of the project
@@ -136,6 +146,14 @@ jobs:
         with:
           pages: ${{ matrix.page }}
           probes: ${{ matrix.theme == 'starter' }}
+
+      # The archive is a page of its own at /tasks (prerendered, not rendered on each request) and nothing is served below it
+      - name: Check the archive with no base path
+        if: matrix.publicArchive
+        run: |
+          grep -E '^[├└┌] [○◐] /tasks( |$)' "$RUNNER_TEMP/build.log"
+          test ! -e "$PROJECT/app/src/app/(public)/tasks/[[...rest]]"
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:3100/tasks/anything)" = 404
 
       - name: Check per-route client JavaScript against the budget
         if: matrix.theme == 'starter' && matrix.node == env.NODE_OLDEST

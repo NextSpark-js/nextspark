@@ -620,7 +620,7 @@ test('Cache Components hosts get no revalidate on public item pages (Next.js rej
   }
 })
 
-test('a public entity with an archive page and no builder basePath gets an archive at its own path, at any depth (as the catch-all served it)', async () => {
+test('a public entity with an archive page and no builder basePath gets an archive at its own path, and nothing below it', async () => {
   const w = world()
   try {
     const { routes } = await plan(
@@ -632,31 +632,51 @@ test('a public entity with an archive page and no builder basePath gets an archi
         noarchive: await factsOf("slug: 'noarchive', enabled: true, access: { public: true }"),
       }
     )
-    assert.deepEqual(targets(routes).filter(target => target.startsWith('(public)')), ['(public)/customers/[[...rest]]/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'])
+    assert.deepEqual(targets(routes).filter(target => target.startsWith('(public)')), ['(public)/customers/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'])
   } finally {
     w.cleanup()
   }
 })
 
-test('the archive is served at the entity URL only when the project has a dynamic page under it, so post URLs have one route (#540)', async () => {
+test('the archive of an entity with no base path is always at the entity URL, never a catch-all, so every URL has one route (#540, #724)', async () => {
   const customers = "slug: 'customers', enabled: true, access: { public: true }, ui: { public: { hasArchivePage: true } }"
   const publicRoutes = routes => targets(routes).filter(target => target.startsWith('(public)'))
   for (const [files, expected, why, codes] of [
     [{ 'templates/(public)/customers/[slug]/page.tsx': PAGE }, ['(public)/customers/[slug]/page.tsx', '(public)/customers/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'], 'a dynamic page'],
     [{ 'templates/(public)/customers/[...path]/page.tsx': PAGE }, ['(public)/customers/[...path]/page.tsx', '(public)/customers/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'], 'a catch-all page'],
-    [{ 'templates/(public)/customers/about/page.tsx': PAGE }, ['(public)/customers/[[...rest]]/page.tsx', '(public)/customers/about/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'], 'a static page keeps the catch-all'],
-    [{ 'templates/(public)/other/[slug]/page.tsx': PAGE }, ['(public)/customers/[[...rest]]/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx', '(public)/other/[slug]/page.tsx'], 'a dynamic page elsewhere'],
-    [{ 'templates/(public)/@modal/customers/[slug]/page.tsx': PAGE, 'templates/(public)/@modal/default.tsx': PAGE }, ['(public)/@modal/customers/[slug]/page.tsx', '(public)/@modal/default.tsx', '(public)/customers/[[...rest]]/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'], 'a parallel-route slot does not serve the URL'],
-    [{ 'templates/(public)/(.)customers/[slug]/page.tsx': PAGE }, ['(public)/(.)customers/[slug]/page.tsx', '(public)/customers/[[...rest]]/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'], 'an intercepting route does not serve the URL'],
+    [{ 'templates/(public)/customers/about/page.tsx': PAGE }, ['(public)/customers/page.tsx', '(public)/customers/about/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'], 'a static page'],
+    [{ 'templates/(public)/other/[slug]/page.tsx': PAGE }, ['(public)/customers/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx', '(public)/other/[slug]/page.tsx'], 'a dynamic page elsewhere'],
+    [{ 'templates/(public)/@modal/customers/[slug]/page.tsx': PAGE, 'templates/(public)/@modal/default.tsx': PAGE }, ['(public)/@modal/customers/[slug]/page.tsx', '(public)/@modal/default.tsx', '(public)/customers/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'], 'a parallel-route slot does not serve the URL'],
+    [{ 'templates/(public)/(.)customers/[slug]/page.tsx': PAGE }, ['(public)/(.)customers/[slug]/page.tsx', '(public)/customers/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'], 'an intercepting route does not serve the URL'],
   ]) {
     const w = world(files)
     try {
       const { routes, diagnostics } = await plan(w, [entity('customers', 'customersEntityConfig')], { customers: await factsOf(customers) })
       assert.deepEqual([...new Set(diagnostics.map(d => d.code))], codes ?? [], why)
-      assert.deepEqual(publicRoutes(routes), expected, why)
+      assert.deepEqual(publicRoutes(routes).sort(), [...expected].sort(), why)
     } finally {
       w.cleanup()
     }
+  }
+})
+
+test('two public entities with no base path, one of them a plugin\'s, each get their own archive at their URL on an ISR, a Cache Components and a mixed host (#724)', async () => {
+  const body = name => `slug: '${name}', enabled: true, access: { public: true }, ui: { public: { hasArchivePage: true } }`
+  const w = world()
+  try {
+    for (const options of [{ cacheComponents: true }, { cacheComponents: false }, {}, { cacheComponents: true, modes: ['isr', 'cc'] }]) {
+      const { routes, diagnostics } = await plan(
+        w,
+        [entity('customers', 'customersEntityConfig'), entity('notes', 'notesEntityConfig', { source: 'plugin', pluginContext: { pluginName: 'notes' } })],
+        { customers: await factsOf(body('customers')), notes: await factsOf(body('notes')) },
+        options
+      )
+      assert.deepEqual(diagnostics.map(d => d.code), [], JSON.stringify(options))
+      const publicTargets = targets(routes).filter(target => target.startsWith('(public)'))
+      assert.deepEqual(publicTargets.sort(), ['customers', 'notes'].flatMap(name => [`(public)/${name}/page.tsx`, `(public)/${name}/page/[page]/page.tsx`, `(public)/${name}/page/search/page.tsx`]).sort(), JSON.stringify(options))
+    }
+  } finally {
+    w.cleanup()
   }
 })
 
@@ -666,7 +686,7 @@ test("a project page at the URL of an entity's public archive replaces the archi
   const publicRoutes = routes => targets(routes).filter(target => target.startsWith('(public)'))
   for (const cacheComponents of [true, false]) {
     for (const [facts, files, expected, why] of [
-      // no base path: the archive would be the catch-all, or `customers/page.tsx` when there is a dynamic page under it
+      // no base path: the archive is `customers/page.tsx`
       [customers, { 'templates/(public)/customers/page.tsx': PAGE, 'templates/(public)/customers/[slug]/page.tsx': PAGE }, ['(public)/customers/[slug]/page.tsx', '(public)/customers/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'], 'with a dynamic page under it'],
       [customers, { 'templates/(public)/customers/page.tsx': PAGE }, ['(public)/customers/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'], 'without one'],
       // the page in another route group is the same URL
@@ -1047,10 +1067,12 @@ test('a host that builds in Cache Components mode only imports the cached item s
     const asks = async (options, target) => /createPublicArchive(?:Page)?Route\([^)]*, true\)/.test(at(await render((await plan(...args, options)).routes), target))
     assert.equal(await asks({ cacheComponents: true }, file), true)
     assert.equal(await asks({ cacheComponents: false }, file), false)
-    // an archive without a base path is served at `[[...rest]]`, which does not ask: it keeps its boundary
-    const rest = await plan(w, [entity('customers', 'customersEntityConfig')], { customers: await factsOf("slug: 'customers', enabled: true, access: { public: true }, ui: { public: { hasArchivePage: true } }") }, { cacheComponents: true })
-    const restPage = at(await render(rest.routes), '(public)/customers/[[...rest]]/page.tsx')
-    assert.doesNotMatch(restPage, /instant|, true\)/, restPage)
+    // an archive without a base path is at `(public)/<entity>/page.tsx`: it asks like the one with a base path, and has no catch-all
+    const bare = await plan(w, [entity('customers', 'customersEntityConfig')], { customers: await factsOf("slug: 'customers', enabled: true, access: { public: true }, ui: { public: { hasArchivePage: true } }") }, { cacheComponents: true })
+    const barePage = at(await render(bare.routes), '(public)/customers/page.tsx')
+    assert.match(barePage, /createPublicArchiveRoute\([^)]*, true\)/, barePage)
+    assert.match(barePage, /export const instant = false/, barePage)
+    assert.ok(!targets(bare.routes).some(target => target.includes('[[...rest]]')), 'no optional catch-all')
     for (const other of ['(public)/blog/page/[page]/page.tsx', '(public)/blog/page/search/page.tsx']) {
       assert.equal(await instantOn({ cacheComponents: true }, other), false, `${other}: its addresses are not bounded, or it reads the request`)
       assert.equal(await asks({ cacheComponents: true }, other), false, other)

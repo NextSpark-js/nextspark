@@ -66,5 +66,5 @@ export function StaticIntlProvider({ locale, messages, children }: StaticIntlPro
  */
 export function PageBoundaryGate({ inPlace, children }: { inPlace: boolean; children: ReactNode }) {
   const [first] = useState(inPlace)
-  return first ? <>{children}</> : <Suspense fallback={null}>{children}</Suspense>
+  return first ? children : <Suspense fallback={null}>{children}</Suspense>
 }
