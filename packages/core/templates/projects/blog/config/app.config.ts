@@ -103,7 +103,6 @@ export const APP_CONFIG_OVERRIDES = {
       'posts',
       'blog',
     ],
-    // texts of the dashboard pages only: the public pages do not receive this namespace
   },
 
   // =============================================================================
