@@ -348,7 +348,7 @@ about what a navigation would wait for. What it found in the starter, and the fi
   Suspense boundary around the page; the ISR layout still checks before rendering anything, so a denied request keeps its real redirect.
 - The pages that await `params` (the public item routes `public-item-route.cc`, the dashboard detail and edit routes `entity-detail-route.cc` /
   `entity-edit-route.cc`, written for a host with `cacheComponents` on and nothing else) sit behind a boundary of their own
-  (`_internal/suspended-route`); the `/signup` variant and core's default home (`(public)/page.cc`) render the page that redirects behind one too, and the public archive and the permission-denied
+  (`_internal/suspended-route`); the `/signup` variant renders the page that redirects behind one too, and the public archive and the permission-denied
   page read `searchParams` behind one. The status a visitor gets does not change: the layouts already streamed these pages after their shell.
   A public item route renders a missing item's not-found page in place instead of throwing `notFound()` (#423): when the project has a `not-found`
   file in the route's directory or one above it, the facade imports it and calls `createPublicItemRouteWithNotFound(config, NextSparkNotFound[, Template])`

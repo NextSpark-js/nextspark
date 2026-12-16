@@ -381,7 +381,7 @@ test('core\'s routes carry their protection level, so a composed layout can be t
   assert.equal(withCc.routes.find(route => route.target === 'layout.tsx').compose.specifier, '@nextsparkjs/core/routes/_internal/root-layout.ppr')
   assert.equal(withCc.routes.find(route => route.target === '(auth)/login/page.tsx').specifier, '@nextsparkjs/core/routes/(auth)/login/page.cc')
   assert.deepEqual(withCc.variantsApplied.sort(), [
-    '(auth)/layout.tsx', '(auth)/login/page.tsx', '(auth)/signup/page.tsx', '(public)/docs/[section]/[page]/page.tsx', '(public)/layout.tsx', '(public)/page.tsx',
+    '(auth)/layout.tsx', '(auth)/login/page.tsx', '(auth)/signup/page.tsx', '(public)/docs/[section]/[page]/page.tsx', '(public)/layout.tsx',
     'dashboard/(main)/layout.tsx', 'dashboard/layout.tsx', 'devtools/layout.tsx', 'layout.tsx', 'superadmin/docs/[section]/[page]/page.tsx', 'superadmin/layout.tsx',
   ])
   // The layouts that load messages keep their wrapper (from the Cache Components module) and their protection level
@@ -436,6 +436,27 @@ test('the core manifest ships dashboard/profile as a route that yields to a proj
   const profile = manifest.routes.find(route => route.target === 'dashboard/profile/route.ts')
   assert.equal(profile?.kind, 'route')
   assert.equal(profile?.yieldsToUrl, true)
+})
+
+test('core ships the default home as a route that yields to a project page at /, in any route group (#724)', async () => {
+  const manifest = await loadCoreRouteManifest({ coreRoot: new URL('../../../../..', import.meta.url).pathname })
+  const home = manifest.routes.find(route => route.target === '(public)/route.ts')
+  assert.equal(home?.kind, 'route')
+  assert.equal(home?.yieldsToUrl, true)
+  assert.equal(manifest.routes.some(route => route.target === '(public)/page.tsx'), false, 'a prerendered page would only redirect for a browser with JavaScript')
+  const layout = core('(public)/layout.tsx', 'layout')
+  const targets = files => {
+    const { root, cleanup } = project(files)
+    try {
+      const { routes, diagnostics } = planHost({ coreRoutes: [layout, core('(public)/route.ts', 'route', { yieldsToUrl: true })], project: { root } })
+      return [routes.map(route => route.target), diagnostics]
+    } finally {
+      cleanup()
+    }
+  }
+  assert.deepEqual(targets({}), [['(public)/layout.tsx', '(public)/route.ts'], []])
+  assert.deepEqual(targets({ 'templates/(public)/page.tsx': PAGE }), [['(public)/layout.tsx', '(public)/page.tsx'], []])
+  assert.deepEqual(targets({ 'templates/(marketing)/page.tsx': PAGE }), [['(marketing)/page.tsx', '(public)/layout.tsx'], []])
 })
 
 test('planHost without a project (or a project without a root) plans core and the plugins only, without throwing', () => {

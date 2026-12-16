@@ -68,9 +68,10 @@
     }
   },
   {
-    "kind": "page",
-    "target": "(public)/page.tsx",
-    "specifier": "@nextsparkjs/core/routes/(public)/page"
+    "kind": "route",
+    "target": "(public)/route.ts",
+    "specifier": "@nextsparkjs/core/routes/(public)/route",
+    "yieldsToUrl": true
   },
   {
     "kind": "page",
