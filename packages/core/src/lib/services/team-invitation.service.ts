@@ -30,7 +30,8 @@ export interface CreateInvitationParams {
 }
 
 export type CreateInvitationResult =
-  | { success: true; invitation: TeamInvitation }
+  /** The invitation's fields; the accept link goes in the email */
+  | { success: true; invitation: Omit<TeamInvitation, 'token'> }
   | {
       success: false
       status: number
@@ -217,6 +218,8 @@ export class TeamInvitationService {
       }
     }
 
-    return { success: true, invitation }
+    const fields: Partial<TeamInvitation> = { ...invitation }
+    delete fields.token
+    return { success: true, invitation: fields as Omit<TeamInvitation, 'token'> }
   }
 }

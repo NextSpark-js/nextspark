@@ -48,4 +48,5 @@ test('an active team gets its invitation', async () => {
   const result = await TeamInvitationService.create(params)
 
   expect(result).toMatchObject({ success: true })
+  expect(JSON.stringify(result)).not.toContain('token')
 })

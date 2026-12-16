@@ -127,6 +127,8 @@ POST /api/v1/teams
 }
 ```
 
+The response lists the invitation's fields; the accept link goes in the email.
+
 **Error Responses:**
 
 - `403 Forbidden` - Team creation disabled for this mode (`TEAM_CREATION_DISABLED`)
@@ -295,11 +297,10 @@ Note: Cannot invite as `owner`.
     "email": "newmember@example.com",
     "role": "member",
     "status": "pending",
-    "token": "uuid-v4-token",
     "expiresAt": "2025-01-22T10:30:00Z"
   },
   "meta": {
-    "emailSent": true
+    "created": true
   }
 }
 ```
