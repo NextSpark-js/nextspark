@@ -289,6 +289,7 @@ async function runMigrations() {
         });
         
         console.log(`✅ Successfully executed ${file}\n`);
+        if (SAMPLE_DATA.apply && isSampleDataMigration(file, sql)) sampleFilesApplied++;
       } catch (error) {
         console.error(`❌ ${migrationFailure(file, error)}`);
         throw error;
@@ -705,7 +706,7 @@ async function runEntityMigrations() {
       for (const migration of contentSampleData) {
         try {
           const executed = await executeContentMigration(client, migration);
-          if (executed) totalContentMigrations++;
+          if (executed) { totalContentMigrations++; sampleFilesApplied++; }
         } catch (error) {
           console.error(`  ❌ ${migrationFailure(migration.filename, error)}`);
           throw error;
@@ -726,7 +727,7 @@ async function runEntityMigrations() {
         }
         try {
           const executed = await executeEntityMigration(client, migration);
-          if (executed) totalEntityMigrations++;
+          if (executed) { totalEntityMigrations++; sampleFilesApplied++; }
         } catch (error) {
           console.error(`  ❌ ${migrationFailure(migration.filename, error)}`);
           throw error;
@@ -793,6 +794,9 @@ function printDryRun() {
   console.log('\n✅ Dry run finished. Nothing was written: no migration ran, and the ledgers were neither created nor changed.');
 }
 
+// Sample-data files this run applied (core, then project): db:seed says how many at the end
+let sampleFilesApplied = 0;
+
 // Main migration runner
 async function runAllMigrations() {
   console.log(DRY_RUN ? "🔎 Dry run: reading what is pending, writing nothing\n" : "🚀 Starting migration process...\n");
@@ -815,6 +819,8 @@ async function runAllMigrations() {
   await checkAuthSchema();
 
   console.log("\n🎉 All migrations completed successfully!");
+  // db:seed: what the run did, in one line (the passwords are in the file, never printed)
+  if (SAMPLE_DATA.apply) console.log(`🌱 Seed: ${sampleFilesApplied} sample-data file(s) applied in this run (files an earlier run applied are not counted). The development users are listed in devKeyring of config/dev.config.ts, with their password.`);
   // The warning about edited files is at the top of a long output: say it again as the last thing printed
   if (editedWarning) console.log(`\n⚠️  ${editedWarning}`);
   // 022 goes on after a role step it cannot run, in the middle of a long output: say it again as the last thing printed

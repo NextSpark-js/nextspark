@@ -158,6 +158,9 @@ test('without the opt-in, or in production, db:migrate applies no sample data an
   // a development opt-in later still applies all of it, and keeps the sample accounts usable
   const seeded = migrate(root, url, { args: ['--sample-data'] })
   assert.match(seeded, /Sample data is applied \(development\)/)
+  // the last lines say what the run did: how many files, and where the users and their password are
+  assert.match(seeded, /🌱 Seed: [1-9]\d* sample-data file\(s\) applied in this run.*devKeyring of config\/dev\.config\.ts/)
+  assert.doesNotMatch(plain, /🌱 Seed:/)
   assert.equal(await value(client, 'SELECT count(*)::int FROM widgets'), 2)
   assert.equal(await value(client, `SELECT count(*)::int FROM account WHERE "userId" = ANY($1) AND password IS NOT NULL`, [SAMPLE_USERS]), 2)
   assert.equal(await value(client, `SELECT role FROM users WHERE id = 'test-superadmin-001'`), 'superadmin')

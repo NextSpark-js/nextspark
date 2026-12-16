@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`pnpm db:seed` ends with a line that says what it did.** `🌱 Seed: N sample-data file(s) applied in this run` (files an earlier run applied are not counted), and where the development users and their password are (`devKeyring` of `config/dev.config.ts`). The password is never printed. `pnpm db:migrate` prints no such line.
+
 ## [0.1.0-beta.210] - 2026-12-16
 
 ### Upgrading from 0.1.0-beta.209
