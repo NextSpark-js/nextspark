@@ -16,6 +16,12 @@
   overflow-wrap: break-word;
 }
 
+/* A heading reached by a #anchor link stops below the sticky bar of a narrow screen (about 4.6rem) */
+/* (the page title is the h1 of .docs-main, outside .docs-content) */
+:is(.docs-main, .docs-content) :is(h1, h2, h3, h4, h5, h6)[id] {
+  scroll-margin-top: 5rem;
+}
+
 .docs-content h2 {
   @apply text-2xl font-bold mt-8 mb-4 border-b pb-2 border-border;
 }

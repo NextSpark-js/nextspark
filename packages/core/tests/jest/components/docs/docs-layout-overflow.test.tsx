@@ -37,8 +37,23 @@ describe('docs layout', () => {
     expect(fs.readFileSync(path.resolve(srcRoot, '../styles/docs.css'), 'utf8')).toMatch(/\.docs-main \{[^}]*contain: inline-size/)
   })
 
-  test('the docs stylesheet lets a table scroll on its own', () => {
+  test('the docs stylesheet lets a table scroll and keeps a heading below the sticky bar', () => {
     const css = fs.readFileSync(path.resolve(srcRoot, '../styles/docs.css'), 'utf8')
     expect(css).toMatch(/\.docs-content table \{[^}]*overflow-x: auto/)
+    expect(css).toMatch(/:is\(\.docs-main, \.docs-content\) :is\(h1, h2, h3, h4, h5, h6\)\[id\] \{[^}]*scroll-margin-top/)
+  })
+})
+
+describe('docs page headings', () => {
+  test.each(['page.tsx', 'page.cc.tsx'])('%s gives the page title the id its slug reserves', file => {
+    expect(read(`routes/(public)/docs/[section]/[page]/${file}`)).toMatch(/<h1 id=\{titleHeadingId\(metadata\.title\)\}/)
+  })
+})
+
+describe('superadmin docs page', () => {
+  test.each(['page.tsx', 'page.cc.tsx'])('%s gives its title the id the parser reserved for it', file => {
+    const page = read(`routes/superadmin/docs/[section]/[page]/${file}`)
+    expect(page).toMatch(/import \{ titleHeadingId \} from '@nextsparkjs\/core\/lib\/docs\/heading-ids'/)
+    expect(page).toMatch(/<h2 id=\{titleHeadingId\(metadata\.title\)\}/)
   })
 })

@@ -20,6 +20,7 @@ import { sel } from '@nextsparkjs/core/selectors/public'
 import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
 import { resolveRegistryDoc } from '@nextsparkjs/core/lib/docs/registry-doc'
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
+import { titleHeadingId } from '@nextsparkjs/core/lib/docs/heading-ids'
 import type { Metadata } from 'next'
 
 interface DocsPageProps {
@@ -95,7 +96,7 @@ export default async function DocsPage({ params }: DocsPageProps) {
       />
 
       <article className="mt-8 prose prose-slate dark:prose-invert max-w-none">
-        <h1 className="text-4xl font-bold mb-2">{metadata.title}</h1>
+        <h1 id={titleHeadingId(metadata.title)} className="text-4xl font-bold mb-2">{metadata.title}</h1>
         {metadata.description && (
           <p className="text-xl text-muted-foreground mb-8">{metadata.description}</p>
         )}

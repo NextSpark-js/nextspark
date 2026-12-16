@@ -14,6 +14,7 @@ import rehypeShiki from '@shikijs/rehype'
 import rehypeStringify from 'rehype-stringify'
 import { remarkMermaid } from './remark-mermaid'
 import { remarkDocLinks } from './remark-doc-links'
+import { rehypeHeadingIds } from './heading-ids'
 import { resolveDocTitle } from './utils'
 
 // Re-export utility functions
@@ -77,6 +78,7 @@ export async function parseMarkdownFile(filePath: string): Promise<{
     .use(remarkDocLinks, filePath) // Route this page's own relative .md links to their served path
     .use(remarkMermaid) // Route ```mermaid fences to a diagram marker (skip highlighting)
     .use(remarkRehype, { allowDangerousHtml: true }) // Convert to rehype AST
+    .use(rehypeHeadingIds, title) // An id on every heading, so a #anchor link reaches its section
     .use(rehypeShiki, { theme: 'github-dark' }) // Syntax highlighting
     .use(rehypeStringify, { allowDangerousHtml: true }) // Serialize to HTML
     .process(content)

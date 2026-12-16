@@ -16,6 +16,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createHeadingSlugger, slugifyHeading } from '../../src/lib/docs/heading-ids'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 const ROOT_PACKAGE_JSON = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'))
@@ -155,21 +156,20 @@ test('registry build and watch commands name a runnable context', () => {
 
 test('every #anchor of a link in the core docs names a heading of the page it points to', () => {
   const stripFences = (text: string) => text.replace(/```[\s\S]*?```/g, match => match.replace(/[^\n]/g, ''))
-  // GitHub's slug: lower case, no punctuation (underscores stay), spaces to hyphens; a repeated heading gets -1, -2
-  const slug = (heading: string) => heading.trim().toLowerCase()
+  // The slug the docs pages give their headings (one algorithm); the heading text is first reduced to what it renders as
+  const slug = (heading: string) => slugifyHeading(heading.trim()
     .replace(/`[^`]*`|<[^>]+>/g, match => (match[0] === '`' ? match : ''))
-    .replace(/[`*~]/g, '').replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-')
+    .replace(/[`*~]/g, ''))
   const cache = new Map<string, Set<string>>()
   const anchorsOf = (file: string) => {
     if (!cache.has(file)) {
-      const seen: Record<string, number> = {}
+      const next = createHeadingSlugger()
       const set = new Set<string>()
-      for (const match of stripFences(fs.readFileSync(file, 'utf8')).matchAll(/^#{1,6}\s+(.+?)\s*#*$/gm)) {
-        const base = slug(match[1])
-        const count = seen[base] ?? 0
-        seen[base] = count + 1
-        set.add(count ? `${base}-${count}` : base)
-      }
+      const text = fs.readFileSync(file, 'utf8')
+      // a frontmatter title is the page's own <h1>, which takes its slug before any heading of the body (a page without one takes its first `#` heading, counted below)
+      const title = text.match(/^---\r?\n[\s\S]*?^title:\s*(.+?)\s*$[\s\S]*?^---/m)?.[1]
+      if (title) next(slug(title.replace(/^["']|["']$/g, '')))
+      for (const match of stripFences(text).matchAll(/^#{1,6}\s+(.+?)\s*#*$/gm)) set.add(next(slug(match[1])))
       cache.set(file, set)
     }
     return cache.get(file)!
