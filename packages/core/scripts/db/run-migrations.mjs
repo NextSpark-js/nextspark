@@ -177,6 +177,8 @@ const takenOver = [];
 const dryRunNotes = [];
 // The policies the step after the entity migrations would correct (a dry run lists them)
 const policyPlan = [];
+// What the step left as it was and said so, to say again at the very end of the output
+const policyWarnings = [];
 // A dry run does not create the ledgers: one that does not exist yet has no rows to read
 const missingLedgers = new Set();
 const ledgerQuery = (client, table, text, params) => (missingLedgers.has(table) ? Promise.resolve({ rows: [], rowCount: 0 }) : client.query(text, params));
@@ -710,6 +712,7 @@ async function runEntityMigrations() {
           for (const line of lines) console.log(`   - ${line}`);
         }
         for (const warning of warnings) console.log(`⚠️  ${warning}`);
+        policyWarnings.push(...warnings);
         if (lines.length > 0 || warnings.length > 0) console.log('');
       }
     } catch (error) {
@@ -850,6 +853,10 @@ async function runAllMigrations() {
   if (SAMPLE_DATA.apply) console.log(`🌱 Seed: ${sampleFilesApplied} sample-data file(s) applied in this run (files an earlier run applied are not counted). The development users are listed in devKeyring of config/dev.config.ts, with their password.`);
   // The warning about edited files is at the top of a long output: say it again as the last thing printed
   if (editedWarning) console.log(`\n⚠️  ${editedWarning}`);
+  if (policyWarnings.length > 0) {
+    console.log("\n⚠️  Policies of the entity tables left as they are:");
+    for (const warning of policyWarnings) console.log(`   - ${warning}`);
+  }
   // 022 goes on after a role step it cannot run, in the middle of a long output: say it again as the last thing printed
   if (roleSetupWarnings.length > 0) {
     console.log("\n⚠️  Needs a superuser, by hand (022 could not run it):");

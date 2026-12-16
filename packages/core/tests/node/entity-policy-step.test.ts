@@ -233,7 +233,7 @@ test('--dry-run writes nothing and lists the policies a real run corrects', { sk
     const dry = p.migrate('--dry-run')
     assert.equal(dry.status, 0, dry.out)
     assert.match(dry.out, /would correct/)
-    assert.match(dry.out, /"pages_metas_auth_all" on pages_metas: would replace the earlier template's policy/)
+    assert.match(dry.out, /"pages_metas_auth_all" on pages_metas: would try to replace the earlier template's policy/)
     assert.match(dry.out, /"Notes team" on notes: would wrap its helper calls/)
     assert.doesNotMatch(dry.out, /Notes literal/, 'a policy the rewrite would not touch is not listed')
     assert.deepEqual(await p.snapshot(), before)
@@ -396,12 +396,16 @@ test('a table of another role with a bare helper call is a warning, and the poli
       ALTER TABLE mine_t ENABLE ROW LEVEL SECURITY;
       CREATE POLICY mine_p ON mine_t TO authenticated USING (public.is_superadmin() OR "teamId" = ANY (public.get_user_team_ids()));
       ALTER TABLE mine_t OWNER TO migrator_733;
+      CREATE TABLE secret_t (id text);
+      ALTER TABLE secret_t OWNER TO other_733;
+      CREATE POLICY mine_q ON mine_t TO authenticated USING (public.is_superadmin() OR EXISTS (SELECT 1 FROM secret_t s WHERE s.id = mine_t.id));
       ${FOREIGN_TABLE}`)
     const run = p.migrateWith(env)
     assert.equal(run.status, 0, run.out)
     assert.match(run.out, /All migrations completed/)
     assert.match(run.out, /"pages_metas_auth_all" on pages_metas: replaced the earlier template's policy/)
     assert.match(run.out, /"mine_p" on mine_t: wrapped its helper calls/)
+    assert.match(run.out, /"mine_q" on mine_t: wrapped its helper calls/, 'a sub-select on a table the role cannot read is wrapped as 043 wraps it')
     assert.match(run.out, /"ext_p" on ext_t belongs to the role other_733: its helper calls are not wrapped/)
     assert.doesNotMatch((await policyOf(p.client, 'pages_metas', 'pages_metas_auth_all')).qual, /^true$/)
     assert.doesNotMatch((await policyOf(p.client, 'mine_t', 'mine_p')).qual, bare)
@@ -409,7 +413,8 @@ test('a table of another role with a bare helper call is a warning, and the poli
     // the warning is one line per policy, on every run, and the run still passes
     const again = p.migrateWith(env)
     assert.equal(again.status, 0, again.out)
-    assert.equal(again.out.split('\n').filter(l => l.includes('"ext_p" on ext_t')).length, 1)
+    // once where it is found and once in the summary at the end
+    assert.equal(again.out.split('\n').filter(l => l.includes('"ext_p" on ext_t')).length, 2)
     assert.doesNotMatch(again.out, /Policies of the entity tables brought/)
     // the dry run says the same, and writes nothing
     const before = await p.snapshot()
@@ -442,7 +447,7 @@ test('a dry run needs no lc_messages or client_min_messages, handles a table nam
     const dry = p.migrate('--dry-run')
     assert.equal(dry.status, 0, dry.out)
     assert.match(dry.out, /"my pol" on my tab: would wrap its helper calls/)
-    assert.match(dry.out, /"pages_metas_auth_all" on pages_metas: would replace/)
+    assert.match(dry.out, /"pages_metas_auth_all" on pages_metas: would try to replace/)
     assert.doesNotMatch(dry.out, /lit_p|ord_p/, 'a policy 043 leaves alone is not a change')
     assert.deepEqual(await p.snapshot(), before)
     assert.deepEqual(await policies(p.client), policiesBefore)
@@ -453,7 +458,7 @@ test('a dry run needs no lc_messages or client_min_messages, handles a table nam
     assert.doesNotMatch(real.out, /lit_p|ord_p/)
     assert.doesNotMatch((await policyOf(p.client, 'my tab', 'my pol')).qual, bare)
     // nothing is left to list, and the policies 043 leaves alone are not a change on every run
-    assert.doesNotMatch(p.migrate('--dry-run').out, /would (wrap|replace)/)
+    assert.doesNotMatch(p.migrate('--dry-run').out, /would (wrap|try to replace)/)
     const again = p.migrate()
     assert.equal(again.status, 0, again.out)
     assert.doesNotMatch(again.out, /Policies of the entity tables|wrapped|replaced/)
@@ -479,17 +484,30 @@ test('the rewrite is the one of 043: the same policies end the same, whichever o
     ALTER TABLE ent_child ENABLE ROW LEVEL SECURITY;
     CREATE POLICY ent_child_all ON ent_child FOR ALL TO authenticated USING (
       EXISTS (SELECT 1 FROM ent_team p WHERE p.id = "parentId" AND (p."teamId" = ANY(public.get_user_team_ids()) OR public.is_superadmin())));
-    CREATE POLICY ent_ord ON ent_child FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.get_user_team_ids() WITH ORDINALITY AS t(team, n) WHERE n = 1));`
+    CREATE POLICY ent_ord ON ent_child FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.get_user_team_ids() WITH ORDINALITY AS t(team, n) WHERE n = 1));
+    -- functions of the project: one that raises without a signed-in user, a setting with no default, and a slow one
+    CREATE FUNCTION public.ent_member() RETURNS text LANGUAGE plpgsql STABLE AS $$BEGIN
+      IF coalesce(current_setting('app.user_id', true), '') = '' THEN RAISE EXCEPTION 'not signed in'; END IF; RETURN 'x'; END$$;
+    CREATE FUNCTION public.ent_slow() RETURNS text LANGUAGE plpgsql STABLE AS $$BEGIN PERFORM pg_sleep(0.3); RETURN 'x'; END$$;
+    CREATE POLICY ent_raises ON ent_team FOR SELECT TO authenticated USING (public.is_superadmin() OR title = public.ent_member());
+    CREATE POLICY ent_setting ON ent_team FOR SELECT TO authenticated USING (public.is_superadmin() OR "teamId" = current_setting('app.team_id'));
+    CREATE POLICY ent_slow_p ON ent_team FOR SELECT TO authenticated USING (public.is_superadmin() OR title = public.ent_slow());`
   const [a, b] = [await migrated('current'), await migrated('current')]
   try {
+    await b.p.client.query(`ALTER DATABASE ${b.p.database} SET track_functions = 'all'`)
     await a.p.client.query(corpus)
     await b.p.client.query(corpus)
     await a.p.client.query(fs.readFileSync(path.join(CORE, 'migrations/043_rls_helpers_select_wrapper.sql'), 'utf8'))
-    assert.equal(b.p.migrate().status, 0)
+    const ran = b.p.migrate()
+    assert.equal(ran.status, 0, ran.out)
     const ent = async (c: pg.Client) => (await policies(c)).filter(r => r.tablename.startsWith('ent_'))
     const wrapped = await ent(a.p.client)
     assert.deepEqual(await ent(b.p.client), wrapped)
-    assert.ok(wrapped.some(r => !bare.test(`${r.qual}`)) && wrapped.length === 9)
+    assert.ok(wrapped.some(r => !bare.test(`${r.qual}`)) && wrapped.length === 12)
+    for (const name of ['ent_raises', 'ent_setting', 'ent_slow_p']) assert.doesNotMatch(String(wrapped.find(r => r.policyname === name)?.qual), bare, `${name} is wrapped as 043 wraps it`)
+    // the step checks the rewritten expressions without running anything of the project
+    const calls = await b.p.client.query(`SELECT funcname, calls FROM pg_stat_user_functions WHERE funcname IN ('ent_member', 'ent_slow')`)
+    assert.deepEqual(calls.rows, [], 'no function of the project ran')
     assert.ok(Object.keys(rewriteRule()).length === 6)
   } finally {
     await Promise.all([a.p.end(), b.p.end()])
@@ -509,7 +527,10 @@ test('a schema whose column types do not fit the statement of 035 gets a warning
   try {
     const run = p.migrate()
     assert.equal(run.status, 0, run.out)
-    assert.match(run.out, /"posts_metas_auth_all" on posts_metas is still the earlier template's policy: .*does not fit the column types.*Write a policy of your own/)
+    assert.match(run.out, /"posts_metas_auth_all" on posts_metas is still the earlier template's policy: .*cannot be applied to this schema.*Write a policy of your own for it that limits the rows to the caller's teams/)
+    // and it is said again as the last thing printed, after the migration history
+    const tail = run.out.slice(run.out.lastIndexOf('All migrations completed'))
+    assert.match(tail, /Policies of the entity tables left as they are:\n\s+- "posts_metas_auth_all" on posts_metas is still the earlier template's policy/)
     assert.doesNotMatch(run.out, /not recorded as run|starts the file over/)
     assert.match((await policyOf(p.client, 'posts_metas', 'posts_metas_auth_all')).qual, /^true$/)
     assert.doesNotMatch((await policyOf(p.client, 'notes', 'Notes team')).qual, bare)
@@ -635,6 +656,55 @@ test('the step waits for the advisory lock, and two db:migrate at once both pass
     assert.deepEqual((await state(p.client)).policies, reference.policies)
   } finally {
     await holder.end().catch(() => {})
+    await p.end()
+  }
+})
+
+test('a step that times out leaves no session holding the advisory lock, even when a migration of the run switched the session limit off', { skip, timeout: 240000 }, async () => {
+  const { p } = await migrated('earlier')
+  const holder = new pg.Client({ connectionString: p.url })
+  holder.on('error', () => {})
+  await holder.connect()
+  try {
+    await p.client.query(`${EARLIER_METAS}
+      DROP POLICY posts_metas_auth_all ON posts_metas;
+      CREATE POLICY posts_metas_auth_all ON posts_metas FOR ALL TO authenticated USING (true) WITH CHECK (true);`)
+    // a migration of the same run that turns the session's statement_timeout off
+    p.write('entities/widgets/migrations/002_no_limit.sql', 'SET statement_timeout = 0;')
+    await holder.query('BEGIN; LOCK TABLE posts_metas IN SHARE MODE')
+    const run = p.migrateWith({ MIGRATION_TIMEOUT_SECONDS: '3' })
+    assert.notEqual(run.status, 0)
+    assert.match(run.out, /The policy step of db:migrate could not replace "posts_metas_auth_all" on posts_metas: did not finish within 3 s/)
+    // the server ends the statement by its own limit: the lock is free while the other session still holds the table
+    const held = async () => (await p.client.query(`SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND granted`)).rowCount > 0
+    const deadline = Date.now() + 15000
+    while ((await held()) && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 100))
+    assert.equal(await held(), false, 'no session of the step still holds the advisory lock')
+    await holder.query('ROLLBACK')
+  } finally {
+    await holder.end()
+    await p.end()
+  }
+})
+
+test('the statement the step prepares to check a rewrite never outlives the check, whether the rewrite is accepted or rejected', { skip, timeout: 240000 }, async () => {
+  const { p } = await migrated('current')
+  const client = new pg.Client({ connectionString: p.url })
+  client.on('error', () => {})
+  await client.connect()
+  try {
+    await p.client.query(`
+      CREATE TABLE ok_t (id text, "teamId" text);
+      ALTER TABLE ok_t ENABLE ROW LEVEL SECURITY;
+      CREATE POLICY ok_p ON ok_t TO authenticated USING (public.is_superadmin() OR "teamId" = ANY (public.get_user_team_ids()));
+      CREATE TABLE ord_t (id text);
+      ALTER TABLE ord_t ENABLE ROW LEVEL SECURITY;
+      CREATE POLICY ord_p ON ord_t TO authenticated USING (EXISTS (SELECT 1 FROM public.get_user_team_ids() WITH ORDINALITY AS t(team, n) WHERE n = 1));`)
+    const { lines } = await reconcileEntityPolicies(client, { dryRun: true })
+    assert.deepEqual(lines, ['"ok_p" on ok_t: would wrap its helper calls in (SELECT ...) (043)'])
+    assert.equal((await client.query('SELECT count(*)::int AS n FROM pg_prepared_statements')).rows[0].n, 0)
+  } finally {
+    await client.end()
     await p.end()
   }
 })

@@ -105,7 +105,9 @@ const CHANGES_NOTHING = 'It changed nothing.';
 // an operator, type or coercion error: the statement does not fit the column types of this schema
 const typeError = error => ['42883', '42804', '42846'].includes(error.code);
 // the rewritten expression is not valid SQL for Postgres (syntax error, undefined object, ...): 043 leaves such a policy alone
-const rejected = error => /^(42|22)/.test(error.code ?? '');
+// (a missing privilege, 42501, is not that: 043 wraps such a policy)
+const rejected = error => /^(42|22)/.test(error.code ?? '') && error.code !== '42501';
+const CHECK_NAME = 'nextspark_policy_check';
 
 const rollback = async client => { await client.query('ROLLBACK').catch(() => {}); };
 
@@ -146,7 +148,7 @@ async function findEarlier(client) {
  * The policies 043 still has to rewrite: those that call a helper without the sub-select, are not left alone for a quoted
  * string, and whose rewritten expression Postgres accepts. Each has the owner of its table and the new expressions.
  */
-async function findBare(client, rule) {
+async function findBare(client, rule, limit) {
   const { rows } = await client.query(
     `SELECT p.tablename, p.policyname, p.qual, p.with_check,
        pg_has_role(current_user, c.relowner, 'USAGE') AS owned, pg_get_userbyid(c.relowner) AS owner,
@@ -169,13 +171,20 @@ async function findBare(client, rule) {
     for (const expression of row.owned ? [row.new_using, row.new_check] : []) {
       if (expression === null) continue;
       await client.query('SAVEPOINT bare_check');
+      let prepared = false;
       try {
-        await client.query(`EXPLAIN SELECT 1 FROM public.${quote(row.tablename)} WHERE (${expression})`);
+        // parsed and analysed, not planned and not run: nothing of the project is executed (a function of its own, a setting)
+        await client.query(`PREPARE ${CHECK_NAME} AS SELECT 1 FROM public.${quote(row.tablename)} WHERE (${expression})`);
+        prepared = true;
+        await client.query(`DEALLOCATE ${CHECK_NAME}`);
+        prepared = false;
         await client.query('RELEASE SAVEPOINT bare_check');
       } catch (error) {
         await client.query('ROLLBACK TO SAVEPOINT bare_check');
+        // a prepared statement outlives a rollback: whatever the failure, it is gone before the step goes on
+        if (prepared) await client.query(`DEALLOCATE ${CHECK_NAME}`).catch(() => {});
         await client.query('RELEASE SAVEPOINT bare_check');
-        if (!rejected(error)) throw error;
+        if (!rejected(error)) throw stepError(`could not check the rewrite of ${quote(row.policyname)} on ${row.tablename}`, error, limit);
         accepted = false;
       }
     }
@@ -184,17 +193,27 @@ async function findBare(client, rule) {
   return found;
 }
 
+/**
+ * The settings of a transaction of the step: the search_path the policy text is read under, and the migration time limit as
+ * the server's own, so that a step that gives up waiting for a lock never leaves its session holding it (a migration of the
+ * same run may have switched the session's statement_timeout off).
+ */
+async function localSettings(client, limit) {
+  await client.query('SET LOCAL search_path = public, pg_catalog');
+  if (limit) await client.query(`SET LOCAL statement_timeout = ${Math.floor(limit.statementMs)}`);
+}
+
 /** Runs `work(client)` in a read-only transaction with the search_path the policy text is read under. */
 async function reading(client, what, limit, work) {
   try {
     await client.query('BEGIN READ ONLY');
-    await client.query('SET LOCAL search_path = public, pg_catalog');
+    await localSettings(client, limit);
     const result = await work(client);
     await client.query('COMMIT');
     return result;
   } catch (error) {
     await rollback(client);
-    throw stepError(`could not read ${what}`, error, limit);
+    throw error?.stepFailure ? error : stepError(`could not read ${what}`, error, limit);
   }
 }
 
@@ -202,8 +221,8 @@ async function reading(client, what, limit, work) {
 async function writing(client, limit, work) {
   await client.query('BEGIN');
   try {
+    await localSettings(client, limit);
     await client.query('SELECT pg_advisory_xact_lock($1)', [ADVISORY_KEY]);
-    await client.query('SET LOCAL search_path = public, pg_catalog');
     const result = await work(client);
     await client.query('COMMIT');
     return result;
@@ -213,10 +232,10 @@ async function writing(client, limit, work) {
   }
 }
 
-const ownerRefusal = items => {
+const ownerRefusal = (items, dryRun = false) => {
   const item = items.find(i => !i.owned);
   return item
-    ? `${STEP} stops: ${quote(item.policy)} on ${item.table} belongs to the role ${item.owner}, and the role that runs db:migrate (MIGRATE_DATABASE_URL, else DATABASE_URL) cannot act as it. Run db:migrate as the role that owns the table. ${CHANGES_NOTHING}`
+    ? `${STEP} stops: ${quote(item.policy)} on ${item.table} belongs to the role ${item.owner}, and the role that runs db:migrate (MIGRATE_DATABASE_URL, else DATABASE_URL) cannot act as it. Run db:migrate as the role that owns the table.${dryRun ? '' : ` ${CHANGES_NOTHING}`}`
     : null;
 };
 
@@ -232,7 +251,7 @@ export async function reconcileEntityPolicies(client, { dryRun = false, limit = 
   const rule = rewriteRule();
   const lines = [];
   const warnings = [];
-  const said = dryRun ? { replace: 'would replace', fn: 'would make', wrap: 'would wrap', stop: 'a real run would stop: ' } : { replace: 'replaced', fn: 'made', wrap: 'wrapped', stop: '' };
+  const said = dryRun ? { replace: 'would try to replace', fn: 'would make', wrap: 'would wrap', stop: 'a real run would stop: ' } : { replace: 'replaced', fn: 'made', wrap: 'wrapped', stop: '' };
   const earlierLine = item => `${quote(item.policy)} on ${item.table}: ${said.replace} the earlier template's policy (USING (true)) with the one of ${item.migration.split('_')[0]}`;
   const fnLine = `${ETR_FUNCTION}(): ${said.fn} SECURITY DEFINER with a fixed search_path (033)`;
   const wrapLine = item => `${quote(item.policyname)} on ${item.tablename}: ${said.wrap} its helper calls in (SELECT ...) (043)`;
@@ -241,7 +260,7 @@ export async function reconcileEntityPolicies(client, { dryRun = false, limit = 
   const first = await reading(client, 'the policies of the entity tables', limit, findEarlier);
   const work1 = [...first.policies, ...(first.fn ? [first.fn] : [])];
   if (dryRun) {
-    const refusal = ownerRefusal(work1);
+    const refusal = ownerRefusal(work1, true);
     if (refusal) lines.push(`${said.stop}${refusal.replace(`${STEP} stops: `, '')}`);
     else { for (const item of first.policies) lines.push(earlierLine(item)); if (first.fn) lines.push(fnLine); }
   } else if (work1.length > 0) {
@@ -261,7 +280,7 @@ export async function reconcileEntityPolicies(client, { dryRun = false, limit = 
           await tx.query('ROLLBACK TO SAVEPOINT earlier_policy');
           await tx.query('RELEASE SAVEPOINT earlier_policy');
           if (!typeError(error)) throw stepError(`could not replace ${quote(item.policy)} on ${item.table}`, error, limit);
-          warnings.push(`${quote(item.policy)} on ${item.table} is still the earlier template's policy: the statement of ${item.migration.split('_')[0]} does not fit the column types of this schema (${error.message}). Write a policy of your own for it with another expression.`);
+          warnings.push(`${quote(item.policy)} on ${item.table} is still the earlier template's policy: the statement of ${item.migration.split('_')[0]} cannot be applied to this schema (${error.message}). Write a policy of your own for it that limits the rows to the caller's teams, as that statement does (see docs/10-backend/03-rls-policies.md, "A new database and an upgraded one").`);
         }
       }
       if (now.fn) {
@@ -271,14 +290,14 @@ export async function reconcileEntityPolicies(client, { dryRun = false, limit = 
   }
 
   // part 2: the rewrite of 043, on what part 1 left
-  const second = await reading(client, 'the helper calls of the policies', limit, tx => findBare(tx, rule));
+  const second = await reading(client, 'the helper calls of the policies', limit, tx => findBare(tx, rule, limit));
   const owned = second.filter(row => row.owned);
   for (const row of second.filter(r => !r.owned)) warnings.push(dryRun ? `a real run would warn: ${foreignWarning(row)}` : foreignWarning(row));
   if (dryRun) {
     for (const row of owned) lines.push(wrapLine({ policyname: row.policyname, tablename: row.tablename }));
   } else if (owned.length > 0) {
     await writing(client, limit, async tx => {
-      for (const row of await findBare(tx, rule)) {
+      for (const row of await findBare(tx, rule, limit)) {
         if (!row.owned) continue;
         try {
           await tx.query(
