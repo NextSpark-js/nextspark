@@ -1039,7 +1039,8 @@ Authorization for them is enforced at the API/action layer, not by RLS.
   assumed owner (e.g. raw DDL, seeds) behaves differently. Keep those on the
   migrate/service connection.
 
-**Cutover runbook (opt-in):**
+**Cutover runbook (opt-in).** A project in development does not need it: the owner's URL in `DATABASE_URL` is enough, and `nextspark doctor` warns that row-level security is not applied. Do it before production, and to try the policies locally.
+
 1. Run migrations (creates `nextspark_app`): `pnpm db:migrate` against a fresh database (in-place migration edits
    require a fresh DB — the runner tracks by filename, not content hash).
 2. Set `DATABASE_SERVICE_URL` (Supabase: the `service_role` string, which has
@@ -1048,9 +1049,22 @@ Authorization for them is enforced at the API/action layer, not by RLS.
    and answer 401. A `BYPASSRLS` role that does not own the tables also needs grants on them
    (without them the queries fail with `permission denied`, a 500, not a 401); Supabase's
    `service_role` already has them.
-3. Point `DATABASE_URL` at the `nextspark_app` role (deploy-time LOGIN credential).
+3. Give `nextspark_app` a way to log in, then point `DATABASE_URL` at it. Migration 022 creates the role without `LOGIN` and without a password, so a connection as `nextspark_app` is refused until you do this once, as the owner or a superuser (any password; one with characters that are special in a URL goes percent-encoded in the URL):
+
+   ```sql
+   ALTER ROLE nextspark_app LOGIN PASSWORD '<a long random password>';
+   ```
+
+   ```bash
+   # .env
+   DATABASE_URL="postgresql://nextspark_app:<password>@<host>:5432/<database>"
+   DATABASE_SERVICE_URL="postgresql://<owner>:<owner password>@<host>:5432/<database>"   # step 2
+   MIGRATE_DATABASE_URL="postgresql://<owner>:<owner password>@<host>:5432/<database>"  # step 4
+   ```
+
+   A managed host (Supabase and the like) may create or manage this role itself: use its own way of setting the role's password.
 4. Set `MIGRATE_DATABASE_URL` to the owner connection for future migrations.
-5. Verify: login works (Better Auth via service); a plain member's LIST/READ is
+5. Verify: `pnpm exec nextspark doctor` reports "Row-level security applies"; login works (Better Auth via service); a plain member's LIST/READ is
    team-scoped; cross-tenant access is denied.
 
 **Where the default comes from.** Migrations run as the owner, and `DATABASE_URL` is the
