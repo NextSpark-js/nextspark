@@ -18,8 +18,8 @@ const skip = !HAS_POSTGRES && 'initdb/pg_ctl not on PATH'
 const FIXTURE = path.join(CORE, 'tests/node/fixtures/registration-gates')
 const ORIGIN = 'http://localhost:5173'
 
-type Step = { op: 'password'; email: string; inviteToken?: string } | { op: 'signin'; email: string; password: string } | { op: 'change-password'; email: string; password: string; newPassword: string } | { op: 'otp'; email: string } | { op: 'google'; email: string; emailVerified?: boolean } | { op: 'invite'; email: string; token: string }
-type Result = Step & { status: number; code?: string; location?: string }
+type Step = { op: 'password'; email: string; inviteToken?: string } | { op: 'signin'; email: string; password: string } | { op: 'change-password'; email: string; password: string; newPassword: string } | { op: 'otp'; email: string } | { op: 'google'; email: string; emailVerified?: boolean } | { op: 'invite'; email: string; token: string; passwordless?: boolean } | { op: 'resend'; email: string }
+type Result = Step & { status: number; code?: string; location?: string; emails?: { to: string; subject: string }[] }
 
 function runSteps(databaseUrl: string, teams: string, steps: Step[], demo?: { auth: object }, auth?: object): Result[] {
   const appConfig = {
@@ -38,7 +38,8 @@ function runSteps(databaseUrl: string, teams: string, steps: Step[], demo?: { au
       PATH: process.env.PATH,
       HOME: process.env.HOME,
       NODE_ENV: 'test',
-      TSX_TSCONFIG_PATH: path.join(FIXTURE, 'tsconfig.json'),
+      // the same mappings plus email templates that render outside a Next request, so a step reports the emails it sent
+      TSX_TSCONFIG_PATH: path.join(CORE, 'tests/node/fixtures/otp-send-failures/tsconfig.json'),
       DATABASE_URL: databaseUrl,
       BETTER_AUTH_SECRET: 'registration-gates-secret-0123456789abcdef',
       BETTER_AUTH_URL: ORIGIN,
@@ -142,6 +143,69 @@ test('signup-with-invite with a password: a valid invitation creates the account
     JOIN users f ON f.email = 'first@example.test' JOIN team_invitations i ON i.token = 'token-valid'
     WHERE u.email = 'invited@example.test'`)
   assert.deepEqual(rows, [{ firstsTeam: true, role: 'member', status: 'accepted' }])
+})
+
+const PASSWORD = 'correct-horse-battery-staple' // the one the driver signs up with
+
+for (const [mode, invited] of [
+  ['open', 'invited@example.test'],
+  ['invitation-only', 'invited@example.test'],
+  ['domain-restricted', 'invited@example.test'],
+] as const) {
+  test(`${mode}: an invitation sign-up sends no verification email, its account is verified, in the invited team only, and signs in at once`, { skip, timeout: 300000 }, async t => {
+    const { owner, ownerUrl } = await cutoverDatabase(t)
+    const auth = { registration: { mode, allowedDomains: ['example.test'] }, methods: ['email-password', 'email-otp'], emailAndPassword: { enabled: true } }
+    const open = { ...auth, registration: { mode: 'open' } }
+    // an ordinary sign-up and a resend do send it: the emails of a step are seen, and nobody else loses theirs
+    const [first, resend] = runSteps(ownerUrl, 'multi-tenant', [
+      { op: 'password', email: 'first@example.test' },
+      { op: 'resend', email: 'first@example.test' },
+    ], undefined, open)
+    for (const r of [first, resend]) {
+      assert.equal(r.status, 200, JSON.stringify(r))
+      assert.deepEqual(r.emails?.map(e => e.to), ['first@example.test'], JSON.stringify(r))
+    }
+    await invite(owner, invited, 'token-valid')
+
+    const [signUp, signIn] = runSteps(ownerUrl, 'multi-tenant', [
+      { op: 'invite', email: invited, token: 'token-valid' },
+      { op: 'signin', email: invited, password: PASSWORD },
+    ], undefined, auth)
+    assert.equal(signUp.status, 201, JSON.stringify(signUp))
+    assert.deepEqual(signUp.emails, [])
+    assert.equal(signIn.status, 200, JSON.stringify(signIn))
+    const { rows } = await owner.query(`
+      SELECT u.email, u."emailVerified", m.role, (SELECT count(*)::int FROM teams) AS teams FROM users u
+      JOIN team_members m ON m."userId" = u.id JOIN teams t ON t.id = m."teamId" JOIN users o ON o.id = t."ownerId" AND o.email = 'first@example.test'
+      ORDER BY u.email`)
+    assert.deepEqual(rows, [
+      { email: 'first@example.test', emailVerified: false, role: 'owner', teams: 1 },
+      { email: invited, emailVerified: true, role: 'member', teams: 1 },
+    ])
+  })
+}
+
+test('an invitation sign-up that fails after creating the account leaves one that can sign in, with the invitation pending', { skip, timeout: 300000 }, async t => {
+  const { owner, ownerUrl } = await cutoverDatabase(t)
+  runSteps(ownerUrl, 'multi-tenant', [{ op: 'password', email: 'first@example.test' }])
+  await invite(owner, 'invited@example.test', 'token-valid')
+  await owner.query(`
+    CREATE FUNCTION fail_join() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'join refused by the test'; END $$;
+    CREATE TRIGGER fail_join BEFORE INSERT ON team_members FOR EACH ROW EXECUTE FUNCTION fail_join()`)
+
+  const [signUp, again, signIn] = runSteps(ownerUrl, 'multi-tenant', [
+    { op: 'invite', email: 'invited@example.test', token: 'token-valid' },
+    { op: 'invite', email: 'invited@example.test', token: 'token-valid' },
+    { op: 'signin', email: 'invited@example.test', password: PASSWORD },
+  ])
+  assert.equal(signUp.status, 500, JSON.stringify(signUp))
+  assert.deepEqual(signUp.emails, [])
+  assert.deepEqual([again.status, again.code], [409, 'USER_ALREADY_EXISTS'])
+  assert.equal(signIn.status, 200, JSON.stringify(signIn))
+  const { rows } = await owner.query(`
+    SELECT u."emailVerified", i.status, (SELECT count(*)::int FROM teams) AS teams FROM users u, team_invitations i
+    WHERE u.email = 'invited@example.test' AND i.token = 'token-valid'`)
+  assert.deepEqual(rows, [{ emailVerified: true, status: 'pending', teams: 1 }])
 })
 
 for (const teams of ['single-tenant', 'multi-tenant']) {

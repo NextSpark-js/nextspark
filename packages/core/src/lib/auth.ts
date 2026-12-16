@@ -307,7 +307,12 @@ export const auth = betterAuth({
     // async: a synchronous EmailFactory.create() failure becomes a rejected
     // promise, which Better Auth's signup background send catches and logs,
     // instead of a throw that fails signup-with-invite.
-    sendVerificationEmail: async (params) => sendVerificationEmailCallback(params, getEmailService()),
+    sendVerificationEmail: async (params) => {
+      // The account was created verified (user.create.before). Asked of the context, not of params.user: a change of
+      // email sends this email for an account that is already verified.
+      if (getSignupContext()?.emailVerified) return;
+      await sendVerificationEmailCallback(params, getEmailService());
+    },
     // Better Auth defaults this to 1 hour; state the valid option explicitly so
     // the effective verification-link lifetime remains unchanged.
     expiresIn: 60 * 60, // 1 hour
@@ -488,11 +493,12 @@ export const auth = betterAuth({
           // name Better Auth read from a field no mapping knows (Discord's global_name)
           // has to reach them or it is lost. Only { data } changes what is inserted.
           const name = typeof user.name === 'string' ? user.name.trim() : '';
-          if (name && !user.firstName && !user.lastName) {
-            return { data: { ...user, ...nameParts(undefined, undefined, name) } };
-          }
-
-          return user;
+          const data = {
+            ...(name && !user.firstName && !user.lastName ? nameParts(undefined, undefined, name) : {}),
+            // Verified in the insert itself: a sign-up that fails afterwards leaves an account that can sign in
+            ...(getSignupContext()?.emailVerified ? { emailVerified: true } : {}),
+          };
+          return Object.keys(data).length > 0 ? { data: { ...user, ...data } } : user;
         },
         // Create team when a new user signs up (email/password or OAuth)
         // Team type depends on configured teams mode

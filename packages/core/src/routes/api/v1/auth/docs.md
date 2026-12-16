@@ -98,7 +98,7 @@ Reset password with token from email.
 Create an account and automatically join a team via invitation. This is a single-step flow that:
 1. Validates the invitation token
 2. Creates the user account
-3. Skips email verification (invitation proves ownership)
+3. Creates it verified and sends no verification email (the invitation proves ownership)
 4. Adds user to the invited team with specified role
 
 **Request Body:**

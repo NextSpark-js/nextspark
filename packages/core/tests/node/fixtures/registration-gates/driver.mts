@@ -19,7 +19,10 @@ type Step =
   // POST /change-password with the session of a sign-in
   | { op: 'change-password'; email: string; password: string; newPassword: string }
   | { op: 'google'; email: string; emailVerified?: boolean; name?: string }
-  | { op: 'invite'; email: string; token: string }
+  // passwordless: the body has no password. The answer carries the emails sent (as for a password sign-up and a resend)
+  | { op: 'invite'; email: string; token: string; passwordless?: boolean }
+  // POST /send-verification-email
+  | { op: 'resend'; email: string }
   // emails: the /user/emails answer (none: no address at all)
   | { op: 'github'; email: string; emailVerified?: boolean; name?: string | null; noEmail?: boolean; id?: number }
   // Apple posts its answer back (form_post) with the name on the first consent only
@@ -69,11 +72,16 @@ let appleClientSecret: string | undefined
 const part = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
 const jsonResponse = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
 let discord: Extract<Step, { op: 'discord' }> | null = null
+const resendMessages: { to: string; subject: string }[] = []
 const realFetch = globalThis.fetch
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
   // the verification email of a password sign-up
-  if (url.startsWith('https://api.resend.com/')) return jsonResponse({ id: 'stub-email' })
+  if (url.startsWith('https://api.resend.com/')) {
+    const { to, subject } = JSON.parse(String(init?.body)) as { to: string | string[]; subject: string }
+    resendMessages.push({ to: [to].flat().join(), subject })
+    return jsonResponse({ id: 'stub-email' })
+  }
   if (url.startsWith('https://github.com/login/oauth/access_token')) {
     return jsonResponse({ access_token: 'stub-github-access', token_type: 'bearer', scope: 'read:user,user:email' })
   }
@@ -175,6 +183,14 @@ const smtpHrefIn = (message: string) => {
   }
 }
 
+/** The outcome of a request and the emails it sent; the verification email goes out after the response. */
+async function outcomeWithEmails(request: () => Promise<Response>) {
+  const before = resendMessages.length
+  const result = await outcome(await request())
+  await new Promise(resolve => setTimeout(resolve, 300))
+  return { ...result, emails: resendMessages.slice(before) }
+}
+
 const magicLinks = new Map<string, string>()
 
 async function run(step: Step) {
@@ -182,7 +198,7 @@ async function run(step: Step) {
     case 'password': {
       const query = step.inviteToken ? `?inviteToken=${step.inviteToken}` : ''
       const headers: Record<string, string> = step.inviteToken ? { 'x-invite-token': step.inviteToken } : {}
-      return outcome(await authRoute.POST(json(`/api/auth/sign-up/email${query}`, { email: step.email, password: PASSWORD, name: step.name ?? 'Password User', ...(step.firstName ? { firstName: step.firstName } : {}) }, headers)))
+      return outcomeWithEmails(() => authRoute.POST(json(`/api/auth/sign-up/email${query}`, { email: step.email, password: PASSWORD, name: step.name ?? 'Password User', ...(step.firstName ? { firstName: step.firstName } : {}) }, headers)))
     }
     case 'signin':
       return outcome(await authRoute.POST(json('/api/auth/sign-in/email', { email: step.email, password: step.password })))
@@ -305,7 +321,9 @@ async function run(step: Step) {
       await new Promise(resolve => setTimeout(resolve, step.ms))
       return { status: 0 }
     case 'invite':
-      return outcome(await inviteRoute.POST(json('/api/v1/auth/signup-with-invite', { email: step.email, password: PASSWORD, firstName: 'Invited', inviteToken: step.token })))
+      return outcomeWithEmails(() => inviteRoute.POST(json('/api/v1/auth/signup-with-invite', { email: step.email, ...(step.passwordless ? {} : { password: PASSWORD }), firstName: 'Invited', inviteToken: step.token })))
+    case 'resend':
+      return outcomeWithEmails(() => authRoute.POST(json('/api/auth/send-verification-email', { email: step.email })))
   }
 }
 

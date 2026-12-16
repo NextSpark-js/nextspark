@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import * as z from 'zod'
 import { auth } from '@nextsparkjs/core/lib/auth'
-import { queryOneWithRLS, mutateWithRLS, getTransactionClient } from '@nextsparkjs/core/lib/db'
+import { queryOneWithRLS, getTransactionClient } from '@nextsparkjs/core/lib/db'
 import {
   createApiResponse,
   createApiError,
@@ -129,9 +129,12 @@ export const POST = withRateLimitTier(withApiLogging(
       }
 
       // Step 2: Create the user. Wrapped in the signup context to skip automatic
-      // team creation (the user is added to the invited team instead).
+      // team creation (the user is added to the invited team instead) and to create
+      // the account verified, without a verification email: the invitation proves
+      // email ownership. If a later step fails, the account can already sign in and
+      // accept the invitation, which is still pending.
       let userId: string | undefined
-      const signupContext = { skipTeamCreation: true, invitedTeamId: invitation.teamId }
+      const signupContext = { skipTeamCreation: true, invitedTeamId: invitation.teamId, emailVerified: true }
       const name = firstName && lastName ? `${firstName} ${lastName}` : firstName || ''
       // An address that already has an account signs in and accepts the invitation from there. Asked before any
       // sign-up: with email verification on, Better Auth answers a sign-up for an existing address with a stand-in user
@@ -240,7 +243,7 @@ export const POST = withRateLimitTier(withApiLogging(
         return addCorsHeaders(response, req)
       }
 
-      // Steps 3-4 run via the service pool (RLS bypass). This is a trusted
+      // Step 3 runs via the service pool (RLS bypass). This is a trusted
       // server flow: the invite token was validated above and the account was
       // just created, so there is no invitee session to drive RLS — and a
       // `SET LOCAL app.user_id` context does not reliably propagate to the
@@ -248,15 +251,7 @@ export const POST = withRateLimitTier(withApiLogging(
       // team_members self-join policy intermittently reject it. Writing as the
       // service role sidesteps that; every row carries explicit ids.
 
-      // Step 3: Mark email as verified (skip email verification since invitation proves email ownership)
-      await mutateWithRLS(
-        'UPDATE "users" SET "emailVerified" = true, "updatedAt" = CURRENT_TIMESTAMP WHERE id = $1',
-        [userId],
-        undefined,
-        { service: true }
-      )
-
-      // Step 4: Accept the invitation (add user to team)
+      // Step 3: Accept the invitation (add user to team)
       const tx = await getTransactionClient(userId, { service: true })
 
       try {
@@ -294,7 +289,7 @@ export const POST = withRateLimitTier(withApiLogging(
 
         await tx.commit()
 
-        // Step 5: Return success with user info and redirect URL
+        // Step 4: Return success with user info and redirect URL
         const response = createApiResponse(
           {
             user: {
