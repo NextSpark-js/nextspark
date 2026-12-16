@@ -1,7 +1,7 @@
 /**
  * #510: the pages outside the areas with a session (dashboard, devtools, superadmin) render in one theme, the default
- * when it is dark and light otherwise, whatever the visitor stored, their system or their account says; inside the
- * areas (wrapped in ThemeArea) the visitor's theme applies. The server reads no pathname and sends nothing more: the
+ * when it is dark, the device's own when it is "system" and light otherwise, whatever the visitor stored or their account
+ * says; inside the areas (wrapped in ThemeArea) the visitor's theme applies. The server reads no pathname and sends nothing more: the
  * blocking script decides from the browser's location, and so does the provider's first render in the browser, which
  * changes only what is applied, never what is rendered.
  */
@@ -47,8 +47,10 @@ afterEach(() => {
   else process.env.__NEXT_ROUTER_BASEPATH = ORIGINAL_BASE_PATH
 })
 
-/** What the root layouts pass with the toggle allowed and defaultMode 'system' */
-const root = { attribute: 'class' as const, defaultTheme: 'system', enableSystem: true, disableTransitionOnChange: true }
+/** What the root layouts pass with the toggle allowed and defaultMode 'light': a fixed public theme */
+const root = { attribute: 'class' as const, defaultTheme: 'light', enableSystem: true, disableTransitionOnChange: true }
+/** The same with defaultMode 'system' (the default of a project): the public pages follow the device */
+const rootSystem = { ...root, defaultTheme: 'system' }
 
 /** Runs the blocking script the provider renders with `props` at `path`; the class it put on <html> */
 function scriptClass(path: string, props: React.ComponentProps<typeof ThemeProvider> = root): string {
@@ -95,7 +97,7 @@ describe('the blocking script', () => {
 
   it('sends nothing more than before: the areas and the public theme are not props or arguments of their own', () => {
     window.history.pushState({}, '', '/')
-    const html = renderToString(<ThemeProvider {...root}><span /></ThemeProvider>)
+    const html = renderToString(<ThemeProvider {...rootSystem}><span /></ThemeProvider>)
     expect(html).toMatch(/\("class","theme","system",null,\["light","dark"\],null,true,true,""\)<\/script>/)
   })
 })
@@ -224,9 +226,83 @@ describe('the provider', () => {
     expect(seen.at(-1)?.forcedTheme).toBe('dark')
   })
 
-  it('applies the public theme whatever the system does', async () => {
+  it('applies a fixed light public theme whatever the system does', async () => {
     localStorage.setItem('theme', 'system')
     render(<ThemeProvider {...root}><span /></ThemeProvider>)
     expect(document.documentElement.className).toBe('light')
+  })
+})
+
+describe("with defaultMode 'system' the public pages follow the device", () => {
+  it.each([
+    [true, '/', 'dark'],
+    [true, '/login', 'dark'],
+    [true, '/docs', 'dark'],
+    [false, '/', 'light'],
+    [false, '/login', 'light'],
+  ])('with a dark device = %s, the script at %s applies %s', (dark, path, expected) => {
+    prefersDark = dark
+    expect(scriptClass(path, rootSystem)).toBe(expected)
+  })
+
+  it('ignores what the visitor stored on a public page and applies it in the areas', () => {
+    prefersDark = true
+    localStorage.setItem('theme', 'light')
+    expect(scriptClass('/', rootSystem)).toBe('dark')
+    expect(scriptClass('/dashboard', rootSystem)).toBe('light')
+    prefersDark = false
+    localStorage.setItem('theme', 'dark')
+    expect(scriptClass('/', rootSystem)).toBe('light')
+    expect(scriptClass('/dashboard', rootSystem)).toBe('dark')
+  })
+
+  it('sets color-scheme for the browser controls with the class', () => {
+    prefersDark = true
+    scriptClass('/login', rootSystem)
+    expect(document.documentElement.style.colorScheme).toBe('dark')
+  })
+
+  it('stays light when the system cannot be resolved (enableSystem off)', () => {
+    prefersDark = true
+    expect(scriptClass('/', { ...rootSystem, enableSystem: false })).toBe('light')
+  })
+
+  it('leaves a forced route and a dark or light default as they were', () => {
+    prefersDark = true
+    expect(scriptClass('/pricing', { ...rootSystem, forcedTheme: 'light' })).toBe('light')
+    prefersDark = false
+    expect(scriptClass('/', { ...root, defaultTheme: 'dark' })).toBe('dark')
+    expect(scriptClass('/', root)).toBe('light')
+  })
+
+  it('applies the device theme after hydration, says "system" is forced, and keeps the stored choice for the areas', async () => {
+    prefersDark = true
+    localStorage.setItem('theme', 'light')
+    const seen: UseThemeProps[] = []
+    function Probe() {
+      seen.push(useTheme())
+      return null
+    }
+    await hydrateAt('/', <ThemeProvider {...rootSystem}><Probe /></ThemeProvider>, seen)
+    expect(document.documentElement.className).toBe('dark')
+    expect(document.documentElement.style.colorScheme).toBe('dark')
+    expect(seen.at(-1)).toEqual(expect.objectContaining({ forcedTheme: 'system', theme: 'light' }))
+  })
+
+  it('follows a client navigation from a public page to an area and back', async () => {
+    prefersDark = true
+    localStorage.setItem('theme', 'light')
+    let inArea = (show: boolean) => {}
+    function Page() {
+      const [area, setArea] = React.useState(false)
+      inArea = setArea
+      return area ? <ThemeArea><span /></ThemeArea> : <span />
+    }
+    render(<ThemeProvider {...rootSystem}><Page /></ThemeProvider>)
+    expect(document.documentElement.className).toBe('dark')
+    await act(async () => inArea(true))
+    expect(document.documentElement.className).toBe('light')
+    await act(async () => inArea(false))
+    expect(document.documentElement.className).toBe('dark')
   })
 })

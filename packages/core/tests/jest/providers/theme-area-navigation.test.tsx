@@ -25,7 +25,8 @@ afterEach(() => {
   window.history.pushState({}, '', '/')
 })
 
-const props = { attribute: 'class' as const, defaultTheme: 'system', enableSystem: true, disableTransitionOnChange: true }
+// defaultMode 'light': the public pages stay light while the area follows the account's dark theme
+const props = { attribute: 'class' as const, defaultTheme: 'light', enableSystem: true, disableTransitionOnChange: true }
 const page = (area: React.ReactNode) => <ThemeProvider {...props}>{area}</ThemeProvider>
 
 /** Every class <html> has between now and the end of `run`, one entry per change */

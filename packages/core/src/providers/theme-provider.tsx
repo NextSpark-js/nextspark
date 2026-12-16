@@ -13,7 +13,7 @@
  * mount effect finds nothing to change.
  *
  * Outside the areas with a session (dashboard, devtools, superadmin) the page has one theme, `defaultTheme` when it is
- * dark and light otherwise (#510): the blocking script and the first render in the browser tell the areas apart by the
+ * dark, the device's light or dark when it is "system", and light otherwise (#510): the blocking script and the first render in the browser tell the areas apart by the
  * location, so the server reads no pathname and sends nothing more, and the areas wrap their pages in `ThemeArea`,
  * which this provider follows on client navigations.
  */
@@ -167,8 +167,8 @@ const script = (
 ) => {
   const el = document.documentElement
   const systemThemes = ["light", "dark"]
-  // Outside the areas with a session the page has one theme (#510)
-  if (!forcedTheme && !RegExp("^" + basePath + "/(dashboard|devtools|superadmin)(/|$)").test(location.pathname)) forcedTheme = defaultTheme === "dark" ? "dark" : "light"
+  // Outside the areas with a session the page has one theme (#510): dark, the device's own when the default is "system", light otherwise
+  if (!forcedTheme && !RegExp("^" + basePath + "/(dashboard|devtools|superadmin)(/|$)").test(location.pathname)) forcedTheme = defaultTheme === "dark" ? "dark" : defaultTheme === "system" && enableSystem ? "system" : "light"
   function updateDOM(theme: string) {
     const attributes = Array.isArray(attribute) ? attribute : [attribute]
     attributes.forEach((attr) => {
@@ -235,8 +235,8 @@ function ColorModeProvider({
   // script decided, then ThemeArea on client navigations. It changes only what is applied, never what is rendered,
   // so the server (which reads no pathname) and the hydration render agree.
   const [area, setArea] = React.useState(() => !isServer && inArea(location.pathname))
-  // The theme of every other page: the default when it is dark, light otherwise
-  const publicTheme = defaultTheme === "dark" ? "dark" : "light"
+  // The theme of every other page: the default when it is dark, the device's own when it is "system", light otherwise
+  const publicTheme = defaultTheme === "dark" ? "dark" : defaultTheme === "system" && enableSystem ? "system" : "light"
   const forcedTheme = forcedThemeProp ?? (area ? undefined : publicTheme)
   // Read at the first render in the browser, not first in the mount effect: the effect below then sets the same
   // value, React bails out, and the context does not change after hydration (#371). The server has no preference.

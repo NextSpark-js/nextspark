@@ -298,13 +298,13 @@ async function handleThemeChange(newTheme: string) {
 }
 ```
 
-**Across devices** (in the areas with a session; public pages have one theme, see [Default Theme Mode](#default-theme-mode)): the root layout renders the configured `defaultMode` and never reads the account. The server copies the saved preference into a readable cookie, `nextspark.account_theme` (`light`, `dark` or `system`; `SameSite=Lax`, scoped to the base path, `Secure` exactly when the session cookie is), and the areas with a session apply it before their first paint (#495):
+**Across devices** (in the areas with a session; public pages ignore it, see [Default Theme Mode](#default-theme-mode)): the root layout renders the configured `defaultMode` and never reads the account. The server copies the saved preference into a readable cookie, `nextspark.account_theme` (`light`, `dark` or `system`; `SameSite=Lax`, scoped to the base path, `Secure` exactly when the session cookie is), and the areas with a session apply it before their first paint (#495):
 
 - It is written whenever Better Auth issues a session, so by every sign-in method (email and password, email code, magic link, OAuth callback), from one read of the account's `uiPreferences`. An account with no saved theme expires it, so the previous account's theme does not stay behind. It is written again when the user saves a theme (`PATCH /api/user/profile` with `meta.uiPreferences.theme`), and sign-out expires it.
 - Only the dashboard, superadmin and devtools read it, through the `ThemeArea` their layouts wrap their pages in (`providers/theme-area.tsx`). Public and auth pages, the root layout and its inline theme script do not change: their HTML and JavaScript are the same with or without the cookie.
 - In a browser with no stored theme and on a route whose theme is not forced, the area makes the cookie's theme the stored choice: a small inline script at the top of the area applies it while a full page load is parsed, and a layout effect applies it on a client navigation into the area (the sign-in form goes from `/login` to the dashboard), before the area paints.
 
-Precedence in the areas: a forced theme, then the stored choice (`localStorage`), then the account theme cookie, then `defaultMode`. Public pages do not use it: they have one theme (#510), and nothing looks the saved preference up after hydration any more. A session issued before the cookie existed gets it the next time Better Auth renews the session (`auth.session.updateAge`, a day by default); until then the area uses the stored choice or `defaultMode`.
+Precedence in the areas: a forced theme, then the stored choice (`localStorage`), then the account theme cookie, then `defaultMode`. Public pages do not use it: they have one theme, or the device's with `defaultMode: 'system'` (#510), and nothing looks the saved preference up after hydration any more. A session issued before the cookie existed gets it the next time Better Auth renews the session (`auth.session.updateAge`, a day by default); until then the area uses the stored choice or `defaultMode`.
 
 ## Default Theme Mode
 
@@ -336,7 +336,7 @@ It reads configuration only: no session, no request data, no request back to the
 
 On public pages (every route outside `/dashboard`, `/devtools` and `/superadmin`, auth pages included), #510:
 1. A route in `forcedThemeRoutes`, or `defaultMode` when `allowUserToggle` is `false` (forced)
-2. The public theme: `defaultMode` when it is `light` or `dark`, `light` when it is `'system'`. The visitor's stored choice, their system scheme and their account's theme are not read: a project's public pages look the same for every visitor, and they have no theme toggle.
+2. The public theme: `defaultMode` when it is `light` or `dark`; when it is `'system'` (the default), the device's own scheme, applied by the theme script before first paint, so the page is the same prerendered HTML for everyone and the script picks the colors. The visitor's stored choice and their account's theme are not read: public pages have no theme toggle. With JavaScript turned off nothing applies the scheme and the page stays light. Set `defaultMode: 'light'` (or `'dark'`) to keep one theme for every visitor.
 
 In the areas with a session (dashboard, devtools, superadmin):
 1. A route in `forcedThemeRoutes`, or `defaultMode` when `allowUserToggle` is `false` (forced)
