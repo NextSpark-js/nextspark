@@ -25,6 +25,7 @@ import { hookErrorMessage } from '../../hooks/hook-error-message'
 import { TeamRole } from '../../lib/teams/types'
 import { toast } from 'sonner'
 import { canInviteToRole, getInvitableRoles } from '../../lib/teams/permissions'
+import { getDefaultInviteRole } from '../../lib/teams/default-invite-role'
 
 // Get roles that a user can invite to (below their own, as for a role change)
 // Uses dynamic config to support theme-defined additional roles
@@ -54,8 +55,8 @@ export function InviteMemberDialog({ open, onOpenChange, teamId, currentUserRole
   // Calculate available roles based on current user's role
   const availableRoles = getAvailableRolesForInvite(currentUserRole)
 
-  // Default to 'admin' if available, otherwise highest available role
-  const defaultRole = availableRoles.includes('admin') ? 'admin' : availableRoles[0]
+  // Starts on the least privileged choice: member, or the lowest role there is
+  const defaultRole = getDefaultInviteRole(availableRoles)
   const [role, setRole] = useState<TeamRole>(defaultRole)
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -104,7 +105,7 @@ export function InviteMemberDialog({ open, onOpenChange, teamId, currentUserRole
 
             <div className="grid gap-2">
               <Label htmlFor="member-role">
-                {t('fields.role')}
+                {t('invite.roleLabel')}
               </Label>
               <Select
                 name="role"
@@ -122,9 +123,11 @@ export function InviteMemberDialog({ open, onOpenChange, teamId, currentUserRole
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-sm text-muted-foreground">
-                {t(`roles.${role}`)}
-              </p>
+              {t.has(`roleDescriptions.${role}`) && (
+                <p className="text-sm text-muted-foreground" data-cy="member-role-description">
+                  {t(`roleDescriptions.${role}`)}
+                </p>
+              )}
             </div>
           </div>
 

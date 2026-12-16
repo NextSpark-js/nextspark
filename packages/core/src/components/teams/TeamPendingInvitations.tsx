@@ -151,7 +151,7 @@ export function TeamPendingInvitations({ teamId }: TeamPendingInvitationsProps) 
           <TableHeader>
             <TableRow>
               <TableHead>{t('fields.email')}</TableHead>
-              <TableHead>{t('fields.role')}</TableHead>
+              <TableHead>{t('invite.roleLabel')}</TableHead>
               <TableHead>{t('invitations.invitedBy')}</TableHead>
               <TableHead>{t('invitations.expiresAt')}</TableHead>
               {canManageInvitations && <TableHead className="w-10"></TableHead>}

@@ -146,8 +146,8 @@ export function TeamMembersList({ teamId: propTeamId, readOnly = false }: TeamMe
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{t('fields.name')}</TableHead>
-              <TableHead>{t('fields.role')}</TableHead>
+              <TableHead>{t('members.name')}</TableHead>
+              <TableHead>{t('invite.roleLabel')}</TableHead>
               <TableHead>{t('fields.joinedAt')}</TableHead>
               {canManageMembers && <TableHead className="w-10"></TableHead>}
             </TableRow>

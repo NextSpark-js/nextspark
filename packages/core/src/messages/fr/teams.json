@@ -105,6 +105,7 @@
     "you": "(Vous)",
     "joined": "A rejoint le {date}",
     "sectionDescription": "Gérez les membres de l'équipe et les invitations",
+    "name": "Nom",
     "unknown": "Inconnu",
     "heading": "Membres ({count})"
   },

@@ -11,6 +11,7 @@
  */
 
 import { canInviteToRole, canManageRole, checkTeamPermission, validateRoleTransition } from '@/core/lib/teams/permissions'
+import { getDefaultInviteRole } from '@/core/lib/teams/default-invite-role'
 
 describe('teams/permissions', () => {
   describe('canManageRole', () => {
@@ -24,6 +25,19 @@ describe('teams/permissions', () => {
     it('treats unknown roles as hierarchy 0', () => {
       expect(canManageRole('member', 'unknown-role')).toBe(true)
       expect(canManageRole('unknown-role', 'viewer')).toBe(false)
+    })
+  })
+
+  describe('getDefaultInviteRole', () => {
+    it('starts on member where it can be given, whatever the order', () => {
+      expect(getDefaultInviteRole(['admin', 'editor', 'member', 'viewer'])).toBe('member')
+      expect(getDefaultInviteRole(['viewer', 'member'])).toBe('member')
+    })
+
+    it('without member, takes the lowest role of the hierarchy (an unknown role counts 0)', () => {
+      expect(getDefaultInviteRole(['admin', 'editor'])).toBe('editor')
+      expect(getDefaultInviteRole(['admin', 'viewer', 'editor'])).toBe('viewer')
+      expect(getDefaultInviteRole(['admin', 'custom-role'])).toBe('custom-role')
     })
   })
 

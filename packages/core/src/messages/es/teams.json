@@ -18,7 +18,7 @@
 
   "types": {
     "personal": "Personal",
-    "work": "Equipo de Trabajo"
+    "work": "Equipo de trabajo"
   },
 
   "roles": {
@@ -36,41 +36,41 @@
   },
 
   "actions": {
-    "create": "Crear Equipo",
+    "create": "Crear equipo",
     "creating": "Creando...",
-    "edit": "Editar Equipo",
-    "delete": "Eliminar Equipo",
-    "leave": "Abandonar Equipo",
-    "switch": "Cambiar Equipo",
-    "manage": "Gestionar Equipo",
-    "invite": "Invitar Miembro",
+    "edit": "Editar equipo",
+    "delete": "Eliminar equipo",
+    "leave": "Abandonar equipo",
+    "switch": "Cambiar equipo",
+    "manage": "Gestionar equipo",
+    "invite": "Invitar miembro",
     "inviting": "Invitando...",
-    "removeMember": "Eliminar Miembro",
-    "changeRole": "Cambiar Rol",
+    "removeMember": "Eliminar miembro",
+    "changeRole": "Cambiar rol",
     "makeRole": "Hacer {role}",
     "cancel": "Cancelar",
     "transferOwnership": "Transferir propiedad"
   },
 
   "switcher": {
-    "switchTeam": "Cambiar Equipo",
+    "switchTeam": "Cambiar equipo",
     "switchingTo": "Cambiando a",
-    "switchComplete": "Cambio Completado",
+    "switchComplete": "Cambio completado",
     "loadingTeamData": "Cargando datos del equipo...",
     "ready": "¡Listo!",
     "personal": "Personal",
-    "workTeam": "Equipo de Trabajo",
-    "manageTeams": "Gestionar Equipos",
+    "workTeam": "Equipo de trabajo",
+    "manageTeams": "Gestionar equipos",
     "active": "Activo",
     "team": "Equipo"
   },
 
   "createTeam": {
-    "title": "Crear Nuevo Equipo",
+    "title": "Crear equipo nuevo",
     "description": "Crea un nuevo equipo para colaborar con otros",
-    "nameLabel": "Nombre del Equipo",
+    "nameLabel": "Nombre del equipo",
     "namePlaceholder": "Ingresa el nombre del equipo",
-    "slugLabel": "URL del Equipo",
+    "slugLabel": "URL del equipo",
     "slugPlaceholder": "url-del-equipo",
     "descriptionLabel": "Descripción",
     "descriptionPlaceholder": "Describe para qué es este equipo",
@@ -79,7 +79,7 @@
   },
 
   "editTeam": {
-    "title": "Editar Equipo",
+    "title": "Editar equipo",
     "success": "Equipo actualizado exitosamente",
     "error": "Error al actualizar el equipo",
     "saving": "Guardando...",
@@ -100,27 +100,28 @@
   },
 
   "deleteTeam": {
-    "title": "Eliminar Equipo",
+    "title": "Eliminar equipo",
     "description": "¿Estás seguro de que quieres eliminar este equipo? Esta acción no se puede deshacer.",
-    "confirmButton": "Eliminar Equipo",
+    "confirmButton": "Eliminar equipo",
     "success": "Equipo eliminado exitosamente",
     "error": "Error al eliminar el equipo"
   },
 
   "members": {
-    "title": "Miembros del Equipo",
+    "title": "Miembros del equipo",
     "description": "Gestiona quién tiene acceso a este equipo",
     "empty": "Sin miembros aún",
     "you": "(Tú)",
     "joined": "Se unió {date}",
     "sectionDescription": "Administra los miembros del equipo y las invitaciones",
     "unknown": "Desconocido",
+    "name": "Nombre",
     "heading": "Miembros ({count})"
   },
 
   "invitations": {
     "expired": "Expirada",
-    "title": "Invitaciones Pendientes",
+    "title": "Invitaciones pendientes",
     "description": "Invitaciones esperando respuesta",
     "pending": "Pendiente",
     "empty": "Sin invitaciones pendientes",
@@ -129,10 +130,10 @@
     "expiresAt": "Expira",
     "invitedBy": "Invitado por",
     "resend": "Reenviar",
-    "cancel": "Cancelar Invitación",
-    "cancelTitle": "Cancelar Invitación",
+    "cancel": "Cancelar invitación",
+    "cancelTitle": "Cancelar invitación",
     "cancelDescription": "¿Estás seguro de que quieres cancelar esta invitación?",
-    "cancelConfirm": "Si, Cancelar",
+    "cancelConfirm": "Sí, cancelar",
     "cancelSuccess": "Invitación cancelada",
     "cancelError": "Error al cancelar la invitación",
     "fetchError": "No se pudieron obtener las invitaciones",
@@ -155,34 +156,34 @@
 
   "invite": {
     "limitReached": "Límite de miembros del equipo alcanzado ({limit})",
-    "title": "Invitar Miembro",
+    "title": "Invitar miembro",
     "description": "Invita a alguien a unirse a este equipo",
-    "emailLabel": "Correo Electrónico",
+    "emailLabel": "Correo electrónico",
     "emailPlaceholder": "colega@ejemplo.com",
     "roleLabel": "Rol",
     "rolePlaceholder": "Selecciona un rol",
-    "sendButton": "Enviar Invitación",
+    "sendButton": "Enviar invitación",
     "success": "Invitación enviada exitosamente",
     "error": "Error al enviar la invitación"
   },
 
   "acceptInvite": {
-    "title": "Invitación al Equipo",
+    "title": "Invitación al equipo",
     "description": "Has sido invitado a unirte a",
-    "accept": "Aceptar Invitación",
+    "accept": "Aceptar invitación",
     "decline": "Rechazar",
     "expired": "Esta invitación ha expirado",
     "invalid": "Esta invitación ya no es válida",
-    "success": "Te has unido al equipo!",
+    "success": "¡Te has unido al equipo!",
     "error": "Error al aceptar la invitación"
   },
 
   "settings": {
-    "title": "Configuración del Equipo",
+    "title": "Configuración del equipo",
     "general": "General",
     "members": "Miembros",
     "billing": "Facturación",
-    "danger": "Zona de Peligro"
+    "danger": "Zona de peligro"
   },
 
   "messages": {
