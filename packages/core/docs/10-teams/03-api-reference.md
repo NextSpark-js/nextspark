@@ -392,11 +392,13 @@ DELETE /api/v1/teams/:teamId/members/me
 
 ### List Pending Invitations (User)
 
-Get all pending invitations for the authenticated user.
+Get the invitations sent to the authenticated user's email (compared without regard to case), for an account whose email is verified; the list of an account that has not verified it is empty, and the link of the invitation email still accepts. Teams that were deleted are left out. An invitation that has passed its `expiresAt` stays in the list while its status is still `pending`; accepting it answers `INVITATION_EXPIRED`.
 
 ```http
 GET /api/v1/team-invitations
 ```
+
+**Query parameters:** `status` (`pending` by default, or `accepted`, `declined`, `expired`), `page` (1), `limit` (20).
 
 **Response:**
 
@@ -410,20 +412,24 @@ GET /api/v1/team-invitations
       "email": "user@example.com",
       "role": "member",
       "status": "pending",
+      "invitedBy": "user_xyz",
       "expiresAt": "2025-01-22T10:30:00Z",
-      "team": {
-        "id": "team_abc123",
-        "name": "Great Team",
-        "slug": "great-team"
-      },
-      "invitedByUser": {
-        "firstName": "John",
-        "lastName": "Doe"
-      }
+      "acceptedAt": null,
+      "declinedAt": null,
+      "createdAt": "2025-01-15T10:30:00Z",
+      "updatedAt": "2025-01-15T10:30:00Z",
+      "teamName": "Great Team",
+      "teamSlug": "great-team",
+      "inviterName": "John Doe",
+      "inviterEmail": "john@example.com",
+      "token": "..."
     }
-  ]
+  ],
+  "info": { "page": 1, "limit": 20, "total": 1, "totalPages": 1, "timestamp": "..." }
 }
 ```
+
+`token`, the value `/team-invitations/:token/accept` and `/decline` take, comes with a signed-in session only. A request with an API key gets the list without it: the key reads the invitations (`teams:read`), and accepting one takes `teams:write` and the link in the invitation email.
 
 ### Accept Invitation
 

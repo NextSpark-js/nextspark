@@ -283,52 +283,38 @@ function MembersList({ teamId }: { teamId: string }) {
 
 ### useTeamInvitations
 
-Manages team invitations.
+The signed-in user's own invitations: the ones sent to their email, to accept or decline. (The invitations of a team, to list and cancel them, are `GET` and `DELETE /api/v1/teams/:teamId/invitations`; sending one is `inviteMember` of [`useTeamMembers`](#useteammembers).)
 
 ```tsx
 import { useTeamInvitations } from '@nextsparkjs/core/hooks/useTeamInvitations'
 
-function InvitationsManager({ teamId }: { teamId: string }) {
+function MyInvitations() {
   const {
-    // Pending invitations for this team
-    pendingInvitations,
+    // Pending invitations sent to the user, each with teamName, teamSlug, inviterName, inviterEmail and token
+    invitations,
+    isLoading,
 
-    // User's pending invitations (received)
-    userInvitations,
-
-    // Mutations
-    sendInvitation,
-    cancelInvitation,
+    // Mutations take the invitation's token
     acceptInvitation,
+    acceptInvitationAsync,
     declineInvitation,
+    declineInvitationAsync,
 
     // Loading states
-    isSending,
-    isCancelling,
     isAccepting,
     isDeclining
-  } = useTeamInvitations(teamId)
-
-  const handleInvite = async (email: string, role: string) => {
-    await sendInvitation({ email, role })
-  }
+  } = useTeamInvitations()
 
   return (
-    <div>
-      {/* Invite form */}
-      <InviteForm onSubmit={handleInvite} isLoading={isSending} />
-
-      {/* Pending invitations */}
-      <h3>Pending Invitations</h3>
-      {pendingInvitations?.map(inv => (
-        <div key={inv.id}>
-          {inv.email} - {inv.role}
-          <button onClick={() => cancelInvitation(inv.id)}>
-            Cancel
-          </button>
-        </div>
+    <ul>
+      {invitations.map(inv => (
+        <li key={inv.id}>
+          {inv.teamName} - {inv.role} (from {inv.inviterName || inv.inviterEmail})
+          <button onClick={() => acceptInvitation(inv.token)} disabled={isAccepting}>Accept</button>
+          <button onClick={() => declineInvitation(inv.token)} disabled={isDeclining}>Decline</button>
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }
 ```
@@ -349,11 +335,11 @@ The hooks use consistent query keys for cache management:
 // Team members
 ['team-members', teamId]
 
-// Team invitations
+// A team's invitations (members page)
 ['team-invitations', teamId]
 
-// User's pending invitations
-['user-invitations']
+// The signed-in user's own invitations (useTeamInvitations)
+['team-invitations']
 ```
 
 ### Manual Cache Invalidation

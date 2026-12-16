@@ -17,21 +17,28 @@ All endpoints require authentication via:
 ### List Invitations
 `GET /api/v1/team-invitations`
 
-Returns all pending invitations for the current team.
+Returns the invitations sent to the authenticated user's email when it is verified (an account that has not verified it gets an empty list), `pending` unless `status` says otherwise, newest first, with `page` and `limit`. Each one carries the team (`teamName`, `teamSlug`) and the inviter (`inviterName`, `inviterEmail`). `token` is included for a signed-in session and left out for an API key.
 
 **Example Response:**
 ```json
 {
+  "success": true,
   "data": [
     {
       "id": "inv_123",
+      "teamId": "team_abc123",
       "email": "newuser@example.com",
       "role": "member",
       "status": "pending",
       "expiresAt": "2024-02-15T10:30:00Z",
-      "createdAt": "2024-01-15T10:30:00Z"
+      "createdAt": "2024-01-15T10:30:00Z",
+      "teamName": "Great Team",
+      "teamSlug": "great-team",
+      "inviterName": "John Doe",
+      "inviterEmail": "john@example.com"
     }
-  ]
+  ],
+  "info": { "page": 1, "limit": 20, "total": 1 }
 }
 ```
 

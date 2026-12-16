@@ -13,7 +13,7 @@ export default defineApiEndpoint({
     {
       id: 'list-pending',
       title: 'List Pending Invitations',
-      description: 'Fetch all pending invitations for the team',
+      description: 'Fetch the pending invitations sent to the authenticated user',
       method: 'GET',
       tags: ['read', 'list']
     },

@@ -6,7 +6,9 @@ import { hookError } from './hook-error'
 import { requestError } from './hook-error-message'
 
 /**
- * Hook to manage team invitations
+ * Hook to manage the signed-in user's own team invitations: `invitations` lists the pending ones sent to their verified
+ * email (GET /api/v1/team-invitations), each with `teamName`, `teamSlug`, `inviterName`, `inviterEmail` and the `token` that
+ * `acceptInvitation` and `declineInvitation` take.
  */
 export function useTeamInvitations() {
   const queryClient = useQueryClient()
@@ -16,8 +18,9 @@ export function useTeamInvitations() {
     queryFn: async () => {
       const response = await fetch(withBasePath('/api/v1/team-invitations'))
       if (!response.ok) throw hookError('TEAM_INVITATIONS_FETCH_FAILED', 'Failed to fetch invitations', { status: response.status })
-      const data = await response.json()
-      return data.invitations || []
+      // createApiResponse puts the list in `data`: { success, data: [...], info: { page, limit, total, ... } }
+      const body = await response.json()
+      return Array.isArray(body.data) ? body.data : []
     },
     staleTime: 2 * 60 * 1000 // 2 minutes
   })
