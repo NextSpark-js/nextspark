@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-beta.210] - 2026-12-16
+
 ### Upgrading from 0.1.0-beta.209
 
 - **`PublicFooter` is an async server component now (#724).** A `(public)/layout.tsx` of your own with `'use client'` that renders it stops the build with ``Error: `getTranslations` is not supported in Client Components``. Remove `'use client'` from the layout (move the part that needs the browser to a component of its own) or write your own footer there. A layout that is a server component needs no change.

@@ -1,6 +1,6 @@
 {
   "name": "@nextsparkjs/plugin-langchain",
-  "version": "0.1.0-beta.209",
+  "version": "0.1.0-beta.210",
   "description": "LangChain agents for NextSpark with tools, session memory, orchestration and observability",
   "license": "MIT",
   "author": "NextSpark <hello@nextspark.dev>",
