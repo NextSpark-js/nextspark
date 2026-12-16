@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { beforeEach, describe, expect, jest, test } from '@jest/globals'
-import { fireEvent, render, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, waitFor } from '@testing-library/react'
 
 const readiness: {
   state: 'loading' | 'ready' | 'unavailable' | 'error'
@@ -16,9 +16,10 @@ const mockPush = jest.fn()
 
 jest.mock('@/core/hooks/useAuthReadiness', () => ({ useAuthReadiness: () => readiness }))
 const mockSocialSignIn = jest.fn(async () => {})
+const mockSignIn = jest.fn<(...args: any[]) => Promise<unknown>>()
 const mockSignUp = jest.fn<(...args: any[]) => Promise<unknown>>()
 jest.mock('@/core/hooks/useAuth', () => ({
-  useAuthActions: () => ({ signUp: mockSignUp, googleSignIn: jest.fn(), socialSignIn: mockSocialSignIn, resendVerificationEmail: jest.fn() }),
+  useAuthActions: () => ({ signIn: mockSignIn, signUp: mockSignUp, socialSignIn: mockSocialSignIn, resendVerificationEmail: jest.fn() }),
 }))
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
@@ -36,6 +37,7 @@ jest.mock('@/core/lib/i18n/AuthTranslationPreloader', () => ({ AuthTranslationPr
 jest.mock('@/core/lib/selectors/auth-sel', () => ({ sel: (path: string) => path }))
 jest.mock('sonner', () => ({ toast: { success: jest.fn() } }))
 
+import { toast } from 'sonner'
 import { SignupForm } from '@/core/components/auth/forms/SignupForm'
 
 const byCy = (path: string) => document.querySelector(`[data-cy="${path}"]`) as HTMLElement | null
@@ -47,6 +49,7 @@ describe('SignupForm runtime readiness', () => {
     readiness.capabilities = { invitationSignup: false, invitationPasswordSignup: false, passwordRecovery: false }
     mockSearch.value = ''
     mockPush.mockClear()
+    jest.mocked(toast.success).mockClear()
   })
 
   test('does not offer signup actions while readiness is loading', () => {
@@ -80,6 +83,18 @@ describe('SignupForm runtime readiness', () => {
 
     fireEvent.click(byCy('auth.signup.githubButton')!)
     expect(mockSocialSignIn).toHaveBeenCalledWith('github', undefined)
+  })
+
+  test('the Google button has its own text and starts the Google sign-in', async () => {
+    readiness.state = 'ready'
+    readiness.availableMethods = ['google']
+    mockSocialSignIn.mockRejectedValueOnce('no detail')
+    render(<SignupForm />)
+
+    expect(byCy('auth.signup.googleButton')).toHaveTextContent('signup.form.continueWithGoogle')
+    fireEvent.click(byCy('auth.signup.googleButton')!)
+    expect(mockSocialSignIn).toHaveBeenCalledWith('google', undefined)
+    await waitFor(() => expect(byCy('auth.signup.googleButton')).toBeEnabled())
   })
 
   test('a provider without a known button (one the map enabled) draws nothing', () => {
@@ -215,6 +230,68 @@ describe('SignupForm runtime readiness', () => {
       email: 'invitee@example.com',
       fromInvite: 'true',
       callbackUrl: '/dashboard/settings/teams',
+    })
+  })
+
+  describe('an invitation with a password', () => {
+    beforeEach(() => {
+      readiness.state = 'ready'
+      readiness.availableMethods = ['email-password']
+      readiness.capabilities = { invitationSignup: true, invitationPasswordSignup: true, passwordRecovery: false }
+      mockSearch.value = 'inviteToken=tok-123&fromInvite=true&email=invitee%40example.com'
+      mockSignIn.mockReset()
+    })
+
+    function submit(status = 201, body: object = { data: { redirectTo: '/dashboard/settings/teams' } }) {
+      global.fetch = jest.fn(async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch
+      render(<SignupForm />)
+      fireEvent.change(byCy('auth.signup.firstName')!, { target: { value: 'Ana' } })
+      fireEvent.change(byCy('auth.signup.lastName')!, { target: { value: 'Diaz' } })
+      fireEvent.change(byCy('auth.signup.password')!, { target: { value: 'NewPassw0rd!xyz' } })
+      fireEvent.change(byCy('auth.signup.confirmPassword')!, { target: { value: 'NewPassw0rd!xyz' } })
+      fireEvent.click(byCy('auth.signup.termsCheckbox')!)
+      fireEvent.click(byCy('auth.signup.submitButton')!)
+    }
+
+    test('signs in with the password just typed, goes to redirectTo and stays busy', async () => {
+      mockSignIn.mockResolvedValue({ user: { id: 'user-1' } })
+      submit()
+
+      await waitFor(() => expect(mockSignIn).toHaveBeenCalledWith({ email: 'invitee@example.com', password: 'NewPassw0rd!xyz', redirectTo: '/dashboard/settings/teams' }))
+      await act(async () => {})
+      expect(mockPush).not.toHaveBeenCalled()
+      // the page is on its way out: a second click must not send the sign-up again
+      expect(byCy('auth.signup.submitButton')).toBeDisabled()
+    })
+
+    test.each([
+      ['fails', () => mockSignIn.mockRejectedValue(new Error('Too many requests'))],
+      ['answers without a session', () => mockSignIn.mockResolvedValue(null)],
+    ])('when that sign-in %s, opens /login with the email and says the account exists', async (_label, arrange) => {
+      arrange()
+      submit()
+
+      await waitFor(() => expect(mockPush).toHaveBeenCalled())
+      const target = new URL(mockPush.mock.calls[0][0] as string, 'https://x.test')
+      expect(target.pathname).toBe('/login')
+      expect(Object.fromEntries(target.searchParams)).toEqual({ email: 'invitee@example.com', fromInvite: 'true', callbackUrl: '/dashboard/settings/teams' })
+      expect(toast.success).toHaveBeenCalledWith('signup.messages.inviteSuccess', { description: 'signup.messages.inviteJoinedTeam' })
+      expect(byCy('auth.signup.error')).not.toBeInTheDocument()
+    })
+
+    test.each([
+      [409, 'USER_ALREADY_EXISTS', 'signup.errors.userAlreadyExists'],
+      [403, 'EMAIL_MISMATCH', 'signup.errors.emailMismatch'],
+      [410, 'INVITATION_EXPIRED', 'signup.errors.invitationExpired'],
+      [404, 'INVITATION_NOT_FOUND', 'signup.errors.invitationNotFound'],
+      [500, undefined, 'signup.errors.failedToCreate'],
+      [403, 'DOMAIN_NOT_ALLOWED', 'registrationErrors.domainNotAllowed'],
+    ])('a %s %s answer shows its own text and does not sign in', async (status, code, key) => {
+      submit(status, { code })
+
+      await waitFor(() => expect(byCy('auth.signup.error')).toHaveTextContent(key))
+      expect(mockSignIn).not.toHaveBeenCalled()
+      expect(byCy('auth.signup.submitButton')).toBeEnabled()
     })
   })
 

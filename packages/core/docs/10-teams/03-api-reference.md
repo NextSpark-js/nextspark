@@ -534,7 +534,7 @@ This endpoint:
 
 ### Signup with Invitation
 
-Create account and automatically join team (skips email verification).
+Create account and automatically join team. The account is created verified and no verification email is sent: the invitation proves the address. The response sets no session; core's sign-up form then signs in with the password just typed and opens `redirectTo`, or opens `/login` with the email filled in when that sign-in fails or the account has no password. If the request fails after creating the account, the account can sign in and the invitation is still pending: opening its link again accepts it.
 
 ```http
 POST /api/v1/auth/signup-with-invite
