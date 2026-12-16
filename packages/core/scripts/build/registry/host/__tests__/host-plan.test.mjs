@@ -282,6 +282,8 @@ test("readArchivesInPlace reads the real value of the key in 14 forms, or stops 
     ['expression', file('  publicArchivesInPlace: true && false,'), /found true && false/],
     ['shorthand', file('  publicArchivesInPlace,'), /found a shorthand property/],
     ['a spread (development warns when the merged config says true)', file('  ...shared,'), false],
+    ['a spread before the key', file('  ...shared,\n  publicArchivesInPlace: true,'), true],
+    ['a spread after the key', file('  publicArchivesInPlace: true,\n  ...shared,'), /spread after publicArchivesInPlace.*put the key after the spread/],
   ]
   for (const [name, text, expected] of cases) {
     const { root, cleanup } = project(text === null ? {} : { 'config/app.config.ts': text })

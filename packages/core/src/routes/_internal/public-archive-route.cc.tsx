@@ -69,7 +69,7 @@ const registering = <R, A extends unknown[] = []>(make: (config: EntityConfig, .
  * the page the host generates asks (`inPlace`, the second argument of its facade): a project's own page that calls the factory keeps its
  * boundary and registers itself, as the blog's pages do. The pages `<archive>/page/[page]` stay behind theirs: their addresses are
  * unbounded, and a not-found rendered in place would be stored on disk for each one. The search variant reads `searchParams`.
- * The host passes the second argument only when `publicArchivesInPlace: true` is in app.config.ts when it is generated (off by default: a
+ * The host passes `true` as the second argument when `publicArchivesInPlace: true` is in app.config.ts when it is generated (`false` otherwise) (off by default: a
  * public layout that reads cookies or headers, or renders a client component that waits for the browser, needs the boundary).
  */
 const inPlace = (config: EntityConfig, ...suffixes: string[]) => {
@@ -80,8 +80,8 @@ const inPlace = (config: EntityConfig, ...suffixes: string[]) => {
 let warned = false
 export const createPublicArchiveRoute = registering((config, asksInPlace?: boolean) => {
   if (asksInPlace) inPlace(config, '')
-  else if (!warned && process.env.NODE_ENV === 'development' && APP_CONFIG_MERGED.publicArchivesInPlace === true) {
-    // the generator reads the literal from the file: a variable, a spread or an import it could not read leaves the archives behind their boundary
+  else if (asksInPlace === false && !warned && process.env.NODE_ENV === 'development' && APP_CONFIG_MERGED.publicArchivesInPlace === true) {
+    // only a generated page passes an explicit `false`: the generator reads the literal from the file, and a variable, a spread or an import it could not read leaves the archives behind their boundary
     warned = true
     console.warn('[nextspark] publicArchivesInPlace is true in the merged config but the generated archive pages do not ask for it: write it as the literal `publicArchivesInPlace: true` in config/app.config.ts and run `pnpm exec nextspark prepare`.')
   }

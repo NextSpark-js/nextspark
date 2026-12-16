@@ -1071,6 +1071,11 @@ test('a host that builds in Cache Components mode only imports the cached item s
     const asks = async (options, target) => /createPublicArchive(?:Page)?Route\([^)]*, true\)/.test(at(await render((await plan(...args, options)).routes), target))
     assert.equal(await asks({ cacheComponents: true, archivesInPlace: true }, file), true)
     assert.equal(await asks({ cacheComponents: true }, file), false)
+    // off, the generated page says so with an explicit false (development warns only then), on a Cache Components host only
+    const says = async (options, target) => /createPublicArchiveRoute\([^)]*, false\)/.test(at(await render((await plan(...args, options)).routes), target))
+    assert.equal(await says({ cacheComponents: true }, file), true)
+    assert.equal(await says({ cacheComponents: true, archivesInPlace: true }, file), false)
+    assert.equal(await says({ cacheComponents: false }, file), false)
     assert.equal(await asks({ cacheComponents: false, archivesInPlace: true }, file), false)
     // an archive without a base path is at `(public)/<entity>/page.tsx`: it asks like the one with a base path, and has no catch-all
     const bare = await plan(w, [entity('customers', 'customersEntityConfig')], { customers: await factsOf("slug: 'customers', enabled: true, access: { public: true }, ui: { public: { hasArchivePage: true } }") }, { cacheComponents: true, archivesInPlace: true })

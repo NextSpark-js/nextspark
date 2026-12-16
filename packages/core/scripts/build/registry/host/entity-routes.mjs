@@ -375,7 +375,7 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
       // with `instant = false`. The pages `<archive>/page/[page]` keep their boundary: their addresses are unbounded. A project's own archive page
       // is not this facade, so it asks for none of this itself.
       const archive = {
-        default: { factory: factory('createPublicArchiveRoute', publicArchiveModule), args: inPlace ? [config, arg.literal(true)] : [config] },
+        default: { factory: factory('createPublicArchiveRoute', publicArchiveModule), args: ccOnly ? [config, arg.literal(inPlace)] : [config] },
         named: [{ name: 'generateMetadata', factory: factory('createPublicArchiveMetadata', publicArchiveModule), args: [config] }],
         literals: [...(revalidates ? [{ name: 'revalidate', value: PUBLIC_REVALIDATE }] : []), ...(inPlace ? [{ name: 'instant', value: false }] : [])],
       }

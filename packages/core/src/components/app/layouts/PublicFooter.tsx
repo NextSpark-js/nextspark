@@ -22,7 +22,7 @@ function ExternalLink({ href, children }: { href: string; children: React.ReactN
 
 export async function PublicFooter() {
   // The messages of the layout's locale, as the navbar has them: `useTranslations` here read the request's language, which makes a
-  // project with two or more languages render every public page on each request (`ƒ`)
+  // project with two or more languages complete every public page on each request (`◐`, `no-store`) instead of serving it static
   const t = await getPublicTranslations('footer')
   const appName = APP_NAME
 

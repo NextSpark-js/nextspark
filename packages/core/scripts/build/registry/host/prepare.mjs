@@ -556,7 +556,7 @@ export function readCacheComponents(projectRoot) {
  * `APP_CONFIG_OVERRIDES` object (a key in another object, a comment or a string is not it; the last of two wins, as in JS).
  * Only the literal `true` or `false` is read (`as const` is accepted); any other value stops the generation with an error that
  * names the file and the key, because a wrong guess would silently keep the archives behind their boundary. Absent, or the
- * object is not a literal or has a spread: false (development warns when the merged config says `true`).
+ * object is not a literal or the key is absent: false (development warns when the merged config says `true`, as with a spread before the key). A spread AFTER the key stops the generation: it could turn the key off.
  */
 export function readArchivesInPlace(projectRoot) {
   const path = join(projectRoot, 'config', 'app.config.ts')
@@ -580,8 +580,10 @@ export function readArchivesInPlace(projectRoot) {
     }
   }
   let value = false
+  let spread = false
   for (const member of members) {
     const text = member.trim()
+    if (text.startsWith('...')) { spread = true; continue }
     const key = text.match(/^(?:(["'])publicArchivesInPlace\1|publicArchivesInPlace)\s*(?::([\s\S]*))?$/)
     if (!key) continue
     const literal = (key[2] ?? '').trim().replace(/\s+as\s+const$/, '')
@@ -589,6 +591,10 @@ export function readArchivesInPlace(projectRoot) {
       throw new Error(`publicArchivesInPlace in config/app.config.ts must be the literal true or false (found ${literal === '' ? 'a shorthand property' : literal}): it is read when the host is generated. Write \`publicArchivesInPlace: true\` or remove the key.`)
     }
     value = literal === 'true'
+    spread = false
+  }
+  if (spread && members.some(member => /^(?:(["'])publicArchivesInPlace\1|publicArchivesInPlace)\s*:/.test(member.trim()))) {
+    throw new Error('a spread after publicArchivesInPlace in config/app.config.ts can change it, and the host cannot read what it holds: put the key after the spread (it is read when the host is generated).')
   }
   return value
 }
