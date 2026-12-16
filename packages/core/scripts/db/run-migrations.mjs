@@ -103,6 +103,14 @@ for (const name of Object.keys(fileEnv)) if (fileEnv[name] === undefined) delete
 
 if (!DATABASE_URL) {
   console.error("❌ DATABASE_URL not found in environment variables");
+  // Same lines as the nextspark CLI prints (packages/cli/src/commands/db.ts). Names variables only, never a value.
+  console.error([
+    '   db:migrate reads, from the environment first and then from the project .env.local and .env (not with --no-env-file):',
+    '   - MIGRATE_DATABASE_URL: the connection of the role that owns the tables. Used for the migration when set.',
+    '   - DATABASE_URL: required. It is the migration connection when MIGRATE_DATABASE_URL is not set, so one variable is enough while the app connects as the owner.',
+    '   Set both once the app connects as the restricted role nextspark_app: DATABASE_URL for the app, MIGRATE_DATABASE_URL for the owner that migrates.',
+    '   Put them in the .env of the project, or export them (CI: its secrets).',
+  ].join('\n'));
   process.exit(1);
 }
 

@@ -45,6 +45,12 @@ for (const command of [['db:migrate'], ['db:seed'], ['db', 'migrate'], ['db', 's
     const output = await run([...command, '--no-env-file'], {})
     assert.match(output, /DATABASE_URL not found/)
     assert.doesNotMatch(output, /from_env_file/)
+    // the message says which variables are read, in which order, when both are needed and where to put them
+    assert.match(output, /MIGRATE_DATABASE_URL: the connection of the role that owns the tables/)
+    assert.match(output, /DATABASE_URL: required\..*when MIGRATE_DATABASE_URL is not set/)
+    assert.match(output, /Set both once the app connects as the restricted role nextspark_app/)
+    assert.match(output, /Put them in the \.env of the project/)
+    assert.doesNotMatch(output, /postgres(ql)?:\/\//)
   })
 
   test(`${command.join(' ')} --legacy-theme reaches the runner (#424)`, async () => {

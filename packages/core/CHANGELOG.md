@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`pnpm db:migrate` without a database URL says what it reads.** Instead of only `DATABASE_URL not found`, it names the variables in the order they are read (an exported variable, then the project `.env.local` and `.env`; not with `--no-env-file`), says that `MIGRATE_DATABASE_URL` is the connection of the role that owns the tables and is used for the migration when set, that `DATABASE_URL` is always required and is the migration connection when the other is not set, that both are needed once the app connects as `nextspark_app`, and where to put them. It never prints a value. `MIGRATE_DATABASE_URL` alone does not run: `DATABASE_URL` is still required.
+
 - **The `AGENTS.md` of a new project says how to add an entity and check the work.** It gives the raw URL of the first-project tutorial (the `github.com` page is HTML), the folders to edit and the generated ones to leave alone, and the commands that check a change (`nextspark doctor`, `pnpm build:registries`, `tsc`, lint, tests, `db:migrate` and `db:seed`). An existing project's `AGENTS.md` is not touched.
 
 - **`pnpm db:seed` ends with a line that says what it did.** `🌱 Seed: N sample-data file(s) applied in this run` (files an earlier run applied are not counted), and where the development users and their password are (`devKeyring` of `config/dev.config.ts`). The password is never printed. `pnpm db:migrate` prints it only when sample data is applied (`NEXTSPARK_SEED_SAMPLE_DATA=1`).

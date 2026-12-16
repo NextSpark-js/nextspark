@@ -107,7 +107,15 @@ export async function dbMigrateCommand(options: DbRunOptions & { sampleData?: bo
     // Validate required environment variables
     if (!DATABASE_URL) {
       spinner.fail('DATABASE_URL not found in environment');
-      console.error(chalk.red('Please configure DATABASE_URL in your environment or, unless --no-env-file is set, in your .env file'));
+      // Same lines as the runner prints (packages/core/scripts/db/run-migrations.mjs). Names variables only, never a value.
+      // One call per line: the output guard escapes a newline inside a value
+      for (const line of [
+        'db:migrate reads, from the environment first and then from the project .env.local and .env (not with --no-env-file):',
+        '- MIGRATE_DATABASE_URL: the connection of the role that owns the tables. Used for the migration when set.',
+        '- DATABASE_URL: required. It is the migration connection when MIGRATE_DATABASE_URL is not set, so one variable is enough while the app connects as the owner.',
+        'Set both once the app connects as the restricted role nextspark_app: DATABASE_URL for the app, MIGRATE_DATABASE_URL for the owner that migrates.',
+        'Put them in the .env of the project, or export them (CI: its secrets).',
+      ]) console.error(chalk.red(line));
       process.exit(1);
     }
 
