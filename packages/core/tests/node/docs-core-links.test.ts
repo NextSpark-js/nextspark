@@ -153,6 +153,40 @@ test('registry build and watch commands name a runnable context', () => {
   }
 })
 
+test('every #anchor of a link in the core docs names a heading of the page it points to', () => {
+  const stripFences = (text: string) => text.replace(/```[\s\S]*?```/g, match => match.replace(/[^\n]/g, ''))
+  // GitHub's slug: lower case, no punctuation (underscores stay), spaces to hyphens; a repeated heading gets -1, -2
+  const slug = (heading: string) => heading.trim().toLowerCase()
+    .replace(/`[^`]*`|<[^>]+>/g, match => (match[0] === '`' ? match : ''))
+    .replace(/[`*~]/g, '').replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-')
+  const cache = new Map<string, Set<string>>()
+  const anchorsOf = (file: string) => {
+    if (!cache.has(file)) {
+      const seen: Record<string, number> = {}
+      const set = new Set<string>()
+      for (const match of stripFences(fs.readFileSync(file, 'utf8')).matchAll(/^#{1,6}\s+(.+?)\s*#*$/gm)) {
+        const base = slug(match[1])
+        const count = seen[base] ?? 0
+        seen[base] = count + 1
+        set.add(count ? `${base}-${count}` : base)
+      }
+      cache.set(file, set)
+    }
+    return cache.get(file)!
+  }
+  const broken: string[] = []
+  for (const rel of coreDocFiles()) {
+    const file = path.join(CORE_DOCS_ROOT, rel)
+    for (const match of stripFences(fs.readFileSync(file, 'utf8')).matchAll(/\]\(([^)\s]*?)#([^)\s]+)\)/g)) {
+      if (/^[a-z]+:/i.test(match[1])) continue
+      const target = match[1] ? path.resolve(path.dirname(file), match[1]) : file
+      if (!target.endsWith('.md') || !fs.existsSync(target)) continue
+      if (!anchorsOf(target).has(decodeURIComponent(match[2]).toLowerCase())) broken.push(`${rel} -> ${match[1]}#${match[2]}`)
+    }
+  }
+  assert.deepEqual(broken, [], `links whose #anchor is not a heading:\n${broken.join('\n')}`)
+})
+
 test('the documentation-system docs do not teach removed selector fallbacks or inert settings', () => {
   for (const file of docFiles(DOCUMENTATION_SYSTEM_DIR)) {
     const content = fs.readFileSync(path.join(CORE_DOCS_ROOT, file), 'utf8')
@@ -190,7 +224,7 @@ test("quick-start.md names only scripts a generated project has", () => {
   assert.ok(block, 'the generator no longer has a scriptsToAdd block: update this test')
   const projectScripts = new Set([...block![1].matchAll(/^\s*'([\w:-]+)':/gm)].map(match => match[1]))
   assert.ok(projectScripts.has('db:migrate') && projectScripts.has('dev'), 'the scripts of a generated project were not read')
-  const pnpmCommands = new Set(['-v', 'exec', 'dlx', 'install', 'add', 'create'])
+  const pnpmCommands = new Set(['-v', 'view', 'exec', 'dlx', 'install', 'add', 'create'])
 
   const commands = [...content.matchAll(/`?pnpm\s+(?:dlx\s+)?([\w:-]+)/g)].map(match => match[1])
   assert.ok(commands.includes('db:migrate') && commands.includes('dev'), `${file} no longer names the commands this test reads`)
