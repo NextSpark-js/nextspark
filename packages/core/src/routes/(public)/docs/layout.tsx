@@ -17,7 +17,10 @@ export default async function DocsLayoutPage({
   return (
     <DocsLayout>
       <DocsSidebar sections={sections} />
-      <div className="flex-1 p-6 lg:p-8" data-cy={sel('public.docs.mainContent')}>
+      <div className="docs-main flex-1 p-6 lg:p-8" data-cy={sel('public.docs.mainContent')}>
+        {/* docs-main (styles/docs.css) keeps this box from counting its content in its width: a flex child is as wide as its widest
+            content (a code block, a table) otherwise, and the column would be wider than the screen. The class is here, in a server
+            component, because one in DocsLayout (a client component) is JavaScript. */}
         <Suspense fallback={<div className="animate-pulse">{t('loading')}</div>}>
           {children}
         </Suspense>
