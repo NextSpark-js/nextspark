@@ -19,51 +19,44 @@ Better Auth is already included in the project:
 
 ### Server Configuration
 
-**File**: `core/lib/auth.ts`
+**File**: `packages/core/src/lib/auth.ts`
 
 This file contains the main Better Auth server configuration.
 
 ### Client Configuration
 
-**File**: `core/lib/auth-client.ts`
+**File**: `packages/core/src/lib/auth-client.ts`
 
 This file exports the client-side auth hooks and utilities.
 
 ## Database Setup
 
-###
+### PostgreSQL Connection Pool
 
- PostgreSQL Connection Pool
-
-Better Auth requires a PostgreSQL connection with the `pgbouncer=true` parameter for Supabase compatibility:
+Better Auth reads users, sessions and verifications before anyone is signed in, so it runs on the **service connection**: `DATABASE_SERVICE_URL`, falling back to `DATABASE_URL` while that is still the owner role. Both variables, the RLS cutover and the migration URL are explained once, in [Environment Configuration](../02-getting-started/05-environment-configuration.md); do not set them from this page.
 
 ```typescript
-// core/lib/auth.ts
-import { Pool } from "pg";
-import { parseSSLConfig } from './db';
+// packages/core/src/lib/auth.ts (simplified)
+const databaseUrl = process.env.DATABASE_SERVICE_URL || process.env.DATABASE_URL!;
 
-const databaseUrl = process.env.DATABASE_URL!;
-const connectionString = databaseUrl.includes('?')
-  ? `${databaseUrl}&pgbouncer=true`
-  : `${databaseUrl}?pgbouncer=true`;
+// Only a pooler URL (port 6543, or "pooler" in the host) gets pgbouncer=true;
+// a direct connection is used as is.
+const connectionString = isPoolerUrl ? withPgbouncerParam(stripSSLParams(databaseUrl)) : stripSSLParams(databaseUrl);
 
-const pool = new Pool({
+const pool = createPool('auth', {
   connectionString,
   ssl: parseSSLConfig(databaseUrl),
-  connectionTimeoutMillis: 10000,
-  idleTimeoutMillis: 30000,
-  max: 20,
 });
 ```
 
 **Key Points:**
-- `pgbouncer=true` - Required for Supabase transaction pooler compatibility
-- `max: 20` - Maximum 20 concurrent connections
-- `idleTimeoutMillis: 30000` - Close idle connections after 30 seconds
+- You do not add `pgbouncer=true` yourself: the code appends it only to a transaction-pooler URL, and never to a direct one.
+- `createPool` (`db-pool.ts`) sets `max: 20` and short idle and connection timeouts, so a connection the provider dropped is replaced instead of failing a request.
+- One pool per process and URL is shared by every copy of the module the bundler loads.
 - `ssl: parseSSLConfig(databaseUrl)` - Environment-aware SSL configuration:
   - **Production**: Validates SSL certificates (`rejectUnauthorized: true`)
   - **Development**: Disables SSL for localhost
-  - **Explicit sslmode**: Respects `sslmode` parameter in DATABASE_URL
+  - **Explicit sslmode**: Respects `sslmode` parameter in the URL
 
 ## Better Auth Configuration
 
@@ -419,7 +412,7 @@ plugins: [
 
 ### Auth Client Setup
 
-**File**: `core/lib/auth-client.ts`
+**File**: `packages/core/src/lib/auth-client.ts`
 
 ```typescript
 import { createAuthClient } from "better-auth/react";
@@ -598,10 +591,8 @@ export const config = {
 **Issue**: "Database connection failed"
 
 ```typescript
-// Solution: Verify DATABASE_URL and pgbouncer parameter
-const connectionString = databaseUrl.includes('?')
-  ? `${databaseUrl}&pgbouncer=true`
-  : `${databaseUrl}?pgbouncer=true`;
+// Solution: check DATABASE_URL (and DATABASE_SERVICE_URL, which Better Auth uses first).
+// Run `pnpm exec nextspark doctor`; see Environment Configuration for what each one must be.
 ```
 
 **Issue**: "Verification emails not sending"

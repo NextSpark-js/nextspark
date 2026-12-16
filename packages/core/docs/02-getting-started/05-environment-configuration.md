@@ -68,6 +68,7 @@ DATABASE_URL="postgresql://postgres.xxxxx:password@aws-0-us-east-1.pooler.supaba
 - ✅ Use pooler connection (port `:6543`)
 - ❌ Don't use direct connection (port `:5432`)
 - URL-encode special characters in password
+- Do not add `pgbouncer=true` yourself: Better Auth appends it only when the URL is a transaction pooler (port `:6543` or `pooler` in the host)
 - Get from: Supabase Dashboard → Settings → Database → Connection pooling
 - After the **RLS cutover** (beta.167), this connects as the non-owner role
   `nextspark_app`. Before the cutover it stays the owner/admin connection, which skips RLS:

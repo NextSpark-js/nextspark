@@ -120,6 +120,10 @@ pnpm db:migrate
 # All migrations completed!
 
 # Inspect the affected tables with the production database console
+
+# Drop both variables from this terminal: the exports stay in it, and a later
+# `pnpm db:migrate` or `pnpm db:seed` would go to production
+unset DATABASE_URL MIGRATE_DATABASE_URL
 ```
 
 `verify-tables.mjs` is not used here because it only prints Better Auth table
