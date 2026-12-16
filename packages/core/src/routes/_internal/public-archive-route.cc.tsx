@@ -13,6 +13,7 @@ import type { EntityConfig } from '@nextsparkjs/core/lib/entities/types'
 import { readAnonymous, type ArchiveQuery } from '@nextsparkjs/core/components/public/entities/PublicEntityGrid'
 import type { ListEntityPage } from '@nextsparkjs/core/lib/api/entity/generic-handler'
 import { deferWhileBuilding, type DeferredRead } from '@nextsparkjs/core/lib/build-phase-read'
+import { APP_CONFIG_MERGED } from '@nextsparkjs/core/lib/config/config-sync'
 import { renderInPlace } from '@nextsparkjs/core/lib/render-in-place'
 import { archivePathOf, bindPublicArchiveRoutes } from './public-archive-route'
 
@@ -76,8 +77,14 @@ const inPlace = (config: EntityConfig, ...suffixes: string[]) => {
   if (!archive) return
   for (const suffix of suffixes) renderInPlace(archive + suffix)
 }
+let warned = false
 export const createPublicArchiveRoute = registering((config, asksInPlace?: boolean) => {
   if (asksInPlace) inPlace(config, '')
+  else if (!warned && process.env.NODE_ENV === 'development' && APP_CONFIG_MERGED.publicArchivesInPlace === true) {
+    // the generator reads the literal from the file: a variable, a spread or an import it could not read leaves the archives behind their boundary
+    warned = true
+    console.warn('[nextspark] publicArchivesInPlace is true in the merged config but the generated archive pages do not ask for it: write it as the literal `publicArchivesInPlace: true` in config/app.config.ts and run `pnpm exec nextspark prepare`.')
+  }
   return cached.createPublicArchiveRoute(config)
 })
 export const createPublicArchiveMetadata = registering(cached.createPublicArchiveMetadata)

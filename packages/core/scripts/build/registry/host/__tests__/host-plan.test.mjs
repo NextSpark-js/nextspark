@@ -262,22 +262,42 @@ test('core route variants: variants.json replaces entries by target only when th
   }
 })
 
-test("readArchivesInPlace is on only for the literal true in config/app.config.ts", async () => {
+test("readArchivesInPlace reads the real value of the key in 14 forms, or stops with a message; none ends in a wrong value in silence", async () => {
   const { readArchivesInPlace } = await import('../prepare.mjs')
-  for (const [files, expected] of [
-    [{}, false],
-    [{ 'config/app.config.ts': 'export const APP_CONFIG_OVERRIDES = { app: { name: "x" } }\n' }, false],
-    [{ 'config/app.config.ts': 'export const APP_CONFIG_OVERRIDES = {\n  publicArchivesInPlace: true,\n}\n' }, true],
-    [{ 'config/app.config.ts': 'export const APP_CONFIG_OVERRIDES = {\n  publicArchivesInPlace: false,\n}\n' }, false],
-    [{ 'config/app.config.ts': 'export const APP_CONFIG_OVERRIDES = {\n  // publicArchivesInPlace: true,\n}\n' }, false],
-    [{ 'config/app.config.ts': 'export const APP_CONFIG_OVERRIDES = { publicArchivesInPlace: flag }\n' }, false],
-  ]) {
-    const { root, cleanup } = project(files)
+  const file = body => `export const APP_CONFIG_OVERRIDES = {\n${body}\n}\n`
+  const cases = [
+    ['no file', null, false],
+    ['absent', file("  app: { name: 'x' },"), false],
+    ['literal true', file('  publicArchivesInPlace: true,'), true],
+    ['literal false', file('  publicArchivesInPlace: false,'), false],
+    ['true as const', file('  publicArchivesInPlace: true as const,'), true],
+    ['commented out', file('  // publicArchivesInPlace: true,'), false],
+    ['quoted key', file("  'publicArchivesInPlace': true,"), true],
+    ['a url with // on the same line', file("  cdn: '//cdn.example.com', publicArchivesInPlace: true,"), true],
+    ['a /api/* string before a block comment', file("  exclude: ['/api/*'], /* later */ publicArchivesInPlace: true,"), true],
+    ['the text inside a string', file("  note: 'publicArchivesInPlace: true',"), false],
+    ['the key in another object', file('  other: { publicArchivesInPlace: true },'), false],
+    ['repeated key, the last wins', file('  publicArchivesInPlace: true,\n  publicArchivesInPlace: false,'), false],
+    ['variable', file('  publicArchivesInPlace: flag,'), /must be the literal true or false \(found flag\)/],
+    ['expression', file('  publicArchivesInPlace: true && false,'), /found true && false/],
+    ['shorthand', file('  publicArchivesInPlace,'), /found a shorthand property/],
+    ['a spread (development warns when the merged config says true)', file('  ...shared,'), false],
+  ]
+  for (const [name, text, expected] of cases) {
+    const { root, cleanup } = project(text === null ? {} : { 'config/app.config.ts': text })
     try {
-      assert.equal(readArchivesInPlace(root), expected, JSON.stringify(files))
+      if (expected instanceof RegExp) assert.throws(() => readArchivesInPlace(root), expected, name)
+      else assert.equal(readArchivesInPlace(root), expected, name)
     } finally {
       cleanup()
     }
+  }
+  const { root, cleanup } = project({ 'config/app.config.ts': file('  publicArchivesInPlace: flag,') })
+  try {
+    assert.throws(() => readArchivesInPlace(root), /config\/app\.config\.ts.*publicArchivesInPlace|publicArchivesInPlace in config\/app\.config\.ts/)
+    assert.throws(() => readArchivesInPlace(root), /Write `publicArchivesInPlace: true` or remove the key/)
+  } finally {
+    cleanup()
   }
 })
 

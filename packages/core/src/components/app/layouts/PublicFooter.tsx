@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { Separator } from '../../ui/separator'
-import { useTranslations } from 'next-intl'
+import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
 import { sel } from '@nextsparkjs/core/selectors/public'
 import { APP_NAME, CONSENT_CONFIG } from '../../../lib/config/public-config-client'
 import { CookieSettingsLink } from '../../consent/CookieSettingsLink'
@@ -20,8 +20,10 @@ function ExternalLink({ href, children }: { href: string; children: React.ReactN
   )
 }
 
-export function PublicFooter() {
-  const t = useTranslations('footer')
+export async function PublicFooter() {
+  // The messages of the layout's locale, as the navbar has them: `useTranslations` here read the request's language, which makes a
+  // project with two or more languages render every public page on each request (`ƒ`)
+  const t = await getPublicTranslations('footer')
   const appName = APP_NAME
 
   // Only the routes core guarantees; a project that wants marketing links writes its own (public)/layout.tsx

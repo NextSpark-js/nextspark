@@ -42,6 +42,7 @@ import { loadTypeScriptFor } from '../shared/typescript-compiler.mjs'
 import { getConfig } from '../config.mjs'
 import { resolveNextPackage } from './facade-emitter.mjs'
 import { coreRouteManifestPath, coreRouteVariantsPath, hasCoreRouteManifest, loadCoreRouteManifest, resolveCoreRouteFile } from './core-routes.mjs'
+import { scan } from '../generators/request-locale.mjs'
 import { discoverAllEntities } from '../discovery/all-entities.mjs'
 import { PluginCapabilityError, withDeclaredCapabilities } from '../discovery/plugin-capabilities.mjs'
 import { ContractsPublishError, checkContractsPlan, preflightContractsPlan, projectContracts, publishContractsPlan } from '../contracts/index.mjs'
@@ -551,14 +552,45 @@ export function readCacheComponents(projectRoot) {
 }
 
 /**
- * `publicArchivesInPlace` of the project's config/app.config.ts, read as the literal `true` (anything else, and no file, is off):
- * the generated archive pages ask to render in place only when it is on.
+ * `publicArchivesInPlace` of the project's config/app.config.ts: the value of that key among the members of the exported
+ * `APP_CONFIG_OVERRIDES` object (a key in another object, a comment or a string is not it; the last of two wins, as in JS).
+ * Only the literal `true` or `false` is read (`as const` is accepted); any other value stops the generation with an error that
+ * names the file and the key, because a wrong guess would silently keep the archives behind their boundary. Absent, or the
+ * object is not a literal or has a spread: false (development warns when the merged config says `true`).
  */
 export function readArchivesInPlace(projectRoot) {
   const path = join(projectRoot, 'config', 'app.config.ts')
   if (!existsSync(path)) return false
-  const source = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
-  return /\bpublicArchivesInPlace\s*:\s*true\b/.test(source)
+  const { code, inString } = scan(readFileSync(path, 'utf8'))
+  const start = code.match(/\bAPP_CONFIG_OVERRIDES\b[^=\n]*=\s*(?:\(?\s*)?\{/)
+  if (!start) return false
+  // the members of the object, split at its top-level commas (strings and nested brackets are skipped)
+  const members = []
+  let depth = 0
+  let from = start.index + start[0].length
+  for (let i = from; i < code.length && depth >= 0; i++) {
+    if (inString(i)) continue
+    const c = code[i]
+    if (c === '{' || c === '[' || c === '(') depth++
+    else if (c === '}' || c === ']' || c === ')') {
+      if (--depth < 0) members.push(code.slice(from, i))
+    } else if (c === ',' && depth === 0) {
+      members.push(code.slice(from, i))
+      from = i + 1
+    }
+  }
+  let value = false
+  for (const member of members) {
+    const text = member.trim()
+    const key = text.match(/^(?:(["'])publicArchivesInPlace\1|publicArchivesInPlace)\s*(?::([\s\S]*))?$/)
+    if (!key) continue
+    const literal = (key[2] ?? '').trim().replace(/\s+as\s+const$/, '')
+    if (literal !== 'true' && literal !== 'false') {
+      throw new Error(`publicArchivesInPlace in config/app.config.ts must be the literal true or false (found ${literal === '' ? 'a shorthand property' : literal}): it is read when the host is generated. Write \`publicArchivesInPlace: true\` or remove the key.`)
+    }
+    value = literal === 'true'
+  }
+  return value
 }
 
 /**

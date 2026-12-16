@@ -10,7 +10,7 @@ import fs from 'fs'
 import path from 'path'
 import { render, screen } from '@testing-library/react'
 
-jest.mock('next-intl', () => ({ useTranslations: () => Object.assign((key: string) => key, { rich: (key: string, tags: Record<string, (chunks: string) => unknown>) => [key, ...Object.values(tags).map(tag => tag('x'))] }) }))
+jest.mock('@nextsparkjs/core/lib/i18n/public-translations', () => ({ getPublicTranslations: async () => Object.assign((key: string) => key, { rich: (key: string, tags: Record<string, (chunks: string) => unknown>) => [key, ...Object.values(tags).map(tag => tag('x'))] }) }))
 
 import { PublicFooter } from '@/core/components/app/layouts/PublicFooter'
 
@@ -34,8 +34,8 @@ function realPublicRoutes(): Set<string> {
 }
 
 describe('PublicFooter', () => {
-  test('every internal link points to a page this app actually serves', () => {
-    render(<PublicFooter />)
+  test('every internal link points to a page this app actually serves', async () => {
+    render(await PublicFooter())
     const routes = realPublicRoutes()
 
     const internalHrefs = screen
