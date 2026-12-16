@@ -77,7 +77,8 @@ describe('Settings Security Sessions', { tags: ['@settings', '@security', '@SEC_
     cy.clearAllCookies()
     cy.get('@deviceA').then(cookie => {
       const { name, value } = cookie as unknown as { name: string; value: string }
-      cy.setCookie(name, value)
+      // A __Secure- cookie (a production build) can only be set with `secure`; in dev the cookie has no prefix
+      cy.setCookie(name, value, { secure: name.startsWith('__Secure-') })
     })
     cy.request('/api/auth/get-session').its('body').should('eq', null)
     cy.request({ url: SESSIONS, failOnStatusCode: false }).its('status').should('eq', 401)
@@ -87,6 +88,15 @@ describe('Settings Security Sessions', { tags: ['@settings', '@security', '@SEC_
     cy.clearAllCookies()
     signIn()
     cy.request({ url: '/api/auth/list-sessions', failOnStatusCode: false }).its('status').should('eq', 404)
-    cy.request({ url: SESSIONS, headers: { 'x-api-key': 'nsk_invalid' }, failOnStatusCode: false }).its('status').should('be.oneOf', [401, 403])
+    // A valid key with the widest scope, made by the signed-in developer
+    cy.request({ method: 'POST', url: '/api/v1/api-keys', body: { name: 'sec-sess-001', scopes: ['*'] } }).then(({ body }) => {
+      const { id, key } = body.data
+      // The session cookie wins over the header, so clear it: the request is the key's alone
+      cy.clearAllCookies()
+      cy.request({ url: SESSIONS, headers: { 'x-api-key': 'nsk_invalid' }, failOnStatusCode: false }).its('status').should('be.oneOf', [401, 403])
+      cy.request({ url: SESSIONS, headers: { 'x-api-key': key }, failOnStatusCode: false }).its('status').should('eq', 403)
+      signIn()
+      cy.request({ method: 'DELETE', url: `/api/v1/api-keys/${id}` }).its('status').should('eq', 200)
+    })
   })
 })
