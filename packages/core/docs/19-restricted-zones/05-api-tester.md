@@ -1,32 +1,34 @@
 # DevTools API Tester
 
-> Herramienta integrada tipo Postman para testing de APIs directamente en el navegador.
+> A Postman-like tool built in for testing APIs directly in the browser.
 
 ## Overview
 
-El API Tester permite a desarrolladores probar endpoints de la API sin salir del navegador. Accesible desde DevTools > API Explorer, soporta:
+The API Tester lets developers try API endpoints without leaving the browser. Reachable from DevTools > API Explorer, it supports:
 
-- Todos los métodos HTTP (GET, POST, PATCH, PUT, DELETE)
-- Path parameters con inputs dedicados
-- Query parameters dinámicos
-- Request body JSON con validación
-- Autenticación dual (session/API key)
-- **Bypass cross-team** para superadmin/developer
-- Visualización de respuesta con status, timing y headers
+- All HTTP methods (GET, POST, PATCH, PUT, DELETE)
+- Path parameters with dedicated inputs
+- Dynamic query parameters
+- JSON request body with validation
+- Dual authentication (session/API key)
+- **Cross-team bypass** for superadmin/developer
+- Response display with status, timing and headers
 
-**Ruta:** `/devtools/api/[...path]`
-**Acceso:** `developer` y `superadmin`
-**Ubicación:** `core/components/devtools/api-tester/`
+**Route:** `/devtools/api`, and `/devtools/api/{METHOD}/{path}` to open an endpoint directly (`routes/devtools/api/[[...endpoint]]`)
+**Access:** `developer` and `superadmin`
+**Location:** `packages/core/src/components/devtools/api-tester/`
 
-## Uso Básico
+> **Which component the page renders.** The `/devtools/api` page itself renders the API Explorer (`components/devtools/api-explorer/`), which sends the same `x-admin-bypass` header described below. The `ApiTester` component documented here is exported from `@nextsparkjs/core/components/devtools` for a project that wants a single-endpoint tester of its own; the core page does not use it.
 
-### 1. Navegar al Endpoint
+## Basic Use
 
-1. Ir a `/devtools/api` (API Explorer)
-2. Click en cualquier endpoint de la lista
-3. Se abre el API Tester con el path pre-llenado
+### 1. Navigate to the Endpoint
 
-### 2. Configurar Request
+1. Go to `/devtools/api` (API Explorer)
+2. Click any endpoint in the list
+3. The tester opens with the path pre-filled
+
+### 2. Configure the Request
 
 ```text
 ┌─────────────────────────────────────────────────┐
@@ -54,7 +56,7 @@ El API Tester permite a desarrolladores probar endpoints de la API sin salir del
 └─────────────────────────────────────────────────┘
 ```
 
-### 3. Enviar y Ver Respuesta
+### 3. Send and View the Response
 
 ```text
 ┌─────────────────────────────────────────────────┐
@@ -72,68 +74,69 @@ El API Tester permite a desarrolladores probar endpoints de la API sin salir del
 └─────────────────────────────────────────────────┘
 ```
 
-## Componentes
+## Components
 
 ### ApiTester
 
-Componente principal que orquesta toda la interfaz.
+Main component that orchestrates the whole interface.
 
 **Props:**
 
 ```typescript
 interface ApiTesterProps {
-  route: ApiRouteEntry  // Metadata del endpoint (methods, source, subcategory)
-  basePath: string      // Path original (ej: /api/v1/customers/[id])
+  route: ApiRouteEntry  // Endpoint metadata (methods, source, subcategory)
+  basePath: string      // Original path (e.g. /api/v1/customers/[id])
 }
 ```
 
-**Archivo:** `core/components/devtools/api-tester/ApiTester.tsx`
+**File:** `packages/core/src/components/devtools/api-tester/ApiTester.tsx`
 
-**Estado interno:**
-- `method`: HttpMethod seleccionado
-- `pathParams`: PathParam[] con valores
+**Internal state:**
+- `method`: the selected HttpMethod
+- `pathParams`: PathParam[] with values
 - `queryParams`: KeyValuePair[]
 - `headers`: KeyValuePair[]
 - `authType`: 'session' | 'apiKey'
 - `apiKey`: string
 - `body`: string (JSON)
 - `bypassMode`: boolean
+- `selectedTeamId`: string | null (starts from the `activeTeamId` of `localStorage`; sent as `x-team-id`)
 
 ### MethodSelector
 
-Selector de métodos HTTP con badges de colores.
+HTTP method selector with colored badges.
 
 ```typescript
 interface MethodSelectorProps {
-  methods: string[]              // Métodos disponibles del endpoint
-  selected: HttpMethod           // Método actualmente seleccionado
+  methods: string[]              // The endpoint's available methods
+  selected: HttpMethod           // The currently selected method
   onSelect: (method: HttpMethod) => void
 }
 ```
 
-**Colores:** GET=verde, POST=azul, PATCH=amarillo, PUT=naranja, DELETE=rojo
+**Colors:** GET=green, POST=blue, PATCH=yellow, PUT=orange, DELETE=red
 
 ### PathParamsEditor
 
-Editor de path parameters extraídos del URL pattern.
+Editor for the path parameters extracted from the URL pattern.
 
 ```typescript
 interface PathParamsEditorProps {
-  params: PathParam[]                    // Params extraídos
+  params: PathParam[]                    // Extracted params
   onChange: (params: PathParam[]) => void
 }
 
 interface PathParam {
   name: string      // "id"
-  pattern: string   // "[id]" o ":id"
-  value: string     // Valor ingresado
-  required: boolean // Si es requerido
+  pattern: string   // "[id]" or ":id"
+  value: string     // Entered value
+  required: boolean // Whether it is required
 }
 ```
 
 ### KeyValueEditor
 
-Editor reutilizable para query params y headers.
+Reusable editor for query params and headers.
 
 ```typescript
 interface KeyValueEditorProps {
@@ -141,20 +144,20 @@ interface KeyValueEditorProps {
   onChange: (items: KeyValuePair[]) => void
   keyPlaceholder?: string    // Default: translation key
   valuePlaceholder?: string  // Default: translation value
-  dataCyPrefix: string       // "api-tester-query" o "api-tester-headers"
+  dataCyPrefix: string       // "api-tester-query" or "api-tester-headers"
 }
 
 interface KeyValuePair {
   id: string
   key: string
   value: string
-  enabled: boolean  // Checkbox para incluir/excluir
+  enabled: boolean  // Checkbox to include/exclude
 }
 ```
 
 ### AuthSelector
 
-Toggle de autenticación con opción de bypass.
+Authentication toggle with a bypass option.
 
 ```typescript
 interface AuthSelectorProps {
@@ -169,7 +172,7 @@ interface AuthSelectorProps {
 
 ### PayloadEditor
 
-Editor de JSON para request body.
+JSON editor for the request body.
 
 ```typescript
 interface PayloadEditorProps {
@@ -178,13 +181,13 @@ interface PayloadEditorProps {
 }
 ```
 
-- Solo visible para POST, PATCH, PUT
-- Validación JSON en tiempo real
-- Muestra error si JSON es inválido
+- Only visible for POST, PATCH, PUT
+- Real-time JSON validation
+- Shows an error if the JSON is invalid
 
 ### ResponseViewer
 
-Visualizador de respuesta con tabs.
+Response viewer with tabs.
 
 ```typescript
 interface ResponseViewerProps {
@@ -198,26 +201,26 @@ interface ApiResponse {
   statusText: string    // "OK", "Not Found", etc.
   headers: Record<string, string>
   body: unknown         // Parsed JSON or text
-  timing: number        // Tiempo en ms
+  timing: number        // Time in ms
 }
 ```
 
-**Status colors:** 2xx=verde, 3xx=azul, 4xx=amarillo, 5xx=rojo
+**Status colors:** 2xx=green, 3xx=blue, 4xx=yellow, 5xx=red
 
 ## Hook: useApiRequest
 
-Hook para ejecutar requests HTTP con AbortController.
+Hook that runs HTTP requests with an AbortController.
 
-**Archivo:** `core/components/devtools/api-tester/hooks/useApiRequest.ts`
+**File:** `packages/core/src/components/devtools/api-tester/hooks/useApiRequest.ts`
 
 ```typescript
 interface UseApiRequestResult {
-  status: RequestStatus           // Estado actual
-  response: ApiResponse | null    // Respuesta exitosa
-  error: string | null            // Mensaje de error
+  status: RequestStatus           // Current state
+  response: ApiResponse | null    // Successful response
+  error: string | null            // Error message
   execute: (config: RequestConfig) => Promise<void>
-  cancel: () => void              // Abortar request
-  reset: () => void               // Volver a idle
+  cancel: () => void              // Abort the request
+  reset: () => void               // Back to idle
 }
 
 interface RequestConfig {
@@ -230,12 +233,12 @@ interface RequestConfig {
 }
 ```
 
-**Uso:**
+**Usage:**
 
 ```typescript
 const { status, response, error, execute, cancel, reset } = useApiRequest()
 
-// Ejecutar request
+// Run the request
 await execute({
   url: 'http://localhost:3010/api/v1/customers',
   method: 'GET',
@@ -243,28 +246,28 @@ await execute({
   authType: 'session',
 })
 
-// Cancelar si es necesario
+// Cancel if needed
 cancel()
 
-// Response disponible en
+// The response is available in
 if (status === 'success') {
   console.log(response?.body)
   console.log(response?.timing, 'ms')
 }
 ```
 
-## Utilidades: url-builder
+## Utilities: url-builder
 
-**Archivo:** `core/components/devtools/api-tester/utils/url-builder.ts`
+**File:** `packages/core/src/components/devtools/api-tester/utils/url-builder.ts`
 
 ### extractPathParams
 
-Extrae parámetros de path de un URL pattern.
+Extracts the path parameters from a URL pattern.
 
 ```typescript
 function extractPathParams(path: string): PathParam[]
 
-// Soporta:
+// Supports:
 // - :id (legacy)
 // - [id] (Next.js App Router)
 // - [...path] (catch-all)
@@ -282,7 +285,7 @@ extractPathParams('/api/v1/customers/:customerId/orders/:orderId')
 
 ### buildUrl
 
-Construye URL final con parámetros.
+Builds the final URL with its parameters.
 
 ```typescript
 function buildUrl(
@@ -301,7 +304,7 @@ buildUrl(
 
 ### validatePathParams
 
-Valida que los params requeridos tengan valor.
+Checks that the required params have a value.
 
 ```typescript
 function validatePathParams(params: PathParam[]): string[]
@@ -314,87 +317,88 @@ validatePathParams([
 
 ### validateJsonBody
 
-Valida que el body sea JSON válido.
+Checks that the body is valid JSON.
 
 ```typescript
 function validateJsonBody(body: string): string | null
 
-validateJsonBody('{"name": "test"}')  // → null (válido)
+validateJsonBody('{"name": "test"}')  // → null (valid)
 validateJsonBody('{invalid}')          // → 'Invalid JSON format'
-validateJsonBody('')                   // → null (vacío es válido)
+validateJsonBody('')                   // → null (empty is valid)
 ```
 
-## Autenticación
+## Authentication
 
 ### Session (default)
 
-Usa cookies de sesión del navegador.
+Uses the browser's session cookies.
 
 ```typescript
-// En useApiRequest.ts
+// In useApiRequest.ts
 credentials: config.authType === 'session' ? 'include' : 'omit'
 ```
 
-- Automático si el usuario está logueado
-- No requiere configuración adicional
+- Automatic if the user is signed in
+- No additional configuration
 
 ### API Key
 
-Usa header `x-api-key`.
+Uses the `x-api-key` header.
 
 ```typescript
-// En useApiRequest.ts
+// In useApiRequest.ts
 if (config.authType === 'apiKey' && config.apiKey) {
   headers['x-api-key'] = config.apiKey
 }
 ```
 
-- Ingresar API key en el input
-- Útil para testing sin sesión activa
+- Enter the API key in the input
+- Useful for testing without an active session
 
 ### Cross-Team Bypass
 
-Permite a superadmin/developer acceder a datos de cualquier team.
+Lets superadmin/developer access the data of any team.
 
-**Seguridad de 3 capas:**
+**3-layer security:**
 
 ```typescript
-// core/lib/api/auth/dual-auth.ts
+// packages/core/src/lib/api/auth/dual-auth.ts
 
-// Layer 1: Rol elevado
+// Layer 1: elevated role
 const hasElevatedRole = ['superadmin', 'developer'].includes(user.role)
 
-// Layer 2: Header de confirmación
+// Layer 2: confirmation header
 const bypassHeader = request.headers.get('x-admin-bypass')
 const confirmed = bypassHeader === 'confirm-cross-team-access'
 
-// Layer 3: Membresía en NextSpark Team
+// Layer 3: membership of the System Admin Team
 const isMember = await checkSystemAdminMembership(user.id)
-// → user debe ser miembro de team-nextspark-001
+// → the user must be a member of a team with metadata.systemAdmin = true
+//   (the seeded team-nextspark-001 is one; the same rule can_bypass_rls() uses in the database)
 ```
 
-**Comportamiento:**
+**Behavior:**
 
-| Bypass | x-team-id Header | Resultado |
+| Bypass | x-team-id Header | Result |
 |--------|------------------|-----------|
-| OFF    | Requerido        | Acceso solo al team del header |
-| ON     | Sin header       | Acceso a TODOS los teams |
-| ON     | Con header       | Acceso a ese team sin validar membresía |
+| OFF    | Required         | Access only to the header's team |
+| ON     | No header        | Access to ALL teams |
+| ON     | With header      | Access to that team without checking membership |
 
-**En ApiTester.tsx:**
+**In ApiTester.tsx:**
 
 ```typescript
-// Auto-inject x-admin-bypass header si bypass mode está habilitado
+// Auto-inject the x-admin-bypass header if bypass mode is enabled
 if (bypassMode) {
   customHeaders['x-admin-bypass'] = 'confirm-cross-team-access'
 }
 ```
 
-## Traducciones
+## Translations
 
 Namespace: `devtools.apiTester`
 
-**Archivo:** `core/messages/{locale}/devtools.json`
+**File:** `packages/core/src/messages/{locale}/devtools.json`
 
 ```json
 {
@@ -442,75 +446,81 @@ Namespace: `devtools.apiTester`
 
 ## Data-cy Selectors
 
-| Selector | Elemento |
+| Selector | Element |
 |----------|----------|
-| `api-tester` | Contenedor principal |
-| `api-tester-back-btn` | Botón volver |
-| `api-tester-endpoint-info` | Card info endpoint |
-| `api-tester-method-card` | Card de métodos |
-| `api-tester-url-preview` | Preview de URL |
-| `api-tester-send-btn` | Botón enviar |
-| `api-tester-cancel-btn` | Botón cancelar |
-| `api-tester-auth` | Contenedor auth |
-| `api-tester-auth-type` | RadioGroup auth |
-| `api-tester-auth-session` | Radio session |
-| `api-tester-auth-apikey` | Radio API key |
-| `api-tester-apikey-input` | Input API key |
-| `api-tester-bypass-toggle` | Switch bypass |
-| `api-tester-query-*` | Elementos query params |
-| `api-tester-headers-*` | Elementos headers |
+| `api-tester` | Main container |
+| `api-tester-back-btn` | Back button |
+| `api-tester-endpoint-info` | Endpoint info card |
+| `api-tester-method-card` | Methods card |
+| `api-tester-method-selector` | Method buttons; each is `api-tester-method-{method}` in lower case |
+| `api-tester-url-preview` | URL preview |
+| `api-tester-path-param-{name}` | A path parameter; its input is `api-tester-path-param-{name}-input` |
+| `api-tester-payload` | Request body editor |
+| `api-tester-send-btn` | Send button |
+| `api-tester-cancel-btn` | Cancel button |
+| `devtools-api-auth` | Auth container |
+| `devtools-api-auth-type-group` | Auth RadioGroup |
+| `devtools-api-auth-session` | Session radio |
+| `devtools-api-auth-apikey` | API key radio |
+| `devtools-api-auth-apikey-input` | API key input |
+| `devtools-api-auth-bypass-toggle` | Bypass switch |
+| `api-tester-query-*` | Query params editor (`-editor`, `-row-{n}`, `-row-{n}-key`, `-add-btn`, ...) |
+| `api-tester-headers-*` | Headers editor, same suffixes |
+| `api-tester-response`, `api-tester-response-status`, `api-tester-response-time`, `api-tester-response-body` | Response viewer |
+
+The auth selectors come from the shared `devtools.apiExplorer.auth` group of `sel()` (`src/lib/selectors/domains/devtools.selectors.ts`), the same ones the API Explorer uses; the team selector uses `devtools.apiExplorer.team.*`.
 
 ## Testing
 
 ### Unit Tests
 
-**Ubicación:** `core/tests/jest/components/devtools/api-tester/`
+**Location:** `packages/core/tests/jest/components/devtools/api-tester/`
 
 - `url-builder.test.ts` - 71 tests
 - `useApiRequest.test.ts` - 33 tests
 
-**Ejecutar:**
+**Run:**
 
 ```bash
-pnpm test:core -- --testPathPattern="api-tester"
+pnpm test:core -- --testPathPatterns="api-tester"
 ```
 
 ### E2E Tests
 
-**Ubicación:** `tests/cypress/e2e/uat/devtools/api-tester.cy.ts`
+**Location:** `apps/dev/tests/cypress/e2e/uat/_core/devtools/api-tester.cy.ts` (in the monorepo)
 
-**Ejecutar:**
+**Run:**
 
 ```bash
 pnpm cy:run --spec "**/api-tester.cy.ts"
 ```
 
-## Archivos Relacionados
+## Related Files
 
 ```text
-core/components/devtools/api-tester/
+packages/core/src/components/devtools/api-tester/
 ├── index.ts                    # Barrel export
 ├── types.ts                    # TypeScript types
-├── ApiTester.tsx               # Componente principal
-├── MethodSelector.tsx          # Selector de métodos
-├── PathParamsEditor.tsx        # Editor path params
-├── KeyValueEditor.tsx          # Editor key-value
-├── AuthSelector.tsx            # Selector auth + bypass
-├── PayloadEditor.tsx           # Editor JSON
-├── ResponseViewer.tsx          # Visor respuesta
+├── ApiTester.tsx               # Main component
+├── MethodSelector.tsx          # Method selector
+├── PathParamsEditor.tsx        # Path params editor
+├── KeyValueEditor.tsx          # Key-value editor
+├── AuthSelector.tsx            # Auth selector + bypass
+├── TeamSelector.tsx            # Team selector (the x-team-id header)
+├── PayloadEditor.tsx           # JSON editor
+├── ResponseViewer.tsx          # Response viewer
 ├── hooks/
-│   └── useApiRequest.ts        # Hook de fetch
+│   └── useApiRequest.ts        # Fetch hook
 └── utils/
     └── url-builder.ts          # URL utilities
 
-app/devtools/api/
-├── page.tsx                    # API Explorer (lista)
-└── [...path]/
-    └── page.tsx                # API Tester (detalle)
+packages/core/src/routes/devtools/api/
+└── [[...endpoint]]/
+    └── page.tsx                # API Explorer page (list and endpoint)
 ```
 
-## Ver También
+## See Also
 
-- [DevTools Overview](./03-devtools.md) - Documentación general DevTools
-- [API Authentication](../05-api/02-authentication.md) - Sistema dual auth
-- [Generic Entity Handler](../05-api/03-dynamic-endpoints.md) - Handler de entities
+- [DevTools Overview](./03-devtools.md) - General DevTools documentation
+- [API Authentication](../05-api/02-authentication.md) - The dual auth system
+- [Generic Entity Handler](../05-api/03-dynamic-endpoints.md) - The entities handler

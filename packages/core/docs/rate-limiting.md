@@ -1,83 +1,83 @@
-# Rate Limiting en NextSpark
+# Rate Limiting in NextSpark
 
-## Introducción
+## Introduction
 
-El rate limiting (limitación de tasa) es una técnica de seguridad que controla cuántas solicitudes puede hacer un usuario/IP en un período de tiempo. Protege tu aplicación contra:
+Rate limiting is a security technique that controls how many requests a user/IP can make in a period of time. It protects your application against:
 
-- **Ataques de fuerza bruta** (intentos masivos de login)
-- **Abuso de API** (scraping, spam)
-- **Denegación de servicio (DoS)** (sobrecarga del servidor)
+- **Brute-force attacks** (mass login attempts)
+- **API abuse** (scraping, spam)
+- **Denial of service (DoS)** (server overload)
 
-## Modos de Rate Limiting
+## Rate Limiting Modes
 
-NextSpark soporta dos modos de rate limiting:
+NextSpark supports two rate limiting modes:
 
-### 1. In-Memory (Por defecto)
+### 1. In-Memory (Default)
 
-Almacena los contadores en la memoria del servidor.
+Stores the counters in the server's memory.
 
-**Ventajas:**
-- Sin configuración adicional
-- Sin costos
-- Funciona inmediatamente
+**Advantages:**
+- No additional configuration
+- No cost
+- Works immediately
 
-**Limitaciones:**
-- Los contadores se reinician cuando el servidor se reinicia
-- No funciona correctamente con múltiples instancias (cada servidor tiene sus propios contadores)
+**Limitations:**
+- The counters reset when the server restarts
+- It does not work correctly with several instances (each server has its own counters)
 
-**Ideal para:**
-- Desarrollo local
-- Aplicaciones con un solo servidor
-- Proyectos pequeños/medianos
+**Ideal for:**
+- Local development
+- Applications with a single server
+- Small/medium projects
 
-### 2. Redis Distribuido (Upstash)
+### 2. Distributed Redis (Upstash)
 
-Almacena los contadores en Redis, compartidos entre todas las instancias.
+Stores the counters in Redis, shared across all instances.
 
-**Ventajas:**
-- Funciona con múltiples servidores
-- Los contadores persisten entre reinicios
-- Protección real contra ataques distribuidos
+**Advantages:**
+- Works with several servers
+- The counters persist across restarts
+- Real protection against distributed attacks
 
-**Limitaciones:**
-- Requiere configurar Upstash (o Redis propio)
-- Latencia adicional por request (una consulta a Redis; no medida en el repositorio)
+**Limitations:**
+- Requires setting up Upstash (or your own Redis)
+- Extra latency per request (one Redis call; not measured in the repository)
 
-**Ideal para:**
-- Producción con múltiples instancias
-- Aplicaciones que escalan horizontalmente
-- Requisitos de seguridad estrictos
+**Ideal for:**
+- Production with several instances
+- Applications that scale horizontally
+- Strict security requirements
 
 ---
 
-## ¿Por qué necesitas Redis distribuido?
+## Why Do You Need Distributed Redis?
 
-### El Problema
+### The Problem
 
-Imagina que tienes 3 servidores detrás de un load balancer:
+Imagine you have 3 servers behind a load balancer:
 
 ```
-Usuario Malicioso
+Malicious User
        │
        ▼
  Load Balancer
    /   │   \
   ▼    ▼    ▼
  S1   S2   S3
-(5)  (5)  (5)  ← Cada servidor tiene su propio contador
+(5)  (5)  (5)  ← Each server has its own counter
 ```
 
-Con rate limiting in-memory:
-- Límite configurado: 5 intentos de login por 15 minutos
-- El atacante puede hacer 5 × 3 = **15 intentos** (5 por cada servidor)
-- El rate limiting es **3 veces menos efectivo**
+With in-memory rate limiting:
+- Configured limit: 5 login attempts per 15 minutes
+- The attacker can make 5 × 3 = **15 attempts** (5 per server)
+- The rate limiting is **3 times less effective**
 
-### La Solución
+### The Solution
 
-Con Redis distribuido, todos los servidores comparten el mismo contador:
+With distributed Redis, all the servers share the same counter:
 
 ```
-Usuario Malicioso
+Malicious User
        │
        ▼
  Load Balancer
@@ -87,89 +87,90 @@ Usuario Malicioso
   \    │    /
    \   │   /
     ▼  ▼  ▼
-    Redis (5) ← Un solo contador compartido
+    Redis (5) ← A single shared counter
 ```
 
-Ahora el atacante solo puede hacer **5 intentos totales**, sin importar a qué servidor lleguen sus requests.
+Now the attacker can only make **5 attempts in total**, no matter which server their requests reach.
 
 ---
 
-## ¿Qué es Upstash?
+## What Is Upstash?
 
-[Upstash](https://upstash.com) es un servicio de Redis serverless optimizado para aplicaciones edge y serverless como las desplegadas en Vercel.
+[Upstash](https://upstash.com) is a serverless Redis service optimized for edge and serverless applications such as those deployed on Vercel.
 
-**Características:**
-- **Serverless**: No necesitas administrar servidores
-- **HTTP API**: Funciona en edge functions (Vercel, Cloudflare)
-- **Pay-per-use**: Solo pagas por lo que usas
-- **Global**: Baja latencia desde cualquier región
+**Features:**
+- **Serverless**: you do not manage servers
+- **HTTP API**: works in edge functions (Vercel, Cloudflare)
+- **Pay-per-use**: you only pay for what you use
+- **Global**: low latency from any region
 
-**Alternativas:**
-- Redis propio (AWS ElastiCache, DigitalOcean, etc.)
-- Upstash es la opción más simple para Next.js/Vercel
+**Alternatives:**
+- Your own Redis (AWS ElastiCache, DigitalOcean, etc.)
+- Upstash is the simplest option for Next.js/Vercel
 
 ---
 
-## Configuración
+## Configuration
 
-### Paso 1: Crear cuenta en Upstash
+### Step 1: Create an Upstash account
 
-1. Ve a [upstash.com](https://upstash.com) y crea una cuenta (gratis)
-2. Crea una nueva base de datos Redis
-3. Selecciona la región más cercana a tu servidor
+1. Go to [upstash.com](https://upstash.com) and create an account (free)
+2. Create a new Redis database
+3. Select the region closest to your server
 
-### Paso 2: Obtener credenciales
+### Step 2: Get the credentials
 
-En el dashboard de Upstash, encontrarás:
+In the Upstash dashboard you will find:
 
 ```
 REST URL: https://xxxx.upstash.io
 REST Token: AxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxQ==
 ```
 
-### Paso 3: Configurar variables de entorno
+### Step 3: Set the environment variables
 
-Agrega a tu `.env`:
+Add to your `.env`:
 
 ```bash
 UPSTASH_REDIS_REST_URL=https://xxxx.upstash.io
 UPSTASH_REDIS_REST_TOKEN=AxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxQ==
 ```
 
-### Paso 4: Verificar
+### Step 4: Verify
 
-Reinicia tu aplicación. En los logs deberías ver que el rate limiting usa Redis.
+Restart your application. In the logs you should see that rate limiting uses Redis.
 
 ---
 
-## Tiers de Rate Limiting
+## Rate Limiting Tiers
 
-NextSpark incluye estos niveles predefinidos:
+NextSpark includes these predefined levels:
 
-| Tier | Límite | Ventana | Uso recomendado |
+| Tier | Limit | Window | Recommended use |
 |------|--------|---------|-----------------|
-| `auth` | 60 requests | 15 minutos | Login, registro, reset password (por dirección de cliente) |
-| `authIdentifier` | 5 requests | 15 minutos | Pedir y verificar códigos, login con contraseña (por email) |
-| `api` | 100 requests | 1 minuto | Endpoints de API generales |
-| `strict` | 10 requests | 1 hora | Operaciones sensibles (cambio email/password) |
-| `read` | 200 requests | 1 minuto | Lecturas (GET) |
-| `write` | 50 requests | 1 minuto | Escrituras (POST/PUT/DELETE) |
-| `webhook` | 500 requests | 1 hora | Webhooks (la firma es la defensa principal) |
-| `ingest` | 1000 requests | 1 minuto | Endpoints de ingesta de alto volumen |
+| `auth` | 60 requests | 15 minutes | Login, sign-up, password reset (per client address) |
+| `authIdentifier` | 5 requests | 15 minutes | Asking for and verifying codes, password login (per email and client address) |
+| `authAccount` | 20 requests | 15 minutes | The same sign-in requests, per email whatever the address: the ceiling for clients spread over many addresses |
+| `api` | 100 requests | 1 minute | General API endpoints |
+| `strict` | 10 requests | 1 hour | Sensitive operations (email/password change) |
+| `read` | 200 requests | 1 minute | Reads (GET) |
+| `write` | 50 requests | 1 minute | Writes (POST/PUT/DELETE) |
+| `webhook` | 500 requests | 1 hour | Webhooks (the signature is the main defense) |
+| `ingest` | 1000 requests | 1 minute | High-volume ingestion endpoints |
 
-El tier `auth` cobra por dirección de cliente solo los `POST` de `/api/auth/*` de una lista explícita (pedir/verificar código, login con contraseña, registro, reset de contraseña); `sign-out`, la sesión y los callbacks OAuth no se cobran. `authIdentifier` cuenta además por email en pedir y verificar código y en el login con contraseña. Ver [Sign-in routes](./05-api/07-rate-limiting.md#sign-in-routes-the-auth-and-authidentifier-tiers).
+The `auth` tier charges per client address only the `POST`s of `/api/auth/*` from an explicit list (asking for/verifying a code, password login, sign-up, password reset); `sign-out`, the session and the OAuth callbacks are not charged. `authIdentifier` also counts per email when asking for and verifying a code and on password login. See [Sign-in routes](./05-api/07-rate-limiting.md#sign-in-routes-the-auth-and-authidentifier-tiers).
 
-### Ajustar o agregar tiers
+### Adjusting or adding tiers
 
-En `app.config.ts` puedes cambiar los números de un tier existente o declarar tiers propios con `rateLimit.tiers`. Sin esta entrada, todos los tiers conservan los valores de la tabla.
+In `app.config.ts` you can change the numbers of an existing tier or declare your own tiers with `rateLimit.tiers`. Without this entry, all the tiers keep the values in the table.
 
 ```typescript
 // app.config.ts
 export const APP_CONFIG_OVERRIDES = {
   rateLimit: {
     tiers: {
-      write: { limit: 120 },                       // solo cambia el límite; la ventana sigue en 1 minuto
-      exports: { limit: 5, windowMs: 10 * 60_000 }, // tier nuevo: 5 requests cada 10 minutos
+      write: { limit: 120 },                       // only changes the limit; the window stays at 1 minute
+      exports: { limit: 5, windowMs: 10 * 60_000 }, // new tier: 5 requests every 10 minutes
     },
   },
 }
@@ -179,16 +180,16 @@ export const APP_CONFIG_OVERRIDES = {
 export const POST = withRateLimitTier(async (req) => { /* ... */ }, 'exports')
 ```
 
-- `limit` es la cantidad de requests por ventana y `windowMs` la ventana en milisegundos; ambos deben ser enteros positivos.
-- Un tier existente acepta cualquiera de los dos campos; un tier nuevo necesita los dos.
-- Los nombres de los tiers declarados se aceptan como tipo (`RateLimitTier`) y funcionan igual con Redis y en memoria.
-- Un valor inválido o faltante nunca deja un endpoint sin límite: un tier existente conserva su valor por defecto y un tier nuevo mal declarado se limita como `api`. Lo mismo ocurre con un nombre de tier que no existe ni está declarado (por ejemplo, por un error de tipeo). En los tres casos se registra un error una vez.
+- `limit` is the number of requests per window and `windowMs` the window in milliseconds; both must be positive integers.
+- An existing tier accepts either field; a new tier needs both.
+- The names of the declared tiers are accepted as a type (`RateLimitTier`) and work the same with Redis and in memory.
+- An invalid or missing value never leaves an endpoint without a limit: an existing tier keeps its default value and a badly declared new tier is limited like `api`. The same happens with a tier name that does not exist and is not declared (for example, because of a typo). In all three cases an error is logged once.
 
 ---
 
-## Uso en tu código
+## Use in Your Code
 
-### Verificar rate limit
+### Checking the rate limit
 
 ```typescript
 import {
@@ -197,86 +198,86 @@ import {
 } from '@nextsparkjs/core/lib/api';
 
 export async function POST(request: Request) {
-  // Obtener identificador (IP o userId)
-  // Dirección del cliente según NEXTSPARK_CLIENT_IP_SOURCE (@nextsparkjs/core/lib/api/client-ip)
+  // Get the identifier (IP or userId)
+  // The client address follows NEXTSPARK_CLIENT_IP_SOURCE (@nextsparkjs/core/lib/api/client-ip)
   const ip = getClientIp(request.headers);
 
-  // Verificar rate limit
+  // Check the rate limit
   const rateLimit = await checkDistributedRateLimit(ip, 'auth');
 
   if (!rateLimit.allowed) {
     return createRateLimitErrorResponse(rateLimit);
   }
 
-  // Continuar con la lógica...
+  // Continue with the logic...
 }
 ```
 
-### Verificar si Redis está disponible
+### Checking whether Redis is available
 
 ```typescript
 import { isDistributedRateLimitAvailable } from '@nextsparkjs/core/lib/api';
 
 if (isDistributedRateLimitAvailable()) {
-  console.log('Usando Redis distribuido');
+  console.log('Using distributed Redis');
 } else {
-  console.log('Usando rate limiting in-memory');
+  console.log('Using in-memory rate limiting');
 }
 ```
 
 ---
 
-## Costos de Upstash
+## Upstash Costs
 
-### Tier Gratuito
-- 10,000 comandos/día
-- Suficiente para ~3,000-5,000 requests con rate limiting
-- Ideal para desarrollo y proyectos pequeños
+### Free Tier
+- 10,000 commands/day
+- Enough for ~3,000-5,000 requests with rate limiting
+- Ideal for development and small projects
 
-### Tier Pay-as-you-go
-- $0.20 por 100,000 comandos
-- Sin límites mensuales
-- Ideal para producción
+### Pay-as-you-go Tier
+- $0.20 per 100,000 commands
+- No monthly limits
+- Ideal for production
 
-### Ejemplo de costos
+### Cost example
 
-| Requests/mes | Comandos Redis* | Costo estimado |
+| Requests/month | Redis commands* | Estimated cost |
 |--------------|-----------------|----------------|
 | 100,000 | ~300,000 | $0.60 |
 | 500,000 | ~1,500,000 | $3.00 |
 | 1,000,000 | ~3,000,000 | $6.00 |
 
-*Cada request puede generar 2-3 comandos Redis (check + increment)
+*Each request can generate 2-3 Redis commands (check + increment)
 
 ---
 
-## Preguntas Frecuentes
+## Frequently Asked Questions
 
-### ¿Puedo usar mi propio Redis?
+### Can I use my own Redis?
 
-Sí, pero necesitarás modificar la configuración. Upstash usa una API HTTP REST, mientras que Redis tradicional usa el protocolo TCP. La implementación actual está optimizada para Upstash.
+Yes, but you will need to change the configuration. Upstash uses an HTTP REST API, while traditional Redis uses the TCP protocol. The current implementation is optimized for Upstash.
 
-### ¿Qué pasa si Upstash está caído?
+### What happens if Upstash is down?
 
-El sistema "falla abierto" (fail open): si hay un error de conexión con Redis, el request se permite. Esto evita bloquear usuarios legítimos por problemas de infraestructura.
+The system "fails open": if there is a connection error with Redis, the request is allowed. This avoids blocking legitimate users because of infrastructure problems.
 
-### ¿Los contadores se reinician al hacer deploy?
+### Do the counters reset on deploy?
 
-- **In-memory**: Sí, cada deploy reinicia los contadores
-- **Redis**: No, los contadores persisten
+- **In-memory**: yes, every deploy resets the counters
+- **Redis**: no, the counters persist
 
-### ¿Puedo cambiar los límites?
+### Can I change the limits?
 
-Sí: ver [Ajustar o agregar tiers](#ajustar-o-agregar-tiers).
+Yes: see [Adjusting or adding tiers](#adjusting-or-adding-tiers).
 
 ---
 
-## Resumen
+## Summary
 
-| Pregunta | Respuesta |
+| Question | Answer |
 |----------|-----------|
-| ¿Necesito Upstash para desarrollo? | No |
-| ¿Necesito Upstash para 1 servidor en producción? | No (pero recomendado) |
-| ¿Necesito Upstash para múltiples servidores? | Sí |
-| ¿Upstash tiene tier gratuito? | Sí (10k comandos/día) |
-| ¿Funciona sin configurar nada? | Sí (usa in-memory) |
+| Do I need Upstash for development? | No |
+| Do I need Upstash for 1 server in production? | No (but recommended) |
+| Do I need Upstash for several servers? | Yes |
+| Does Upstash have a free tier? | Yes (10k commands/day) |
+| Does it work without configuring anything? | Yes (it uses in-memory) |
