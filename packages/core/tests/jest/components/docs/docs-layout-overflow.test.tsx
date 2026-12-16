@@ -51,9 +51,11 @@ describe('docs layout', () => {
   })
 })
 
-describe('docs page headings', () => {
-  test.each(['page.tsx', 'page.cc.tsx'])('%s gives the page title the id its slug reserves', file => {
-    expect(read(`routes/(public)/docs/[section]/[page]/${file}`)).toMatch(/<h1 id=\{titleHeadingId\(metadata\.title\)\}/)
+describe('docs page metadata', () => {
+  test.each(['page.tsx', 'page.cc.tsx'])('%s takes its description from the shared helper', file => {
+    const page = read(`routes/(public)/docs/[section]/[page]/${file}`)
+    expect(page).toMatch(/description: docDescription\((doc\.)?metadata, (doc\.)?summary, /)
+    expect(page).toMatch(/<h1 id=\{titleHeadingId\(metadata\.title\)\}/)
   })
 })
 

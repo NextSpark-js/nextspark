@@ -22,6 +22,7 @@ import { renderInPlace } from '@nextsparkjs/core/lib/render-in-place'
 import { APP_CONFIG_MERGED } from '@nextsparkjs/core/lib/config/config-sync'
 import { resolveRegistryDoc } from '@nextsparkjs/core/lib/docs/registry-doc'
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
+import { docDescription } from '@nextsparkjs/core/lib/docs/page-meta'
 import { titleHeadingId } from '@nextsparkjs/core/lib/docs/heading-ids'
 import type { Metadata } from 'next'
 
@@ -65,8 +66,8 @@ async function loadDoc(sectionSlug: string, pageSlug: string) {
   const doc = resolveRegistryDoc(DOCS_REGISTRY.public, 'public', sectionSlug, pageSlug)
   if (!doc) return null
 
-  const { metadata, html } = await parseMarkdownFile(doc.filePath)
-  return { sectionTitle: doc.sectionTitle, metadata, html }
+  const { metadata, html, summary } = await parseMarkdownFile(doc.filePath)
+  return { sectionTitle: doc.sectionTitle, metadata, html, summary }
 }
 
 export async function generateMetadata({ params }: DocsPageProps): Promise<Metadata> {
@@ -78,7 +79,7 @@ export async function generateMetadata({ params }: DocsPageProps): Promise<Metad
 
   return pageMetadata({
     title: tIndex('pageTitle', { title: doc.metadata.title }),
-    description: doc.metadata.description || tIndex('pageDescription', { title: doc.metadata.title }),
+    description: docDescription(doc.metadata, doc.summary, tIndex('pageDescription', { title: doc.metadata.title })),
     path: `/docs/${sectionSlug}/${pageSlug}`
   })
 }

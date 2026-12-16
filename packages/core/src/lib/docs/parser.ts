@@ -15,6 +15,7 @@ import rehypeStringify from 'rehype-stringify'
 import { remarkMermaid } from './remark-mermaid'
 import { remarkDocLinks } from './remark-doc-links'
 import { rehypeHeadingIds } from './heading-ids'
+import { remarkFirstParagraph } from './summary'
 import { resolveDocTitle } from './utils'
 
 // Re-export utility functions
@@ -62,12 +63,13 @@ export interface DocSection {
  * Parse a markdown file with frontmatter and convert to HTML
  *
  * @param filePath - Absolute path to markdown file
- * @returns Parsed metadata, raw content, and HTML
+ * @returns Parsed metadata, raw content, HTML, and the plain-text first paragraph (`summary`, empty when there is none)
  */
 export async function parseMarkdownFile(filePath: string): Promise<{
   metadata: DocMetadata
   content: string
   html: string
+  summary: string
 }> {
   const fileContent = fs.readFileSync(filePath, 'utf-8')
   const { data, content: rawContent } = matter(fileContent)
@@ -76,6 +78,7 @@ export async function parseMarkdownFile(filePath: string): Promise<{
   const processedContent = await remark()
     .use(remarkGfm) // GitHub Flavored Markdown (tables, strikethrough, etc.)
     .use(remarkDocLinks, filePath) // Route this page's own relative .md links to their served path
+    .use(remarkFirstParagraph) // The description of a page whose frontmatter has none
     .use(remarkMermaid) // Route ```mermaid fences to a diagram marker (skip highlighting)
     .use(remarkRehype, { allowDangerousHtml: true }) // Convert to rehype AST
     .use(rehypeHeadingIds, title) // An id on every heading, so a #anchor link reaches its section
@@ -86,6 +89,7 @@ export async function parseMarkdownFile(filePath: string): Promise<{
   return {
     metadata: { ...data, title } as DocMetadata,
     content,
-    html: processedContent.toString()
+    html: processedContent.toString(),
+    summary: typeof processedContent.data.summary === 'string' ? processedContent.data.summary : ''
   }
 }
