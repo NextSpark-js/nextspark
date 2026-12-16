@@ -14,8 +14,8 @@ Complete reference for all environment variables used in NextSpark. This guide c
 |----------|----------|---------|-------------|
 | `DATABASE_URL` | ✅ | `postgresql://user:pass@host:6543/db` | PostgreSQL connection (pooler) |
 | `BETTER_AUTH_SECRET` | ✅ | `Zx8Kp2...` (32 chars) | Session encryption key |
-| `BETTER_AUTH_URL` | ⬜ | `http://localhost:3010` | App URL for auth; defaults to `NEXT_PUBLIC_APP_URL`, and a generated project's `.env` does not set it |
-| `NEXT_PUBLIC_APP_URL` | ✅ | `http://localhost:3010` | Public app URL |
+| `BETTER_AUTH_URL` | ⬜ | `http://localhost:3000` | App URL for auth; defaults to `NEXT_PUBLIC_APP_URL`, and a generated project's `.env` does not set it |
+| `NEXT_PUBLIC_APP_URL` | ✅ | `http://localhost:3000` | Public app URL |
 | `RESEND_API_KEY` | ✅ | `re_xxxxx` | Email service key |
 | `EMAIL_FROM` | ✅ | `noreply@domain.com` | Sender email, for every email provider (`RESEND_FROM_EMAIL` is read when unset) |
 | `EMAIL_FROM_NAME` | ✅ | `App Name` | Sender display name (`RESEND_FROM_NAME` is read when unset) |
@@ -27,7 +27,7 @@ Complete reference for all environment variables used in NextSpark. This guide c
 ## Minimal Configuration
 
 ```bash
-# Copy to .env.local and fill in your values
+# Copy to .env and fill in your values
 
 # === DATABASE (REQUIRED) ===
 DATABASE_URL="postgresql://postgres.xxxxx:password@aws-0-region.pooler.supabase.com:6543/postgres"
@@ -35,10 +35,10 @@ DATABASE_URL="postgresql://postgres.xxxxx:password@aws-0-region.pooler.supabase.
 # === AUTHENTICATION (REQUIRED) ===
 # Generate: openssl rand -base64 32
 BETTER_AUTH_SECRET="your-generated-32-character-secret"
-BETTER_AUTH_URL="http://localhost:3010"
+BETTER_AUTH_URL="http://localhost:3000"
 
 # === APPLICATION (REQUIRED) ===
-NEXT_PUBLIC_APP_URL="http://localhost:3010"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
 
 # === EMAIL SERVICE (REQUIRED) ===
 RESEND_API_KEY="re_xxxxx"
@@ -151,8 +151,8 @@ BETTER_AUTH_SECRET="Zx8Kp2Lm9Nq3Rs4Tu5Vw6Xy7Za8Bc9Cd0Ef1Gh="
 
 **Development:**
 ```bash
-BETTER_AUTH_URL="http://localhost:3010"
-NEXT_PUBLIC_APP_URL="http://localhost:3010"
+BETTER_AUTH_URL="http://localhost:3000"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
 ```
 
 **Production:**
@@ -199,7 +199,7 @@ GOOGLE_CLIENT_SECRET="GOCSPX-xxxxx"
 ```
 
 **Setup:** [Google Cloud Console](https://console.cloud.google.com)
-**Redirect URI:** `http://localhost:3010/api/auth/callback/google`
+**Redirect URI:** `http://localhost:3000/api/auth/callback/google`
 
 ### Application Name
 
@@ -239,12 +239,12 @@ STRIPE_WEBHOOK_SECRET="whsec_xxxxx"
 
 ## Environment-Specific Configs
 
-### Development (.env.local)
+### Development (.env)
 
 ```bash
 DATABASE_URL="postgresql://localhost:5432/dev"
-BETTER_AUTH_URL="http://localhost:3010"
-NEXT_PUBLIC_APP_URL="http://localhost:3010"
+BETTER_AUTH_URL="http://localhost:3000"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
 EMAIL_FROM="onboarding@resend.dev"  # Test mode
 ```
 
@@ -277,7 +277,7 @@ console.log('App URL:', process.env.NEXT_PUBLIC_APP_URL);
 ## Troubleshooting
 
 **Variable not loaded:**
-1. Check `.env.local` exists
+1. Check `.env` exists
 2. Restart dev server
 3. No spaces around `=` sign
 4. Check variable name spelling

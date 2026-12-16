@@ -50,7 +50,7 @@ postgresql://postgres.xxxxx:[YOUR-PASSWORD]@aws-0-us-east-1.pooler.supabase.com:
 - ✅ Use **pooler** connection (port `:6543`)
 - ❌ Don't use direct connection (port `:5432`)
 
-### Step 4: Add to .env.local
+### Step 4: Add to .env
 
 ```bash
 DATABASE_URL="postgresql://postgres.xxxxx:yourpassword@aws-0-us-east-1.pooler.supabase.com:6543/postgres"
@@ -190,7 +190,7 @@ All migrations completed!
 ### Inspect Better Auth Tables
 
 ```bash
-cd apps/dev && node ../../packages/core/scripts/db/verify-tables.mjs
+node node_modules/@nextsparkjs/core/scripts/db/verify-tables.mjs
 ```
 
 **Shows:**

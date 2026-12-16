@@ -8,7 +8,7 @@ Hands-on tutorial to make your first customizations. You'll learn how to customi
 
 **Prerequisites:**
 - ✅ Project installed and running (`pnpm dev`)
-- ✅ Server accessible at http://localhost:3010
+- ✅ Server accessible at http://localhost:3000
 - ✅ Basic understanding of React and TypeScript
 
 ---
@@ -91,7 +91,7 @@ cd styles/
 
 ### Step 4: Verify
 
-Visit http://localhost:3010 and check:
+Visit http://localhost:3000 and check:
 - ✅ Buttons now purple
 - ✅ Links now purple
 - ✅ Primary UI elements updated
@@ -166,7 +166,7 @@ export default function AboutPage() {
 
 ### Step 3: Verify Page
 
-**Visit:** http://localhost:3010/about
+**Visit:** http://localhost:3000/about
 
 **You should see:**
 - ✅ Page renders correctly
@@ -195,7 +195,7 @@ export const appConfig = {
 **No restart needed:** `pnpm dev` watches `config/` and regenerates the registries on change.
 
 **Verify navigation:**
-- Visit http://localhost:3010
+- Visit http://localhost:3000
 - Check navigation bar
 - Click "About" link
 
@@ -286,13 +286,13 @@ DELETE /api/v1/tasks/:id
 
 **Using browser/Postman:**
 
-1. Log in to http://localhost:3010/sign-in
+1. Log in to http://localhost:3000/sign-in
 2. Open browser DevTools → Application → Cookies
 3. Copy session cookie value
 4. Make API request:
 
 ```bash
-curl http://localhost:3010/api/v1/tasks \
+curl http://localhost:3000/api/v1/tasks \
   -H "Cookie: better-auth.session_token=YOUR_SESSION_TOKEN"
 ```
 
@@ -427,7 +427,7 @@ features: {
 
 ### Step 3: See the change
 
-`pnpm dev` watches `config/` and regenerates the registries on change: no rebuild or restart needed. Without a running dev server, run `cd apps/dev && node ../../packages/cli/dist/cli.js prepare`.
+`pnpm dev` watches `config/` and regenerates the registries on change: no rebuild or restart needed. Without a running dev server, run `pnpm build:registries`.
 
 ---
 
@@ -444,7 +444,7 @@ export const appConfig = {
   // App identity
   name: 'NextSpark',
   description: 'Modern SaaS application',
-  url: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3010',
+  url: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
 
   // Navigation
   navigation: {
@@ -689,13 +689,13 @@ export function useCustomFeature() {
 4. Check browser DevTools for CSS errors
 
 **Type errors:**
-1. Run type check: `pnpm --dir apps/dev exec tsc --noEmit`
+1. Run type check: `pnpm exec tsc --noEmit`
 2. Check import paths
 3. Restart TypeScript server in IDE
 4. Check `tsconfig.json` paths
 
 **Build errors:**
-1. Check registry build: `cd apps/dev && node ../../packages/cli/dist/cli.js prepare`
+1. Check registry build: `pnpm build:registries`
 2. Verify entity config syntax
 3. Check for circular imports
 4. Clear build cache: `rm -rf .next`
@@ -820,7 +820,7 @@ export default function Page() {
 ### Step 5: Rebuild and Restart
 
 ```bash
-cd apps/dev && node ../../packages/cli/dist/cli.js prepare
+pnpm build:registries
 pnpm dev
 ```
 
@@ -1463,8 +1463,8 @@ module.exports = {
 
 - [ ] Environment variables configured
 - [ ] Database migrations run
-- [ ] Registry built (`cd apps/dev && node ../../packages/cli/dist/cli.js prepare`)
-- [ ] Tests passing (`pnpm test:core`)
+- [ ] Registry built (`pnpm build:registries`)
+- [ ] Tests passing (`pnpm test`)
 - [ ] Build successful (`pnpm build`)
 - [ ] Bundle size checked (`ANALYZE=true pnpm build`)
 - [ ] Performance audit (Lighthouse >90)

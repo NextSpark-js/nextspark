@@ -31,9 +31,9 @@ Complete guide to deploying NextSpark to production using Vercel (experimental).
 
 - [ ] App runs locally without errors (`pnpm dev`)
 - [ ] Production build succeeds (`pnpm build`)
-- [ ] All tests pass (`pnpm test:core`)
+- [ ] All tests pass (`pnpm test`)
 - [ ] Linting passes (`pnpm lint`)
-- [ ] Type checking passes (`pnpm --dir apps/dev exec tsc --noEmit`)
+- [ ] Type checking passes (`pnpm exec tsc --noEmit`)
 - [ ] Database migrations tested locally
 - [ ] Environment variables documented
 - [ ] Domain name ready (optional)
@@ -47,9 +47,9 @@ rm -rf .next
 pnpm build
 
 # Test production server locally
-pnpm --dir apps/dev exec next start -p 3010
+pnpm start
 
-# Visit http://localhost:3010
+# Visit http://localhost:3000
 # Verify all features work
 ```
 
