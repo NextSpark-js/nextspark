@@ -129,6 +129,8 @@ metadata and does not validate the full migrated schema.
 - Migrations are irreversible
 - Backup before running (if existing data)
 
+**Then, the runtime role.** The migrations create the restricted role `nextspark_app` but leave it unable to log in, and until the application connects as it, row-level security filters nothing (the owner skips every policy). Before the production deploy, follow the [cutover runbook](../10-backend/03-rls-policies.md#runtime-role--cutover): give the role its password, set `DATABASE_SERVICE_URL` and `MIGRATE_DATABASE_URL`, and use the role's URL as `DATABASE_URL` in step 5. Check it with `pnpm exec nextspark doctor` against the production environment.
+
 ---
 
 ## Step 3: Vercel Account Setup
@@ -185,7 +187,7 @@ vercel login
 1. Go to **Settings** → **Environment Variables**
 2. Add each variable:
 
-**Database:**
+**Database** (the `nextspark_app` URL of the runbook in step 2, plus `DATABASE_SERVICE_URL` and `MIGRATE_DATABASE_URL`):
 ```text
 DATABASE_URL
 postgresql://postgres.xxxxx:password@aws-0-region.pooler.supabase.com:6543/postgres

@@ -1049,14 +1049,16 @@ Authorization for them is enforced at the API/action layer, not by RLS.
    and answer 401. A `BYPASSRLS` role that does not own the tables also needs grants on them
    (without them the queries fail with `permission denied`, a 500, not a 401); Supabase's
    `service_role` already has them.
-3. Give `nextspark_app` a way to log in, then point `DATABASE_URL` at it. Migration 022 creates the role without `LOGIN` and without a password, so a connection as `nextspark_app` is refused until you do this once, as the owner or a superuser (any password; one with characters that are special in a URL goes percent-encoded in the URL):
+3. Give `nextspark_app` a way to log in, then point `DATABASE_URL` at it. Migration 022 creates the role without `LOGIN` and without a password, so a connection as `nextspark_app` is refused until you do this once. Run it in `psql` as a superuser, or as the owner when the owner has `CREATEROLE` (on PostgreSQL 16 and later also `ADMIN OPTION` on the role); a plain owner gets `permission denied`. The role and its password belong to the whole cluster, not to one database. Set the password with `\password`, which sends only a hash, so the password does not end in the psql history or the server log (an `ALTER ROLE ... PASSWORD '...'` typed in clear does):
 
    ```sql
-   ALTER ROLE nextspark_app LOGIN PASSWORD '<a long random password>';
+   ALTER ROLE nextspark_app LOGIN;
+   \password nextspark_app
    ```
 
+   Then put the URLs in the **environment of the host** that runs the application (in `.env` for a local try; a password with characters that are special in a URL goes percent-encoded):
+
    ```bash
-   # .env
    DATABASE_URL="postgresql://nextspark_app:<password>@<host>:5432/<database>"
    DATABASE_SERVICE_URL="postgresql://<owner>:<owner password>@<host>:5432/<database>"   # step 2
    MIGRATE_DATABASE_URL="postgresql://<owner>:<owner password>@<host>:5432/<database>"  # step 4
