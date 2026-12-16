@@ -42,39 +42,15 @@ Returns the invitations sent to the authenticated user's email when it is verifi
 }
 ```
 
-### Create Invitation
-`POST /api/v1/team-invitations`
+### Create, list and cancel a team's invitations
+These are routes of the team, which need `team.members.invite`:
 
-Send a new invitation to join the team.
+- `POST /api/v1/teams/:teamId/members` with `{ "email": "newuser@example.com", "role": "member" }` sends an invitation. The address is stored in lower case, without surrounding spaces, and an invitation or a membership of the same address in another case is found (`INVITATION_EXISTS`, `ALREADY_MEMBER`).
+- `GET /api/v1/teams/:teamId/invitations?status=pending` lists the invitations of the team (`status` is `pending`, `accepted`, `declined` or `expired`; another value is `400 VALIDATION_ERROR`).
+- `DELETE /api/v1/teams/:teamId/invitations?id=:invitationId` cancels a pending one.
 
-**Request Body:**
-```json
-{
-  "email": "newuser@example.com",
-  "role": "member"
-}
-```
-
-**Roles:**
-- `member` - Basic team member
-- `admin` - Can manage team settings and members
-- `owner` - Full control (only one per team)
-
-### Cancel Invitation
-`DELETE /api/v1/team-invitations/[id]`
-
-Cancel a pending invitation.
-
-**Path Parameters:**
-- `id` (string, required): Invitation ID
-
-### Resend Invitation
-`POST /api/v1/team-invitations/[id]/resend`
-
-Resend the invitation email.
-
-**Path Parameters:**
-- `id` (string, required): Invitation ID
+### Accept or decline
+`POST /api/v1/team-invitations/:token/accept` and `POST /api/v1/team-invitations/:token/decline`, as the invited user. `GET /api/v1/team-invitations/:token` shows the team, the inviter, the role and the expiry to whoever holds the link.
 
 ## Invitation Flow
 

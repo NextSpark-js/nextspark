@@ -1,0 +1,50 @@
+/**
+ * Invitations by email address, through core's real routes (fixtures/team-invitations/driver.mts) against a throwaway
+ * cluster, the app on a connection with RLS: the address is stored in lower case without spaces, and a pending
+ * invitation or a member of the same address in another case is found, also among rows stored with capitals.
+ *
+ * Skipped when initdb and pg_ctl are not on the PATH.
+ */
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { HAS_POSTGRES, cutoverDatabase } from './_pg-cutover'
+import { apiKey, runSteps } from './_team-invitations'
+
+test('an address in another case is the same address: pending invitations, members, and what is stored', { skip: !HAS_POSTGRES && 'initdb/pg_ctl not on PATH', timeout: 300000 }, async t => {
+  const { owner, appUrl, ownerUrl } = await cutoverDatabase(t)
+  await owner.query(`
+    INSERT INTO users (id, email, name, role, "emailVerified") VALUES
+      ('uo', 'o@example.test', 'Owner', 'member', true),
+      ('um', 'member@example.test', 'Member', 'member', true),
+      ('ux', 'Mixed@Example.test', 'Stored with capitals', 'member', true);
+    INSERT INTO teams (id, name, slug, "ownerId") VALUES ('team-1', 'Team', 'team-1', 'uo');
+    INSERT INTO team_members (id, "teamId", "userId", role) VALUES
+      ('m-uo', 'team-1', 'uo', 'owner'), ('m-um', 'team-1', 'um', 'member'), ('m-ux', 'team-1', 'ux', 'member');
+    INSERT INTO team_invitations (id, "teamId", email, role, token, "invitedBy") VALUES
+      ('inv-old', 'team-1', 'DEC@example.test', 'member', 'tok-old', 'uo');
+  `)
+  const key = await apiKey(owner, 'uo')
+  const invite = (email: string) => ({ method: 'POST' as const, path: '/api/v1/teams/team-1/members', key, body: { email, role: 'member' } })
+  const count = async (where: string) => (await owner.query(`SELECT count(*)::int AS n FROM team_invitations WHERE ${where}`)).rows[0].n
+
+  const results = runSteps(appUrl, ownerUrl, [
+    invite('dec@example.test'),
+    invite('  Dec@Example.TEST '),
+    invite('Member@Example.test'),
+    invite('mixed@example.test'),
+    invite(' New@Example.TEST '),
+    invite('NEW@example.test'),
+  ])
+  const [dec, decSpaces, member, mixed, created, again] = results
+  assert.deepEqual([dec.status, dec.body.code], [409, 'INVITATION_EXISTS'], JSON.stringify(dec.body))
+  assert.deepEqual([decSpaces.status, decSpaces.body.code], [409, 'INVITATION_EXISTS'], JSON.stringify(decSpaces.body))
+  assert.deepEqual([member.status, member.body.code], [409, 'ALREADY_MEMBER'], JSON.stringify(member.body))
+  assert.deepEqual([mixed.status, mixed.body.code], [409, 'ALREADY_MEMBER'], JSON.stringify(mixed.body))
+  assert.equal(created.status, 201, JSON.stringify(created.body))
+  assert.equal(created.body.data.email, 'new@example.test')
+  assert.equal(created.mails[0].data.inviteeEmail, 'new@example.test')
+  assert.deepEqual([again.status, again.body.code], [409, 'INVITATION_EXISTS'], JSON.stringify(again.body))
+  assert.equal(await count(`lower(email) = 'dec@example.test'`), 1)
+  assert.equal(await count(`lower(email) = 'new@example.test'`), 1)
+  assert.equal(await count(`email <> lower(email)`), 1) // the row that was stored with capitals, untouched
+})

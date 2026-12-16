@@ -86,7 +86,7 @@ export class TeamInvitationService {
     }
 
     const existingUser = await queryOneWithRLS<{ id: string }>(
-      'SELECT id FROM "users" WHERE email = $1',
+      'SELECT id FROM "users" WHERE lower(email) = $1',
       [email],
       actor.id
     )
@@ -103,7 +103,7 @@ export class TeamInvitationService {
 
     const existingInvitation = await queryOneWithRLS<TeamInvitation>(
       `SELECT * FROM "team_invitations"
-       WHERE "teamId" = $1 AND email = $2 AND status = 'pending'`,
+       WHERE "teamId" = $1 AND lower(email) = $2 AND status = 'pending'`,
       [teamId, email],
       actor.id,
       // Service connection, after the permission check: the select policy of team_invitations is for the invitee and
@@ -130,17 +130,26 @@ export class TeamInvitationService {
 
     // The share lock makes a concurrent TeamService.delete wait for this insert, so it cannot
     // leave a pending invitation behind in a team it just deleted.
-    const result = await mutateWithRLS<TeamInvitation>(
-      `INSERT INTO "team_invitations" ("teamId", email, role, status, token, "invitedBy", "expiresAt")
-       SELECT t.id, $2, $3, 'pending', $4, $5, $6 FROM "teams" t
-       WHERE t.id = $1 AND t."deletedAt" IS NULL
-       FOR SHARE OF t
-       RETURNING *`,
-      [teamId, email, role, token, actor.id, expiresAt.toISOString()],
-      actor.id,
-      // Service connection: FOR SHARE on teams is subject to the update policy (owners only); the permission to invite was checked above
-      { service: true }
-    )
+    let result: Awaited<ReturnType<typeof mutateWithRLS<TeamInvitation>>>
+    try {
+      result = await mutateWithRLS<TeamInvitation>(
+        `INSERT INTO "team_invitations" ("teamId", email, role, status, token, "invitedBy", "expiresAt")
+         SELECT t.id, $2, $3, 'pending', $4, $5, $6 FROM "teams" t
+         WHERE t.id = $1 AND t."deletedAt" IS NULL
+         FOR SHARE OF t
+         RETURNING *`,
+        [teamId, email, role, token, actor.id, expiresAt.toISOString()],
+        actor.id,
+        // Service connection: FOR SHARE on teams is subject to the update policy (owners only); the permission to invite was checked above
+        { service: true }
+      )
+    } catch (error) {
+      // Two invitations to the same address at once: the unique index of pending invitations lets one in
+      if ((error as { code?: string }).code === '23505') {
+        return { success: false, status: 409, code: 'INVITATION_EXISTS', error: 'A pending invitation already exists for this email' }
+      }
+      throw error
+    }
     const invitation = result.rows[0]
     if (!invitation) {
       return { success: false, status: 404, code: 'TEAM_NOT_FOUND', error: 'Team not found' }

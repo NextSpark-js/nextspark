@@ -49,15 +49,16 @@ test('a role with team.members.invite lists, is told an invitation exists, cance
       { method: 'DELETE', path: `/api/v1/teams/team-1/invitations?id=${user === 'uc' ? 'inv-x' : 'inv-y'}`, key },
     ])
     assert.equal(listed.status, 200, `${name}: ${JSON.stringify(listed.body)}`)
-    assert.deepEqual(listed.body.data.map((i: any) => i.id), user === 'uc' ? ['inv-z', 'inv-y', 'inv-x'] : ['inv-z', 'inv-y'], name)
-    assert.equal(listed.body.info.total, user === 'uc' ? 3 : 2, name)
+    assert.deepEqual(listed.body.data.map((i: any) => i.id).filter((id: string) => id.startsWith('inv-')), user === 'uc' ? ['inv-z', 'inv-y', 'inv-x'] : ['inv-z', 'inv-y'], name)
+    assert.equal(listed.body.info.total, 3, name) // the developer's list also holds the one the coordinator created
     assert.ok(listed.body.data.every((i: any) => !('token' in i)), `${name}: the list carries no token`)
     assert.deepEqual([duplicate.status, duplicate.body.code], [409, 'INVITATION_EXISTS'], `${name}: ${JSON.stringify(duplicate.body)}`)
-    // an address with a pending invitation to another team only is not a duplicate: it gets as far as sending the email, which the driver's provider refuses
+    // an address with a pending invitation to another team only is not a duplicate: the invitation is created and its email is sent
     const [other] = runSteps(appUrl, ownerUrl, [
-      { method: 'POST', path: '/api/v1/teams/team-1/members', key, body: { email: `q@example.test`, role: 'member' } },
+      { method: 'POST', path: '/api/v1/teams/team-1/members', key, body: { email: user === 'uc' ? 'q@example.test' : 'r@example.test', role: 'member' } },
     ])
-    assert.deepEqual([other.status, other.body.code], [503, 'EMAIL_SEND_FAILED'], `${name}: ${JSON.stringify(other.body)}`)
+    assert.equal(other.status, 201, `${name}: ${JSON.stringify(other.body)}`)
+    assert.equal(other.mails.length, 1, name)
     assert.equal(cancelled.status, 200, `${name}: ${JSON.stringify(cancelled.body)}`)
   }
   assert.deepEqual([await exists('inv-x'), await exists('inv-y'), await exists('inv-z')], [false, false, true])

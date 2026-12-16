@@ -15,7 +15,7 @@ export type Step =
   | { method: 'GET' | 'POST' | 'DELETE'; path: string; key: string; body?: unknown }
   | { method: 'GET'; path: string; sessionOf: string }
   | { method: 'CREATE'; path: string; actor: { id: string; email: string }; teamId: string; input: unknown; emailFails?: boolean }
-export type Result = { method: string; path: string; status: number; body: any; cacheControl?: string | null }
+export type Result = { method: string; path: string; status: number; body: any; cacheControl?: string | null; mails: Array<{ slug: string; locale?: string; data: any }> }
 
 export function runSteps(appUrl: string, ownerUrl: string, steps: Step[]): Result[] {
   const run = spawnSync(process.execPath, ['--import', 'tsx', path.join(FIXTURE, 'driver.mts')], {

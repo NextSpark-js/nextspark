@@ -19,11 +19,17 @@ const teamInvitationsRoute = await import(new URL('routes/api/v1/teams/[teamId]/
 const membersRoute = await import(new URL('routes/api/v1/teams/[teamId]/members/route.ts', CORE_SRC).href)
 const { TeamInvitationService } = await import(new URL('lib/services/team-invitation.service.ts', CORE_SRC).href)
 const { auth } = await import(new URL('lib/auth.ts', CORE_SRC).href)
+const { sentMails } = await import(new URL('tests/node/fixtures/team-invitations/email-registry.ts', new URL('../../../../', import.meta.url)).href)
 const { EmailFactory } = await import(new URL('lib/email/factory.ts', CORE_SRC).href)
 
+let mailFails = false
+EmailFactory.getInstance = () => ({ send: async () => (mailFails ? { success: false, error: 'mail down' } : { success: true }) })
+
 async function run(step: Step) {
+  sentMails.length = 0
+  mailFails = false
   if (step.method === 'CREATE') {
-    if (step.emailFails) EmailFactory.getInstance = () => ({ send: async () => ({ success: false, error: 'mail down' }) })
+    mailFails = !!step.emailFails
     try {
       const result = await TeamInvitationService.create({ teamId: step.teamId, actor: step.actor, input: step.input })
       return { status: result.success ? 200 : result.status, body: result }
@@ -57,6 +63,7 @@ async function run(step: Step) {
 }
 
 for (const step of JSON.parse(process.env.TEAM_INVITATIONS_STEPS!) as Step[]) {
-  console.log(`RESULT ${JSON.stringify({ method: step.method, path: step.path, ...(await run(step)) })}`)
+  const result = await run(step)
+  console.log(`RESULT ${JSON.stringify({ method: step.method, path: step.path, ...result, mails: [...sentMails] })}`)
 }
 process.exit(0)
