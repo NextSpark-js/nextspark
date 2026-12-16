@@ -187,6 +187,16 @@ test('every #anchor of a link in the core docs names a heading of the page it po
   assert.deepEqual(broken, [], `links whose #anchor is not a heading:\n${broken.join('\n')}`)
 })
 
+test('no link in the core docs is an absolute path of the site, which these files are not served from', () => {
+  const stripFences = (text: string) => text.replace(/```[\s\S]*?```/g, match => match.replace(/[^\n]/g, ''))
+  const absolute: string[] = []
+  for (const rel of coreDocFiles()) {
+    const text = stripFences(fs.readFileSync(path.join(CORE_DOCS_ROOT, rel), 'utf8'))
+    for (const match of text.matchAll(/(?<!!)\[[^\]]*\]\((\/[^)\s]*)\)/g)) absolute.push(`${rel} -> ${match[1]}`)
+  }
+  assert.deepEqual(absolute, [], `links to an absolute path:\n${absolute.join('\n')}`)
+})
+
 test('the documentation-system docs do not teach removed selector fallbacks or inert settings', () => {
   for (const file of docFiles(DOCUMENTATION_SYSTEM_DIR)) {
     const content = fs.readFileSync(path.join(CORE_DOCS_ROOT, file), 'utf8')

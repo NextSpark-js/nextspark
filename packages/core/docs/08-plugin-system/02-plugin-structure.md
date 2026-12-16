@@ -772,7 +772,7 @@ Processes input data and returns a result.
 
 ## Examples
 
-See the [examples directory](/plugins/my-plugin/examples) for more use cases.
+See the [examples directory](./examples) for more use cases.
 ```
 
 **Format**: Markdown with code examples, English preferred
