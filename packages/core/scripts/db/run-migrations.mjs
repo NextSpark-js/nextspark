@@ -11,6 +11,7 @@ import { setProjectEnv } from './ssl-config.mjs';
 import { describeDestination, rememberSecrets, scrub, unexpectedTarget } from './destination.mjs';
 import { nestedSlugsSetting } from './nested-slugs.mjs';
 import { authSchemaProblems, authSchemaReport } from './check-auth-schema.mjs';
+import { reconcileEntityPolicies } from './entity-policies.mjs';
 
 let projectConfig;
 try {
@@ -174,6 +175,8 @@ const withHash = (table, row, sql) => (hashedLedgers.has(table) ? { ...row, [HAS
 const pending = [];
 const takenOver = [];
 const dryRunNotes = [];
+// The policies the step after the entity migrations would correct (a dry run lists them)
+const policyPlan = [];
 // A dry run does not create the ledgers: one that does not exist yet has no rows to read
 const missingLedgers = new Set();
 const ledgerQuery = (client, table, text, params) => (missingLedgers.has(table) ? Promise.resolve({ rows: [], rowCount: 0 }) : client.query(text, params));
@@ -696,6 +699,22 @@ async function runEntityMigrations() {
     }
 
     // =========================================================================
+    // PHASE 2C-2: POLICIES OF THE ENTITY TABLES (not recorded: it runs every time and changes only what still needs it, #733)
+    // =========================================================================
+    try {
+      const { lines } = await reconcileEntityPolicies(client, { dryRun: DRY_RUN, limit: TIME_LIMIT, connectionString: MIGRATION_URL });
+      if (DRY_RUN) policyPlan.push(...lines);
+      else if (lines.length > 0) {
+        console.log('🔐 Policies of the entity tables brought in line with the migrations of core:');
+        for (const line of lines) console.log(line.startsWith('⚠️') ? `   ${line}` : `   - ${line}`);
+        console.log('');
+      }
+    } catch (error) {
+      console.error(`  ❌ ${scrub(error.message)}`);
+      throw error;
+    }
+
+    // =========================================================================
     // PHASE 2D: EXECUTE SAMPLE_DATA MIGRATIONS LAST
     // =========================================================================
     log("🌱 STEP 2: Sample data migrations (INSERT statements)\n");
@@ -790,6 +809,11 @@ function printDryRun() {
     console.log(`\nApplied before the project was moved, which a real run only records (${takenOver.length}):`);
     for (const { where, filename, from } of takenOver) console.log(`       [${where}] ${filename} (recorded as ${from})`);
   }
+  if (policyPlan.length > 0) {
+    console.log(`\nPolicies of the entity tables a real run would correct, after the migrations above (${policyPlan.length}):`);
+    for (const line of policyPlan) console.log(`       ${line}`);
+  }
+  if (pending.length > 0) console.log('\nThe policies of the entity tables are corrected after the migrations above have run: the list above is what the database has today.');
   for (const note of dryRunNotes) console.log(`\n⚠️  ${note}`);
   console.log('\n✅ Dry run finished. Nothing was written: no migration ran, and the ledgers were neither created nor changed.');
 }

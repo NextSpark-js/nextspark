@@ -287,7 +287,7 @@ USING (
 
 The entity templates and core's policies use this form. Migration `043_rls_helpers_select_wrapper.sql` rewrites, in the database, every policy of the `public` schema that still calls a helper without it, including the entity tables you created from the earlier templates and your own policies, keeping each policy's name, command and roles. `pnpm db:migrate` applies it. A policy it cannot rewrite safely stays as it was and `pnpm db:migrate` prints a warning naming it, `⚠️  <policy> on <table> left unchanged: ...` (for example one with a quoted string that contains a helper call, or one Postgres rejects after the rewrite); wrap those by hand.
 
-The migration changes the database, not your `.sql` files. A project's own entity migration files are applied after core's on a fresh database, in CI and by a new developer, so they would create the bare form again. Update them by hand: wrap each helper call in a `CREATE POLICY` (`public.get_auth_user_id()` becomes `(SELECT public.get_auth_user_id())`, and `= ANY (public.get_user_team_ids())` becomes `= ANY ((SELECT public.get_user_team_ids())::text[])`; the same cast goes after `ALL`). The same goes for a migration of yours that drops and recreates a policy. To run the rewrite again on a database, for example after such a migration, apply the file; it is idempotent:
+The migration changes the database, not your `.sql` files. A project's own entity migration files are applied after core's on a fresh database, in CI and by a new developer, and `pnpm db:migrate` applies the same rewrite again after them (see [A new database and an upgraded one](#a-new-database-and-an-upgraded-one)), so the policies end wrapped either way. Wrap the calls in your files too, so that applying them by hand gives the same result: wrap each helper call in a `CREATE POLICY` (`public.get_auth_user_id()` becomes `(SELECT public.get_auth_user_id())`, and `= ANY (public.get_user_team_ids())` becomes `= ANY ((SELECT public.get_user_team_ids())::text[])`; the same cast goes after `ALL`). The same goes for a migration of yours that drops and recreates a policy. To run the rewrite on a database without `pnpm db:migrate`, apply the file; it is idempotent:
 
 ```bash
 psql "$DATABASE_URL" -f node_modules/@nextsparkjs/core/migrations/043_rls_helpers_select_wrapper.sql
@@ -306,6 +306,25 @@ WHERE schemaname = 'public'
 ```
 
 `ALTER POLICY` takes an `ACCESS EXCLUSIVE` lock on each table, and the migration keeps the locks it has taken until its transaction ends, while it waits for the next table. On a quiet database that is milliseconds. Behind a long-running transaction on one of the tables, reads of the tables it already holds queue until that transaction ends, and a transaction that touches those tables in a different order can deadlock with it. Run it in a quiet window, or set a limit first: with `SET lock_timeout = '5s'` (or a deadlock, or a role without the privilege to alter the policies) the file fails as a whole, nothing changes, it is not recorded as run, and the next `pnpm db:migrate` starts it over.
+
+### A new database and an upgraded one
+
+Core's migrations run before the project's entity migrations, and `033`, `035` and `043` change policies on tables the entity migrations create. On a database where those tables exist they do. On a new database they do not exist yet, and the entity migrations of an earlier template create the policies that template declared. So that both end the same, `pnpm db:migrate` finishes its schema phase, after the migrations of the project and its plugins and before the sample data, with a step that is not recorded as run. It changes only what still needs it:
+
+- `entity_taxonomy_relations` (the three `authenticated` policies `Entity taxonomy relations authenticated read`, `insert` and `delete`), `pages_metas` (`pages_metas_auth_all`) and `posts_metas` (`posts_metas_auth_all`): a policy that is still the earlier template's, with the same name, command and role and `true` as its expression, is replaced by the statement of `033` or `035`. After `pnpm db:migrate` the rows of these tables are read and written on the `nextspark_app` connection only for entities that belong to the caller's teams.
+- `cleanup_entity_taxonomy_relations()` is `SECURITY DEFINER` with `search_path = public` when it was the earlier template's function.
+- `043` runs again, so a policy created by an entity migration has its helper calls wrapped.
+
+A policy with the same name and another expression, role or command is the project's own and stays as it is. The step prints one line per policy it changes and nothing when there is nothing to change, takes no lock on a table in that case, runs in one transaction and, when it fails, changes nothing and can be run again. `pnpm db:migrate --dry-run` lists what it would change in the database as it is now. The role that runs it must own the tables it changes: when it does not, the run stops and names the policy and the owner.
+
+To see the result on a database:
+
+```sql
+SELECT tablename, policyname, cmd, roles, qual, with_check
+FROM pg_policies
+WHERE tablename IN ('entity_taxonomy_relations', 'pages_metas', 'posts_metas')
+ORDER BY tablename, policyname;
+```
 
 ### Your own helper functions
 
