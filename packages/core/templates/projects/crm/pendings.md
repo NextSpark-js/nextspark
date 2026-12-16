@@ -180,8 +180,7 @@ This document tracks pending UI/UX components and customizations needed for the 
 │           ├── pipelines/
 │           └── products/
 └── styles/
-    ├── globals.css
-    └── components.css
+    └── globals.css
 ```
 
 ### Permission Gates Required

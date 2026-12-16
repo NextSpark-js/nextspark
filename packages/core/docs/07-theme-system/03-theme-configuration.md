@@ -75,25 +75,14 @@ export default myThemeConfig
 
 ```typescript
 styles: {
-  globals: 'globals.css',        // CSS variable overrides
-  components: 'components.css',  // Component-specific styles
-  variables: {
-    // Inline CSS variables
-    '--spacing-xs': '0.125rem',
-    '--spacing-sm': '0.25rem',
-    '--spacing-md': '0.5rem',
-    '--spacing-lg': '1rem',
-    '--spacing-xl': '1.5rem',
-    '--spacing-2xl': '2rem'
-  }
+  globals: 'globals.css',
 }
 ```
 
 **Properties:**
 
-- `globals` - Path to global CSS file (relative to theme directory)
-- `components` - Path to component CSS file
-- `variables` - Inline CSS variable definitions
+- `globals` - Marks the theme as styled: the browser then applies `config.colors`, `config.fonts`, `config.spacing` and `config.shadows` as custom properties on `<html>`. The stylesheet is always `styles/globals.css`, which the root layout imports whatever this value is.
+- `components` and `variables` (deprecated) - No effect. No file is loaded from `components`, and `variables` sets nothing. Put custom properties in `styles/globals.css`, and to split your CSS `@import "./components.css"` from it (see [Theme structure](./02-theme-structure.md#splitting-the-stylesheet)).
 
 ## Color Configuration
 
@@ -810,11 +799,6 @@ export const myThemeConfig: ThemeConfig = {
   // Styles
   styles: {
     globals: 'globals.css',
-    components: 'components.css',
-    variables: {
-      '--spacing-lg': '1rem',
-      '--spacing-xl': '1.5rem'
-    }
   },
   
   // Theme Configuration

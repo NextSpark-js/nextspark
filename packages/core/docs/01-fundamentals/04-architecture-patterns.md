@@ -887,7 +887,6 @@ Themes customize the application's appearance through CSS variables, brand asset
 │   └── billing.config.ts  # Billing/plans (optional)
 ├── styles/                # Theme CSS files
 │   ├── globals.css
-│   ├── components.css
 │   └── utilities.css
 ├── public/                # Theme assets
 │   ├── brand/

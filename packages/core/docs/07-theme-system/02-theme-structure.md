@@ -14,8 +14,7 @@ This guide provides a complete reference for the theme directory structure, expl
 │   └── billing.config.ts       # Billing/plans configuration (optional)
 │
 ├── styles/                      # CSS files (compiled at build time)
-│   ├── globals.css             # CSS variable overrides
-│   └── components.css          # Component-specific styles
+│   └── globals.css             # Tokens, Tailwind setup and your own rules (the only stylesheet that is loaded)
 │
 ├── public/                      # Theme assets (auto-copied)
 │   ├── brand/                  # Brand assets
@@ -110,10 +109,6 @@ export const myThemeConfig: ThemeConfig = {
   
   styles: {
     globals: 'globals.css',
-    components: 'components.css',
-    variables: {
-      '--spacing-lg': '1rem'
-    }
   },
   
   config: {
@@ -282,19 +277,21 @@ export const DASHBOARD_CONFIG_OVERRIDES = {
 - ❌ `--primary: hsl(200 89% 47%)` (Wrong - includes wrapper)
 - ❌ `--primary: oklch(0.7 0.15 200)` (Wrong - different format)
 
-### components.css
+### Splitting the stylesheet
 
-**Purpose:** Component-specific style additions or overrides.
+**Purpose:** Keep component rules in a file of their own.
 
-**Required:** No
-
-**Example:**
+`styles/globals.css` is the only stylesheet the root layout imports, and `theme.config.ts` loads no other file: there is no `styles.components` (or `styles.variables`) key that does anything. To split your CSS, create the file and `@import` it from `globals.css`, after the Tailwind import, so `@apply` and your tokens are available in it:
 
 ```css
-/**
- * Component-specific styles
- */
+/* styles/globals.css */
+@import "tailwindcss";
+@import "./components.css";
+```
 
+**Example** (`styles/components.css`):
+
+```css
 /* Custom button styles */
 .btn-theme-special {
   @apply bg-gradient-to-r from-primary to-secondary;
@@ -305,16 +302,9 @@ export const DASHBOARD_CONFIG_OVERRIDES = {
 .card-theme-hover {
   @apply transition-transform hover:scale-105;
 }
-
-/* Theme-specific utilities */
-.theme-gradient {
-  background: linear-gradient(
-    135deg,
-    hsl(var(--primary)) 0%,
-    hsl(var(--secondary)) 100%
-  );
-}
 ```
+
+The imported rules ship in the same stylesheet as `globals.css`, on every page, so keep the file to what the site uses. A `styles/components.css` that `globals.css` does not import is not loaded.
 
 ## Public Directory
 
@@ -380,7 +370,7 @@ import Image from 'next/image'
 **Loading fonts:**
 
 ```css
-/* In styles/globals.css or components.css */
+/* In styles/globals.css */
 @font-face {
   font-family: 'My Custom Font';
   src: url('/theme/fonts/my-font.woff2') format('woff2'),

@@ -21,16 +21,6 @@ export const boilerplateThemeConfig: ThemeConfig = {
   // Styles configuration - colors come from globals.css only
   styles: {
     globals: 'globals.css',
-    components: 'components.css',
-    variables: {
-      // Custom spacing
-      '--spacing-xs': '0.125rem',
-      '--spacing-sm': '0.25rem',
-      '--spacing-md': '0.5rem',
-      '--spacing-lg': '1rem',
-      '--spacing-xl': '1.5rem',
-      '--spacing-2xl': '2rem'
-    }
   },
 
   // Theme configuration - NO colors here, they come from globals.css

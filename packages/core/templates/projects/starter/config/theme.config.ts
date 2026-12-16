@@ -32,16 +32,10 @@ export const starterThemeConfig: ThemeConfig = {
   // STYLES CONFIGURATION
   // ==========================================
   styles: {
+    // Marks the project theme as styled: the browser then applies `config.colors`, `fonts`, `spacing` and `shadows`
+    // below. The stylesheet itself is always styles/globals.css (imported by the root layout); to split it, `@import` the
+    // other files from it.
     globals: 'globals.css',
-    components: 'components.css',
-    variables: {
-      '--spacing-xs': '0.125rem',
-      '--spacing-sm': '0.25rem',
-      '--spacing-md': '0.5rem',
-      '--spacing-lg': '1rem',
-      '--spacing-xl': '1.5rem',
-      '--spacing-2xl': '2rem',
-    },
   },
 
   // ==========================================

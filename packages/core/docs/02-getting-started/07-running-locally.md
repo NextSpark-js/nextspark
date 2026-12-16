@@ -84,7 +84,6 @@ the generated root layout (`apps/dev/src/app/layout.tsx`, written by `nextspark 
 ```text
 styles/
 ├── globals.css
-├── components.css
 └── utilities.css
 ```
 

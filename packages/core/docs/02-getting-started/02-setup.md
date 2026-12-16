@@ -378,7 +378,6 @@ This is where **all your customization** happens:
 │
 ├── styles/                # Theme CSS
 │   ├── globals.css        # Main theme styles
-│   ├── components.css     # Component overrides
 │   └── utilities.css      # Utility classes
 │
 └── config/                # All configuration files

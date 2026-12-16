@@ -161,8 +161,7 @@ Use the default theme to:
 │       └── support/page.tsx     # Support page
 │
 ├── styles/                      # Theme styles
-│   ├── globals.css              # Global CSS overrides
-│   └── components.css           # Component-specific styles
+│   └── globals.css              # Global CSS: tokens, Tailwind setup and your rules
 │
 ├── public/                      # Static assets
 │   ├── brand/                   # Brand assets (logos, favicons)

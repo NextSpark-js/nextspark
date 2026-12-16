@@ -39,7 +39,7 @@ When you create a project with `create-nextspark-app`, the theme takes the name 
 
 Edit the CSS files in `styles/`:
 - `globals.css` - Global styles and CSS variables
-- `components.css` - Component-specific styles
+- Other CSS files: `@import` them from `globals.css` (it is the only stylesheet the app loads)
 
 ## Adding Languages
 
