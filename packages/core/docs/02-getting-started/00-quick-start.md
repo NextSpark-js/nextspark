@@ -30,7 +30,7 @@ pnpm dlx create-nextspark-app@latest my-app --yes --teams multi-tenant --locales
 
 `--teams` is `multi-tenant`, `single-tenant` or `single-user`; `--help` lists every option, and the [project wizard](./03-project-wizard.md) explains each one.
 
-> **On the day of a release, `@latest` can give the previous version.** pnpm 11 and 12 skip a version published less than a day ago, so `@latest` resolves to the one before it, and an option the new version added (such as `--teams`) fails with `unknown option`. Name the version to get the new one: `pnpm dlx create-nextspark-app@0.1.0-beta.210 my-app` (the current version is `npm view create-nextspark-app dist-tags.latest`). The project it creates pins the `@nextsparkjs/*` packages to the same version.
+> **On the day of a release, `@latest` can give the previous version.** pnpm 11 and 12 skip a version published less than a day ago, so `@latest` resolves to the one before it, and an option the new version added (such as `--teams`) fails with `unknown option`. Name the version to get the new one: look it up with `pnpm view create-nextspark-app dist-tags.latest` (or `npm view create-nextspark-app version`), then `pnpm dlx create-nextspark-app@<that version> my-app`. The project it creates pins the `@nextsparkjs/*` packages to the same version.
 
 ## 2. Connect the database
 
@@ -55,7 +55,7 @@ pnpm db:migrate     # the tables and the project's entity migrations
 pnpm db:seed        # development only: the two development users, and any sample-data file
 ```
 
-`db:migrate` creates no user. `db:seed` creates the two development users, `superadmin@nextspark.dev` and `developer@nextspark.dev`, and applies the sample-data files of the project (a fresh project has none). Their password is in `devKeyring` of `config/dev.config.ts`; the command never prints it, and ends with a line that says how many sample-data files it applied. It applies nothing when `NODE_ENV` is `production`: never seed a database that holds real data.
+`db:migrate` creates no user. `db:seed` creates the two development users, `superadmin@nextspark.dev` and `developer@nextspark.dev`, and applies the sample-data files of the project, if it has any. Their password is in `devKeyring` of `config/dev.config.ts`; the command never prints it. It applies nothing when `NODE_ENV` is `production`: never seed a database that holds real data.
 
 ## 4. Run it and sign in
 
@@ -81,7 +81,7 @@ app: {
   name: "Gym Desk",
 ```
 
-Save it, and the title of the page <http://localhost:3000/login> becomes `Sign in | Gym Desk` after a few seconds, without restarting. Everything you write lives in the project: `entities/`, `config/`, `messages/`, `templates/`, `styles/`, `components/` and `public/`. `src/app/` and `.nextspark/` are generated and git-ignored: never edit them.
+Save it, and the title of the page <http://localhost:3000/login> becomes `Sign in | Gym Desk` after a few seconds, without restarting. Everything you write lives in the project: `entities/`, `config/`, `messages/`, `templates/`, `styles/`, `components/`, `public/`, `blocks/`, `lib/`, `emails/`, `migrations/` and `plugins/` (the list may not be complete: anything that is not generated is yours). `src/app/` and `.nextspark/` are generated and git-ignored: never edit them.
 
 ## Next steps
 

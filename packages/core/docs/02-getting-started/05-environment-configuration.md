@@ -4,7 +4,7 @@
 
 Complete reference for all environment variables used in NextSpark. This guide covers required and optional variables, configuration for different environments, and plugin-specific settings.
 
-**Quick Start:** See [Quick Start → Minimal Environment](./00-quick-start.md#step-2-minimal-environment-setup)
+**Quick Start:** See [Quick Start → Connect the database](./00-quick-start.md#2-connect-the-database)
 
 ---
 
@@ -16,9 +16,9 @@ Complete reference for all environment variables used in NextSpark. This guide c
 | `BETTER_AUTH_SECRET` | ✅ | `Zx8Kp2...` (32 chars) | Session encryption key |
 | `BETTER_AUTH_URL` | ⬜ | `http://localhost:3000` | App URL for auth; defaults to `NEXT_PUBLIC_APP_URL`, and a generated project's `.env` does not set it |
 | `NEXT_PUBLIC_APP_URL` | ✅ | `http://localhost:3000` | Public app URL |
-| `RESEND_API_KEY` | ✅ | `re_xxxxx` | Email service key |
-| `EMAIL_FROM` | ✅ | `noreply@domain.com` | Sender email, for every email provider (`RESEND_FROM_EMAIL` is read when unset) |
-| `EMAIL_FROM_NAME` | ✅ | `App Name` | Sender display name (`RESEND_FROM_NAME` is read when unset) |
+| `RESEND_API_KEY` | ⬜ | `re_xxxxx` | Email service key |
+| `EMAIL_FROM` | ⬜ | `noreply@domain.com` | Sender email, for every email provider (`RESEND_FROM_EMAIL` is read when unset) |
+| `EMAIL_FROM_NAME` | ⬜ | `App Name` | Sender display name (`RESEND_FROM_NAME` is read when unset) |
 | `GOOGLE_CLIENT_ID` | ⬜ | `xxxx.apps.googleusercontent.com` | Google OAuth |
 | `GOOGLE_CLIENT_SECRET` | ⬜ | `GOCSPX-xxxxx` | Google OAuth secret |
 
@@ -167,6 +167,8 @@ Project selection is not configured through the environment. Commands discover t
 
 ### RESEND Variables
 
+Optional in development: without a key, emails (the sign-in code included) are printed in the terminal of `pnpm dev`. For production, set these two, or Google credentials: a project without a production sign-in provider does not build (see [production sign-in provider](./03-project-wizard.md#production-sign-in-provider)).
+
 **RESEND_API_KEY:**
 ```bash
 RESEND_API_KEY="re_xxxxxxxxxxxxxxxxxxxxx"
@@ -293,9 +295,9 @@ DATABASE_URL="postgresql://user:my%40pass%3Aword@host:port/db"
 
 ## Summary
 
-**8 Required Variables:**
-- DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL
-- RESEND_API_KEY, EMAIL_FROM, EMAIL_FROM_NAME
+**Required variables:**
+- DATABASE_URL, BETTER_AUTH_SECRET, NEXT_PUBLIC_APP_URL
+- RESEND_API_KEY, EMAIL_FROM, EMAIL_FROM_NAME (or Google credentials) for production sign-in
 
 **Best Practices:**
 - Never commit `.env` files

@@ -2,8 +2,6 @@
 
 > **Registry commands in this guide** run in a generated project, from its root. In the NextSpark monorepo, run `cd apps/dev && node ../../packages/cli/dist/cli.js prepare` (add `--watch` to watch).
 
-> **Registry commands in this guide** run in the NextSpark monorepo, from the repository root. In a generated project, build the registries with `pnpm build:registries` and watch them with `pnpm exec nextspark prepare --watch`.
-
 ## Introduction
 
 Hands-on tutorial to make your first customizations. You'll learn how to customize theme styles, create pages, work with entities, and understand the project structure.

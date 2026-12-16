@@ -2,8 +2,6 @@
 
 > **Registry commands in this guide** run in a generated project, from its root. In the NextSpark monorepo, run `cd apps/dev && node ../../packages/cli/dist/cli.js prepare` (add `--watch` to watch).
 
-> **Registry commands in this guide** run in the NextSpark monorepo, from the repository root. In a generated project, build the registries with `pnpm build:registries` and watch them with `pnpm exec nextspark prepare --watch`.
-
 ## Introduction
 
 Common issues and solutions when setting up and running NextSpark. This guide covers installation problems, build errors, runtime issues, and debugging strategies.
@@ -191,7 +189,7 @@ brew install libpq  # macOS
 sudo apt install postgresql-client  # Linux
 
 # Test connection
-psql "$(grep DATABASE_URL .env | cut -d'=' -f2-)"
+(set -a; . ./.env; psql "$DATABASE_URL")
 
 # Should connect without errors
 ```

@@ -1,6 +1,6 @@
 # Installation
 
-> **Starting a new project?** This guide walks through the NextSpark monorepo (a clone with `apps/dev`, `.env.local` and port 3010). For a project of your own run `pnpm dlx create-nextspark-app@latest my-app` (see the [Quick Start](./00-quick-start.md)): it installs the dependencies, writes `.env` (with `BETTER_AUTH_SECRET` already generated) and the generated host, so the path is: set `DATABASE_URL` in `.env`, `pnpm db:migrate`, `pnpm dev` (port 3000). `pnpm build` additionally needs a production sign-in provider; see the [project wizard](./03-project-wizard.md#production-sign-in-provider).
+> **Starting a new project?** This guide walks through the NextSpark monorepo (a clone with `apps/dev`, `apps/dev/.env` and port 3010). For a project of your own run `pnpm dlx create-nextspark-app@latest my-app` (see the [Quick Start](./00-quick-start.md)): it installs the dependencies, writes `.env` (with `BETTER_AUTH_SECRET` already generated) and the generated host, so the path is: set `DATABASE_URL` in `.env`, `pnpm db:migrate`, `pnpm dev` (port 3000). `pnpm build` additionally needs a production sign-in provider; see the [project wizard](./03-project-wizard.md#production-sign-in-provider).
 
 > **Package managers:** this guide is for contributing to the NextSpark monorepo, which pins pnpm 9. Projects you create with NextSpark support pnpm 10 (>=10.34.6), 11 and 12; npm, yarn and bun are not supported.
 
@@ -199,10 +199,10 @@ Done in 2m 34s
 
 ```bash
 # Copy environment template
-cp .env.example .env.local
+cp .env.example apps/dev/.env
 ```
 
-**Edit `.env.local`** - Configure these variables:
+**Edit `apps/dev/.env`** - Configure these variables:
 
 #### Minimal Configuration (Required)
 
@@ -227,7 +227,7 @@ EMAIL_FROM_NAME="Your App Name"
 **Generate BETTER_AUTH_SECRET:**
 ```bash
 openssl rand -base64 32
-# Copy output and paste into .env.local
+# Copy output and paste into apps/dev/.env
 ```
 
 **Get DATABASE_URL:**
@@ -235,13 +235,13 @@ openssl rand -base64 32
 2. Select your project
 3. Go to Settings → Database
 4. Copy **Connection pooling** string (port :6543)
-5. Paste into `.env.local`
+5. Paste into `apps/dev/.env`
 
 **Get RESEND_API_KEY:**
 1. Sign up at [resend.com](https://resend.com)
 2. Go to API Keys
 3. Create new key
-4. Copy and paste into `.env.local`
+4. Copy and paste into `apps/dev/.env`
 
 **See:** [Environment Configuration Guide](./05-environment-configuration.md) for complete reference
 
@@ -423,12 +423,12 @@ ls node_modules
 ### 2. Environment Variables
 
 ```bash
-# Check .env.local exists
-test -f .env.local && echo "✅ .env.local exists" || echo "❌ .env.local missing"
+# Check apps/dev/.env exists
+test -f apps/dev/.env && echo "✅ apps/dev/.env exists" || echo "❌ apps/dev/.env missing"
 
 # Validate required variables (minimal check)
-grep -q "DATABASE_URL" .env.local && echo "✅ DATABASE_URL set" || echo "❌ DATABASE_URL missing"
-grep -q "BETTER_AUTH_SECRET" .env.local && echo "✅ BETTER_AUTH_SECRET set" || echo "❌ BETTER_AUTH_SECRET missing"
+grep -q "DATABASE_URL" apps/dev/.env && echo "✅ DATABASE_URL set" || echo "❌ DATABASE_URL missing"
+grep -q "BETTER_AUTH_SECRET" apps/dev/.env && echo "✅ BETTER_AUTH_SECRET set" || echo "❌ BETTER_AUTH_SECRET missing"
 ```
 
 ### 3. Database
@@ -518,7 +518,7 @@ pnpm dev
 4. Create OAuth 2.0 credentials
 5. Set authorized redirect URI: `http://localhost:3010/api/auth/callback/google`
 6. Copy Client ID and Client Secret
-7. Add to `.env.local`:
+7. Add to `apps/dev/.env`:
    ```bash
    GOOGLE_CLIENT_ID="xxxxx.apps.googleusercontent.com"
    GOOGLE_CLIENT_SECRET="xxxxx"
@@ -628,7 +628,7 @@ brew install libpq  # macOS
 sudo apt install postgresql-client  # Linux
 
 # Test
-psql "$(grep DATABASE_URL .env.local | cut -d'=' -f2-)"
+psql "$(grep DATABASE_URL apps/dev/.env | cut -d'=' -f2-)"
 ```
 
 **See:** [Troubleshooting → Database](./10-troubleshooting.md#database-connection-errors)
@@ -660,7 +660,7 @@ cd apps/dev && node ../../packages/cli/dist/cli.js prepare
 # Check theme directory exists
 ls ./default
 
-# Check .env.local
+# Check apps/dev/.env
 
 # Should match directory name exactly (case-sensitive)
 ```
@@ -740,7 +740,7 @@ pnpm cy:run
 **You've completed installation if you:**
 - ✅ Installed Node.js 22.14+, pnpm 9.0.0, and PostgreSQL
 - ✅ Cloned repository and installed dependencies
-- ✅ Configured `.env.local` with required variables
+- ✅ Configured `apps/dev/.env` with required variables
 - ✅ Ran database migrations successfully
 - ✅ Built registries (including docs); Next.js compiles the imported theme CSS
 - ✅ Started the dev server on the configured `PORT`
