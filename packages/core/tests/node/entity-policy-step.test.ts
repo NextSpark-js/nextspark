@@ -16,8 +16,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import pg from 'pg'
-import { migrationProjects } from '../support/migration-project'
-import { policyStatement, functionStatement, EARLIER_POLICIES } from '../../scripts/db/entity-policies.mjs'
+import { spawn } from 'node:child_process'
+import { migrationProjects, RUNNER } from '../support/migration-project'
+import { policyStatement, functionStatement, rewriteRule, reconcileEntityPolicies, EARLIER_POLICIES, ADVISORY_KEY } from '../../scripts/db/entity-policies.mjs'
 
 const CORE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const STARTER = path.join(CORE, 'templates/projects/starter/entities')
@@ -232,7 +233,7 @@ test('--dry-run writes nothing and lists the policies a real run corrects', { sk
     const dry = p.migrate('--dry-run')
     assert.equal(dry.status, 0, dry.out)
     assert.match(dry.out, /would correct/)
-    assert.match(dry.out, /"pages_metas_auth_all" on pages_metas: replaced the earlier template's policy/)
+    assert.match(dry.out, /"pages_metas_auth_all" on pages_metas: would replace the earlier template's policy/)
     assert.match(dry.out, /"Notes team" on notes: would wrap its helper calls/)
     assert.doesNotMatch(dry.out, /Notes literal/, 'a policy the rewrite would not touch is not listed')
     assert.deepEqual(await p.snapshot(), before)
@@ -321,10 +322,10 @@ test('a migration role that is not a superuser corrects the policies it owns, an
     const before = await policies(fresh.client)
     const refused = fresh.migrateWith({ DATABASE_URL: url })
     assert.notEqual(refused.status, 0)
-    assert.match(refused.out, /pages_metas_auth_all needs to change, and it belongs to the role owner/)
+    assert.match(refused.out, /"pages_metas_auth_all" on pages_metas belongs to the role owner/)
     assert.deepEqual(await policies(fresh.client), before)
     // the dry run still lists it
-    assert.match(fresh.migrateWith({ DATABASE_URL: url }, '--dry-run').out, /"pages_metas_auth_all" on pages_metas: replaced/)
+    assert.match(fresh.migrateWith({ DATABASE_URL: url }, '--dry-run').out, /a real run would stop: "pages_metas_auth_all" on pages_metas belongs to the role owner/)
     // and the run that owns the table corrects it
     assert.equal(fresh.migrate().status, 0)
     assert.doesNotMatch((await policyOf(fresh.client, 'pages_metas', 'pages_metas_auth_all')).qual, /^true$/)
@@ -341,6 +342,299 @@ test('a project without pages or posts migrates, and the step finds nothing to d
     assert.doesNotMatch(run.out, /Policies of the entity tables/)
     assert.equal(p.migrate().status, 0)
   } finally {
+    await p.end()
+  }
+})
+
+
+// ---------------------------------------------------------------------------------------------------------------
+// Round 2: a table of another role, the dry run, the error messages, concurrency and the roles that own the tables
+// ---------------------------------------------------------------------------------------------------------------
+
+type Migrating = Awaited<ReturnType<typeof migratable>>
+const EARLIER_METAS = `DROP POLICY pages_metas_auth_all ON pages_metas;
+  CREATE POLICY pages_metas_auth_all ON pages_metas FOR ALL TO authenticated USING (true) WITH CHECK (true);`
+
+/** db:migrate as a process of its own, so that two can run at once. */
+const migrateAsync = (p: Migrating) =>
+  new Promise<{ status: number | null; out: string }>(resolve => {
+    const env = { ...process.env, DATABASE_URL: p.url }
+    delete env.MIGRATE_DATABASE_URL
+    delete env.MIGRATION_TIMEOUT_SECONDS
+    const child = spawn(process.execPath, [RUNNER, '--no-env-file'], { cwd: p.root, env })
+    let out = ''
+    child.stdout.on('data', d => (out += d))
+    child.stderr.on('data', d => (out += d))
+    child.on('close', status => resolve({ status, out }))
+  })
+
+const role = (client: pg.Client, name: string, options: string) =>
+  client.query(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${name}') THEN CREATE ROLE ${name} ${options}; END IF; END $$`)
+
+/** A fixture project whose migration role is not a superuser and owns the database; the first run is made by it. */
+async function asMigrator(files: Record<string, string> = {}, form: 'earlier' | 'current' = 'earlier') {
+  const p = await migratable(form, files)
+  await role(p.client, 'migrator_733', 'LOGIN NOSUPERUSER CREATEROLE')
+  await role(p.client, 'other_733', 'NOLOGIN')
+  await p.client.query(`ALTER DATABASE ${p.database} OWNER TO migrator_733; ALTER SCHEMA public OWNER TO migrator_733`)
+  const env = { DATABASE_URL: p.url.replace('//owner@', '//migrator_733@') }
+  return { p, env }
+}
+
+const FOREIGN_TABLE = `
+  CREATE TABLE ext_t (id text, "teamId" text);
+  ALTER TABLE ext_t ENABLE ROW LEVEL SECURITY;
+  CREATE POLICY ext_p ON ext_t TO authenticated USING (public.is_superadmin() OR "teamId" = ANY (public.get_user_team_ids()));
+  ALTER TABLE ext_t OWNER TO other_733;`
+
+test('a table of another role with a bare helper call is a warning, and the policies the role owns are still corrected in that run (B1)', { skip, timeout: 240000 }, async () => {
+  const { p, env } = await asMigrator()
+  try {
+    assert.equal(p.migrateWith(env).status, 0)
+    await p.client.query(`${EARLIER_METAS}
+      CREATE TABLE mine_t (id text, "teamId" text);
+      ALTER TABLE mine_t ENABLE ROW LEVEL SECURITY;
+      CREATE POLICY mine_p ON mine_t TO authenticated USING (public.is_superadmin() OR "teamId" = ANY (public.get_user_team_ids()));
+      ALTER TABLE mine_t OWNER TO migrator_733;
+      ${FOREIGN_TABLE}`)
+    const run = p.migrateWith(env)
+    assert.equal(run.status, 0, run.out)
+    assert.match(run.out, /All migrations completed/)
+    assert.match(run.out, /"pages_metas_auth_all" on pages_metas: replaced the earlier template's policy/)
+    assert.match(run.out, /"mine_p" on mine_t: wrapped its helper calls/)
+    assert.match(run.out, /"ext_p" on ext_t belongs to the role other_733: its helper calls are not wrapped/)
+    assert.doesNotMatch((await policyOf(p.client, 'pages_metas', 'pages_metas_auth_all')).qual, /^true$/)
+    assert.doesNotMatch((await policyOf(p.client, 'mine_t', 'mine_p')).qual, bare)
+    assert.match((await policyOf(p.client, 'ext_t', 'ext_p')).qual, bare, 'the table of another role is left as it was')
+    // the warning is one line per policy, on every run, and the run still passes
+    const again = p.migrateWith(env)
+    assert.equal(again.status, 0, again.out)
+    assert.equal(again.out.split('\n').filter(l => l.includes('"ext_p" on ext_t')).length, 1)
+    assert.doesNotMatch(again.out, /Policies of the entity tables brought/)
+    // the dry run says the same, and writes nothing
+    const before = await p.snapshot()
+    const dry = p.migrateWith(env, '--dry-run')
+    assert.equal(dry.status, 0, dry.out)
+    assert.match(dry.out, /a real run would warn: "ext_p" on ext_t belongs to the role other_733/)
+    assert.deepEqual(await p.snapshot(), before)
+  } finally {
+    await p.end()
+  }
+})
+
+test('a dry run needs no lc_messages or client_min_messages, handles a table name with a space, and lists no policy 043 leaves alone', { skip, timeout: 240000 }, async () => {
+  const { p } = await migrated('earlier')
+  try {
+    await p.client.query(`ALTER DATABASE ${p.database} SET client_min_messages = error`)
+    await p.client.query(`
+      ${EARLIER_METAS}
+      CREATE TABLE "my tab" (id text, "teamId" text);
+      ALTER TABLE "my tab" ENABLE ROW LEVEL SECURITY;
+      CREATE POLICY "my pol" ON "my tab" TO authenticated USING (public.is_superadmin() OR "teamId" = ANY (public.get_user_team_ids()));
+      CREATE TABLE lit_t (id text, title text);
+      ALTER TABLE lit_t ENABLE ROW LEVEL SECURITY;
+      CREATE POLICY lit_p ON lit_t TO authenticated USING (title <> 'is_superadmin()' AND public.is_superadmin());
+      CREATE TABLE ord_t (id text);
+      ALTER TABLE ord_t ENABLE ROW LEVEL SECURITY;
+      CREATE POLICY ord_p ON ord_t TO authenticated USING (EXISTS (SELECT 1 FROM public.get_user_team_ids() WITH ORDINALITY AS t(team, n) WHERE n = 1));`)
+    const before = await p.snapshot()
+    const policiesBefore = await policies(p.client)
+    const dry = p.migrate('--dry-run')
+    assert.equal(dry.status, 0, dry.out)
+    assert.match(dry.out, /"my pol" on my tab: would wrap its helper calls/)
+    assert.match(dry.out, /"pages_metas_auth_all" on pages_metas: would replace/)
+    assert.doesNotMatch(dry.out, /lit_p|ord_p/, 'a policy 043 leaves alone is not a change')
+    assert.deepEqual(await p.snapshot(), before)
+    assert.deepEqual(await policies(p.client), policiesBefore)
+
+    const real = p.migrate()
+    assert.equal(real.status, 0, real.out)
+    assert.match(real.out, /"my pol" on my tab: wrapped its helper calls/)
+    assert.doesNotMatch(real.out, /lit_p|ord_p/)
+    assert.doesNotMatch((await policyOf(p.client, 'my tab', 'my pol')).qual, bare)
+    // nothing is left to list, and the policies 043 leaves alone are not a change on every run
+    assert.doesNotMatch(p.migrate('--dry-run').out, /would (wrap|replace)/)
+    const again = p.migrate()
+    assert.equal(again.status, 0, again.out)
+    assert.doesNotMatch(again.out, /Policies of the entity tables|wrapped|replaced/)
+  } finally {
+    await p.end()
+  }
+})
+
+test('the rewrite is the one of 043: the same policies end the same, whichever of the two ran', { skip, timeout: 240000 }, async () => {
+  const corpus = `
+    CREATE TABLE ent_team (id serial PRIMARY KEY, "teamId" text NOT NULL, "userId" text, title text);
+    ALTER TABLE ent_team ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY ent_team_all ON ent_team FOR ALL TO authenticated
+      USING (public.is_superadmin() OR "teamId" = ANY(public.get_user_team_ids()))
+      WITH CHECK (public.is_superadmin() OR "teamId" = ANY(public.get_user_team_ids()));
+    CREATE POLICY ent_user_select ON ent_team FOR SELECT TO authenticated USING ("userId" = public.get_auth_user_id());
+    CREATE POLICY ent_user_insert ON ent_team FOR INSERT TO authenticated WITH CHECK ("userId" = public.get_auth_user_id());
+    CREATE POLICY ent_other ON ent_team FOR SELECT TO authenticated USING ("teamId" <> ALL (public.get_user_team_ids()));
+    CREATE POLICY ent_lit ON ent_team FOR SELECT TO authenticated USING (title <> 'is_superadmin()' AND "userId" = public.get_auth_user_id());
+    CREATE POLICY ent_esc ON ent_team FOR SELECT TO authenticated USING (title <> 'it''s is_superadmin()');
+    CREATE POLICY ent_ident ON ent_team FOR SELECT TO authenticated USING (title <> 'x' AND public.can_bypass_rls());
+    CREATE TABLE ent_child (id serial PRIMARY KEY, "parentId" int NOT NULL REFERENCES ent_team(id));
+    ALTER TABLE ent_child ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY ent_child_all ON ent_child FOR ALL TO authenticated USING (
+      EXISTS (SELECT 1 FROM ent_team p WHERE p.id = "parentId" AND (p."teamId" = ANY(public.get_user_team_ids()) OR public.is_superadmin())));
+    CREATE POLICY ent_ord ON ent_child FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.get_user_team_ids() WITH ORDINALITY AS t(team, n) WHERE n = 1));`
+  const [a, b] = [await migrated('current'), await migrated('current')]
+  try {
+    await a.p.client.query(corpus)
+    await b.p.client.query(corpus)
+    await a.p.client.query(fs.readFileSync(path.join(CORE, 'migrations/043_rls_helpers_select_wrapper.sql'), 'utf8'))
+    assert.equal(b.p.migrate().status, 0)
+    const ent = async (c: pg.Client) => (await policies(c)).filter(r => r.tablename.startsWith('ent_'))
+    const wrapped = await ent(a.p.client)
+    assert.deepEqual(await ent(b.p.client), wrapped)
+    assert.ok(wrapped.some(r => !bare.test(`${r.qual}`)) && wrapped.length === 9)
+    assert.ok(Object.keys(rewriteRule()).length === 6)
+  } finally {
+    await Promise.all([a.p.end(), b.p.end()])
+  }
+})
+
+test('a schema whose column types do not fit the statement of 035 gets a warning that names the policy, and the rest of the step goes on', { skip, timeout: 240000 }, async () => {
+  const uuidPosts = `
+    CREATE TABLE posts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), "teamId" uuid NOT NULL);
+    CREATE TABLE posts_metas (id text PRIMARY KEY DEFAULT gen_random_uuid()::text, "postId" uuid NOT NULL REFERENCES posts(id), "metaKey" text NOT NULL);
+    ALTER TABLE posts_metas ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY posts_metas_auth_all ON posts_metas FOR ALL TO authenticated USING (true) WITH CHECK (true);
+    CREATE TABLE notes (id text, "teamId" text);
+    ALTER TABLE notes ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY "Notes team" ON notes FOR SELECT TO authenticated USING (public.is_superadmin());`
+  const p = await project({ ...CORE_FILES, 'entities/posts/migrations/001_posts.sql': uuidPosts })
+  try {
+    const run = p.migrate()
+    assert.equal(run.status, 0, run.out)
+    assert.match(run.out, /"posts_metas_auth_all" on posts_metas is still the earlier template's policy: .*does not fit the column types.*Write a policy of your own/)
+    assert.doesNotMatch(run.out, /not recorded as run|starts the file over/)
+    assert.match((await policyOf(p.client, 'posts_metas', 'posts_metas_auth_all')).qual, /^true$/)
+    assert.doesNotMatch((await policyOf(p.client, 'notes', 'Notes team')).qual, bare)
+    assert.equal(p.migrate().status, 0)
+  } finally {
+    await p.end()
+  }
+})
+
+test('a posts table without "teamId" is not the template\'s: its policy stays and nothing fails', { skip, timeout: 240000 }, async () => {
+  const plain = `
+    CREATE TABLE posts (id text PRIMARY KEY);
+    CREATE TABLE posts_metas (id text PRIMARY KEY, "postId" text NOT NULL, "metaKey" text);
+    ALTER TABLE posts_metas ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY posts_metas_auth_all ON posts_metas FOR ALL TO authenticated USING (true) WITH CHECK (true);`
+  const p = await project({ ...CORE_FILES, 'entities/posts/migrations/001_posts.sql': plain })
+  try {
+    const run = p.migrate()
+    assert.equal(run.status, 0, run.out)
+    assert.match((await policyOf(p.client, 'posts_metas', 'posts_metas_auth_all')).qual, /^true$/)
+    assert.doesNotMatch(run.out, /posts_metas_auth_all/)
+  } finally {
+    await p.end()
+  }
+})
+
+test('a RESTRICTIVE policy with the earlier name and expression is the project\'s and is kept', { skip, timeout: 240000 }, async () => {
+  const { p } = await migrated('earlier')
+  try {
+    await p.client.query(`DROP POLICY pages_metas_auth_all ON pages_metas;
+      CREATE POLICY pages_metas_auth_all ON pages_metas AS RESTRICTIVE FOR ALL TO authenticated USING (true) WITH CHECK (true)`)
+    const before = await state(p.client)
+    const run = p.migrate()
+    assert.equal(run.status, 0, run.out)
+    assert.deepEqual(await state(p.client), before)
+  } finally {
+    await p.end()
+  }
+})
+
+test('a failure in the middle of the 033 and 035 part undoes the whole part, names the policy, and a later run passes', { skip, timeout: 240000 }, async () => {
+  const { p } = await migrated('earlier')
+  const holder = new pg.Client({ connectionString: p.url })
+  holder.on('error', () => {})
+  await holder.connect()
+  try {
+    await p.client.query(`
+      DROP POLICY "Entity taxonomy relations authenticated read" ON entity_taxonomy_relations;
+      CREATE POLICY "Entity taxonomy relations authenticated read" ON entity_taxonomy_relations FOR SELECT TO authenticated USING (true);
+      ${EARLIER_METAS}
+      DROP POLICY posts_metas_auth_all ON posts_metas;
+      CREATE POLICY posts_metas_auth_all ON posts_metas FOR ALL TO authenticated USING (true) WITH CHECK (true);`)
+    const before = await state(p.client)
+    // a session that keeps the last table of the part locked against changes (reads go on): the part gets to it after it replaced the others
+    await holder.query('BEGIN; LOCK TABLE posts_metas IN SHARE MODE')
+    const run = p.migrateWith({ MIGRATION_TIMEOUT_SECONDS: '4' })
+    assert.notEqual(run.status, 0)
+    assert.match(run.out, /The policy step of db:migrate could not replace "posts_metas_auth_all" on posts_metas: did not finish within 4 s/)
+    assert.match(run.out, /run pnpm db:migrate again/)
+    assert.doesNotMatch(run.out, /not recorded as run|starts the file over/)
+    await holder.query('ROLLBACK')
+    assert.deepEqual(await state(p.client), before, 'the policies replaced before the failure were put back')
+    const again = p.migrate()
+    assert.equal(again.status, 0, again.out)
+    assert.doesNotMatch((await policyOf(p.client, 'posts_metas', 'posts_metas_auth_all')).qual, /^true$/)
+  } finally {
+    await holder.end()
+    await p.end()
+  }
+})
+
+test('a member of the owner role that does not inherit its privileges stops the step with a message, not with an error from Postgres', { skip, timeout: 240000 }, async () => {
+  const { p, env } = await asMigrator()
+  try {
+    assert.equal(p.migrateWith(env).status, 0)
+    await role(p.client, 'member_733', 'LOGIN NOSUPERUSER NOINHERIT')
+    await p.client.query(`GRANT migrator_733 TO member_733; GRANT CONNECT ON DATABASE ${p.database} TO member_733; ${EARLIER_METAS}`)
+    const before = await policies(p.client)
+    const member = new pg.Client({ connectionString: p.url.replace('//owner@', '//member_733@') })
+    member.on('error', () => {})
+    await member.connect()
+    try {
+      await assert.rejects(reconcileEntityPolicies(member), /"pages_metas_auth_all" on pages_metas belongs to the role migrator_733/)
+      const dry = await reconcileEntityPolicies(member, { dryRun: true })
+      assert.match(dry.lines.join('\n'), /a real run would stop: "pages_metas_auth_all" on pages_metas belongs to the role migrator_733/)
+    } finally {
+      await member.end()
+    }
+    assert.deepEqual(await policies(p.client), before)
+  } finally {
+    await p.end()
+  }
+})
+
+test('the step waits for the advisory lock, and two db:migrate at once both pass', { skip, timeout: 240000 }, async () => {
+  const { p } = await migrated('earlier')
+  const holder = new pg.Client({ connectionString: p.url })
+  holder.on('error', () => {})
+  await holder.connect()
+  try {
+    const reference = await state(p.client)
+    await p.client.query(EARLIER_METAS)
+    await holder.query('BEGIN')
+    await holder.query('SELECT pg_advisory_xact_lock($1)', [ADVISORY_KEY])
+    const waiting = async () => (await p.client.query(`SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted`)).rowCount > 0
+    const run = migrateAsync(p)
+    let exited = false
+    void run.then(() => { exited = true })
+    const deadline = Date.now() + 60000
+    while (!(await waiting()) && !exited && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 50))
+    assert.ok(await waiting(), 'the run waits for the lock the step takes first')
+    await holder.query('COMMIT')
+    const done = await run
+    assert.equal(done.status, 0, done.out)
+    assert.match(done.out, /"pages_metas_auth_all" on pages_metas: replaced/)
+
+    // two runs at once with work to do: both pass, and the work is done once
+    await p.client.query(EARLIER_METAS)
+    const [first, second] = await Promise.all([migrateAsync(p), migrateAsync(p)])
+    assert.equal(first.status, 0, first.out)
+    assert.equal(second.status, 0, second.out)
+    assert.equal([first, second].filter(r => /pages_metas_auth_all" on pages_metas: replaced/.test(r.out)).length, 1)
+    assert.deepEqual((await state(p.client)).policies, reference.policies)
+  } finally {
+    await holder.end().catch(() => {})
     await p.end()
   }
 })

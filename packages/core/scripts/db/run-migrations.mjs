@@ -702,12 +702,15 @@ async function runEntityMigrations() {
     // PHASE 2C-2: POLICIES OF THE ENTITY TABLES (not recorded: it runs every time and changes only what still needs it, #733)
     // =========================================================================
     try {
-      const { lines } = await reconcileEntityPolicies(client, { dryRun: DRY_RUN, limit: TIME_LIMIT, connectionString: MIGRATION_URL });
-      if (DRY_RUN) policyPlan.push(...lines);
-      else if (lines.length > 0) {
-        console.log('🔐 Policies of the entity tables brought in line with the migrations of core:');
-        for (const line of lines) console.log(line.startsWith('⚠️') ? `   ${line}` : `   - ${line}`);
-        console.log('');
+      const { lines, warnings } = await reconcileEntityPolicies(client, { dryRun: DRY_RUN, limit: TIME_LIMIT });
+      if (DRY_RUN) policyPlan.push(...lines, ...warnings.map(w => `⚠️  ${w}`));
+      else {
+        if (lines.length > 0) {
+          console.log('🔐 Policies of the entity tables brought in line with the migrations of core:');
+          for (const line of lines) console.log(`   - ${line}`);
+        }
+        for (const warning of warnings) console.log(`⚠️  ${warning}`);
+        if (lines.length > 0 || warnings.length > 0) console.log('');
       }
     } catch (error) {
       console.error(`  ❌ ${scrub(error.message)}`);
