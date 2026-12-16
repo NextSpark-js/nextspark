@@ -12,6 +12,7 @@ import {
 import { authenticateRequest, createAuthFailureResponse } from '@nextsparkjs/core/lib/api/auth/dual-auth'
 import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit'
 import { MembershipService } from '@nextsparkjs/core/lib/services'
+import { invitationStatusSchema } from '@nextsparkjs/core/lib/teams/schema'
 import type { TeamInvitation } from '@nextsparkjs/core/lib/teams/types'
 
 // Handle CORS preflight
@@ -61,7 +62,12 @@ export const GET = withRateLimitTier(withApiLogging(
       // Parse query parameters
       const { searchParams } = new URL(req.url)
       const { page, limit, offset } = parsePaginationParams(req, 50)
-      const status = searchParams.get('status') || 'pending'
+      const parsedStatus = invitationStatusSchema.safeParse(searchParams.get('status') || 'pending')
+      if (!parsedStatus.success) {
+        const response = createApiError('Validation error', 400, parsedStatus.error.issues, 'VALIDATION_ERROR')
+        return addCorsHeaders(response, req)
+      }
+      const status = parsedStatus.data
 
       // Fetch team invitations — explicit column list, deliberately excluding
       // "token": it is a bearer credential that grants the invitee's role to

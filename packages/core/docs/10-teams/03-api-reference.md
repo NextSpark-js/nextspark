@@ -482,15 +482,27 @@ POST /api/v1/team-invitations/:token/decline
 
 ### Cancel Invitation (Admin)
 
-Cancel a pending invitation. Requires `owner` or `admin` role.
+Cancel a pending invitation of a team. Requires the `team.members.invite` permission (owners and admins, and any role the project grants it).
 
 ```http
-DELETE /api/v1/team-invitations/:invitationId
+DELETE /api/v1/teams/:teamId/invitations?id=:invitationId
 ```
 
-**Response (204 No Content):**
+**Response (200):**
 
-Empty response on success.
+```json
+{ "success": true, "data": { "deleted": true, "id": "inv_123" } }
+```
+
+**Errors:** `400 MISSING_INVITATION_ID`, `403` (no permission), `404 INVITATION_NOT_FOUND` (not pending, or not an invitation of that team).
+
+### List a Team's Invitations
+
+```http
+GET /api/v1/teams/:teamId/invitations?status=pending
+```
+
+Requires `team.members.invite`. `status` is `pending` (default), `accepted`, `declined` or `expired`; any other value is `400 VALIDATION_ERROR`. The list carries no `token`.
 
 ---
 
