@@ -135,7 +135,22 @@
     "cancelConfirm": "Si, Cancelar",
     "cancelSuccess": "Invitación cancelada",
     "cancelError": "Error al cancelar la invitación",
-    "fetchError": "No se pudieron obtener las invitaciones"
+    "fetchError": "No se pudieron obtener las invitaciones",
+    "received": {
+      "title": "Invitaciones para unirte a un equipo",
+      "description": "Acepta para unirte al equipo, o recházala.",
+      "from": "Te invitó {name}",
+      "accept": "Aceptar",
+      "decline": "Rechazar",
+      "acceptLabel": "Aceptar la invitación a {team}",
+      "declineLabel": "Rechazar la invitación a {team}",
+      "declineTitle": "¿Rechazar la invitación a {team}?",
+      "declineDescription": "La invitación se cierra. Para unirte más adelante, un administrador del equipo tendrá que invitarte de nuevo.",
+      "declineConfirm": "Sí, rechazar",
+      "expired": "Venció. Pide una invitación nueva a un administrador del equipo.",
+      "acceptSuccess": "Te uniste a {team}",
+      "declineSuccess": "Rechazaste la invitación a {team}"
+    }
   },
 
   "invite": {

@@ -126,7 +126,22 @@
     "cancelConfirm": "Yes, Cancel",
     "cancelSuccess": "Invitation cancelled",
     "cancelError": "Failed to cancel invitation",
-    "fetchError": "Failed to fetch invitations"
+    "fetchError": "Failed to fetch invitations",
+    "received": {
+      "title": "Invitations to join a team",
+      "description": "Accept to join the team, or decline.",
+      "from": "Invited by {name}",
+      "accept": "Accept",
+      "decline": "Decline",
+      "acceptLabel": "Accept the invitation to {team}",
+      "declineLabel": "Decline the invitation to {team}",
+      "declineTitle": "Decline the invitation to {team}?",
+      "declineDescription": "The invitation is closed. To join later, a team admin has to invite you again.",
+      "declineConfirm": "Yes, decline",
+      "expired": "Expired. Ask a team admin for a new invitation.",
+      "acceptSuccess": "You joined {team}",
+      "declineSuccess": "You declined the invitation to {team}"
+    }
   },
 
   "invite": {

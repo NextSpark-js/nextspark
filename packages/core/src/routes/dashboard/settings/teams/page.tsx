@@ -11,6 +11,7 @@ import { Separator } from '@nextsparkjs/core/components/ui/separator'
 import { useTeamContext } from '@nextsparkjs/core/contexts/TeamContext'
 import { useTeamsConfig } from '@nextsparkjs/core/hooks/useTeamsConfig'
 import { TeamMembersList } from '@nextsparkjs/core/components/teams/TeamMembersList'
+import { TeamInvitationsForYou } from '@nextsparkjs/core/components/teams/TeamInvitationsForYou'
 import { TeamPendingInvitations } from '@nextsparkjs/core/components/teams/TeamPendingInvitations'
 import { LeaveTeamButton } from '@nextsparkjs/core/components/teams/LeaveTeamButton'
 import { CreateTeamDialog } from '@nextsparkjs/core/components/teams/CreateTeamDialog'
@@ -44,7 +45,7 @@ function TeamsSettingsPage() {
   const t = useTranslations('settings')
   const tTeams = useTranslations('teams')
   const { userTeams, currentTeam, isLoading, appRole } = useTeamContext()
-  const { mode, canCreate, canSwitch } = useTeamsConfig()
+  const { mode, canCreate, canSwitch, canInvite } = useTeamsConfig()
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null)
   const [showCreateDialog, setShowCreateDialog] = useState(false)
 
@@ -124,6 +125,9 @@ function TeamsSettingsPage() {
             </CardContent>
           </Card>
         )}
+
+        {/* Invitations other people sent to this user: nothing renders when there are none, and single-user has no invitations */}
+        {canInvite && <TeamInvitationsForYou />}
 
         {/* Teams List Card - only show if not single-user mode */}
         {!isSingleUserMode && (

@@ -175,6 +175,7 @@ export const QUERY_MODULES = new Set([
   'components/teams/InviteMemberDialog',
   'components/teams/LeaveTeamButton',
   'components/teams/TeamDetailSection',
+  'components/teams/TeamInvitationsForYou',
   'components/teams/TeamMembersList',
   'components/teams/TeamPendingInvitations',
   'components/teams/TeamSwitcher',

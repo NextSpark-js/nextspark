@@ -126,7 +126,22 @@
     "cancelConfirm": "Ja, Abbrechen",
     "cancelSuccess": "Einladung abgebrochen",
     "cancelError": "Fehler beim Abbrechen der Einladung",
-    "fetchError": "Die Einladungen konnten nicht abgerufen werden"
+    "fetchError": "Die Einladungen konnten nicht abgerufen werden",
+    "received": {
+      "title": "Einladungen zu einem Team",
+      "description": "Nehmen Sie an, um dem Team beizutreten, oder lehnen Sie ab.",
+      "from": "Eingeladen von {name}",
+      "accept": "Annehmen",
+      "decline": "Ablehnen",
+      "acceptLabel": "Einladung zu {team} annehmen",
+      "declineLabel": "Einladung zu {team} ablehnen",
+      "declineTitle": "Einladung zu {team} ablehnen?",
+      "declineDescription": "Die Einladung wird geschlossen. Um später beizutreten, muss Sie ein Team-Admin erneut einladen.",
+      "declineConfirm": "Ja, ablehnen",
+      "expired": "Abgelaufen. Bitten Sie einen Team-Admin um eine neue Einladung.",
+      "acceptSuccess": "Sie sind {team} beigetreten",
+      "declineSuccess": "Sie haben die Einladung zu {team} abgelehnt"
+    }
   },
 
   "invite": {

@@ -39,7 +39,7 @@ export function useTeamInvitations() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['team-invitations'] })
-      queryClient.invalidateQueries({ queryKey: ['teams'] })
+      queryClient.invalidateQueries({ queryKey: ['user-teams'] }) // TEAMS_QUERY_KEY of TeamContext
     }
   })
 
