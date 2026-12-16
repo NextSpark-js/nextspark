@@ -949,10 +949,11 @@ export interface AppConfig {
 
   /**
    * Cache Components only. Set it to `true` and the layouts leave out the Suspense boundary around the first page of an entity's
-   * public archive the host generates (`/blog`), so its items are in their place in the server HTML instead of in a hidden segment
+   * public archive the host generates (`/blog`) and around the pages of `/docs`, so their items and text are in their place in the
+   * server HTML instead of in a hidden segment
    * that a script moves (see `lib/render-in-place`). Off by default: the `(public)` layout must then read no cookies or headers and
    * render no client component that waits for the browser (`useSearchParams()` without its own Suspense), or the build fails with
-   * "client rendering was requested outside a Suspense boundary" or the archive stops being prerendered (`ƒ` in the build output).
+   * "client rendering was requested outside a Suspense boundary", "uncached or runtime data during prerendering", or the archive stops being prerendered (`ƒ` in the build output).
    * Read as the literal `true` when the registries are generated (`nextspark prepare`).
    */
   publicArchivesInPlace?: boolean

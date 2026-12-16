@@ -4,7 +4,8 @@
 
 /**
  * A flex child is as wide as its widest content unless its width ignores the content: a code block or a table made the docs
- * layout 1197 px wide on a 320 px screen.
+ * layout 1197 px wide on a 320 px screen. And with `publicArchivesInPlace` the page must not sit behind a Suspense boundary, where React
+ * writes a page of over 12.8 kB as a hidden segment at the end of the HTML (no heading without JavaScript).
  */
 import { describe, test, expect } from '@jest/globals'
 import { render } from '@testing-library/react'
@@ -31,10 +32,16 @@ describe('docs layout', () => {
     expect(read('components/docs/docs-layout.tsx')).not.toMatch(/min-w-0/)
   })
 
-  test('the docs route layout (a server component) does not count its content in its width', () => {
+  test('the docs route layout (a server component) does not count its content in its width, and has no Suspense boundary', () => {
     const layout = read('routes/(public)/docs/layout.tsx')
     expect(layout).toMatch(/className="docs-main flex-1/)
     expect(fs.readFileSync(path.resolve(srcRoot, '../styles/docs.css'), 'utf8')).toMatch(/\.docs-main \{[^}]*contain: inline-size/)
+    expect(layout).not.toMatch(/Suspense/)
+  })
+
+  test('a docs page renders in place on a Cache Components host only when the project asked for it', () => {
+    const page = read('routes/(public)/docs/[section]/[page]/page.cc.tsx')
+    expect(page).toMatch(/if \(APP_CONFIG_MERGED\.publicArchivesInPlace === true\) renderInPlace\('\/docs\/\[section\]\/\[page\]'\)/)
   })
 
   test('the docs stylesheet lets a table scroll and keeps a heading below the sticky bar', () => {

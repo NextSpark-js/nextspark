@@ -33,7 +33,6 @@
     "emptyDescription": "A documentação aparecerá aqui quando for adicionada ao projeto.",
     "pagesOne": "{count} página",
     "pagesMany": "{count} páginas",
-    "loading": "Carregando...",
     "pageTitle": "{title} | Documentação",
     "pageDescription": "Documentação de {title}"
   }

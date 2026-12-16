@@ -24,8 +24,8 @@ interface DocsPageProps {
 // it does when the app's locale is fixed (see isLocaleFixed). An app that reads
 // the locale from the request renders the route on demand, where Next has no
 // prerendered list to check, and the notFound() calls below cannot set the
-// status either: they run inside the layouts' Suspense boundaries, after the
-// response head has gone out with a 200. For those requests the proxy answers
+// status either: they run inside the (public) layout's Suspense boundary, after
+// the response head has gone out with a 200. For those requests the proxy answers
 // 404 before anything renders (isMissingDocsPage in proxy.ts).
 export const dynamicParams = false
 
