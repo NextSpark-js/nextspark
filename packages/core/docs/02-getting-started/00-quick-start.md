@@ -13,7 +13,7 @@ Create a NextSpark project, run it, sign in and change something. About 10 minut
 | PostgreSQL | 15, 16 or 17, reachable over TCP, and an empty database in it | `psql "<url>" -c "select 1"` |
 | git | any | `git --version` |
 
-Corepack needs Node.js 22.14 or later to download pnpm (`corepack enable`): in Node.js 22.13 it fails with `Cannot find matching keyid`. A local database is enough (`createdb my_app`); [Database setup](./03-database-setup.md) has Docker and hosted options.
+Node.js 22.14+ is the floor. Without pnpm, `corepack enable` provides it. Corepack needs Node.js 22.14.0 or later to download pnpm: Corepack in Node.js 22.13.x fails with `Cannot find matching keyid`. A local database is enough (`createdb my_app`); [Database setup](./03-database-setup.md) has Docker and hosted options.
 
 ## 1. Create the project
 
@@ -86,7 +86,7 @@ Save it, and the title of the page <http://localhost:3000/login> becomes `Sign i
 ## Next steps
 
 1. **Add your own data:** [Building your first feature](./04-first-project.md) creates an entity (table, translations, permissions, sample data) and gets its screens and API without writing a route.
-2. **Check your work** as you go: `pnpm exec nextspark doctor`, `pnpm build:registries` after a change to entities or config when `pnpm dev` is not running, `pnpm exec tsc --noEmit`, `pnpm lint` and `pnpm test`.
+2. **Check your work in the generated project** as you go: `pnpm exec nextspark doctor`, `pnpm build:registries` after a change to entities or config when `pnpm dev` is not running, `pnpm exec tsc --noEmit`, `pnpm lint` and `pnpm test`.
 3. **Change the look:** [First customization](./09-first-customization.md).
 4. **Deploy:** [Deployment](./08-deployment.md), after the runtime role of step 2 and a production sign-in provider.
 
