@@ -528,6 +528,8 @@ test('a schema whose column types do not fit the statement of 035 gets a warning
     const run = p.migrate()
     assert.equal(run.status, 0, run.out)
     assert.match(run.out, /"posts_metas_auth_all" on posts_metas is still the earlier template's policy: .*cannot be applied to this schema.*Write a policy of your own for it that limits the rows to the caller's teams/)
+    // it points to the guide on GitHub, which a project has no path to
+    assert.match(run.out, /see https:\/\/github\.com\/NextSpark-js\/nextspark\/blob\/main\/packages\/core\/docs\/10-backend\/03-rls-policies\.md#a-new-database-and-an-upgraded-one\)/)
     // and it is said again as the last thing printed, after the migration history
     const tail = run.out.slice(run.out.lastIndexOf('All migrations completed'))
     assert.match(tail, /Policies of the entity tables left as they are:\n\s+- "posts_metas_auth_all" on posts_metas is still the earlier template's policy/)
@@ -703,6 +705,27 @@ test('the statement the step prepares to check a rewrite never outlives the chec
     const { lines } = await reconcileEntityPolicies(client, { dryRun: true })
     assert.deepEqual(lines, ['"ok_p" on ok_t: would wrap its helper calls in (SELECT ...) (043)'])
     assert.equal((await client.query('SELECT count(*)::int AS n FROM pg_prepared_statements')).rows[0].n, 0)
+  } finally {
+    await client.end()
+    await p.end()
+  }
+})
+
+test('a session that already has a prepared statement of the check\'s name stops the step; it is not read as the database rejecting the policy', { skip, timeout: 240000 }, async () => {
+  const { p } = await migrated('current')
+  const client = new pg.Client({ connectionString: p.url })
+  client.on('error', () => {})
+  await client.connect()
+  try {
+    await p.client.query(`
+      CREATE TABLE ok_t (id text, "teamId" text);
+      ALTER TABLE ok_t ENABLE ROW LEVEL SECURITY;
+      CREATE POLICY ok_p ON ok_t TO authenticated USING (public.is_superadmin() OR "teamId" = ANY (public.get_user_team_ids()));`)
+    await client.query('PREPARE nextspark_policy_check AS SELECT 1')
+    await assert.rejects(reconcileEntityPolicies(client, { dryRun: true }), /could not check the rewrite of "ok_p" on ok_t/)
+    await client.query('DEALLOCATE nextspark_policy_check')
+    const { lines } = await reconcileEntityPolicies(client, { dryRun: true })
+    assert.deepEqual(lines, ['"ok_p" on ok_t: would wrap its helper calls in (SELECT ...) (043)'])
   } finally {
     await client.end()
     await p.end()

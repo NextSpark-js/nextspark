@@ -105,8 +105,9 @@ const CHANGES_NOTHING = 'It changed nothing.';
 // an operator, type or coercion error: the statement does not fit the column types of this schema
 const typeError = error => ['42883', '42804', '42846'].includes(error.code);
 // the rewritten expression is not valid SQL for Postgres (syntax error, undefined object, ...): 043 leaves such a policy alone
-// (a missing privilege, 42501, is not that: 043 wraps such a policy)
-const rejected = error => /^(42|22)/.test(error.code ?? '') && error.code !== '42501';
+// (a missing privilege, 42501, is not that: 043 wraps such a policy; neither is a prepared statement of the session that
+// already has the name of the check, 42P05, which says nothing about the expression)
+const rejected = error => /^(42|22)/.test(error.code ?? '') && !['42501', '42P05'].includes(error.code);
 const CHECK_NAME = 'nextspark_policy_check';
 
 const rollback = async client => { await client.query('ROLLBACK').catch(() => {}); };
@@ -280,7 +281,7 @@ export async function reconcileEntityPolicies(client, { dryRun = false, limit = 
           await tx.query('ROLLBACK TO SAVEPOINT earlier_policy');
           await tx.query('RELEASE SAVEPOINT earlier_policy');
           if (!typeError(error)) throw stepError(`could not replace ${quote(item.policy)} on ${item.table}`, error, limit);
-          warnings.push(`${quote(item.policy)} on ${item.table} is still the earlier template's policy: the statement of ${item.migration.split('_')[0]} cannot be applied to this schema (${error.message}). Write a policy of your own for it that limits the rows to the caller's teams, as that statement does (see docs/10-backend/03-rls-policies.md, "A new database and an upgraded one").`);
+          warnings.push(`${quote(item.policy)} on ${item.table} is still the earlier template's policy: the statement of ${item.migration.split('_')[0]} cannot be applied to this schema (${error.message}). Write a policy of your own for it that limits the rows to the caller's teams, as that statement does (see https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/10-backend/03-rls-policies.md#a-new-database-and-an-upgraded-one).`);
         }
       }
       if (now.fn) {
