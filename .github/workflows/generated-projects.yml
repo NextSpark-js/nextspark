@@ -146,8 +146,8 @@ jobs:
         with:
           pages: ${{ matrix.page }}
           probes: ${{ matrix.theme == 'starter' }}
-          # one public row for the archive to list (foreign keys off for this session: no user or team is needed)
-          after-migrate: ${{ matrix.publicArchive && 'PGPASSWORD=postgres psql -h localhost -U dbuser -d app -v ON_ERROR_STOP=1 -c "SET session_replication_role = replica; INSERT INTO tasks (\"userId\", \"teamId\", title) VALUES (''u'', ''t'', ''CI task'')"' || '' }}
+          # one public row for the archive to list: anonymous reads see only published rows, which the starter's tasks do not allow (status check) nor let anyone read (RLS), so the fixture lifts both; foreign keys are off for the session
+          after-migrate: ${{ matrix.publicArchive && 'PGPASSWORD=postgres psql -h localhost -U dbuser -d app -v ON_ERROR_STOP=1 -c "SET session_replication_role = replica; ALTER TABLE tasks DROP CONSTRAINT tasks_status_check; CREATE POLICY ci_public_read ON tasks FOR SELECT USING (true); INSERT INTO tasks (\"userId\", \"teamId\", title, status) VALUES (''u'', ''t'', ''CI task'', ''published'')"' || '' }}
 
       # The archive is a page of its own at /tasks (prerendered, not rendered on each request) and nothing is served below it
       - name: Check the archive with no base path
