@@ -60,7 +60,7 @@ NextSpark is a SaaS framework built on Next.js 16. It provides everything you ne
 
 ```bash
 # Create a new project (installs dependencies and generates .env)
-pnpm create nextspark-app my-saas
+pnpm dlx create-nextspark-app@latest my-saas
 
 # Navigate to project
 cd my-saas

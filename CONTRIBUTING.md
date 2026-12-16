@@ -78,6 +78,18 @@ pnpm build:core
 pnpm dev
 ```
 
+### Running the development app
+
+The app in `apps/dev` reads its environment from `apps/dev/.env` (start from the root `.env.example`): set `DATABASE_URL`, `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), `NEXT_PUBLIC_APP_URL` and `PORT` (the docs use 3010, so that it does not clash with a generated project on 3000). Then, from the repository root:
+
+```bash
+pnpm db:migrate     # the migrations, as the owner of the database
+pnpm db:seed        # optional: the development users and the sample data
+pnpm dev            # builds the CLI, then starts apps/dev
+```
+
+The monorepo pins pnpm 9; the guides in `packages/core/docs/02-getting-started/` (`01-installation.md` and the monorepo pages) describe this setup in detail. The [Quick Start](packages/core/docs/02-getting-started/00-quick-start.md) is for people who create a project with `create-nextspark-app`.
+
 ## Project Structure
 
 ```

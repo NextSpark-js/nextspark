@@ -7,7 +7,7 @@ The NextSpark CLI wizard creates a new project from the starter template. It ask
 ## Running the Wizard
 
 ```bash
-pnpm create nextspark-app my-app      # creates the directory, installs, runs the wizard
+pnpm dlx create-nextspark-app@latest my-app      # creates the directory, installs, runs the wizard
 pnpm exec nextspark init              # the wizard alone, in a directory that already has the packages
 ```
 
@@ -25,10 +25,10 @@ A flag answers its question and the wizard does not ask it. `--yes` (`-y`) answe
 
 ```bash
 # Nothing is asked: a single-user project in English and Spanish, free
-pnpm create nextspark-app my-app -y --teams single-user --locales en,es
+pnpm dlx create-nextspark-app@latest my-app -y --teams single-user --locales en,es
 
 # Asks the languages and the team mode, not billing
-pnpm create nextspark-app my-app --billing free
+pnpm dlx create-nextspark-app@latest my-app --billing free
 ```
 
 The locales are read in the catalog's order, once each; the default language is `en` when selected, else the first, unless `--default-locale` names another one of the list. `--preset` no longer exists: `--teams` and `--billing` replace it.

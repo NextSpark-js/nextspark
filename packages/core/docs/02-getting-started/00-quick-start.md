@@ -1,524 +1,93 @@
 # Quick Start
 
-> **Starting a new project?** This guide walks through the NextSpark monorepo (a clone with `apps/dev`, `.env.local` and port 3010). For a project of your own run `pnpm create nextspark-app my-app`: it installs the dependencies, writes `.env` (with `BETTER_AUTH_SECRET` already generated) and the generated host, so the path is: set `DATABASE_URL` in `.env`, `pnpm db:migrate`, `pnpm dev` (port 3000). `pnpm build` additionally needs a production sign-in provider; see the [project wizard](./03-project-wizard.md#production-sign-in-provider).
+Create a NextSpark project, run it, sign in and change something. About 10 minutes, with a PostgreSQL database at hand. The steps are the same for a person and for a coding agent: every command is written out, and every choice that is not obvious says what to pick.
 
-> **Package managers:** this guide is for contributing to the NextSpark monorepo, which pins pnpm 9. Projects you create with NextSpark support pnpm 10 (>=10.34.6), 11 and 12; npm, yarn and bun are not supported.
+> **Contributing to NextSpark itself?** Cloning the repository is a different setup: see [CONTRIBUTING.md](https://github.com/NextSpark-js/nextspark/blob/main/CONTRIBUTING.md).
 
-> **Registry commands in this guide** run in the NextSpark monorepo, from the repository root. In a generated project, build the registries with `pnpm build:registries` and watch them with `pnpm exec nextspark prepare --watch`.
+## Requirements
 
-## Introduction
+| Needs | Version | Check |
+|-------|---------|-------|
+| Node.js | 22.14 or later | `node -v` |
+| pnpm | 10 (10.34.6 or later), 11 or 12; npm, yarn and bun are not supported | `pnpm -v` |
+| PostgreSQL | 15, 16 or 17, reachable over TCP, and an empty database in it | `psql "<url>" -c "select 1"` |
+| git | any | `git --version` |
 
-Get from zero to running application in **under 5 minutes**. This guide provides the absolute minimum steps to see the boilerplate in action.
+Corepack needs Node.js 22.14 or later to download pnpm (`corepack enable`): in Node.js 22.13 it fails with `Cannot find matching keyid`. A local database is enough (`createdb my_app`); [Database setup](./03-database-setup.md) has Docker and hosted options.
 
-**For detailed setup:** See [Installation Guide](./01-installation.md)
-
----
-
-## Prerequisites Check
-
-Before starting, verify you have:
-
-```bash
-# Node.js 22.14+
-node -v
-# Should show: v22.14.0 or higher
-
-# pnpm 9.0+
-pnpm -v
-# Should show: 9.0.0 or a compatible 9.x release
-
-# If pnpm not installed:
-corepack enable
-corepack prepare pnpm@9.0.0 --activate
-```
-
-Corepack needs Node.js 22.14.0 or later to download pnpm: Corepack in Node.js 22.13.x fails with `Cannot find matching keyid`.
-
----
-
-## TL;DR (3 Commands)
+## 1. Create the project
 
 ```bash
-# 1. Install dependencies (~2-3 minutes)
-pnpm install
-
-# 2. Setup environment (edit DATABASE_URL and secrets)
-cp .env.example .env.local
-
-# 3. Run migrations and start dev server
-pnpm db:migrate && pnpm dev
+pnpm dlx create-nextspark-app@latest my-app
+cd my-app
 ```
 
-**Open:** http://localhost:3010
-
----
-
-## Step 1: Clone & Install
+It asks three questions (languages, team mode, billing), installs the dependencies, writes `.env` with `BETTER_AUTH_SECRET` already generated, builds the registries and makes the first git commit. To answer them in the command and be asked nothing:
 
 ```bash
-# Clone the repository
-git clone <repository-url>
-cd nextspark
-
-# Install dependencies (takes 2-3 minutes)
-pnpm install
+pnpm dlx create-nextspark-app@latest my-app --yes --teams multi-tenant --locales en,es
 ```
 
-**Expected output:**
-```text
-Progress: resolved XXX, reused XXX, downloaded XX, added XXX
-Done in Xs
-```
+`--teams` is `multi-tenant`, `single-tenant` or `single-user`; `--help` lists every option, and the [project wizard](./03-project-wizard.md) explains each one.
 
-> **Before running a registry command directly later in this guide:** from the monorepo root, run `pnpm build:core` once. The registry script imports modules generated in `packages/core/dist`.
+> **On the day of a release, `@latest` can give the previous version.** pnpm 11 and 12 skip a version published less than a day ago, so `@latest` resolves to the one before it, and an option the new version added (such as `--teams`) fails with `unknown option`. Name the version to get the new one: `pnpm dlx create-nextspark-app@0.1.0-beta.210 my-app` (the current version is `npm view create-nextspark-app dist-tags.latest`). The project it creates pins the `@nextsparkjs/*` packages to the same version.
 
----
+## 2. Connect the database
 
-## Step 2: Minimal Environment Setup
+In `.env`, replace the placeholder `DATABASE_URL` with the URL of your database:
 
 ```bash
-# Copy environment template
-cp .env.example .env.local
+DATABASE_URL="postgresql://postgres:password@localhost:5432/my_app"
 ```
 
-**Edit `.env.local`** with these **REQUIRED** variables:
+In development the **owner's** URL (the role that created the database) is all you need. The other connection variables in `.env` (`DATABASE_SERVICE_URL`, `MIGRATE_DATABASE_URL`) stay commented out. Check the project at any time with:
 
 ```bash
-# 1. Database (use Supabase pooler URL)
-DATABASE_URL="postgresql://postgres.xxxxx:password@aws-0-region.pooler.supabase.com:6543/postgres"
-
-# 2. Generate auth secret (copy output)
-# Run this command in terminal:
-openssl rand -base64 32
-
-# Then paste the output here:
-BETTER_AUTH_SECRET="your-generated-32-character-secret"
-
-# 3. Application URLs (use localhost:3010 for dev)
-BETTER_AUTH_URL="http://localhost:3010"
-NEXT_PUBLIC_APP_URL="http://localhost:3010"
-
-# 4. Project-template provenance (the wizard writes nextspark.config.ts)
-
-# 5. Email service (for auth emails - get free API key from resend.com)
-RESEND_API_KEY="re_xxxxx"
-EMAIL_FROM="noreply@yourdomain.com"
-EMAIL_FROM_NAME="Your App Name"
+pnpm exec nextspark doctor
 ```
 
-**Quick Setup Checklist:**
-- [ ] DATABASE_URL - Get from Supabase (use pooler connection :6543)
-- [ ] BETTER_AUTH_SECRET - Generate with `openssl rand -base64 32`
-- [ ] BETTER_AUTH_URL - Use `http://localhost:3010` for local dev
-- [ ] NEXT_PUBLIC_APP_URL - Same as BETTER_AUTH_URL
-- [ ] RESEND_API_KEY - Get free key from [resend.com](https://resend.com)
-- [ ] EMAIL_FROM - Your verified email domain
-- [ ] EMAIL_FROM_NAME - Display name for emails
+`doctor` warns `Row-level security is NOT applied` while `DATABASE_URL` is the owner or a superuser. That is expected in development. Connecting as the restricted runtime role `nextspark_app` is a production step: [Runtime role + cutover](../10-backend/03-rls-policies.md#runtime-role--cutover). The second warning, about the client address, is also for deployment.
 
-**Don't have Supabase?**
-- Create free account: [supabase.com](https://supabase.com)
-- Create new project
-- Copy connection string from Settings → Database
-- **IMPORTANT:** Use the **pooler** connection (port :6543, not :5432)
-
-**Don't have Resend?**
-- Create free account: [resend.com](https://resend.com)
-- Get API key from API Keys section
-- Verify your domain (or use test mode)
-
----
-
-## Step 3: Database Migration
+## 3. Create the tables and the sample users
 
 ```bash
-# Run database migrations (creates tables)
-pnpm db:migrate
+pnpm db:migrate     # the tables and the project's entity migrations
+pnpm db:seed        # development only: the two development users, and any sample-data file
 ```
 
-**Expected output:**
-```text
-Running migrations from: core/migrations/
-✓ 001_initial_schema.sql
-✓ 002_add_metadata.sql
-✓ 003_add_user_flags.sql
-...
-All migrations completed successfully!
-```
+`db:migrate` creates no user. `db:seed` creates the two development users, `superadmin@nextspark.dev` and `developer@nextspark.dev`, and applies the sample-data files of the project (a fresh project has none). Their password is in `devKeyring` of `config/dev.config.ts`; the command never prints it, and ends with a line that says how many sample-data files it applied. It applies nothing when `NODE_ENV` is `production`: never seed a database that holds real data.
 
-**If migration fails:**
-- Check DATABASE_URL is correct
-- Verify database is accessible
-- See [Troubleshooting](./10-troubleshooting.md#database-connection-errors)
-
----
-
-## Step 4: Start Development Server
+## 4. Run it and sign in
 
 ```bash
 pnpm dev
 ```
 
-The root command delegates to `apps/dev`, which runs `nextspark dev`:
+Open <http://localhost:3000> (`pnpm dev -p 3001` for another port; then set `NEXT_PUBLIC_APP_URL` in `.env` to match). The first request takes a few seconds while Next.js compiles. `pnpm dev` also generates the registries and `src/app`, and regenerates them when you save a file.
 
-```text
-> @nextsparkjs/dev dev
-> dotenv -e .env -- sh -c 'node ../../packages/cli/dist/cli.js dev --turbopack -p $PORT'
+Go to <http://localhost:3000/login>:
+
+- **With a password:** the form asks for an email code by default. Click **Sign in with a password instead**, and use `superadmin@nextspark.dev` and the password of `config/dev.config.ts`. In development the **Dev Keyring** on the page fills them in.
+- **With a code:** enter the email, click **Email me a sign-in code**. Without an email provider the email is printed in the terminal where `pnpm dev` runs, and its subject is the code (`550991 is your verification code`). `pnpm exec nextspark auth:otp <email>` prints the current code and nothing else, for scripts and agents.
+
+You land on `/dashboard`. The project is not ready for production sign-in until `RESEND_API_KEY` and `EMAIL_FROM`, or Google credentials, are set: see [production sign-in provider](./03-project-wizard.md#production-sign-in-provider).
+
+## 5. Make your first change
+
+Leave the server running. Open `config/app.config.ts` and change `app.name`:
+
+```typescript
+app: {
+  name: "Gym Desk",
 ```
 
-`pnpm dev` runs `nextspark dev`: it generates `src/app` and the registries before Next starts, then watches the sources and regenerates on change, so no separate watcher is needed.
+Save it, and the title of the page <http://localhost:3000/login> becomes `Sign in | Gym Desk` after a few seconds, without restarting. Everything you write lives in the project: `entities/`, `config/`, `messages/`, `templates/`, `styles/`, `components/` and `public/`. `src/app/` and `.nextspark/` are generated and git-ignored: never edit them.
 
-**Console output should show:**
-```text
-  ▲ Next.js 16.x.x
-  - Local:        http://localhost:3010
-  - Turbopack:    enabled
+## Next steps
 
- ✓ Starting...
- ✓ Ready in 12s
-```
+1. **Add your own data:** [Building your first feature](./04-first-project.md) creates an entity (table, translations, permissions, sample data) and gets its screens and API without writing a route.
+2. **Check your work** as you go: `pnpm exec nextspark doctor`, `pnpm build:registries` after a change to entities or config when `pnpm dev` is not running, `pnpm exec tsc --noEmit`, `pnpm lint` and `pnpm test`.
+3. **Change the look:** [First customization](./09-first-customization.md).
+4. **Deploy:** [Deployment](./08-deployment.md), after the runtime role of step 2 and a production sign-in provider.
 
----
-
-## Step 5: Verify Setup
-
-### 1. Open Application
-
-**Navigate to:** http://localhost:3010
-
-**You should see:**
-- ✅ Landing page loads
-- ✅ No console errors
-- ✅ Theme CSS applied
-
-### 2. Test Dashboard Access
-
-**Click "Dashboard" link** or go to: http://localhost:3010/dashboard
-
-**Expected behavior:**
-- ✅ Redirects to login page (`/login`)
-- ✅ Login form displays
-
-### 3. Test Authentication (Optional)
-
-**If you configured Resend:**
-
-1. Click "Sign Up"
-2. Enter email and password
-3. Check your email for verification link
-4. Verify email
-5. Log in
-6. Access dashboard
-
-**If you didn't configure Resend:**
-- Sign up will work but email verification won't send
-- You can manually verify users in database if needed
-
-### 4. Check Console
-
-**Open browser DevTools (F12)** and check:
-
-**No errors should appear.** Common warnings (safe to ignore):
-- React hydration warnings (development only)
-- Missing environment variables for optional features
-
-**Errors to fix:**
-- "No NextSpark project found" → Run from the directory containing `nextspark.config.ts`
-- "Failed to fetch" → Check API routes are running
-- "Database error" → Check `DATABASE_URL` is correct
-
-### 5. Check Core Version
-
-**Verify your core framework version:**
-```bash
-pnpm update-core --current
-```
-
-For updating to newer versions, see [Core Updates](../17-updates/01-update-core.md).
-
----
-
-## Common Quick Start Issues
-
-### Port 3010 Already in Use
-
-```bash
-# Find the listener, inspect it, then stop that PID
-pid=$(lsof -tiTCP:3010 -sTCP:LISTEN)
-ps -o command= -p "$pid"
-kill "$pid"
-
-# Or use a different port
-PORT=3000 pnpm dev
-```
-
-### "pnpm: command not found"
-
-```bash
-# Enable Corepack and activate the repository version
-corepack enable
-corepack prepare pnpm@9.0.0 --activate
-
-# Verify installation
-pnpm -v
-```
-
-Corepack needs Node.js 22.14.0 or later to download pnpm: Corepack in Node.js 22.13.x fails with `Cannot find matching keyid`.
-
-### "Cannot connect to database"
-
-**Check DATABASE_URL:**
-- ✅ Uses pooler connection (`:6543`)
-- ✅ Password is correct
-- ✅ No special characters unescaped
-- ✅ Supabase project is running
-
-**Test connection:**
-```bash
-# Install PostgreSQL client (if not installed)
-brew install postgresql  # macOS
-# or
-sudo apt install postgresql-client  # Linux
-
-# Test connection
-psql "postgresql://postgres.xxxxx:password@aws-0-region.pooler.supabase.com:6543/postgres"
-```
-
-### "Theme not found: starter"
-
-**Verify:**
-```bash
-# Check theme directory exists
-ls -la ./default
-
-# Should show:
-# theme.config.ts
-# app.config.ts
-# styles/
-# public/
-# entities/
-# messages/
-
-# Check project discovery
-ls nextspark.config.ts
-```
-
-### Registry Build Fails
-
-**Clear and rebuild:**
-```bash
-# Stop dev server (Ctrl+C)
-
-# Clean build artifacts
-rm -rf .next .nextspark/registries
-
-# Rebuild every registry manually
-cd apps/dev && node ../../packages/cli/dist/cli.js prepare
-
-# Restart dev server
-pnpm dev
-```
-
-### Slow Startup (> 30 seconds)
-
-**Normal startup: 10-15 seconds**
-
-**If taking longer:**
-- Check CPU usage (build process is intensive)
-- Check internet connection (downloads dependencies)
-- Clear node_modules and reinstall:
-  ```bash
-  rm -rf node_modules
-  pnpm install
-  ```
-
----
-
-## Understanding the Development Process
-
-`pnpm dev` runs `nextspark dev`: it generates `src/app` and the registries (documentation registry included) once, starts Next.js with Turbopack, and keeps a watcher that regenerates them when the sources change. It does not copy theme assets or run plugin workspace servers.
-
-### Next.js Development Server
-
-**Command used by `apps/dev`:** `nextspark dev --turbopack -p $PORT` (starts `next dev` after the first generation)
-- Reads `PORT` from `apps/dev/.env` (3010 in the measured checkout)
-- Compiles application code and imported theme CSS
-- Enables Hot Module Replacement (HMR)
-
-### Registry Generation
-
-Run the registry builder separately when registry inputs change:
-
-```bash
-cd apps/dev && node ../../packages/cli/dist/cli.js prepare --watch
-```
-
-That script generates every registry, including the project's documentation registry. It is not started by the monorepo's root `pnpm dev` script.
-
----
-
-## Auto-Generated Files (Never Edit)
-
-**These directories are auto-generated:**
-
-```bash
-# Next.js build output
-.next/
-
-# Registry files (generated by registry.mjs)
-.nextspark/registries/
-├── entity-registry.ts
-├── plugin-registry.ts
-├── theme-registry.ts
-├── docs-registry.ts
-└── index.ts
-
-```
-
-**To make changes:**
-- **Entities:** Edit files in `entities/[entity]/`
-- **Plugins:** Edit files in `plugins/[plugin]/`
-- **Themes:** Edit files in ``
-- **Rebuild:** In the monorepo, run `cd apps/dev && node ../../packages/cli/dist/cli.js prepare`. Root `pnpm dev` starts `apps/dev` without rebuilding registries; in a generated project, `pnpm dev` builds registries on startup.
-
----
-
-## Next Steps
-
-### Optional: Claude Code AI Workflow Setup
-
-If you're using Claude Code for development, set up the AI workflow system:
-
-```bash
-nextspark setup:ai
-```
-
-**What it does:**
-- Installs `@nextsparkjs/ai-workflow` and copies agents, commands, skills to `.claude/`
-- Sets up AI-assisted development workflow for Claude Code
-- Preserves your custom configurations
-
-**Learn more:** See [Claude Workflow Documentation](../16-claude-workflow/01-introduction.md)
-
----
-
-### Explore the Application
-
-**Landing Page:** http://localhost:3010
-- See starter project template
-- Test navigation
-- Check responsive design
-
-**Dashboard:** http://localhost:3010/dashboard
-- Requires authentication
-- View sample data (if migration created it)
-- Test CRUD operations
-
-**API Endpoints:** http://localhost:3010/api/v1/
-- `/api/v1/tasks` - Sample entity API
-- `/api/auth/*` - Authentication endpoints
-- Test with curl or Postman
-
-### Learn the Architecture
-
-**Read Fundamentals:**
-1. [Project Overview](../01-fundamentals/01-project-overview.md)
-2. [Core Library Organization](../01-fundamentals/02-core-lib-organization.md)
-3. [Directory Structure](../01-fundamentals/03-directory-structure.md)
-4. [Architecture Patterns](../01-fundamentals/04-architecture-patterns.md)
-
-**Understand Key Concepts:**
-- Registry system (static, no runtime discovery)
-- Build-time vs runtime
-- Core vs Contents separation
-- Entity system
-- Plugin architecture
-
-### Make Your First Customization
-
-**Follow this guide:**
-- [First Customization Tutorial](./09-first-customization.md)
-
-**Quick wins:**
-1. Change theme colors (CSS variables)
-2. Modify landing page content
-3. Add a custom page
-4. Create a new entity
-
-### Detailed Setup
-
-**For production-ready setup:**
-- [Complete Installation Guide](./01-installation.md)
-- [Database Setup](./03-database-setup.md)
-- [Environment Configuration](./05-environment-configuration.md)
-- [Deployment Guide](./08-deployment.md)
-
----
-
-## Development Commands Reference
-
-```bash
-# Development
-pnpm dev                    # Start the development server
-
-# Build
-cd apps/dev && node ../../packages/cli/dist/cli.js prepare          # Build registries once
-cd apps/dev && node ../../packages/cli/dist/cli.js prepare --watch  # Rebuild registries when files change
-pnpm build                  # Create a production build
-
-# Database
-pnpm db:migrate             # Run migrations
-
-# Testing
-pnpm test:core              # Run the core Jest suite
-pnpm cy:run                 # Run Cypress tests headlessly
-pnpm cy:open                # Open the Cypress test runner
-pnpm cy:tags "@smoke"       # Run Cypress tests with a tag filter
-
-# Linting
-pnpm lint                   # Check code quality
-```
-
----
-
-## Getting Help
-
-**Troubleshooting:**
-- [Troubleshooting Guide](./10-troubleshooting.md)
-
-**Documentation:**
-- [Full Documentation](../01-fundamentals/01-project-overview.md)
-- [API Reference](../05-api/01-introduction.md)
-- [Component Guide](../09-frontend/01-component-architecture.md)
-
-**Support:**
-- GitHub Issues: Report bugs or request features
-- Discord Community: Real-time help
-- Stack Overflow: Tag with `nextspark`
-
----
-
-## Summary
-
-**You've completed Quick Start if you:**
-- ✅ Installed dependencies with `pnpm install`
-- ✅ Configured minimal `.env.local` (5 required variables)
-- ✅ Ran database migrations with `pnpm db:migrate`
-- ✅ Started dev server with `pnpm dev`
-- ✅ Verified app loads on http://localhost:3010
-- ✅ Tested authentication flow (optional)
-
-**Time to complete:** < 5 minutes (excluding Supabase/Resend signup)
-
-**Next recommended:**
-1. **Explore:** Browse the application and test features
-2. **Learn:** Read [Architecture Patterns](../01-fundamentals/04-architecture-patterns.md)
-3. **Customize:** Follow [First Customization](./09-first-customization.md)
-4. **Deploy:** See [Deployment Guide](./08-deployment.md) when ready
-
-**Welcome to NextSpark!**
-
----
-
-**Last Updated**: 2025-11-19
-**Version**: 1.0.0
-**Status**: Complete
+If something fails: [Troubleshooting](./10-troubleshooting.md), and [Environment configuration](./05-environment-configuration.md) for every variable.
