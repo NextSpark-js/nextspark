@@ -617,45 +617,45 @@ None
 **Example:**
 
 ```markdown
-# Pendientes: Products CRUD
+# Pending Items: Products CRUD
 
 **Session:** `2025-12-15-products-crud-v1`
 **Version:** v1
-**Status:** 2 pendientes
+**Status:** 2 pending items
 
 ---
 
-## Resumen
+## Summary
 
-**Total Pendientes:** 2
-**Prioridad Alta:** 0
-**Prioridad Media:** 1
-**Prioridad Baja:** 1
+**Total Pending Items:** 2
+**High Priority:** 0
+**Medium Priority:** 1
+**Low Priority:** 1
 
 ---
 
-## Pendientes para Futuras Iteraciones
+## Pending Items for Future Iterations
 
 ### P1: Implementar bulk import
 
-**Detectado por:** product-manager
-**Fecha:** 2025-12-15
-**Prioridad:** Media
-**Categoría:** Feature
+**Detected by:** product-manager
+**Date:** 2025-12-15
+**Priority:** Medium
+**Category:** Feature
 
-**Descripción:**
+**Description:**
 Users requested ability to import products from CSV.
 
-**Razón para Postergar:**
-- [x] Fuera del alcance actual
+**Reason to Postpone:**
+- [x] Out of the current scope
 
-**Recomendación para v2:**
+**Recommendation for v2:**
 1. Design CSV format specification
 2. Create import API endpoint
 3. Add progress tracking for large imports
 4. Implement validation with error report
 
-**Archivos Relacionados:**
+**Related Files:**
 - `api/products/import/route.ts` - New endpoint
 - `templates/dashboard/products/ImportModal.tsx` - UI component
 
@@ -663,19 +663,19 @@ Users requested ability to import products from CSV.
 
 ### P2: Add product images
 
-**Detectado por:** frontend-developer
-**Fecha:** 2025-12-15
-**Prioridad:** Baja
-**Categoría:** Feature
+**Detected by:** frontend-developer
+**Date:** 2025-12-15
+**Priority:** Low
+**Category:** Feature
 
-**Descripción:**
+**Description:**
 Product cards would benefit from image thumbnails.
 
-**Razón para Postergar:**
-- [x] Tiempo insuficiente
-- [x] Requiere diseño de storage strategy
+**Reason to Postpone:**
+- [x] Not enough time
+- [x] Needs a storage strategy design
 
-**Recomendación para v2:**
+**Recommendation for v2:**
 1. Choose storage (S3, Cloudinary, etc.)
 2. Add image field to products table
 3. Create upload component
@@ -683,11 +683,11 @@ Product cards would benefit from image thumbnails.
 
 ---
 
-## Historial de Sesiones
+## Session History
 
-| Versión | Fecha | Pendientes Resueltos | Nuevos Pendientes |
+| Version | Date | Resolved Pending Items | New Pending Items |
 |---------|-------|---------------------|-------------------|
-| v1 | 2025-12-15 | N/A (primera versión) | 2 |
+| v1 | 2025-12-15 | N/A (first version) | 2 |
 ```
 
 **Template:** `.claude/tools/sessions/templates/pendings.md`
@@ -814,9 +814,9 @@ mkdir .claude/sessions/2025-12-17-products-crud-v2
 ### Version Tracking in pendings.md
 
 ```markdown
-## Historial de Sesiones
+## Session History
 
-| Versión | Fecha | Pendientes Resueltos | Nuevos Pendientes |
+| Version | Date | Resolved Pending Items | New Pending Items |
 |---------|-------|---------------------|-------------------|
 | v1 | 2025-12-15 | N/A | 2 (P1, P2) |
 | v2 | 2025-12-17 | 2 (P1, P2) | 1 (P3) |

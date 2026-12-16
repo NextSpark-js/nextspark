@@ -270,8 +270,8 @@ unaffected.
 **`404` on every request**
 `MCP_ENABLED` is unset or `false` in production, or explicitly `false` in development.
 
-**"Sin permiso para `<op>` en `<slug>`... necesita el scope `<slug>:<op>`"**
-The API key's scopes don't authorize this operation. Mint a new key with the required scope —
+**"No permission for `<op>` on `<slug>`... your API key needs the `<slug>:<op>` scope"**
+The API key's scopes (or the member's role in the team) don't authorize this operation. Mint a new key with the required scope —
 see [API Authentication](./02-authentication.md).
 
 **A tool call succeeds but nothing shows up in `api_audit_log`**

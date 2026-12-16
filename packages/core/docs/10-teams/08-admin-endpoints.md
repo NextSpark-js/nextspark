@@ -2,22 +2,22 @@
 
 ## Overview
 
-Algunos endpoints están diseñados exclusivamente para superadmins (dueños del producto) y developers: un developer tiene todas las capacidades de un superadmin, más las de devtools. Estos endpoints permiten acceso a datos globales del sistema, no limitados por team isolation.
+Some endpoints are designed exclusively for superadmins (the product owners) and developers: a developer has every capability of a superadmin, plus the devtools ones. These endpoints give access to global system data, not limited by team isolation.
 
-## Endpoints Administrativos
+## Administrative Endpoints
 
 ### 1. Users Management
 
-| Endpoint | Método | Descripción | Autenticación |
+| Endpoint | Method | Description | Authentication |
 |----------|--------|-------------|---------------|
-| `/api/v1/users` | GET | Lista todos los usuarios del sistema | `role: superadmin` o `developer` |
-| `/api/v1/users` | POST | Crear nuevo usuario | `role: superadmin` o `developer` |
+| `/api/v1/users` | GET | Lists all the users of the system | `role: superadmin` or `developer` |
+| `/api/v1/users` | POST | Creates a new user | `role: superadmin` or `developer` |
 
-**Validación de permisos:**
+**Permission check:**
 ```typescript
 import { hasAdminPermission } from '@nextsparkjs/core/lib/api/auth/permissions'
 
-// En el endpoint:
+// In the endpoint:
 if (!hasAdminPermission(authResult, 'users:read')) {
   return createApiError('Insufficient permissions. Superadmin access required.', 403)
 }
@@ -25,27 +25,27 @@ if (!hasAdminPermission(authResult, 'users:read')) {
 
 ### 2. Teams Management
 
-El endpoint `/api/v1/teams` **NO es admin-only**. Lista los teams del usuario autenticado.
+El endpoint `/api/v1/teams` **is NOT admin-only**. It lists the authenticated user's teams.
 
-**Comportamiento actual:**
-- GET `/api/v1/teams` → Lista teams donde el usuario es miembro
-- Filtra por `team_members.userId = authenticated_user_id`
-- Accesible por cualquier usuario autenticado
+**Current behavior:**
+- GET `/api/v1/teams` → Lists the teams the user is a member of
+- Filters by `team_members.userId = authenticated_user_id`
+- Accessible by any authenticated user
 
-**Para listar TODOS los teams del sistema (futuro):**
-- Crear endpoint específico: `/api/v1/admin/teams`
-- O agregar query param: `/api/v1/teams?scope=all` (requiere `role: superadmin`)
+**To list ALL the teams of the system (future):**
+- Create a specific endpoint: `/api/v1/admin/teams`
+- Or add a query param: `/api/v1/teams?scope=all` (requires `role: superadmin`)
 
 ### 3. API Keys Management
 
-El endpoint `/api/v1/api-keys` **NO es admin-only**. Cada usuario gestiona sus propias keys.
+El endpoint `/api/v1/api-keys` **is NOT admin-only**. Each user manages their own keys.
 
-**Comportamiento actual:**
-- GET `/api/v1/api-keys` → Lista API keys del usuario autenticado
-- Filtra por `api_key.userId = authenticated_user_id`
-- Accesible por cualquier usuario autenticado
+**Current behavior:**
+- GET `/api/v1/api-keys` → Lists the authenticated user's API keys
+- Filters by `api_key.userId = authenticated_user_id`
+- Accessible by any authenticated user
 
-## Implementación
+## Implementation
 
 ### Helper Function
 
@@ -53,46 +53,46 @@ El endpoint `/api/v1/api-keys` **NO es admin-only**. Cada usuario gestiona sus p
 import { authenticateRequest, createAuthFailureResponse } from '@nextsparkjs/core/lib/api/auth/dual-auth'
 import { hasAdminPermission } from '@nextsparkjs/core/lib/api/auth/permissions'
 
-// En el endpoint:
+// In the endpoint:
 export async function GET(request: NextRequest) {
-  // El scope declarado es 'admin:users'; una key sin ese scope es rechazada
-  // dentro de authenticateRequest (falla cerrado, #93)
+  // The declared scope is 'admin:users'; a key without that scope is rejected
+  // inside authenticateRequest (it fails closed)
   const authResult = await authenticateRequest(request, { requiredScope: 'admin:users' })
 
   if (!authResult.success) {
     return createAuthFailureResponse(authResult)
   }
 
-  // Chequeo adicional de rol (superadmin o developer), independiente del scope declarado
+  // Additional role check (superadmin or developer), independent of the declared scope
   if (!hasAdminPermission(authResult, 'users:read')) {
     return createApiError('Insufficient permissions. Superadmin access required.', 403)
   }
 
-  // ... implementación del endpoint
+  // ... the endpoint implementation
 }
 ```
 
-### Diferencia con Team-Scoped Endpoints
+### Difference from Team-Scoped Endpoints
 
-| Tipo | Ejemplo | Quién puede acceder |
+| Type | Example | Who can access |
 |------|---------|---------------------|
-| Admin-Only | `/api/v1/users` | Superadmin o developer |
-| Team-Scoped | `/api/v1/teams/[id]/members` | Miembros del team |
-| User-Scoped | `/api/v1/api-keys` | El propio usuario |
+| Admin-Only | `/api/v1/users` | Superadmin or developer |
+| Team-Scoped | `/api/v1/teams/[id]/members` | Members of the team |
+| User-Scoped | `/api/v1/api-keys` | The user themselves |
 
-## Códigos de Error
+## Error Codes
 
-| Código | Mensaje | Cuándo |
+| Code | Message | When |
 |--------|---------|--------|
-| 401 | Authentication required | No hay sesión/API key |
-| 403 | Superadmin access required | Usuario no es superadmin ni developer |
+| 401 | Authentication required | No session/API key |
+| 403 | Superadmin access required | The user is neither superadmin nor developer |
 
 ## Security Best Practices
 
-1. **Siempre usar hasAdminPermission()** - No reimplementar la lógica
-2. **Validar tanto sesión como API key** - El helper maneja ambos casos
-3. **Mensajes de error claros** - "Superadmin access required" (no revelar detalles)
-4. **Logging de intentos fallidos** - Para auditoría de seguridad
+1. **Always use hasAdminPermission()** - Do not reimplement the logic
+2. **Validate both session and API key** - The helper handles both cases
+3. **Clear error messages** - "Superadmin access required" (do not reveal details)
+4. **Log failed attempts** - For security auditing
 
 ## Testing
 
@@ -124,58 +124,58 @@ describe('Admin Authentication', () => {
 
 ### Manual Testing
 
-**Escenario 1: Usuario normal intenta acceder**
+**Scenario 1: A normal user tries to access**
 ```bash
-# Login como usuario con role: member
+# Sign in as a user with role: member
 curl -X GET http://localhost:3010/api/v1/users \
   -H "Cookie: better-auth.session_token=..." \
   -H "Content-Type: application/json"
 
-# Resultado esperado: 403 Insufficient permissions. Superadmin access required.
+# Expected result: 403 Insufficient permissions. Superadmin access required.
 ```
 
-**Escenario 2: Superadmin accede**
+**Scenario 2: A superadmin accesses**
 ```bash
-# Login como usuario con role: superadmin
+# Sign in as a user with role: superadmin
 curl -X GET http://localhost:3010/api/v1/users \
   -H "Cookie: better-auth.session_token=..." \
   -H "Content-Type: application/json"
 
-# Resultado esperado: 200 con lista de todos los usuarios
+# Expected result: 200 with the list of all the users
 ```
 
-**Escenario 3: API Key de usuario normal**
+**Scenario 3: API key of a normal user**
 ```bash
-# API key con scope users:read de usuario normal
+# API key with the users:read scope of a normal user
 curl -X GET http://localhost:3010/api/v1/users \
   -H "Authorization: Bearer sk_test_..." \
   -H "Content-Type: application/json"
 
-# Resultado esperado: 403 Insufficient permissions. Superadmin access required.
+# Expected result: 403 Insufficient permissions. Superadmin access required.
 ```
 
-**Escenario 4: API Key de superadmin**
+**Scenario 4: API key of a superadmin**
 ```bash
-# API key con scope users:read de superadmin
+# API key with the users:read scope of a superadmin
 curl -X GET http://localhost:3010/api/v1/users \
   -H "Authorization: Bearer sk_test_..." \
   -H "Content-Type: application/json"
 
-# Resultado esperado: 200 con lista de usuarios
+# Expected result: 200 with the list of users
 ```
 
 ## Migration Notes
 
 **Phase 3 Security Update:**
-- Agregado validación de superadmin en `/api/v1/users` (GET y POST)
-- Creado helper `hasAdminPermission()` centralizado
-- Implementada doble validación: role + scope (para API keys)
-- Tests de seguridad agregados en `core/tests/jest/api/admin-auth.test.ts`
+- Added a superadmin check to `/api/v1/users` (GET and POST)
+- Created the centralized `hasAdminPermission()` helper
+- Implemented double validation: role + scope (for API keys)
+- Security tests added in `packages/core/tests/jest/api/admin-auth.test.ts`
 
-**Antes de Phase 3:**
-- Cualquier sesión podía acceder a `/api/v1/users` (vulnerabilidad)
-- Solo API keys tenían validación de scopes
+**Before Phase 3:**
+- Any session could access `/api/v1/users`
+- Only API keys had scope validation
 
-**Después de Phase 3:**
-- Solo superadmins y developers pueden acceder (sesión o API key)
-- Validación unificada con `hasAdminPermission()`
+**After Phase 3:**
+- Only superadmins and developers can access (session or API key)
+- Unified validation with `hasAdminPermission()`

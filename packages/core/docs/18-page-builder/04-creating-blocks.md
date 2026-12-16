@@ -10,7 +10,7 @@ Use the `/block:create` command for the fastest approach:
 
 ```bash
 # Create an FAQ accordion block
-/block:create FAQ accordion block con preguntas y respuestas
+/block:create FAQ accordion block with questions and answers
 
 # Create a pricing table in a specific theme
 /block:create Pricing table with monthly/yearly toggle
