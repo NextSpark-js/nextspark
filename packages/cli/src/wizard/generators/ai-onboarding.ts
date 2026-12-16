@@ -18,7 +18,22 @@ Use the project-local CLI so guidance matches this project: \`pnpm nextspark ski
 - Auth and permissions: \`pnpm nextspark skills get nextspark-auth\`
 - CLI, registries, and diagnostics: \`pnpm nextspark skills get nextspark-cli\`
 
-Edit project source and configuration, not generated/framework output such as \`.nextspark/\` registries. Regenerate derived output through the documented CLI workflow.
+## Add an entity
+
+Follow the tutorial, as raw markdown (the github.com page is HTML): https://raw.githubusercontent.com/NextSpark-js/nextspark/main/packages/core/docs/02-getting-started/04-first-project.md
+
+You write no route and no page: the API and the dashboard screens come from \`entities/<slug>/\`. \`access.shared: true\` lets every member of a team see all its records; \`false\` only the creator's.
+
+## Where to edit
+
+Edit \`entities/\`, \`config/\` (including \`permissions.config.ts\` and \`dev.config.ts\`), \`messages/\`, \`templates/\`, \`components/\`, \`styles/\` and \`public/\`. Never edit \`src/app/\` or \`.nextspark/\` (generated, git-ignored) nor \`tests/cypress/fixtures/entities.json\` (generated: commit it).
+
+## Check your work
+
+- \`pnpm exec nextspark doctor\`: RLS and client-address warnings are expected in development.
+- \`pnpm build:registries\` after changing entities or config when \`pnpm dev\` is not running.
+- \`pnpm exec tsc --noEmit\`, \`pnpm lint\` and \`pnpm test\`.
+- \`pnpm db:migrate\`, then \`pnpm db:seed\` (development users and sample data; passwords in \`config/dev.config.ts\`).
 
 ${NOT_INSTALLED}
 `
