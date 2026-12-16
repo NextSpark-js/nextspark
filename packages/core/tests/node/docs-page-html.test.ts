@@ -1,6 +1,7 @@
 /**
  * What a docs page's HTML carries, through the real remark/rehype pipeline (ESM-only, so outside Jest): an id on every
- * heading so a #anchor link reaches its section, and the first paragraph as the description of a page with none.
+ * heading so a #anchor link reaches its section, the first paragraph as the description of a page with none, and a code
+ * comment readable on the block's background.
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -62,4 +63,16 @@ test('the description is the frontmatter first, the first paragraph next, the ge
   assert.equal(docDescription({ description: ' Own text ' }, 'First paragraph', 'Generic'), 'Own text')
   assert.equal(docDescription({}, 'First paragraph', 'Generic'), 'First paragraph')
   assert.equal(docDescription({ description: 42 }, '', 'Generic'), 'Generic')
+})
+
+test('a code comment has 4.5:1 or more against the block background (WCAG AA)', async () => {
+  const { html } = await parse('```js\n// a comment\nconst x = 1\n```\n')
+  const background = html.match(/<pre[^>]*background-color:(#[0-9a-f]{6})/i)![1]
+  const comment = html.match(/<span style="color:(#[0-9a-f]{6})">\/\/ a comment/i)![1]
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const [light, dark] = [luminance(comment), luminance(background)].sort((a, b) => b - a)
+  assert.ok((light + 0.05) / (dark + 0.05) >= 4.5, `${comment} on ${background}`)
 })

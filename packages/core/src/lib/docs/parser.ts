@@ -27,6 +27,12 @@ export {
 } from './utils'
 
 /**
+ * github-dark writes a code comment as #6A737D on the block's #24292e, a contrast of 3.05:1. #8B949E is 4.77:1 (WCAG AA
+ * asks 4.5:1 for text this size).
+ */
+const CODE_COLOR_REPLACEMENTS = { '#6a737d': '#8b949e' }
+
+/**
  * Metadata extracted from frontmatter
  */
 export interface DocMetadata {
@@ -82,7 +88,7 @@ export async function parseMarkdownFile(filePath: string): Promise<{
     .use(remarkMermaid) // Route ```mermaid fences to a diagram marker (skip highlighting)
     .use(remarkRehype, { allowDangerousHtml: true }) // Convert to rehype AST
     .use(rehypeHeadingIds, title) // An id on every heading, so a #anchor link reaches its section
-    .use(rehypeShiki, { theme: 'github-dark' }) // Syntax highlighting
+    .use(rehypeShiki, { theme: 'github-dark', colorReplacements: CODE_COLOR_REPLACEMENTS }) // Syntax highlighting
     .use(rehypeStringify, { allowDangerousHtml: true }) // Serialize to HTML
     .process(content)
 
