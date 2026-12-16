@@ -33,7 +33,7 @@ app: {
 
 Change the existing lines; do not add a second `:root`. In the dark theme the starter inverts `--primary` (it is nearly white), so give it its own, lighter value.
 
-**You should see:** after signing in, a primary button such as **Create** on `/dashboard/tasks/create` turns violet. Switch the dashboard to the dark theme with its theme toggle: the button takes the lighter violet. The public pages (`/`, `/login`) are always light; only `/dashboard`, `/devtools` and `/superadmin` follow the theme.
+**You should see:** after signing in, a primary button such as **Create** on `/dashboard/tasks/create` turns violet. Switch the dashboard to the dark theme with its theme toggle: the button takes the lighter violet. The public pages (`/`, `/login`) are light by default (`defaultMode` of the theme config can change it); only `/dashboard`, `/devtools` and `/superadmin` follow the theme.
 
 ## 3. The home page
 
@@ -56,9 +56,9 @@ ui: {
   dashboard: { showInMenu: false, showInTopbar: true },
 ```
 
-Only the menu changes: the entity is not removed. Links that are not an entity go in `config/dashboard.config.ts`, under `sidebar.navigation.sections` (the starter has one, **Analytics**).
+Only the menu changes: the entity is not removed.
 
-**You should see:** the sidebar of `/dashboard` goes from Dashboard, Media, Pages, Posts, Tasks, Home, Settings to the same list without Posts.
+**You should see:** the sidebar of `/dashboard` goes from Dashboard, Media, Pages, Posts, Tasks to the same list without Posts. (Home and Settings are in the page's mobile navigation, not in the sidebar.)
 
 ## 5. The languages
 

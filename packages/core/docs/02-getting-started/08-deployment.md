@@ -105,8 +105,9 @@ pnpm start
 
 **Connect to production database:**
 ```bash
-# Set production DATABASE_URL temporarily
+# Set the production OWNER URL temporarily, in both variables
 export DATABASE_URL="postgresql://postgres.xxxxx:password@...pooler.supabase.com:6543/postgres"
+export MIGRATE_DATABASE_URL="$DATABASE_URL"
 
 # Run migrations
 pnpm db:migrate
@@ -123,6 +124,8 @@ pnpm db:migrate
 
 `verify-tables.mjs` is not used here because it only prints Better Auth table
 metadata and does not validate the full migrated schema.
+
+**Why both variables:** `MIGRATE_DATABASE_URL` wins over `DATABASE_URL` when it is set, and a project that tried the runtime-role cutover locally has it in `.env` (a project reads `.env` too, unless a variable is already exported). Exporting both makes sure the migrations go to the production database.
 
 **⚠️ Caution:**
 - Ensure DATABASE_URL is production URL
@@ -190,7 +193,7 @@ vercel login
 **Database** (the `nextspark_app` URL of the runbook in step 2, plus `DATABASE_SERVICE_URL` and `MIGRATE_DATABASE_URL`):
 ```text
 DATABASE_URL
-postgresql://postgres.xxxxx:password@aws-0-region.pooler.supabase.com:6543/postgres
+postgresql://nextspark_app:<role password>@<host>:5432/<database>
 ```
 
 **Authentication:**

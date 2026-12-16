@@ -628,7 +628,7 @@ brew install libpq  # macOS
 sudo apt install postgresql-client  # Linux
 
 # Test
-psql "$(grep DATABASE_URL apps/dev/.env | cut -d'=' -f2-)"
+(set -a; . apps/dev/.env; psql "$DATABASE_URL")
 ```
 
 **See:** [Troubleshooting → Database](./10-troubleshooting.md#database-connection-errors)
