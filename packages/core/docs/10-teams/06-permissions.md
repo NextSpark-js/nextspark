@@ -332,7 +332,7 @@ the owner. The member being managed is judged by their team role, so two users w
 owner, can manage each other. Transferring ownership stays with the owner. The RLS policies of `team_members` and
 `team_invitations` know team roles only, so those writes run on the service connection after these checks, and only
 while the member still has the role they judged. Cancelling an invitation checks `team.members.invite` and no
-hierarchy: any role holding it cancels any pending invitation of the team. Known exception: `GET /api/v1/teams/:teamId/members`, where a
+hierarchy: any role holding it cancels any pending invitation of the team. The select policy of `team_invitations` shows a row to the invitee and to the owners and admins of the team, so listing a team's invitations, looking for a pending one before creating another and removing one whose email failed run on the service connection after the permission check; code of your own that reads `team_invitations` on the connection of the user, with a role that is not owner, admin or the invitee, does the same. Known exception: `GET /api/v1/teams/:teamId/members`, where a
 superadmin or a developer sees the roster of any team as an admin-area
 capability. A wrong value fails the build (the registry build validates a string literal); at runtime the check throws,
 so the request or the page fails. The full rule is in

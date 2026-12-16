@@ -86,7 +86,10 @@ export const GET = withRateLimitTier(withApiLogging(
         ORDER BY ti."createdAt" DESC
         LIMIT $3 OFFSET $4`,
         [teamId, status, limit, offset],
-        authResult.user!.id
+        authResult.user!.id,
+        // Service connection, after the permission check above: any role that holds team.members.invite lists the
+        // invitations of the team, as the select policy of team_invitations is for the invitee and the owners and admins
+        { service: true }
       )
 
       // Get total count for pagination
@@ -95,7 +98,8 @@ export const GET = withRateLimitTier(withApiLogging(
          FROM "team_invitations" ti
          WHERE ti."teamId" = $1 AND ti.status = $2`,
         [teamId, status],
-        authResult.user!.id
+        authResult.user!.id,
+        { service: true }
       )
 
       const total = parseInt(totalResult[0]?.count || '0', 10)

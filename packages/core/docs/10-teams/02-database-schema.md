@@ -268,15 +268,16 @@ CREATE POLICY "team_members_delete_policy" ON public."team_members"
 ### Team Invitations Policies
 
 ```sql
--- Invitations visible to invitee or team members
+-- Invitations are visible to the invitee and to the owners and admins of the team (migration 050)
 CREATE POLICY "invitations_select_policy" ON public."team_invitations"
   FOR SELECT TO authenticated
   USING (
-    email = (SELECT email FROM public."users" WHERE id = (SELECT public.get_auth_user_id()))
+    lower(email) = (SELECT public.get_auth_user_email())
     OR
     "teamId" IN (
       SELECT "teamId" FROM public."team_members"
       WHERE "userId" = (SELECT public.get_auth_user_id())
+      AND role IN ('owner', 'admin')
     )
   );
 

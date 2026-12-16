@@ -105,7 +105,10 @@ export class TeamInvitationService {
       `SELECT * FROM "team_invitations"
        WHERE "teamId" = $1 AND email = $2 AND status = 'pending'`,
       [teamId, email],
-      actor.id
+      actor.id,
+      // Service connection, after the permission check: the select policy of team_invitations is for the invitee and
+      // the owners and admins, and any role that holds team.members.invite looks for the pending invitation here
+      { service: true }
     )
     if (existingInvitation) {
       return {
@@ -181,7 +184,7 @@ export class TeamInvitationService {
       // An invitation nobody received must not look sent: remove it, so the inviter sees the error and can retry
       console.error('Failed to send invitation email:', emailError)
       try {
-        const removed = await mutateWithRLS('DELETE FROM "team_invitations" WHERE id = $1', [invitation.id], actor.id)
+        const removed = await mutateWithRLS('DELETE FROM "team_invitations" WHERE id = $1', [invitation.id], actor.id, { service: true })
         if (removed.rowCount === 0) console.warn(`Invitation ${invitation.id} was not removed after its email failed (no row deleted); the inviter can cancel it`)
       } catch (deleteError) {
         // The inviter still gets the send failure; the pending row can be cancelled from the members page
