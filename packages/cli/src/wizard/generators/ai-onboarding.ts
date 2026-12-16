@@ -26,7 +26,7 @@ You write no route and no page: the API and the dashboard screens come from \`en
 
 ## Where to edit
 
-Edit \`entities/\`, \`config/\` (including \`permissions.config.ts\` and \`dev.config.ts\`), \`messages/\`, \`templates/\`, \`components/\`, \`styles/\` and \`public/\`. Never edit \`src/app/\` or \`.nextspark/\` (generated, git-ignored) nor \`tests/cypress/fixtures/entities.json\` (generated: commit it).
+Edit \`entities/\`, \`config/\` (including \`permissions.config.ts\` and \`dev.config.ts\`), \`messages/\`, \`templates/\`, \`components/\`, \`styles/\`, \`public/\`, \`blocks/\`, \`lib/\`, \`emails/\`, \`migrations/\` and \`plugins/\` (the project's own code; the list may not be complete). Never edit \`src/app/\` or \`.nextspark/\` (generated, git-ignored) nor \`tests/cypress/fixtures/entities.json\` (generated: commit it).
 
 ## Check your work
 

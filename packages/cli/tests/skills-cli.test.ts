@@ -201,7 +201,7 @@ test('onboarding remains small, does not overwrite user rules, and does not inst
     const tutorial = text.match(/https:\/\/raw\.githubusercontent\.com\/NextSpark-js\/nextspark\/main\/(\S+\.md)/)
     assert.ok(tutorial, 'the raw URL of the tutorial, not the github.com page')
     assert.ok(existsSync(join(fileURLToPath(new URL('../../..', import.meta.url)), tutorial[1])), 'the tutorial exists at that path')
-    for (const folder of ['entities/', 'config/', 'messages/', 'templates/', 'src/app/', '.nextspark/']) assert.ok(text.includes(folder), folder)
+    for (const folder of ['entities/', 'config/', 'messages/', 'templates/', 'blocks/', 'plugins/', 'src/app/', '.nextspark/']) assert.ok(text.includes(folder), folder)
     for (const command of ['nextspark doctor', 'pnpm build:registries', 'pnpm test', 'pnpm db:migrate', 'pnpm db:seed']) assert.ok(text.includes(command), command)
 
     writeFileSync(agents, 'user rules')

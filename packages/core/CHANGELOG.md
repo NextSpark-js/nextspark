@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The `AGENTS.md` of a new project says how to add an entity and check the work.** It gives the raw URL of the first-project tutorial (the `github.com` page is HTML), the folders to edit and the generated ones to leave alone, and the commands that check a change (`nextspark doctor`, `pnpm build:registries`, `tsc`, lint, tests, `db:migrate` and `db:seed`). An existing project's `AGENTS.md` is not touched.
 
-- **`pnpm db:seed` ends with a line that says what it did.** `🌱 Seed: N sample-data file(s) applied in this run` (files an earlier run applied are not counted), and where the development users and their password are (`devKeyring` of `config/dev.config.ts`). The password is never printed. `pnpm db:migrate` prints no such line.
+- **`pnpm db:seed` ends with a line that says what it did.** `🌱 Seed: N sample-data file(s) applied in this run` (files an earlier run applied are not counted), and where the development users and their password are (`devKeyring` of `config/dev.config.ts`). The password is never printed. `pnpm db:migrate` prints it only when sample data is applied (`NEXTSPARK_SEED_SAMPLE_DATA=1`).
 
 ## [0.1.0-beta.210] - 2026-12-16
 
