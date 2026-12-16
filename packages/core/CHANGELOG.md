@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The invitation page says when its link was already accepted or declined.** An accepted invitation shows "Invitation already accepted" with a link to the teams for a signed-in user and to sign-in (which returns to the teams) for a visitor; a declined one shows "Invitation declined". Neither names the team or the person. The texts are in the six languages of the catalog.
+
 - **`GET /api/v1/teams/:teamId/invitations` answers `400 VALIDATION_ERROR` for a `status` it does not know, and the guide documents the cancel route that exists.** The status is `pending` (the default), `accepted`, `declined` or `expired`. The teams API reference lists `DELETE /api/v1/teams/:teamId/invitations?id=` with its permission and response, in place of a route that does not exist.
 
 - **An email address in another case is the same address when inviting.** The address of an invitation is stored in lower case, without surrounding spaces. Inviting `DEC@example.com` while `dec@example.com` is pending answers `INVITATION_EXISTS`, and inviting `Member@example.com` while `member@example.com` is a member answers `ALREADY_MEMBER`, also for invitations and accounts stored earlier with capitals, which are compared with `lower()`. Two invitations to one address at the same moment leave one and answer the other `INVITATION_EXISTS`. The route `POST /api/v1/teams/:teamId/members` and the `inviteMember` action share this. The guide of the invitation routes lists the routes that exist.

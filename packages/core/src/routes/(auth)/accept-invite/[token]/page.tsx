@@ -12,7 +12,7 @@ import Link from 'next/link'
 import { sel } from '@nextsparkjs/core/selectors/teams'
 import { withBasePath } from '@nextsparkjs/core/lib/base-path'
 
-type InvitationStatus = 'loading' | 'accepting' | 'accepted' | 'error' | 'expired' | 'not_found' | 'email_mismatch' | 'already_member' | 'requires_auth'
+type InvitationStatus = 'loading' | 'accepting' | 'accepted' | 'error' | 'expired' | 'already_accepted' | 'declined' | 'not_found' | 'email_mismatch' | 'already_member' | 'requires_auth'
 
 interface InvitationInfo {
   teamName: string
@@ -20,6 +20,9 @@ interface InvitationInfo {
   role: string
   email: string
 }
+
+// Signing in from an already accepted invitation goes to the teams, not back to a link that has been used
+const TEAMS_LOGIN_URL = `/login?callbackUrl=${encodeURIComponent('/dashboard/settings/teams')}`
 
 function AcceptInvitePage() {
   const params = useParams()!
@@ -51,6 +54,10 @@ function AcceptInvitePage() {
             setStatus('not_found')
           } else if (data.code === 'INVITATION_EXPIRED') {
             setStatus('expired')
+          } else if (data.code === 'INVITATION_ACCEPTED') {
+            setStatus('already_accepted')
+          } else if (data.code === 'INVITATION_DECLINED') {
+            setStatus('declined')
           } else {
             setStatus('error')
             setErrorMessage(tRef.current('errors.validate'))
@@ -268,6 +275,28 @@ function AcceptInvitePage() {
           <AlertDescription>
             {t('notFoundDescription')}
           </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Already accepted, or declined: no team or person is named, only what the link is */}
+      {status === 'already_accepted' && (
+        <Alert className="border-blue-200 bg-blue-50 dark:bg-blue-950/20 dark:border-blue-900" data-cy={sel('teams.acceptInvite.alreadyAccepted')}>
+          <CheckCircle className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+          <AlertTitle className="text-blue-800 dark:text-blue-200">{t('acceptedTitle')}</AlertTitle>
+          <AlertDescription className="text-blue-700 dark:text-blue-300">
+            {t('acceptedDescription')}
+            <Button asChild variant="link" className="p-0 h-auto ml-1">
+              <Link href={user ? '/dashboard/settings/teams' : TEAMS_LOGIN_URL}>{user ? t('goToTeams') : t('signIn')}</Link>
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {status === 'declined' && (
+        <Alert variant="destructive" data-cy={sel('teams.acceptInvite.declined')}>
+          <XCircle className="h-5 w-5" />
+          <AlertTitle>{t('declinedTitle')}</AlertTitle>
+          <AlertDescription>{t('declinedDescription')}</AlertDescription>
         </Alert>
       )}
 

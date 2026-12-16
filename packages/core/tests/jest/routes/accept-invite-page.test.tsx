@@ -12,7 +12,7 @@ let mockUser: { email: string } | null = null
 const TEXTS: Record<string, string> = { 'roles.viewer': 'lector', inviteSummary: '{roleName}', mismatchDescription: 'mismatch' }
 
 jest.mock('next/navigation', () => ({ useParams: () => ({ token: 'tok' }), useRouter: () => ({ push: jest.fn() }) }))
-jest.mock('next/link', () => ({ __esModule: true, default: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }))
+jest.mock('next/link', () => ({ __esModule: true, default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }))
 jest.mock('sonner', () => ({ toast: { success: jest.fn() } }))
 jest.mock('next-intl', () => ({
   useTranslations: () => Object.assign(
@@ -74,5 +74,30 @@ describe('the invitation page', () => {
     render(<AcceptInvitePage />)
     await waitFor(() => expect(screen.getAllByText('errors.accept').length).toBeGreaterThan(0))
     expect(screen.queryByText('Invitation is no longer pending')).toBeNull()
+  })
+
+  const used = (code: string) => jest.fn().mockResolvedValue({ ok: false, json: async () => ({ success: false, error: 'Invitation has already been accepted', code }) })
+
+  it('says an accepted invitation was accepted, and sends a signed-in user to the teams and a signed-out one to sign in', async () => {
+    global.fetch = used('INVITATION_ACCEPTED') as never
+    const signedOut = render(<AcceptInvitePage />)
+    await waitFor(() => expect(screen.getByText('acceptedTitle')).toBeTruthy())
+    expect(screen.getByText('signIn').closest('a')?.getAttribute('href')).toBe('/login?callbackUrl=%2Fdashboard%2Fsettings%2Fteams')
+    expect(screen.queryByText('errorTitle')).toBeNull()
+    signedOut.unmount()
+
+    mockUser = { email: 'a@b.c' }
+    global.fetch = used('INVITATION_ACCEPTED') as never
+    render(<AcceptInvitePage />)
+    await waitFor(() => expect(screen.getByText('acceptedTitle')).toBeTruthy())
+    expect(screen.getByText('goToTeams').closest('a')?.getAttribute('href')).toBe('/dashboard/settings/teams')
+  })
+
+  it('says a declined invitation was declined, without naming the team or the person', async () => {
+    global.fetch = used('INVITATION_DECLINED') as never
+    render(<AcceptInvitePage />)
+    await waitFor(() => expect(screen.getByText('declinedTitle')).toBeTruthy())
+    expect(screen.getByText('declinedDescription')).toBeTruthy()
+    expect(screen.queryByText('errorTitle')).toBeNull()
   })
 })
