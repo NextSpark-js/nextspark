@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger
 } from '../ui/dropdown-menu'
 import { Button } from '../ui/button'
+import { STACKED, STACKED_ROLES } from './stacked-table'
 import { Badge } from '../ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar'
 import {
@@ -143,16 +144,16 @@ export function TeamMembersList({ teamId: propTeamId, readOnly = false }: TeamMe
       </div>
 
       <div className="border rounded-md">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('members.name')}</TableHead>
-              <TableHead>{t('invite.roleLabel')}</TableHead>
-              <TableHead>{t('fields.joinedAt')}</TableHead>
-              {canManageMembers && <TableHead className="w-10"></TableHead>}
+        <Table className={STACKED.table} {...STACKED_ROLES.table}>
+          <TableHeader className={STACKED.head} {...STACKED_ROLES.head}>
+            <TableRow {...STACKED_ROLES.row}>
+              <TableHead {...STACKED_ROLES.header}>{t('members.name')}</TableHead>
+              <TableHead {...STACKED_ROLES.header}>{t('invite.roleLabel')}</TableHead>
+              <TableHead {...STACKED_ROLES.header}>{t('fields.joinedAt')}</TableHead>
+              {canManageMembers && <TableHead className="w-10" {...STACKED_ROLES.header}><span className="sr-only">{t('members.actions')}</span></TableHead>}
             </TableRow>
           </TableHeader>
-          <TableBody>
+          <TableBody className={STACKED.body} {...STACKED_ROLES.body}>
             {members.map((member: any) => {
               const memberRole = member.role as TeamRole
               const RoleIcon = getRoleIcon(memberRole)
@@ -168,8 +169,8 @@ export function TeamMembersList({ teamId: propTeamId, readOnly = false }: TeamMe
               const canTransfer = currentUserRole === 'owner'
 
               return (
-                <TableRow key={member.id} data-cy={`member-row-${member.userId || member.user_id}`}>
-                  <TableCell>
+                <TableRow key={member.id} className={STACKED.row} data-cy={`member-row-${member.userId || member.user_id}`} {...STACKED_ROLES.row}>
+                  <TableCell className={`${STACKED.cell} ${STACKED.first}`} {...STACKED_ROLES.cell}>
                     <div className="flex items-center gap-3">
                       <Avatar className="h-8 w-8">
                         <AvatarImage src={member.user?.avatarUrl || member.user?.avatar_url} alt={member.user?.name} />
@@ -177,34 +178,34 @@ export function TeamMembersList({ teamId: propTeamId, readOnly = false }: TeamMe
                           {(member.user?.name?.[0] || member.user?.email?.[0] || '?').toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
-                      <div>
-                        <div className="font-medium">{member.user?.name || t('members.unknown')}</div>
-                        <div className="text-sm text-muted-foreground">
+                      <div className="min-w-0">
+                        <div className="font-medium break-words">{member.user?.name || t('members.unknown')}</div>
+                        <div className="text-sm text-muted-foreground break-all">
                           {member.user?.email}
                         </div>
                       </div>
                     </div>
                   </TableCell>
 
-                  <TableCell>
+                  <TableCell className={STACKED.cell} {...STACKED_ROLES.cell}>
                     <Badge variant={getRoleColor(memberRole)}>
                       {RoleIcon && <RoleIcon className="h-3 w-3 mr-1" aria-hidden="true" />}
                       {t(`roles.${memberRole}`)}
                     </Badge>
                   </TableCell>
 
-                  <TableCell>
+                  <TableCell className={`${STACKED.cell} ${STACKED.labelled}`} data-label={`${t('fields.joinedAt')}:`} {...STACKED_ROLES.cell}>
                     <span className="text-sm text-muted-foreground">
                       {formatLocaleRelative(member.joinedAt || member.joined_at, locale)}
                     </span>
                   </TableCell>
 
                   {canManageMembers && (
-                    <TableCell>
+                    <TableCell className={`${STACKED.cell} ${STACKED.last}`} {...STACKED_ROLES.cell}>
                       {!isOwner && !isCurrentUser && (assignableRoles.length > 0 || canRemoveMember || canTransfer) && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" data-cy={`member-actions-${member.id}`}>
+                            <Button variant="ghost" size="icon" aria-label={t('members.actions')} data-cy={`member-actions-${member.id}`}>
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>

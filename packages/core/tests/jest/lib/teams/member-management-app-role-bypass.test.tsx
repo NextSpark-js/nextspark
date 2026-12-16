@@ -176,7 +176,7 @@ const OP_TARGET: Record<Op, { target: string; role?: string }> = {
 
 // The invitation service reached its first query after the permission and hierarchy checks
 const invitationPassedChecks = () =>
-  (mocks.queryOneWithRLS.mock.calls as Array<[string]>).some(([sql]) => sql.includes('FROM "users" WHERE email'))
+  (mocks.queryOneWithRLS.mock.calls as Array<[string]>).some(([sql]) => sql.includes('FROM "users" WHERE lower(email)'))
 
 async function viaAction(op: Op): Promise<boolean> {
   const { target, role } = OP_TARGET[op]

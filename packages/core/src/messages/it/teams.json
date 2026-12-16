@@ -105,6 +105,7 @@
     "you": "(Tu)",
     "joined": "Iscritto {date}",
     "sectionDescription": "Gestisci i membri del team e gli inviti",
+    "actions": "Azioni del membro",
     "name": "Nome",
     "unknown": "Sconosciuto",
     "heading": "Membri ({count})"

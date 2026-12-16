@@ -115,6 +115,7 @@
     "joined": "Se unió {date}",
     "sectionDescription": "Administra los miembros del equipo y las invitaciones",
     "unknown": "Desconocido",
+    "actions": "Acciones del miembro",
     "name": "Nombre",
     "heading": "Miembros ({count})"
   },

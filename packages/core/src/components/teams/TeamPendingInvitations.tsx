@@ -14,6 +14,7 @@ import {
   TableRow
 } from '../ui/table'
 import { Button } from '../ui/button'
+import { STACKED, STACKED_ROLES } from './stacked-table'
 import { Badge } from '../ui/badge'
 import { Skeleton } from '../ui/skeleton'
 import {
@@ -147,47 +148,47 @@ export function TeamPendingInvitations({ teamId }: TeamPendingInvitationsProps) 
       </div>
 
       <div className="border rounded-md">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('fields.email')}</TableHead>
-              <TableHead>{t('invite.roleLabel')}</TableHead>
-              <TableHead>{t('invitations.invitedBy')}</TableHead>
-              <TableHead>{t('invitations.expiresAt')}</TableHead>
-              {canManageInvitations && <TableHead className="w-10"></TableHead>}
+        <Table className={STACKED.table} {...STACKED_ROLES.table}>
+          <TableHeader className={STACKED.head} {...STACKED_ROLES.head}>
+            <TableRow {...STACKED_ROLES.row}>
+              <TableHead {...STACKED_ROLES.header}>{t('fields.email')}</TableHead>
+              <TableHead {...STACKED_ROLES.header}>{t('invite.roleLabel')}</TableHead>
+              <TableHead {...STACKED_ROLES.header}>{t('invitations.invitedBy')}</TableHead>
+              <TableHead {...STACKED_ROLES.header}>{t('invitations.expiresAt')}</TableHead>
+              {canManageInvitations && <TableHead className="w-10" {...STACKED_ROLES.header}><span className="sr-only">{t('invitations.cancel')}</span></TableHead>}
             </TableRow>
           </TableHeader>
-          <TableBody>
+          <TableBody className={STACKED.body} {...STACKED_ROLES.body}>
             {invitations.map((invitation) => {
               const invitationRole = invitation.role as TeamRole
               const RoleIcon = getRoleIcon(invitationRole)
               const isExpired = new Date(invitation.expiresAt) < new Date()
 
               return (
-                <TableRow key={invitation.id} data-cy={`invitation-row-${invitation.id}`}>
-                  <TableCell>
+                <TableRow key={invitation.id} className={STACKED.row} data-cy={`invitation-row-${invitation.id}`} {...STACKED_ROLES.row}>
+                  <TableCell className={`${STACKED.cell} ${STACKED.first}`} {...STACKED_ROLES.cell}>
                     <div className="flex items-center gap-2">
-                      <Mail className="h-4 w-4 text-muted-foreground" />
-                      <span className="font-medium">{invitation.email}</span>
+                      <Mail className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span className="font-medium break-all">{invitation.email}</span>
                     </div>
                   </TableCell>
 
-                  <TableCell>
+                  <TableCell className={STACKED.cell} {...STACKED_ROLES.cell}>
                     <Badge variant={getRoleColor(invitationRole)}>
                       {RoleIcon && <RoleIcon className="h-3 w-3 mr-1" aria-hidden="true" />}
                       {t(`roles.${invitationRole}`)}
                     </Badge>
                   </TableCell>
 
-                  <TableCell>
-                    <span className="text-sm text-muted-foreground">
+                  <TableCell className={`${STACKED.cell} ${STACKED.labelled}`} data-label={`${t('invitations.invitedBy')}:`} {...STACKED_ROLES.cell}>
+                    <span className="text-sm text-muted-foreground break-all">
                       {invitation.inviterName || invitation.inviterEmail}
                     </span>
                   </TableCell>
 
-                  <TableCell>
-                    <div className="flex items-center gap-1">
-                      <Clock className="h-3 w-3 text-muted-foreground" />
+                  <TableCell className={`${STACKED.cell} ${STACKED.labelled}`} data-label={`${t('invitations.expiresAt')}:`} {...STACKED_ROLES.cell}>
+                    <div className="flex items-center gap-1 max-sm:inline-flex">
+                      <Clock className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
                       <span className={`text-sm ${isExpired ? 'text-destructive' : 'text-muted-foreground'}`}>
                         {isExpired
                           ? t('invitations.expired')
@@ -197,10 +198,11 @@ export function TeamPendingInvitations({ teamId }: TeamPendingInvitationsProps) 
                   </TableCell>
 
                   {canManageInvitations && (
-                    <TableCell>
+                    <TableCell className={`${STACKED.cell} ${STACKED.last}`} {...STACKED_ROLES.cell}>
                       <Button
                         variant="ghost"
                         size="icon"
+                        aria-label={t('invitations.cancel')}
                         onClick={() => setCancellingId(invitation.id)}
                         disabled={cancelMutation.isPending}
                         data-cy={`cancel-invitation-${invitation.id}`}
