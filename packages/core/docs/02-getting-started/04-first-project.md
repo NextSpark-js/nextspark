@@ -101,7 +101,7 @@ export const projectEntityConfig: EntityConfig = {
     public: false,    // authenticated users only
     api: true,        // reachable with API keys too
     metadata: false,  // no custom metadata table for this entity
-    shared: false,    // each user sees the projects they created
+    shared: false,    // each user sees only the projects they created (true: everyone in the team sees them all)
   },
   ui: {
     dashboard: { showInMenu: true, showInTopbar: true },
@@ -111,6 +111,12 @@ export const projectEntityConfig: EntityConfig = {
   fields: projectFields,
 }
 ```
+
+**`access.shared`.** Every entity belongs to a team, and a user only reaches the teams they are a member of. Inside a team, `shared: false` adds a filter on the creator: each user lists, reads and edits only the records they created (a personal to-do list; a superadmin or developer is not filtered). `shared: true` removes it: every member of the team sees every record of the team, and what each role may do is still decided by `config/permissions.config.ts` (section 4). Use `true` for data a team works on together (customers, members of a gym, products), `false` for personal data. It does not move records between teams: no setting shows a team's records to another team.
+
+**Field types.** `type` is one of: `text`, `textarea`, `number`, `boolean`, `date`, `datetime`, `email`, `url`, `json`, `select`, `multiselect`, `radio`, `buttongroup`, `tags`, `combobox`, `file`, `image`, `video`, `audio`, `media-library`, `phone`, `rating`, `range`, `doublerange`, `markdown`, `richtext`, `code`, `timezone`, `currency`, `country`, `address`, `user`, and the relation types `relation`, `relation-multi`, `relation-prop`, `relation-prop-multi` and `reference`. Each one's options and the column it needs are in [Field types](../04-entities/04-field-types.md): the type decides the form control, and the column in your migration has to hold its value.
+
+**One entity or two.** Keep one entity while the thing is described by a few values of the same record (a member with a plan, a status and a renewal date). Make a second, related entity when there are many of them per record and each needs its own list, permissions or history: a member has many payments, a project has many invoices. The second entity has its own folder, migration and entry in `config/permissions.config.ts`, and a `relation` field (for example `memberId`, `relation: { entity: 'members', titleField: 'fullName' }`) points to the first, with a `TEXT` column that references it in the migration. See [relationships](../04-entities/05-relationships.md); if the second one only makes sense inside the first (comments, order lines), see [child entities](../04-entities/06-child-entities.md).
 
 The table name, the API path (`/api/v1/projects`) and the translation namespace all come from `slug`. There is no registry file to edit: the entity registry is generated from `entities/*/*.config.ts`. With `pnpm dev` running it regenerates when you save (the log says `Generated src/app ...`); without it, `pnpm build` or `pnpm exec nextspark prepare` does it.
 
