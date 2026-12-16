@@ -150,11 +150,11 @@ jobs:
           # one public row for the archive to list: anonymous reads see only published rows, which the starter's tasks do not allow (status check), so the fixture lifts it; foreign keys are off for the session
           after-migrate: ${{ matrix.publicArchive && 'PGPASSWORD=postgres psql -h localhost -U dbuser -d app -v ON_ERROR_STOP=1 -c "SET session_replication_role = replica; ALTER TABLE tasks DROP CONSTRAINT tasks_status_check; INSERT INTO tasks (\"userId\", \"teamId\", title, status) VALUES (''u'', ''t'', ''CI task'', ''published'')"' || '' }}
 
-      # The archive is a page of its own at /tasks (prerendered, not rendered on each request) and nothing is served below it
       - name: Check /blog is prerendered
         if: matrix.blogPrerendered
         run: grep -E '^[├└┌] ○ /blog( |$)' "$RUNNER_TEMP/build.log"
 
+      # The archive is a page of its own at /tasks (prerendered, not rendered on each request) and nothing is served below it
       - name: Check the archive with no base path
         if: matrix.publicArchive
         run: |
