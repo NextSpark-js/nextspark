@@ -1,57 +1,57 @@
-# Introducción al Sistema de Entidades
+# Introduction to the Entity System
 
-## ¿Qué es el Sistema de Entidades?
+## What Is the Entity System?
 
-El sistema de entidades es una arquitectura **config-driven** inspirada en WordPress que permite crear, gestionar y mantener modelos de datos completos mediante archivos de configuración. En lugar de escribir código boilerplate para cada nueva funcionalidad, defines la estructura y comportamiento de tus entidades en archivos TypeScript, y el sistema genera automáticamente toda la infraestructura necesaria.
+The entity system is a **config-driven** architecture, inspired by WordPress, that lets you create, manage and maintain complete data models through configuration files. Instead of writing boilerplate code for every new feature, you define the structure and behavior of your entities in TypeScript files, and the system generates all the necessary infrastructure automatically.
 
-## Filosofía: Configuración sobre Código
+## Philosophy: Configuration over Code
 
-### El Problema Tradicional
+### The Traditional Problem
 
-En el desarrollo web tradicional, crear una nueva entidad de datos requiere trabajo repetitivo en múltiples capas:
+In traditional web development, creating a new data entity requires repetitive work across several layers:
 
 ```typescript
-// ❌ Enfoque Tradicional: ~10 horas de desarrollo
+// ❌ Traditional approach: ~10 hours of development
 
-// 1. Definir el modelo TypeScript (30 min)
+// 1. Define the TypeScript model (30 min)
 interface Product {
   id: string
   name: string
   price: number
-  // ... más campos
+  // ... more fields
 }
 
-// 2. Crear endpoints API (2-3 horas)
+// 2. Create API endpoints (2-3 hours)
 // api/products/route.ts
 // api/products/[id]/route.ts
 
-// 3. Implementar componentes UI (3-4 horas)
+// 3. Implement UI components (3-4 hours)
 // ProductList.tsx, ProductForm.tsx, ProductDetail.tsx
 
-// 4. Agregar validación (1 hora)
-// Schemas Zod manuales
+// 4. Add validation (1 hour)
+// Hand-written Zod schemas
 
-// 5. Configurar permisos (1 hora)
-// Lógica de autorización en cada endpoint
+// 5. Configure permissions (1 hour)
+// Authorization logic in every endpoint
 
-// 6. Integrar en navegación (30 min)
-// Actualizar menús, rutas, etc.
+// 6. Integrate into the navigation (30 min)
+// Update menus, routes, etc.
 
-// TOTAL: ~10 horas por entidad
+// TOTAL: ~10 hours per entity
 ```
 
-### La Solución: Config-Driven Entities
+### The Solution: Config-Driven Entities
 
-Con el sistema de entidades, todo esto se reduce a un archivo de configuración:
+With the entity system, all of this comes down to one configuration file:
 
 ```typescript
-// ✅ Enfoque Config-Driven: ~15 minutos
+// ✅ Config-driven approach: ~15 minutes
 
 import { CheckSquare } from 'lucide-react'
 import type { EntityConfig } from '@nextsparkjs/core/lib/entities/types'
 
 export const productEntityConfig: EntityConfig = {
-  // Identificación básica
+  // Basic identification
   slug: 'products',
   enabled: true,
   names: {
@@ -60,7 +60,7 @@ export const productEntityConfig: EntityConfig = {
   },
   icon: CheckSquare,
   
-  // Control de acceso
+  // Access control
   access: {
     public: false,
     api: true,
@@ -68,7 +68,7 @@ export const productEntityConfig: EntityConfig = {
     shared: false
   },
   
-  // Configuración UI
+  // UI configuration
   ui: {
     dashboard: {
       showInMenu: true,
@@ -87,10 +87,10 @@ export const productEntityConfig: EntityConfig = {
     }
   },
   
-  // Permisos - definidos centralmente en permissions.config.ts
-  // Ver: config/permissions.config.ts → entities.products
+  // Permissions - defined centrally in permissions.config.ts
+  // See: config/permissions.config.ts → entities.products
   
-  // Internacionalización
+  // Internationalization
   i18n: {
     fallbackLocale: 'en',
     loaders: {
@@ -99,7 +99,7 @@ export const productEntityConfig: EntityConfig = {
     }
   },
   
-  // Campos de la entidad
+  // The entity's fields
   fields: [
     {
       name: 'name',
@@ -139,104 +139,106 @@ export const productEntityConfig: EntityConfig = {
         readOnly: false
       }
     }
-    // ... más campos
+    // ... more fields
   ]
 }
 ```
 
-**El sistema automáticamente genera:**
+**The system automatically generates:**
 
-- ✅ Endpoints API REST completos (`/api/v1/products`)
-- ✅ Componentes UI reutilizables (lista, formulario, detalle)
-- ✅ Validación de datos con Zod
-- ✅ Sistema de permisos integrado
-- ✅ Navegación dinámica en el dashboard
-- ✅ Soporte de metadata para campos dinámicos
-- ✅ Internacionalización completa
-- ✅ Queries SQL optimizadas con RLS
-- ✅ **System Fields implícitos** (`createdAt`, `updatedAt`) - siempre disponibles sin declararlos
+- ✅ Complete REST API endpoints (`/api/v1/products`)
+- ✅ Reusable UI components (list, form, detail)
+- ✅ Data validation with Zod
+- ✅ Integrated permissions system
+- ✅ Dynamic navigation in the dashboard
+- ✅ Metadata support for dynamic fields
+- ✅ Complete internationalization
+- ✅ SQL queries with RLS
+- ✅ **Implicit system fields** (`createdAt`, `updatedAt`) - always available without declaring them
 
-## Arquitectura: 5 Secciones Lógicas
+The database table and its migration are yours to write (see the [Quick Start](./02-quick-start.md)); the rest comes from the configuration.
 
-El sistema está diseñado alrededor de **5 secciones lógicas** que definen completamente una entidad:
+## Architecture: 5 Logical Sections
 
-### 1. Identificación Básica
+The system is designed around **5 logical sections** that fully define an entity:
 
-Define el nombre, slug (URL) e icono de la entidad.
+### 1. Basic Identification
+
+Defines the entity's name, slug (URL) and icon.
 
 ```typescript
 {
-  slug: 'tasks',           // Single source of truth - deriva todo lo demás
-  enabled: true,           // Entidad activa/inactiva
+  slug: 'tasks',           // Single source of truth - everything else derives from it
+  enabled: true,           // Active/inactive entity
   names: {
-    singular: 'task',      // Nombre singular
-    plural: 'Tasks'        // Nombre plural
+    singular: 'task',      // Singular name
+    plural: 'Tasks'        // Plural name
   },
-  icon: CheckSquare        // Icono de Lucide React
+  icon: CheckSquare        // Lucide React icon
 }
 ```
 
-**Derivaciones Automáticas del Slug:**
-- `tableName`: `tasks` (nombre de tabla en BD)
-- `metaTableName`: `tasks_metas` (tabla de metadata)
-- `apiPath`: `/api/v1/tasks` (endpoint API)
-- `i18nNamespace`: `tasks` (namespace de traducciones)
+**Automatic derivations from the slug:**
+- `tableName`: `tasks` (database table name)
+- `metaTableName`: `tasks_metas` (metadata table)
+- `apiPath`: `/api/v1/tasks` (API endpoint)
+- `i18nNamespace`: `tasks` (translation namespace)
 
-### 2. Control de Acceso y Alcance
+### 2. Access and Scope Control
 
-Define quién puede acceder y cómo se comporta la entidad.
+Defines who can access the entity and how it behaves.
 
 ```typescript
 {
   access: {
-    public: false,         // ¿Accesible sin autenticación?
-    api: true,             // ¿Tiene API externa con API keys?
-    metadata: true,        // ¿Soporta campos metadata dinámicos?
-    shared: false          // ¿Compartida entre usuarios? (sin filtro userId)
+    public: false,         // Accessible without authentication?
+    api: true,             // External API with API keys?
+    metadata: true,        // Supports dynamic metadata fields?
+    shared: false          // Shared between users? (no userId filter)
   }
 }
 ```
 
-**Casos de RLS (Row-Level Security):**
-- `shared: false` → Solo el usuario owner ve sus registros
-- `shared: true` → Todos los usuarios autenticados ven todos los registros
-- `public: true` → Usuarios anónimos pueden leer (con RLS apropiado)
+**RLS (Row-Level Security) cases:**
+- `shared: false` → only the owner user sees their records
+- `shared: true` → every authenticated user sees every record
+- `public: true` → anonymous users can read (with appropriate RLS)
 
-### 3. Características de UI/UX
+### 3. UI/UX Features
 
-Controla cómo se muestra y comporta en la interfaz.
+Controls how the entity is shown and behaves in the interface.
 
 ```typescript
 {
   ui: {
     dashboard: {
-      showInMenu: true,      // Aparece en navegación del dashboard
-      showInTopbar: true,    // Aparece en quick-create dropdown
-      filters: [             // Filtros URL-sincronizados (opcional)
+      showInMenu: true,      // Appears in the dashboard navigation
+      showInTopbar: true,    // Appears in the quick-create dropdown
+      filters: [             // URL-synced filters (optional)
         { field: 'status', type: 'multiSelect' },
         { field: 'priority', type: 'multiSelect' }
       ]
     },
     public: {
-      hasArchivePage: false, // Tiene página pública de listado
-      hasSinglePage: false   // Tiene página pública de detalle
+      hasArchivePage: false, // Has a public list page
+      hasSinglePage: false   // Has a public detail page
     },
     features: {
-      searchable: true,      // Incluida en búsqueda global
-      sortable: true,        // Permite ordenar en listas
-      filterable: true,      // Permite filtrar (requerido para ui.dashboard.filters)
-      bulkOperations: true,  // Operaciones en lote
-      importExport: false    // Import/Export CSV
+      searchable: true,      // Included in global search
+      sortable: true,        // Sorting allowed in lists
+      filterable: true,      // Filtering allowed (required for ui.dashboard.filters)
+      bulkOperations: true,  // Bulk operations
+      importExport: false    // CSV import/export
     }
   }
 }
 ```
 
-**Filtros URL-sincronizados:** Las opciones del filtro se derivan de `field.options`. Las URLs son compartibles (ej: `/dashboard/tasks?status=todo,in-progress&priority=high`).
+**URL-synced filters:** the filter options are derived from `field.options`. The URLs are shareable (e.g. `/dashboard/tasks?status=todo,in-progress&priority=high`).
 
-### 4. Sistema de Permisos
+### 4. Permissions System
 
-Los permisos de entidades se definen **centralmente** en `permissions.config.ts`:
+Entity permissions are defined **centrally** in `permissions.config.ts`:
 
 ```typescript
 // config/permissions.config.ts
@@ -252,21 +254,21 @@ export const PERMISSIONS_CONFIG_OVERRIDES: ThemePermissionsConfig = {
 }
 ```
 
-**Roles Disponibles:**
-- `owner` - Dueño del equipo con control total (nivel 100)
-- `admin` - Administrador con permisos amplios (nivel 50)
-- `member` - Miembro con permisos estándar (nivel 10)
-- `viewer` - Solo lectura (nivel 1)
-- Roles personalizados definidos en `permissions.config.ts → roles`
+**Available roles:**
+- `owner` - team owner with full control (level 100)
+- `admin` - administrator with broad permissions (level 50)
+- `member` - member with standard permissions (level 10)
+- `viewer` - read only (level 1)
+- Custom roles defined in `permissions.config.ts → roles`
 
-### 5. Internacionalización
+### 5. Internationalization
 
-Soporte multiidioma integrado.
+Built-in multi-language support.
 
 ```typescript
 {
   i18n: {
-    fallbackLocale: 'en',  // Idioma por defecto
+    fallbackLocale: 'en',  // Default language
     loaders: {
       es: () => import('./messages/es.json'),
       en: () => import('./messages/en.json')
@@ -275,158 +277,158 @@ Soporte multiidioma integrado.
 }
 ```
 
-## Características Principales
+## Main Features
 
 ### Config-Driven Development
 
-- **Una sola fuente de verdad**: El archivo de configuración define TODO
-- **Cero boilerplate**: No necesitas escribir código repetitivo
-- **Cambios instantáneos**: Modifica la config y todo se actualiza automáticamente
-- **Type-safe**: TypeScript garantiza consistencia en toda la app
+- **A single source of truth**: the configuration file defines EVERYTHING
+- **Zero boilerplate**: you do not need to write repetitive code
+- **Instant changes**: change the config and everything updates automatically
+- **Type-safe**: TypeScript guarantees consistency across the app
 
-### Generación Automática
+### Automatic Generation
 
-El sistema genera automáticamente:
+The system automatically generates:
 
-1. **APIs REST completas** con autenticación dual (sesión + API key)
-2. **Componentes UI universales** (EntityListWrapper, EntityFormWrapper, EntityDetailWrapper)
-3. **Validación de datos** con Zod schemas
-4. **Queries SQL optimizadas** con soporte RLS
-5. **Sistema de permisos** integrado en cada operación
-6. **Navegación dinámica** en el dashboard
-7. **Soporte de metadata** para campos extensibles
+1. **Complete REST APIs** with dual authentication (session + API key)
+2. **Universal UI components** (EntityListWrapper, EntityFormWrapper, EntityDetailWrapper)
+3. **Data validation** with Zod schemas
+4. **SQL queries** with RLS support
+5. **A permissions system** integrated into every operation
+6. **Dynamic navigation** in the dashboard
+7. **Metadata support** for extensible fields
 
-### Seguridad por Defecto
+### Secure by Default
 
-- **Row-Level Security (RLS)**: Aislamiento de datos por usuario en PostgreSQL
-- **Validación automática**: Todos los inputs son validados
-- **Permisos granulares**: Control por rol en cada operación
-- **API Keys scoped**: APIs externas con permisos configurables
+- **Row-Level Security (RLS)**: data isolation in PostgreSQL
+- **Automatic validation**: every input is validated
+- **Granular permissions**: control by role on every operation
+- **Scoped API keys**: external APIs with configurable permissions
 
-### Performance Optimizado
+### Server-Side Lists
 
-- **Queries eficientes**: SQL optimizado con índices automáticos
-- **Metadata en 1 query**: Merge inteligente de datos principales + metadata
-- **Caching inteligente**: Registry con pre-loading en el dashboard
-- **Componentes optimizados**: Wrappers con manejo eficiente de estados
+- **One page at a time**: the dashboard list asks the server for a single page (`ui.dashboard.pageSize`), with search, filters and sorting applied on the server
+- **Registries generated ahead of time**: the entity registry is generated from the configuration files (`pnpm dev` regenerates it on save; `pnpm build` and `nextspark prepare` do it too)
 
-## Casos de Uso Ideales
+## Ideal Use Cases
 
-### ✅ Perfecto Para
+### ✅ Perfect For
 
-- **Entidades CRUD estándar**: Productos, clientes, pedidos, tareas
-- **Admin panels**: Gestión de usuarios, configuraciones
-- **Content management**: Posts, páginas, media
-- **Business workflows**: Tickets, proyectos, leads
-- **Multi-tenant apps**: Datos aislados por usuario/organización
+- **Standard CRUD entities**: products, customers, orders, tasks
+- **Admin panels**: user management, settings
+- **Content management**: posts, pages, media
+- **Business workflows**: tickets, projects, leads
+- **Multi-tenant apps**: data isolated by user/team
 
-### ⚠️ Considerar Alternativas Para
+### ⚠️ Consider Alternatives For
 
-- **Lógica de negocio muy compleja**: Mejor implementación custom
-- **Features en tiempo real**: Chat, notificaciones live
-- **Visualizaciones complejas**: Dashboards, analytics avanzados
-- **Procesamiento de archivos pesado**: Conversiones, transformaciones
+- **Very complex business logic**: a custom implementation is better
+- **Real-time features**: chat, live notifications
+- **Complex visualizations**: dashboards, advanced analytics
+- **Heavy file processing**: conversions, transformations
 
-## Comparación
+## Comparison
 
-| Aspecto | Desarrollo Tradicional | Sistema de Entidades |
+| Aspect | Traditional Development | Entity System |
 |---------|------------------------|----------------------|
-| Archivos a crear | Varios (esquema, rutas, servicio, formularios, tests) | 1 archivo de config |
-| Mantenimiento | Múltiples archivos | Un solo archivo |
-| Consistencia | Manual (propensa a errores) | Automática, derivada del config |
+| Files to create | Several (schema, routes, service, forms, tests) | 1 config file |
+| Maintenance | Multiple files | A single file |
+| Consistency | Manual (error-prone) | Automatic, derived from the config |
 
-## Ejemplo Real: Tasks Entity
+## A Real Example: the Tasks Entity
 
-El proyecto incluye una implementación completa de referencia en:
+A project created from the starter template includes a complete reference implementation in:
 
-- **Configuración**: `entities/tasks/tasks.config.ts`
-- **Campos**: `entities/tasks/tasks.fields.ts`
-- **Tipos**: `entities/tasks/tasks.types.ts`
+- **Configuration**: `entities/tasks/tasks.config.ts`
+- **Fields**: `entities/tasks/tasks.fields.ts`
+- **Types**: `entities/tasks/tasks.types.ts`
 - **Service**: `entities/tasks/tasks.service.ts`
-- **Traducciones**: `entities/tasks/messages/`
-- **UI en Dashboard**: `templates/dashboard/(main)/tasks/`
+- **Translations**: `entities/tasks/messages/`
+- **Migrations**: `entities/tasks/migrations/`
+- **Dashboard UI**: none to write, core generates the `/dashboard/tasks` screens
 
-Esta entidad de tareas demuestra:
-- Configuración completa de 5 secciones
-- 15+ campos de diferentes tipos
-- Relaciones con otras entidades (clients, users)
-- Metadata para campos extensibles
-- Permisos por rol
-- UI completamente funcional
+This tasks entity demonstrates:
+- A complete configuration of the 5 sections
+- 8 fields of different types (text, textarea, select, tags, date, number, boolean)
+- Metadata for extensible fields
+- Permissions by role (`config/permissions.config.ts`)
+- A fully working UI
 
-## Próximos Pasos
+## Next Steps
 
-1. **[Quick Start](./02-quick-start.md)** - Crea tu primera entidad en 15 minutos
-2. **[Configuration Reference](./03-configuration-reference.md)** - Referencia completa de EntityConfig
-3. **[Field Types](./04-field-types.md)** - Todos los tipos de campo disponibles
-4. **[Examples](./12-examples.md)** - Ejemplos completos listos para usar
+1. **[Quick Start](./02-quick-start.md)** - Create your first entity in 15 minutes
+2. **[Configuration Reference](./03-configuration-reference.md)** - Complete EntityConfig reference
+3. **[Field Types](./04-field-types.md)** - All the available field types
+4. **[Examples](./12-examples.md)** - Complete, ready-to-use examples
 
-## System Fields (Campos Implícitos)
+## System Fields (Implicit Fields)
 
-El sistema incluye **campos implícitos** que NO necesitas declarar en tu configuración de `fields`. Estos campos son manejados automáticamente:
+The system includes **implicit fields** that you do NOT need to declare in your `fields` configuration. These fields are handled automatically:
 
-| Campo | Tipo | Descripción |
+| Field | Type | Description |
 |-------|------|-------------|
-| `id` | UUID | Identificador único (auto-generado) |
-| `createdAt` | TIMESTAMPTZ | Fecha de creación del registro |
-| `updatedAt` | TIMESTAMPTZ | Fecha de última modificación |
-| `userId` | UUID | Usuario propietario del registro |
-| `teamId` | UUID | Equipo para aislamiento de datos |
+| `id` | TEXT (a generated UUID string) | Unique identifier (auto-generated) |
+| `createdAt` | TIMESTAMPTZ | When the record was created |
+| `updatedAt` | TIMESTAMPTZ | When the record was last modified |
+| `userId` | TEXT | User that owns the record |
+| `teamId` | TEXT | Team, for data isolation |
 
-Estos campos:
-- **Siempre existen** en la base de datos (definidos en migraciones)
-- **Siempre se incluyen** en las respuestas de la API
-- **Siempre disponibles** para ordenamiento en componentes frontend
-- **Nunca aparecen** en formularios (manejados por la DB)
+These fields:
+- **Always exist** in the database (defined in migrations)
+- **Are always included** in API responses
+- **Are always available** for sorting in frontend components
+- **Never appear** in forms (managed by the database)
 
-> 📁 Ver implementación en `core/lib/entities/system-fields.ts`
+> 📁 See the implementation in `packages/core/src/lib/entities/system-fields.ts`
 
-## Estructura de Archivos por Entidad
+## File Structure per Entity
 
-Cada entidad del tema tiene una estructura estándar de **4 archivos principales**:
+Every entity of a project follows a standard structure built around **4 main files**:
 
 ```text
 entities/[entity]/
-├── [entity].config.ts      # Configuración principal (slug, access, ui, permissions, i18n)
-├── [entity].fields.ts      # Definición de campos (name, type, display, api)
-├── [entity].types.ts       # Tipos TypeScript específicos de la entidad
-├── [entity].service.ts     # Service con métodos de acceso a datos
-├── messages/               # Traducciones (i18n)
+├── [entity].config.ts      # Main configuration (slug, access, ui, i18n)
+├── [entity].fields.ts      # Field definitions (name, type, display, api)
+├── [entity].types.ts       # Entity-specific TypeScript types
+├── [entity].service.ts     # Service with data access methods
+├── messages/               # Translations (i18n)
 │   ├── en.json
 │   └── es.json
-├── migrations/             # Migraciones SQL (opcional)
-└── components/             # Componentes UI específicos (opcional)
+├── migrations/             # SQL migrations (the entity's tables)
+└── components/             # Entity-specific UI components (optional)
 ```
 
-### Archivos Requeridos
+### Required Files
 
-| Archivo | Propósito | Requerido |
+| File | Purpose | Required |
 |---------|-----------|-----------|
-| `[entity].config.ts` | Define identificación, acceso, UI, permisos, i18n | ✅ Sí |
-| `[entity].fields.ts` | Define los campos y su comportamiento | ✅ Sí |
-| `[entity].types.ts` | Tipos TypeScript para type safety | ✅ Sí |
-| `[entity].service.ts` | Métodos de acceso a datos (queries) | ✅ Sí |
-| `messages/` | Traducciones de la entidad | ✅ Sí |
+| `[entity].config.ts` | Defines identification, access, UI, i18n | ✅ Yes |
+| `[entity].fields.ts` | Defines the fields and their behavior (the config imports it; the array could also live in the config itself) | ✅ By convention |
+| `migrations/` | SQL migrations of the entity's table (and its `_metas` table) | ✅ Yes, the system does not create tables |
 
-### Archivos Opcionales
+### Recommended and Optional Files
 
-| Archivo | Propósito | Cuándo Usar |
+| File | Purpose | When to Use |
 |---------|-----------|-------------|
-| `migrations/` | Migraciones SQL de la entidad | Si la entidad requiere tablas nuevas |
-| `components/` | Componentes UI específicos | Si necesitas UI custom (headers, cards, etc.) |
+| `[entity].types.ts` | TypeScript types for your own code | When you write a service or custom routes |
+| `[entity].service.ts` | Data access methods (queries) | Only for your own code; the generated API and screens do not use it |
+| `messages/` | The entity's translations | To show the entity in the user's language (without them the config's texts are shown) |
+| `components/` | Entity-specific UI components | If you need custom UI (headers, cards, etc.) |
+
+The entity's permissions are not in this folder: they go in `config/permissions.config.ts`.
 
 ## Entity Services
 
-Los **Entity Services** son clases estáticas que encapsulan la lógica de acceso a datos, separando las queries SQL de los templates y componentes.
+**Entity Services** are static classes that encapsulate data access logic, keeping SQL queries out of templates and components.
 
-### ¿Por qué usar Services?
+### Why Use Services?
 
-- **Separación de concerns**: Templates solo renderizan, services manejan datos
-- **Reutilización**: Mismas queries desde Server Components, API routes, etc.
-- **Type Safety**: Tipos específicos para cada contexto (público vs autenticado)
-- **Testability**: Fácil de mockear en tests
+- **Separation of concerns**: templates only render, services handle data
+- **Reuse**: the same queries from Server Components, API routes, etc.
+- **Type safety**: specific types for each context (public vs authenticated)
+- **Testability**: easy to mock in tests
 
-### Patrón de Service
+### Service Pattern
 
 ```typescript
 // entities/posts/posts.service.ts
@@ -435,29 +437,29 @@ import { query, queryOne, queryOneWithRLS } from '@nextsparkjs/core/lib/db'
 import type { PostPublic, PostMetadata } from './posts.types'
 
 export class PostsService {
-  // === PÚBLICOS (sin RLS) ===
+  // === PUBLIC (no RLS) ===
 
   /**
    * Get published post by slug
    */
   static async getPublishedBySlug(slug: string): Promise<PostPublic | null> {
-    // Query sin RLS para acceso público
+    // Query without RLS for public access
     return queryOne<PostPublic>('SELECT ... WHERE slug = $1', [slug])
   }
 
-  // === AUTENTICADOS (con RLS) ===
+  // === AUTHENTICATED (with RLS) ===
 
   /**
    * Get post by ID (requires authentication)
    */
   static async getById(id: string, userId: string): Promise<PostPublic | null> {
-    // Query con RLS para dashboard
+    // Query with RLS for the dashboard
     return queryOneWithRLS<PostPublic>('SELECT ... WHERE id = $1', [id], userId)
   }
 }
 ```
 
-### Uso en Templates
+### Use in Templates
 
 ```typescript
 // templates/(public)/blog/[slug]/page.tsx
@@ -472,17 +474,19 @@ export default async function BlogPost({ params }: PageProps) {
 }
 ```
 
-> 📖 **Ver más**: [Service Layer](../10-backend/05-service-layer.md) para patrones avanzados y best practices.
+> 📖 **See more**: [Service Layer](../10-backend/05-service-layer.md) for advanced patterns and best practices.
 
-## Recursos Adicionales
+## Additional Resources
 
-- **Tipos TypeScript**: `core/lib/entities/types.ts` - Definiciones completas
-- **System Fields**: `core/lib/entities/system-fields.ts` - Campos implícitos del sistema
-- **Registry System**: `core/lib/entities/registry.ts` - Sistema central de registro
-- **Wrappers UI**: `core/components/entities/wrappers/` - Componentes reutilizables
-- **API**: `core/lib/api/entity/generic-handler.ts` - Endpoints de entidades
-- **Service Pattern**: `core/lib/services/user.service.ts` - Ejemplo de service en core
+Paths are relative to the `@nextsparkjs/core` package source (`packages/core/src` in the monorepo):
+
+- **TypeScript types**: `lib/entities/types.ts` - Complete definitions
+- **System fields**: `lib/entities/system-fields.ts` - The system's implicit fields
+- **Registry system**: `lib/entities/registry.ts` - The central registry
+- **UI wrappers**: `components/entities/wrappers/` - Reusable components
+- **API**: `lib/api/entity/generic-handler.ts` - Entity endpoints
+- **Service pattern**: `lib/services/user.service.ts` - An example service in core
 
 ---
 
-> 💡 **Tip**: El sistema de entidades está diseñado para ser incremental. Puedes empezar con una configuración básica y agregar características avanzadas gradualmente según las necesites.
+> 💡 **Tip**: the entity system is designed to be incremental. You can start with a basic configuration and add advanced features gradually as you need them.
