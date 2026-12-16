@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The invitations sent to you show in the teams settings, with Accept and Decline.** `/dashboard/settings/teams` lists, above the teams, each pending invitation with its team, role, who invited you and when it expires. Accept joins the team and updates the list and the team selector without a reload; Decline asks first; an expired invitation can only be declined; a failed answer shows its reason next to the invitation. Nothing shows when there are none or in single-user mode, and no other page of the dashboard asks for them. The component is `TeamInvitationsForYou` in `components/teams`; a project that copied the page of teams adds `{canInvite && <TeamInvitationsForYou />}` above its teams card.
 
 ### Fixed
+- **The invitation email is written in the invitee's language.** It always used the project's default language. It now uses the language of the invitee's account when they have one, else the inviter's, else the default, always one the project supports; both accounts come from one read that the invitation already made, and only the language leaves it.
+
 - **Accepting an invitation from the hook refreshes the teams.** `useTeamInvitations` invalidated a query key that nothing reads; it now invalidates the one of the teams context, so the new team shows in the list and the selector.
 
 - **The invitation page says when its link was already accepted or declined.** An accepted invitation shows "Invitation already accepted" with a link to the teams for a signed-in user and to sign-in (which returns to the teams) for a visitor; a declined one shows "Invitation declined". Neither names the team or the person. The texts are in the six languages of the catalog.

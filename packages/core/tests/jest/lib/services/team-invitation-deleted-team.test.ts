@@ -1,10 +1,12 @@
 /**
  * Creating an invitation for a team that was deleted meanwhile (#314): no pending row is left behind.
  */
+const mockQueryWithRLS = jest.fn()
 const mockQueryOneWithRLS = jest.fn()
 const mockMutateWithRLS = jest.fn()
 
 jest.mock('@/core/lib/db', () => ({
+  queryWithRLS: (...args: unknown[]) => mockQueryWithRLS(...args),
   queryOneWithRLS: (...args: unknown[]) => mockQueryOneWithRLS(...args),
   mutateWithRLS: (...args: unknown[]) => mockMutateWithRLS(...args),
 }))
@@ -27,6 +29,7 @@ const params = {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockQueryWithRLS.mockResolvedValue([])
   mockQueryOneWithRLS.mockImplementation(async (sql: string) => (sql.includes('FROM "teams"') ? { id: 'team-1', name: 'Acme' } : null))
 })
 

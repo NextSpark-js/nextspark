@@ -48,3 +48,27 @@ test('an address in another case is the same address: pending invitations, membe
   assert.equal(await count(`lower(email) = 'new@example.test'`), 1)
   assert.equal(await count(`email <> lower(email)`), 1) // the row that was stored with capitals, untouched
 })
+
+test('the invitation email is in the invitee\'s language if they have an account, else the inviter\'s, else the default', { skip: !HAS_POSTGRES && 'initdb/pg_ctl not on PATH', timeout: 300000 }, async t => {
+  const { owner, appUrl, ownerUrl } = await cutoverDatabase(t)
+  await owner.query(`
+    INSERT INTO users (id, email, name, role, "emailVerified", language) VALUES
+      ('uo', 'o@example.test', 'Owner', 'member', true, 'fr'),
+      ('uo2', 'o2@example.test', 'Owner Two', 'member', true, 'xx'),
+      ('ues', 'es@example.test', 'Spanish', 'member', true, 'es'),
+      ('uxx', 'xx@example.test', 'Unknown', 'member', true, 'xx');
+    INSERT INTO teams (id, name, slug, "ownerId") VALUES ('team-1', 'Team', 'team-1', 'uo'), ('team-2', 'Team 2', 'team-2', 'uo2');
+    INSERT INTO team_members (id, "teamId", "userId", role) VALUES ('m-uo', 'team-1', 'uo', 'owner'), ('m-uo2', 'team-2', 'uo2', 'owner');
+  `)
+  const key = await apiKey(owner, 'uo')
+  const key2 = await apiKey(owner, 'uo2')
+  const invite = (teamId: string, k: typeof key, email: string) => ({ method: 'POST' as const, path: `/api/v1/teams/${teamId}/members`, key: k, body: { email, role: 'member' } })
+  const results = runSteps(appUrl, ownerUrl, [
+    invite('team-1', key, 'es@example.test'), // the invitee's account: es, over the inviter's fr
+    invite('team-1', key, 'nobody@example.test'), // no account: the inviter's fr
+    invite('team-1', key, 'xx@example.test'), // an account with a language that is not supported: the inviter's fr
+    invite('team-2', key2, 'nobody@example.test'), // no account, and an inviter with an unsupported language: the default
+  ])
+  assert.deepEqual(results.map(r => r.status), [201, 201, 201, 201], JSON.stringify(results.map(r => r.body)))
+  assert.deepEqual(results.map(r => r.mails[0].locale), ['es', 'fr', 'fr', 'en'])
+})

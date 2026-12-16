@@ -8,7 +8,7 @@
  * @module TeamInvitationService
  */
 
-import { queryOneWithRLS, mutateWithRLS } from '../db'
+import { queryOneWithRLS, queryWithRLS, mutateWithRLS } from '../db'
 import { checkRateLimit } from '../api/rate-limit'
 import { RATE_LIMITS } from '../api/keys'
 import { inviteMemberSchema } from '../teams/schema'
@@ -85,11 +85,21 @@ export class TeamInvitationService {
       }
     }
 
-    const existingUser = await queryOneWithRLS<{ id: string }>(
-      'SELECT id FROM "users" WHERE lower(email) = $1',
-      [email],
-      actor.id
+    // One read for the invitee's account, if there is one, and the inviter's: the email is written in the language of the
+    // first of them that has a supported one
+    const people = await queryWithRLS<{ id: string; email: string; language: string | null }>(
+      'SELECT id, lower(email) AS email, language FROM "users" WHERE lower(email) = $1 OR id = $2',
+      [email, actor.id],
+      actor.id,
+      // Service connection, after the permission check: the select policy of users shows a person themselves and their
+      // teammates, and the invitee's account (for its language and for the member check) is usually neither. Only the
+      // language leaves this read, and the answer to the inviter is the same as before: member or not.
+      { service: true }
     )
+    const existingUser = people.find(person => person.email === email)
+    const emailLocale = [existingUser, people.find(person => person.id === actor.id)]
+      .map(person => person?.language)
+      .find(language => language && I18N_CONFIG.supportedLocales.includes(language)) ?? I18N_CONFIG.defaultLocale
     if (existingUser) {
       const existingMember = await queryOneWithRLS<{ id: string }>(
         'SELECT id FROM "team_members" WHERE "teamId" = $1 AND "userId" = $2',
@@ -171,7 +181,7 @@ export class TeamInvitationService {
           expiresIn: '7 days',
           appName: process.env.NEXT_PUBLIC_APP_NAME || APP_NAME,
         },
-        I18N_CONFIG.defaultLocale
+        emailLocale
       )
 
       const sent = await emailProvider.send({ to: email, subject: emailContent.subject, html: emailContent.html })
