@@ -103,3 +103,19 @@ describe('the language of the invitation email', () => {
     expect(mockQueryWithRLS).toHaveBeenCalledTimes(1)
   })
 })
+
+// The "expires in" of the email is the number of days written in the language of the email
+describe('the expiry written in the email', () => {
+  const expiresIn = async (language: string) => {
+    mockQueryWithRLS.mockResolvedValue([{ id: 'owner-1', email: 'o@example.test', language }])
+    mockMutateWithRLS.mockResolvedValue({ rows: [{ id: 'inv-1', token: 't' }], rowCount: 1 })
+    await TeamInvitationService.create(params)
+    return mockSendEmail.mock.calls[0][0].expiresIn
+  }
+
+  it('says 7 days in English and 7 días in Spanish', async () => {
+    expect(await expiresIn('en')).toBe('7 days')
+    mockSendEmail.mockClear()
+    expect(await expiresIn('es')).toBe('7 días')
+  })
+})

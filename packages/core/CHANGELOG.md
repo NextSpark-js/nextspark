@@ -193,6 +193,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The invitation email writes the expiry and the role in its own language.** The expiry is the number of days for the language of the email ("7 días", "7 days") and the role is the text of the teams catalog in that language; a role of the project's own, with no text, is written as it is.
+
+- **The stacked rows of the members and pending tables keep a side margin on a phone.** Below 640 px a row has `px-3`, so the tables at 320 px no longer touch the edges.
+
+- **The "expired" text of an invitation is readable in dark mode.** It uses `text-destructive` with `dark:text-red-400` in the invitations sent to you and in the pending invitations of a team.
+
+- **Accepting an invitation fetches the teams once, and the invitation screen keeps the focus and speaks the language of the page.** `useTeamInvitations` returns the promise of the teams' refetch, so the screen no longer asks the teams context to refresh; the focus returns to the button that opened the decline dialog, and to Accept after a failed accept; with no network the message is the catalog's `errors.TEAM_INVITATION_ACCEPT_FAILED` or `errors.TEAM_INVITATION_DECLINE_FAILED`, not the browser's; the card is a labelled `region`.
+
+- **A failed answer to an invitation shows its reason and fetches the list again.** The decline dialog closes when the answer fails and the message shows next to the invitation; after a failed accept or decline, `useTeamInvitations` fetches the list again, so an invitation answered elsewhere leaves it; and the invitation page says "Invitation already accepted" when the accept finds the invitation answered meanwhile (`INVITATION_NOT_PENDING`).
+
+- **The invitation page is in the language of the request.** `/accept-invite/:token` is rendered per request in the language of the cookie, the signed-in user's or the browser's `Accept-Language`, and only its own texts (`auth.acceptInvite`) go to the browser; the other pages of the `(auth)` group stay prerendered. The layout's header and footer keep the default language. The view is `AcceptInviteView` in `routes/_internal/accept-invite-view.tsx`.
+
+- **The invitation email writes the expiry and the role in its own language.** The expiry is the number of days for the language of the email ("7 días", "7 days") and the role is the text of `email.teamInvitation.roles` in that language; a role of the project's own, with no text, is written as it is.
+
 - **An accepted or declined invitation link says so after its expiry date.** `GET /api/v1/team-invitations/:token` answers `INVITATION_ACCEPTED` or `INVITATION_DECLINED` whatever the date, and `INVITATION_EXPIRED` for a pending invitation past its date.
 
 - **`/` of a project with no home page of its own answers `307` to `/dashboard` for any client (#724).** Core's default home was a page that called `redirect('/dashboard')`. In a project with one language it was prerendered: `/` answered `200` with `s-maxage=31536000`, no `<main>` and no `<h1>`, and only a browser with JavaScript moved on (a crawler, a link checker or a CDN kept a blank page); with two or more languages it already answered `307`, without the query string. It is now a Route Handler (`(public)/route`) that answers the temporary redirect on the server, with the query string and the basePath kept, no cache headers, no JavaScript and no request-time query. A project with a page of its own at `/` (`templates/(public)/page.tsx`, or the home of any route group) replaces it when `nextspark prepare` plans the app, in `next dev` too. An anonymous visitor still ends at `/login?callbackUrl=/dashboard`.

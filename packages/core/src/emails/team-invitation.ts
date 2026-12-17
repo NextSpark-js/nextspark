@@ -18,6 +18,9 @@ export default async function teamInvitation(
   const t = locale
   ? await getTranslations({ locale, namespace: 'email.teamInvitation' })
   : await getTranslations('email.teamInvitation');
+  // the role in the language of the email; a role the catalog does not name (a project's own) is written as it is
+  const roleKey = `roles.${data.role}` as never;
+  const role = t.has?.(roleKey) ? t(roleKey) : data.role;
   const appName = data.appName || APP_NAME_FALLBACK;
   // The name goes into HTML (the subject stays plain text)
   const htmlAppName = escapeHtml(appName);
@@ -51,7 +54,7 @@ export default async function teamInvitation(
                       <h2 style="color: #333333; font-size: 24px; margin: 0 0 20px 0; font-weight: 600;">${t('title')}</h2>
 
                       <p style="color: #666666; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-                        ${t('bodyIntro', { inviterName: escapeHtml(data.inviterName), teamName: escapeHtml(data.teamName), role: data.role })}
+                        ${t('bodyIntro', { inviterName: escapeHtml(data.inviterName), teamName: escapeHtml(data.teamName), role: escapeHtml(role) })}
                       </p>
 
                       <p style="color: #666666; font-size: 16px; line-height: 1.6; margin: 0 0 30px 0;">

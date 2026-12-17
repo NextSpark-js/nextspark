@@ -21,6 +21,8 @@ import { withBasePath } from '../base-path'
 import { resolveAppUrl } from '../utils/base-url'
 import type { Team, TeamInvitation, TeamRole } from '../teams/types'
 
+const INVITATION_VALID_DAYS = 7
+
 export interface CreateInvitationParams {
   teamId: string
   /** The inviter: id from the session, never from the client */
@@ -137,7 +139,7 @@ export class TeamInvitationService {
 
     const token = globalThis.crypto.randomUUID()
     const expiresAt = new Date()
-    expiresAt.setDate(expiresAt.getDate() + 7) // Expires in 7 days
+    expiresAt.setDate(expiresAt.getDate() + INVITATION_VALID_DAYS)
 
     // The share lock makes a concurrent TeamService.delete wait for this insert, so it cannot
     // leave a pending invitation behind in a team it just deleted.
@@ -180,7 +182,7 @@ export class TeamInvitationService {
           teamName: team.name,
           role,
           acceptUrl,
-          expiresIn: '7 days',
+          expiresIn: new Intl.NumberFormat(emailLocale, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(INVITATION_VALID_DAYS),
           appName: process.env.NEXT_PUBLIC_APP_NAME || APP_NAME,
         },
         emailLocale
