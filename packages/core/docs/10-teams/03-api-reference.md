@@ -127,8 +127,6 @@ POST /api/v1/teams
 }
 ```
 
-The response lists the invitation's fields; the accept link goes in the email.
-
 **Error Responses:**
 
 - `403 Forbidden` - Team creation disabled for this mode (`TEAM_CREATION_DISABLED`)
@@ -304,6 +302,8 @@ Note: Cannot invite as `owner`.
   }
 }
 ```
+
+The response lists the invitation's fields; the accept link goes in the email.
 
 **Error Responses:**
 

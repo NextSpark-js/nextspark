@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import { HAS_POSTGRES, cutoverDatabase } from './_pg-cutover'
 import { apiKey, runSteps } from './_team-invitations'
 
-test('creating an invitation answers 201 with its fields and no token, and the email carries the accept link', { skip: !HAS_POSTGRES && 'initdb/pg_ctl not on PATH', timeout: 300000 }, async t => {
+test('creating an invitation answers 201 with its fields, and the email carries the accept link', { skip: !HAS_POSTGRES && 'initdb/pg_ctl not on PATH', timeout: 300000 }, async t => {
   const { owner, appUrl, ownerUrl } = await cutoverDatabase(t)
   await owner.query(`
     INSERT INTO users (id, email, name, role, "emailVerified") VALUES ('uo', 'o@example.test', 'Owner', 'member', true);
