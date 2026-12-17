@@ -195,6 +195,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The stacked rows of the members and pending tables keep a side margin on a phone.** Below 640 px a row has `px-3`, so the tables at 320 px no longer touch the edges.
+
 - **The "expired" text of an invitation is readable in dark mode.** It uses `text-destructive` with `dark:text-red-400` in the invitations sent to you and in the pending invitations of a team.
 
 - **Accepting an invitation fetches the teams once, and the invitation screen keeps the focus and speaks the language of the page.** `useTeamInvitations` returns the promise of the teams' refetch, so the screen no longer asks the teams context to refresh; the focus returns to the button that opened the decline dialog, and to Accept after a failed accept; with no network the message is the catalog's `errors.TEAM_INVITATION_ACCEPT_FAILED` or `errors.TEAM_INVITATION_DECLINE_FAILED`, not the browser's; the card is a labelled `region`.

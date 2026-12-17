@@ -8,7 +8,7 @@ export const STACKED = {
   table: 'max-sm:block',
   head: 'max-sm:sr-only',
   body: 'max-sm:block',
-  row: 'max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-1 max-sm:py-3',
+  row: 'max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-1 max-sm:px-3 max-sm:py-3',
   cell: 'max-sm:block max-sm:p-0',
   first: 'max-sm:w-full max-sm:min-w-0',
   last: 'max-sm:ml-auto',

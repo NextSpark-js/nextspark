@@ -1,7 +1,7 @@
 /**
  * The invite dialog names the field "Role" (the invitee's, not "Your Role"), starts on the least privileged role (member,
- * else the lowest the inviter can give) and describes the chosen role instead of repeating its name; the members and
- * pending tables head the name and role columns with "Name" and "Role".
+ * else the lowest the inviter can give) and describes the chosen role instead of repeating its name. (The table headers are in
+ * team-tables-headers.test.tsx.)
  */
 import React from 'react'
 import { render, screen } from '@testing-library/react'
