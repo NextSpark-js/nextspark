@@ -189,7 +189,7 @@ export function TeamPendingInvitations({ teamId }: TeamPendingInvitationsProps) 
                   <TableCell className={`${STACKED.cell} ${STACKED.labelled}`} data-label={`${t('invitations.expiresAt')}:`} {...STACKED_ROLES.cell}>
                     <div className="flex items-center gap-1 max-sm:inline-flex">
                       <Clock className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
-                      <span className={`text-sm ${isExpired ? 'text-destructive' : 'text-muted-foreground'}`}>
+                      <span className={`text-sm ${isExpired ? 'text-destructive dark:text-red-400' : 'text-muted-foreground'}`}>
                         {isExpired
                           ? t('invitations.expired')
                           : formatLocaleRelative(invitation.expiresAt, locale)}

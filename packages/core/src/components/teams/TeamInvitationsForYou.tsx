@@ -96,7 +96,7 @@ export function TeamInvitationsForYou() {
                     <p className="text-sm text-muted-foreground break-words">
                       {t('invitations.received.from', { name: invitation.inviterName || invitation.inviterEmail })}
                     </p>
-                    <p className={`flex items-center gap-1 text-sm ${expired ? 'text-destructive' : 'text-muted-foreground'}`}>
+                    <p className={`flex items-center gap-1 text-sm ${expired ? 'text-destructive dark:text-red-400' : 'text-muted-foreground'}`}>
                       <Clock className="h-3 w-3" aria-hidden="true" />
                       {expired ? t('invitations.received.expired') : t('invitations.expires', { date: formatLocaleRelative(invitation.expiresAt, locale) })}
                     </p>
