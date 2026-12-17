@@ -103,7 +103,9 @@ export function AcceptInviteView() {
           if (acceptData.code === 'ALREADY_MEMBER') {
             setStatus('already_member')
           } else if (acceptData.code === 'INVITATION_NOT_PENDING') {
-            setStatus('already_accepted') // answered from another tab or device between the check and the accept
+            // answered from another tab or device between the check and the accept: say what it was answered with
+            const again = await fetch(withBasePath(`/api/v1/team-invitations/${token}`)).then(r => r.json()).catch(() => null)
+            setStatus(again?.code === 'INVITATION_DECLINED' ? 'declined' : again?.code === 'INVITATION_EXPIRED' ? 'expired' : 'already_accepted')
           } else if (acceptData.code === 'EMAIL_MISMATCH') {
             setStatus('email_mismatch')
             setErrorMessage(tRef.current('mismatchDescription', { invitationEmail: data.data.email, userEmail: user.email ?? '' }))

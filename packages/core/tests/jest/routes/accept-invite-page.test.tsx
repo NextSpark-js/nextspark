@@ -76,13 +76,17 @@ describe('the invitation page', () => {
     expect(screen.queryByText('Internal server error')).toBeNull()
   })
 
-  it('says it was accepted when the accept finds the invitation answered meanwhile', async () => {
+  // the accept finds the invitation answered meanwhile: the page reads what it was answered with
+  it.each([
+    ['INVITATION_ACCEPTED', 'acceptedTitle'], ['INVITATION_DECLINED', 'declinedTitle'], ['INVITATION_EXPIRED', 'expiredTitle'],
+  ])('says what an invitation answered meanwhile was answered with (%s)', async (code, title) => {
     mockUser = { email: 'a@b.c' }
     global.fetch = jest.fn()
       .mockResolvedValueOnce({ ok: true, json: async () => ({ data: { teamName: 'Team', inviterName: 'Ana', role: 'viewer', email: 'a@b.c' } }) })
-      .mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'Invitation is no longer pending', code: 'INVITATION_NOT_PENDING' }) }) as never
+      .mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'Invitation is no longer pending', code: 'INVITATION_NOT_PENDING' }) })
+      .mockResolvedValueOnce({ ok: false, json: async () => ({ success: false, code }) }) as never
     render(<AcceptInviteView />)
-    await waitFor(() => expect(screen.getByText('acceptedTitle')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText(title)).toBeTruthy())
     expect(screen.queryByText('errorTitle')).toBeNull()
   })
 
