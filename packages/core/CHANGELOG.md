@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-beta.211] - 2026-12-17
+
 ### Upgrading from 0.1.0-beta.210
 
 - **Migration `051` lets an address answer more than one invitation to the same team.** The constraint on (`teamId`, `email`, `status`) is dropped, so an address can decline, accept or let expire a second invitation to a team it already answered one of; `idx_unique_pending_invitation` (one pending invitation per address and team) stays. The next `pnpm db:migrate` applies it, on a new database and on an upgraded one, and it can run again without effect: run it together with the deploy of this version.
