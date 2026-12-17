@@ -43,8 +43,8 @@ export function TeamInvitationsForYou() {
     const target = focusNext.current()
     focusNext.current = null
     if (target) {
-      target.tabIndex = -1
-      target.focus()
+      if (!target.matches('button')) target.tabIndex = -1
+      target.focus({ preventScroll: true }) // a row far down the page does not move the page
     }
   }, [busy])
 
@@ -53,6 +53,7 @@ export function TeamInvitationsForYou() {
   const run = async (invitation: { id: string; token: string; teamName: string }, action: 'accept' | 'decline') => {
     setBusy({ token: invitation.token, action })
     const last = invitations.length === 1
+    const afterAnswer = () => (last ? document.querySelector('h1') : document.getElementById('invitations-for-you-title'))
     try {
       if (action === 'accept') {
         await acceptInvitationAsync(invitation.token)
@@ -62,11 +63,12 @@ export function TeamInvitationsForYou() {
         toast.success(t('invitations.received.declineSuccess', { team: invitation.teamName }))
       }
       focusBack.current = null // the button leaves with its row
-      focusNext.current = () => (last ? document.querySelector('h1') : document.getElementById('invitations-for-you-title'))
+      focusNext.current = afterAnswer
     } catch (error) {
       // a toast, not text in the row: the list is fetched again and the row may be gone (cancelled, answered elsewhere)
       toast.error(hookErrorMessage(error, t as never, t(action === 'accept' ? 'errors.TEAM_INVITATION_ACCEPT_FAILED' : 'errors.TEAM_INVITATION_DECLINE_FAILED')))
-      focusNext.current = () => focusBack.current
+      // the button, or the place after a good answer when its row is gone (cancelled or answered elsewhere)
+      focusNext.current = () => (focusBack.current?.isConnected ? focusBack.current : afterAnswer())
     } finally {
       setBusy(null)
       setDeclining(null)
@@ -153,7 +155,7 @@ export function TeamInvitationsForYou() {
           data-cy="decline-invitation-dialog"
           onCloseAutoFocus={event => {
             event.preventDefault()
-            focusBack.current?.focus()
+            focusBack.current?.focus({ preventScroll: true })
           }}
         >
           <AlertDialogHeader>

@@ -27,7 +27,7 @@ export function useTeamInvitations() {
 
   const acceptInvitationMutation = useMutation({
     mutationFn: async (token: string) => {
-      // no network: the same coded error as a refused answer, so the catalog's text shows, not the browser's English
+      // a request that fails: the same coded error as a refused answer, so the catalog's text shows, not the browser's English
       const response = await fetch(withBasePath(`/api/v1/team-invitations/${token}/accept`), {
         method: 'POST'
       }).catch(() => {
@@ -48,7 +48,7 @@ export function useTeamInvitations() {
 
   const declineInvitationMutation = useMutation({
     mutationFn: async (token: string) => {
-      // no network: the same coded error as a refused answer, so the catalog's text shows, not the browser's English
+      // a request that fails: the same coded error as a refused answer, so the catalog's text shows, not the browser's English
       const response = await fetch(withBasePath(`/api/v1/team-invitations/${token}/decline`), {
         method: 'POST'
       }).catch(() => {

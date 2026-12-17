@@ -13,16 +13,25 @@ jest.mock('next-intl', () => ({
   ),
   useLocale: () => 'en',
 }))
+const mockClose = { current: () => undefined as void }
 const mockToast = { success: jest.fn(), error: jest.fn() }
 jest.mock('sonner', () => ({ toast: mockToast }))
 jest.mock('@/core/components/ui/alert-dialog', () => {
   const Pass = ({ children }: { children?: React.ReactNode }) => <>{children}</>
   return {
-    AlertDialog: ({ open, children }: { open: boolean; children?: React.ReactNode }) => (open ? <>{children}</> : null),
-    AlertDialogContent: Pass, AlertDialogHeader: Pass, AlertDialogFooter: Pass,
+    AlertDialog: ({ open, onOpenChange, children }: { open: boolean; onOpenChange?: (open: boolean) => void; children?: React.ReactNode }) => {
+      mockClose.current = () => onOpenChange?.(false)
+      return open ? <>{children}</> : null
+    },
+    // like Radix: when the dialog closes it asks for the focus
+    AlertDialogContent: ({ children, onCloseAutoFocus }: { children?: React.ReactNode; onCloseAutoFocus?: (e: { preventDefault: () => void }) => void }) => {
+      React.useEffect(() => () => onCloseAutoFocus?.({ preventDefault: () => undefined }), []) // eslint-disable-line react-hooks/exhaustive-deps
+      return <>{children}</>
+    },
+    AlertDialogHeader: Pass, AlertDialogFooter: Pass,
     AlertDialogTitle: ({ children }: { children?: React.ReactNode }) => <h2>{children}</h2>,
     AlertDialogDescription: ({ children }: { children?: React.ReactNode }) => <p>{children}</p>,
-    AlertDialogCancel: ({ children }: { children?: React.ReactNode }) => <button>{children}</button>,
+    AlertDialogCancel: ({ children }: { children?: React.ReactNode }) => <button onClick={() => mockClose.current()}>{children}</button>,
     AlertDialogAction: ({ children, onClick, disabled }: { children?: React.ReactNode; onClick?: (e: { preventDefault: () => void }) => void; disabled?: boolean }) => (
       <button disabled={disabled} onClick={() => onClick?.({ preventDefault: () => undefined })}>{children}</button>
     ),
@@ -110,6 +119,34 @@ it('keeps the buttons usable after a failed answer, and gives the focus back to 
 })
 
 // After a good answer the focus is not left on the body: the title of the card while invitations remain, the title of the page after the last
+it('gives the focus back to the button that opened the decline dialog when it closes without confirming', async () => {
+  render(<TeamInvitationsForYou />)
+  const decline = screen.getAllByRole('button', { name: /declineLabel/ })[0] as HTMLButtonElement
+  decline.focus()
+  fireEvent.click(decline)
+  decline.blur() // the dialog takes the focus
+  fireEvent.click(screen.getByText('actions.cancel'))
+  await waitFor(() => expect(document.activeElement).toBe(decline))
+})
+
+it('does not scroll the page when it moves the focus', async () => {
+  const focus = jest.spyOn(HTMLElement.prototype, 'focus')
+  const view = render(<><h1>Teams</h1><TeamInvitationsForYou /></>)
+  fireEvent.click(screen.getAllByRole('button', { name: /acceptLabel/ })[0])
+  await waitFor(() => expect(document.activeElement?.id).toBe('invitations-for-you-title'))
+  expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+  focus.mockRestore(); view.unmount()
+})
+
+it('goes where a good answer goes when a failed answer finds its row gone', async () => {
+  mockInvitations = [invitation('1')]
+  mockAccept.mockImplementationOnce(async () => { mockInvitations = []; throw hookFailure('TEAM_INVITATION_ACCEPT_FAILED', 'INVITATION_NOT_FOUND') })
+  render(<><h1>Teams</h1><TeamInvitationsForYou /></>)
+  fireEvent.click(screen.getAllByRole('button', { name: /acceptLabel/ })[0])
+  await waitFor(() => expect(mockToast.error).toHaveBeenCalled())
+  await waitFor(() => expect(document.activeElement?.tagName).toBe('H1'))
+})
+
 describe('the focus after a good answer', () => {
   const renderWithPage = () => render(<><h1>Teams</h1><TeamInvitationsForYou /></>)
 
