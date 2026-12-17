@@ -1,7 +1,7 @@
 /**
  * The invitations sent to the signed-in user, in the teams settings: nothing while there are none, a row per
  * invitation with team, role, inviter and expiry, Accept and Decline (after a confirmation),
- * an expired invitation that cannot be accepted, and the error of a failed answer next to its row.
+ * an expired invitation that cannot be accepted, and the error of a failed answer as a toast.
  */
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
@@ -123,6 +123,7 @@ it('keeps the buttons usable after a failed answer, and gives the focus back to 
   await waitFor(() => expect(mockToast.error).toHaveBeenCalled())
   await waitFor(() => expect(accept.disabled).toBe(false))
   await waitFor(() => expect(document.activeElement).toBe(accept))
+  expect(accept.hasAttribute('tabindex')).toBe(false) // only a non-button gets tabIndex=-1 to take the focus
 })
 
 // After a good answer the focus is not left on the body: the title of the card while invitations remain, the title of the page after the last
