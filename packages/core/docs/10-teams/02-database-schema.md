@@ -120,11 +120,7 @@ CREATE TABLE IF NOT EXISTS public."team_invitations" (
   -- Validation: email format
   CONSTRAINT valid_email CHECK (
     email ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'
-  ),
-
-  -- Only one pending invitation per email and team
-  CONSTRAINT unique_pending_invitation UNIQUE ("teamId", email, status)
-    DEFERRABLE INITIALLY DEFERRED
+  )
 );
 ```
 
@@ -138,7 +134,7 @@ CREATE INDEX idx_invitations_status ON public."team_invitations"(status);
 CREATE INDEX idx_invitations_expires ON public."team_invitations"("expiresAt")
   WHERE status = 'pending';
 
--- Partial unique index for pending invitations only
+-- Partial unique index: one pending invitation per email and team; accepted and declined rows are not limited
 CREATE UNIQUE INDEX idx_unique_pending_invitation
   ON public."team_invitations" ("teamId", email)
   WHERE status = 'pending';

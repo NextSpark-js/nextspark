@@ -16,6 +16,9 @@ type Step =
 const CORE_SRC = new URL('../../../../src/', import.meta.url)
 const listRoute = await import(new URL('routes/api/v1/team-invitations/route.ts', CORE_SRC).href)
 const teamInvitationsRoute = await import(new URL('routes/api/v1/teams/[teamId]/invitations/route.ts', CORE_SRC).href)
+const tokenRoute = await import(new URL('routes/api/v1/team-invitations/[token]/route.ts', CORE_SRC).href)
+const acceptRoute = await import(new URL('routes/api/v1/team-invitations/[token]/accept/route.ts', CORE_SRC).href)
+const declineRoute = await import(new URL('routes/api/v1/team-invitations/[token]/decline/route.ts', CORE_SRC).href)
 const membersRoute = await import(new URL('routes/api/v1/teams/[teamId]/members/route.ts', CORE_SRC).href)
 const { TeamInvitationService } = await import(new URL('lib/services/team-invitation.service.ts', CORE_SRC).href)
 const { auth } = await import(new URL('lib/auth.ts', CORE_SRC).href)
@@ -52,10 +55,13 @@ async function run(step: Step) {
     headers: { 'content-type': 'application/json', ...credential },
     body: !('body' in step) || step.body === undefined ? undefined : JSON.stringify(step.body),
   })
-  // /api/v1/team-invitations, /api/v1/teams/<teamId>/invitations or /api/v1/teams/<teamId>/members
-  const [, , , , teamId, kind] = url.pathname.split('/')
-  const module = teamId === undefined ? listRoute : kind === 'members' ? membersRoute : teamInvitationsRoute
-  const response: Response = await module[step.method](request, { params: Promise.resolve({ teamId }) })
+  // /api/v1/team-invitations, /api/v1/team-invitations/<token>[/accept|/decline],
+  // /api/v1/teams/<teamId>/invitations or /api/v1/teams/<teamId>/members
+  const [, , , area, id, kind] = url.pathname.split('/')
+  const module = area === 'team-invitations'
+    ? id === undefined ? listRoute : kind === 'accept' ? acceptRoute : kind === 'decline' ? declineRoute : tokenRoute
+    : kind === 'members' ? membersRoute : teamInvitationsRoute
+  const response: Response = await module[step.method](request, { params: Promise.resolve(area === 'team-invitations' ? { token: id } : { teamId: id }) })
   const text = await response.text()
   let body: unknown
   try { body = JSON.parse(text) } catch { body = text }
