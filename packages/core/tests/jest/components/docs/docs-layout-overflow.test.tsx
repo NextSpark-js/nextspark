@@ -52,9 +52,10 @@ describe('docs layout', () => {
 })
 
 describe('docs page metadata', () => {
-  test.each(['page.tsx', 'page.cc.tsx'])('%s takes its description from the shared helper', file => {
+  test.each(['page.tsx', 'page.cc.tsx'])('%s takes its description and image from the shared helpers', file => {
     const page = read(`routes/(public)/docs/[section]/[page]/${file}`)
     expect(page).toMatch(/description: docDescription\((doc\.)?metadata, (doc\.)?summary, /)
+    expect(page).toMatch(/image: docImage\((doc\.)?metadata\)/)
     expect(page).toMatch(/<h1 id=\{titleHeadingId\(metadata\.title\)\}/)
   })
 })

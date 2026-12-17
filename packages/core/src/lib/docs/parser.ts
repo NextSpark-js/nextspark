@@ -38,6 +38,8 @@ const CODE_COLOR_REPLACEMENTS = { '#6a737d': '#8b949e' }
 export interface DocMetadata {
   title: string
   description?: string
+  /** A picture for `og:image` and `twitter:image`: an absolute URL, or a path of this app (`/docs/cover.png`). None by default. */
+  image?: string
   order?: number
   public?: boolean
 }

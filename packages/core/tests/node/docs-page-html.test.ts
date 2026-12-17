@@ -1,6 +1,6 @@
 /**
  * What a docs page's HTML carries, through the real remark/rehype pipeline (ESM-only, so outside Jest): an id on every
- * heading so a #anchor link reaches its section, the first paragraph as the description of a page with none, and a code
+ * heading so a #anchor link reaches its section, the first paragraph as the description of a page with none, the image its frontmatter declares, and a code
  * comment readable on the block's background.
  */
 import { test } from 'node:test'
@@ -11,7 +11,7 @@ import path from 'node:path'
 import { parseMarkdownFile } from '../../src/lib/docs/parser'
 import { createHeadingSlugger, slugifyHeading, titleHeadingId } from '../../src/lib/docs/heading-ids'
 import { summarize } from '../../src/lib/docs/summary'
-import { docDescription } from '../../src/lib/docs/page-meta'
+import { docDescription, docImage } from '../../src/lib/docs/page-meta'
 
 async function parse(markdown: string) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nextspark-docs-'))
@@ -63,6 +63,14 @@ test('the description is the frontmatter first, the first paragraph next, the ge
   assert.equal(docDescription({ description: ' Own text ' }, 'First paragraph', 'Generic'), 'Own text')
   assert.equal(docDescription({}, 'First paragraph', 'Generic'), 'First paragraph')
   assert.equal(docDescription({ description: 42 }, '', 'Generic'), 'Generic')
+})
+
+test('the social image is the frontmatter image when it is text, and none otherwise', async () => {
+  assert.equal(docImage({ image: ' /docs/cover.png ' }), '/docs/cover.png')
+  assert.equal(docImage({ image: 'https://example.com/a.png' }), 'https://example.com/a.png')
+  for (const value of [undefined, '', '  ', 42, true, ['/a.png'], { url: '/a.png' }]) assert.equal(docImage({ image: value }), undefined)
+  const { metadata } = await parse('---\ntitle: T\nimage: /docs/cover.png\n---\n\nText\n')
+  assert.equal(docImage(metadata), '/docs/cover.png')
 })
 
 test('a code comment has 4.5:1 or more against the block background (WCAG AA)', async () => {

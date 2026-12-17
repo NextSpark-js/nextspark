@@ -90,8 +90,13 @@ description: SEO-friendly description for this page
 ---
 title: string           # Override auto-generated title
 description: string     # Page description (SEO, breadcrumbs)
+image: string           # Social image of the page (og:image, twitter:image)
 ---
 ```
+
+Without a `description` the page takes its first paragraph as plain text, cut near 160 characters at a word.
+
+`image` is an absolute URL (it starts with `https://`; `//cdn.example/a.png` is read as a path of your app) or a path of your app written without the `basePath` (`/docs/cover.png`, a file under `public/`). Link previews use it as the picture of the page: **1200 x 630 px** is the size Open Graph recommends. A page that declares none has no image. A value that is empty or not text is ignored.
 
 ### Title Fallback
 

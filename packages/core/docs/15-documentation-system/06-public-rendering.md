@@ -146,7 +146,8 @@ description: SEO-friendly description
 
 **Supported Fields:**
 - `title` - Overrides auto-generated title
-- `description` - Page description for SEO
+- `description` - Page description for SEO. Without one, the first paragraph of the page (plain text, cut near 160 characters at a word)
+- `image` - Social image: an absolute URL or a path of your app without the `basePath` (`/docs/cover.png`). It becomes `og:image` and `twitter:image` (the large card) of that page, as an absolute URL; 1200 x 630 px is the recommended size. No image when it is missing, empty or not text
 
 ## Rendering Components
 

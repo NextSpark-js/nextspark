@@ -8,7 +8,7 @@ import { getTranslations } from 'next-intl/server'
 import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
 import path from 'path'
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
-import { docDescription } from '@nextsparkjs/core/lib/docs/page-meta'
+import { docDescription, docImage } from '@nextsparkjs/core/lib/docs/page-meta'
 import { titleHeadingId } from '@nextsparkjs/core/lib/docs/heading-ids'
 import type { Metadata } from 'next'
 
@@ -64,7 +64,8 @@ export async function generateMetadata({ params }: DocsPageProps): Promise<Metad
   return pageMetadata({
     title: tIndex('pageTitle', { title: metadata.title }),
     description: docDescription(metadata, summary, tIndex('pageDescription', { title: metadata.title })),
-    path: `/docs/${sectionSlug}/${pageSlug}`
+    path: `/docs/${sectionSlug}/${pageSlug}`,
+    image: docImage(metadata)
   })
 }
 

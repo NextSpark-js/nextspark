@@ -8,3 +8,8 @@ export function docDescription(metadata: { description?: unknown }, summary: str
   const own = typeof metadata.description === 'string' ? metadata.description.trim() : ''
   return own || summary || fallback
 }
+
+/** The frontmatter `image` for `pageMetadata` (`og:image`, `twitter:image`), or undefined when it is missing, empty or not text. */
+export function docImage(metadata: { image?: unknown }): string | undefined {
+  return typeof metadata.image === 'string' && metadata.image.trim() ? metadata.image.trim() : undefined
+}
