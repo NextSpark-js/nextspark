@@ -195,6 +195,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Accepting an invitation fetches the teams once, and the invitation screen keeps the focus and speaks the language of the page.** `useTeamInvitations` returns the promise of the teams' refetch, so the screen no longer asks the teams context to refresh; the focus returns to the button that opened the decline dialog, and to Accept after a failed accept; with no network the message is the catalog's `errors.TEAM_INVITATION_ACCEPT_FAILED` or `errors.TEAM_INVITATION_DECLINE_FAILED`, not the browser's; the card is a labelled `region`.
+
 - **A failed answer to an invitation shows its reason and fetches the list again.** The decline dialog closes when the answer fails and the message shows next to the invitation; after a failed accept or decline, `useTeamInvitations` fetches the list again, so an invitation answered elsewhere leaves it; and the invitation page says "Invitation already accepted" when the accept finds the invitation answered meanwhile (`INVITATION_NOT_PENDING`).
 
 - **The invitation page is in the language of the request.** `/accept-invite/:token` is rendered per request in the language of the cookie, the signed-in user's or the browser's `Accept-Language`, and only its own texts (`auth.acceptInvite`) go to the browser; the other pages of the `(auth)` group stay prerendered. The layout's header and footer keep the default language. The view is `AcceptInviteView` in `routes/_internal/accept-invite-view.tsx`.

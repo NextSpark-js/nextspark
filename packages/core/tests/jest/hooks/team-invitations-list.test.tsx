@@ -5,7 +5,7 @@
  */
 import { beforeEach, expect, jest, test } from '@jest/globals'
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useTeamInvitations } from '@/core/hooks/useTeamInvitations'
 
@@ -41,4 +41,29 @@ test.each([
     await (action === 'accept' ? result.current.acceptInvitationAsync('tok') : result.current.declineInvitationAsync('tok')).catch(() => undefined)
   })
   await waitFor(() => expect(listCalls()).toBe(2))
+})
+
+test('accepting fetches the user\'s teams again and the answer waits for it; declining leaves them', async () => {
+  mockFetch.mockImplementation(async url => (url.includes('/accept') || url.includes('/decline') ? answer(true) : new Response(JSON.stringify({ data: [] }), { status: 200 })))
+  const { result } = renderHook(() => useTeamInvitations(), { wrapper })
+  await waitFor(() => expect(listCalls()).toBe(1))
+  let started = 0
+  let finished = 0
+  const teams = new QueryObserver(client, {
+    queryKey: ['user-teams'],
+    queryFn: async () => { started++; await new Promise(resolve => setTimeout(resolve, 50)); finished++; return [] },
+  }).subscribe(() => undefined)
+  await waitFor(() => expect(finished).toBe(1))
+  await act(async () => { await result.current.declineInvitationAsync('tok') })
+  expect(started).toBe(1)
+  await act(async () => { await result.current.acceptInvitationAsync('tok') })
+  expect([started, finished]).toEqual([2, 2]) // the refetch is over when the mutation resolves
+  teams()
+})
+
+test('without a network the error is the hook\'s, with the code the catalog translates', async () => {
+  mockFetch.mockImplementation(async url => { if (url.includes('/accept')) throw new TypeError('Failed to fetch'); return new Response(JSON.stringify({ data: [] }), { status: 200 }) })
+  const { result } = renderHook(() => useTeamInvitations(), { wrapper })
+  const error = await result.current.acceptInvitationAsync('tok').catch((e: Error & { code?: string }) => e)
+  expect([(error as Error).name, (error as { code?: string }).code]).toEqual(['HookError', 'TEAM_INVITATION_ACCEPT_FAILED'])
 })

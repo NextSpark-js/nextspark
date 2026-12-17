@@ -1,6 +1,6 @@
 /**
  * The invitations sent to the signed-in user, in the teams settings: nothing while there are none, a row per
- * invitation with team, role, inviter and expiry, Accept (refreshing the teams) and Decline (after a confirmation),
+ * invitation with team, role, inviter and expiry, Accept and Decline (after a confirmation),
  * an expired invitation that cannot be accepted, and the error of a failed answer next to its row.
  */
 import React from 'react'
@@ -28,9 +28,6 @@ jest.mock('@/core/components/ui/alert-dialog', () => {
     ),
   }
 })
-const mockRefreshTeams = jest.fn(async () => undefined)
-jest.mock('@/core/contexts/TeamContext', () => ({ useOptionalTeamContext: () => ({ refreshTeams: mockRefreshTeams }) }))
-
 const future = new Date(Date.now() + 3 * 86400000).toISOString()
 const past = new Date(Date.now() - 86400000).toISOString()
 const invitation = (id: string, over: Record<string, unknown> = {}) => ({
@@ -64,12 +61,11 @@ it('lists team, inviter (name, or email without one) and expiry, and cannot acce
   expect((accepts[1] as HTMLButtonElement).disabled).toBe(true)
 })
 
-it('accepts with the invitation token, refreshes the teams and says so', async () => {
+it('accepts with the invitation token and says so', async () => {
   render(<TeamInvitationsForYou />)
   fireEvent.click(screen.getAllByRole('button', { name: /acceptLabel/ })[0])
   await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith('invitations.received.acceptSuccess|Team 1'))
   expect(mockAccept).toHaveBeenCalledWith('tok-1')
-  expect(mockRefreshTeams).toHaveBeenCalledTimes(1)
 })
 
 it('declines only after the confirmation', async () => {
@@ -79,7 +75,6 @@ it('declines only after the confirmation', async () => {
   expect(screen.getByText('invitations.received.declineTitle|Team 1')).toBeTruthy()
   fireEvent.click(screen.getByText('invitations.received.declineConfirm'))
   await waitFor(() => expect(mockDecline).toHaveBeenCalledWith('tok-1'))
-  expect(mockRefreshTeams).not.toHaveBeenCalled()
 })
 
 it('shows the error of a failed answer next to its row, in an alert, and keeps the buttons usable', async () => {
@@ -88,8 +83,20 @@ it('shows the error of a failed answer next to its row, in an alert, and keeps t
   fireEvent.click(screen.getAllByRole('button', { name: /acceptLabel/ })[0])
   const alert = await screen.findByRole('alert')
   expect(alert.textContent).toBe('errors.INVITATION_EXPIRED')
-  expect(mockRefreshTeams).not.toHaveBeenCalled()
   expect((screen.getAllByRole('button', { name: /acceptLabel/ })[0] as HTMLButtonElement).disabled).toBe(false)
+})
+
+// While an answer is on its way the invitation cannot be answered again, either way
+it('disables Accept and Decline of every row while an answer is in flight', async () => {
+  let finish: () => void = () => undefined
+  mockAccept.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve({}) }))
+  render(<TeamInvitationsForYou />)
+  fireEvent.click(screen.getAllByRole('button', { name: /acceptLabel/ })[0])
+  await waitFor(() => expect((screen.getAllByRole('button', { name: /declineLabel/ })[0] as HTMLButtonElement).disabled).toBe(true))
+  expect((screen.getAllByRole('button', { name: /acceptLabel/ })[0] as HTMLButtonElement).disabled).toBe(true)
+  expect((screen.getAllByRole('button', { name: /declineLabel/ })[1] as HTMLButtonElement).disabled).toBe(true)
+  finish()
+  await waitFor(() => expect((screen.getAllByRole('button', { name: /declineLabel/ })[0] as HTMLButtonElement).disabled).toBe(false))
 })
 
 it('shows a failed decline next to its row, with the dialog closed', async () => {
@@ -100,4 +107,9 @@ it('shows a failed decline next to its row, with the dialog closed', async () =>
   const alert = await screen.findByRole('alert')
   expect(alert.textContent).toBe('errors.INVITATION_NOT_PENDING')
   expect(screen.queryByText('invitations.received.declineTitle|Team 1')).toBeNull()
+})
+
+it('is a labelled region', () => {
+  render(<TeamInvitationsForYou />)
+  expect(screen.getByRole('region', { name: /invitations\.received\.title/ })).toBeTruthy()
 })

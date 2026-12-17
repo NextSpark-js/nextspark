@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Check, Clock, Loader2, Mail, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -19,23 +19,27 @@ import {
 } from '../ui/alert-dialog'
 import { useTeamInvitations } from '../../hooks/useTeamInvitations'
 import { hookErrorMessage } from '../../hooks/hook-error-message'
-import { useOptionalTeamContext } from '../../contexts/TeamContext'
 import { formatLocaleRelative } from '../../lib/i18n/format'
 
 /**
  * The invitations other people sent to the signed-in user: team, role, who invited and when it expires, with Accept and
  * Decline (declining asks first). It renders nothing while loading and when there are none, so the page of teams stays
- * as it was. An expired invitation cannot be accepted, only declined. Accepting refreshes the user's teams, so the list
+ * as it was. An expired invitation cannot be accepted, only declined. Accepting fetches the user's teams again, so the list
  * and the team selector show the new team without a reload.
  */
 export function TeamInvitationsForYou() {
   const t = useTranslations('teams')
   const locale = useLocale()
-  const teamContext = useOptionalTeamContext()
   const { invitations, acceptInvitationAsync, declineInvitationAsync } = useTeamInvitations()
   const [busy, setBusy] = useState<{ token: string; action: 'accept' | 'decline' } | null>(null)
   const [declining, setDeclining] = useState<{ token: string; teamName: string } | null>(null)
+  // the button that had the focus: it gets it back when the dialog closes and when a failed answer enables the buttons again
+  const focusBack = useRef<HTMLElement | null>(null)
   const [failure, setFailure] = useState<{ id: string; message: string } | null>(null)
+
+  useEffect(() => {
+    if (busy === null && failure) focusBack.current?.focus()
+  }, [busy, failure])
 
   if (invitations.length === 0) return null
 
@@ -45,7 +49,6 @@ export function TeamInvitationsForYou() {
     try {
       if (action === 'accept') {
         await acceptInvitationAsync(invitation.token)
-        await teamContext?.refreshTeams()
         toast.success(t('invitations.received.acceptSuccess', { team: invitation.teamName }))
       } else {
         await declineInvitationAsync(invitation.token)
@@ -61,7 +64,7 @@ export function TeamInvitationsForYou() {
 
   return (
     <>
-      <Card data-cy="invitations-for-you" aria-labelledby="invitations-for-you-title">
+      <Card data-cy="invitations-for-you" role="region" aria-labelledby="invitations-for-you-title">
         <CardHeader>
           <div className="flex items-center gap-2">
             <Mail className="h-5 w-5" aria-hidden="true" />
@@ -104,7 +107,10 @@ export function TeamInvitationsForYou() {
                   <div className="flex shrink-0 gap-2">
                     <Button
                       size="sm"
-                      onClick={() => run(invitation, 'accept')}
+                      onClick={event => {
+                        focusBack.current = event.currentTarget
+                        void run(invitation, 'accept')
+                      }}
                       disabled={expired || busy !== null}
                       aria-label={t('invitations.received.acceptLabel', { team: invitation.teamName })}
                       data-cy={`accept-invitation-for-you-${invitation.id}`}
@@ -115,7 +121,10 @@ export function TeamInvitationsForYou() {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => setDeclining({ token: invitation.token, teamName: invitation.teamName })}
+                      onClick={event => {
+                        focusBack.current = event.currentTarget
+                        setDeclining({ token: invitation.token, teamName: invitation.teamName })
+                      }}
                       disabled={busy !== null}
                       aria-label={t('invitations.received.declineLabel', { team: invitation.teamName })}
                       data-cy={`decline-invitation-for-you-${invitation.id}`}
@@ -132,7 +141,13 @@ export function TeamInvitationsForYou() {
       </Card>
 
       <AlertDialog open={declining !== null} onOpenChange={open => !open && busy === null && setDeclining(null)}>
-        <AlertDialogContent data-cy="decline-invitation-dialog">
+        <AlertDialogContent
+          data-cy="decline-invitation-dialog"
+          onCloseAutoFocus={event => {
+            event.preventDefault()
+            focusBack.current?.focus()
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>{t('invitations.received.declineTitle', { team: declining?.teamName ?? '' })}</AlertDialogTitle>
             <AlertDialogDescription>{t('invitations.received.declineDescription')}</AlertDialogDescription>

@@ -27,8 +27,11 @@ export function useTeamInvitations() {
 
   const acceptInvitationMutation = useMutation({
     mutationFn: async (token: string) => {
+      // no network: the same coded error as a refused answer, so the catalog's text shows, not the browser's English
       const response = await fetch(withBasePath(`/api/v1/team-invitations/${token}/accept`), {
         method: 'POST'
+      }).catch(() => {
+        throw hookError('TEAM_INVITATION_ACCEPT_FAILED', 'Failed to accept invitation')
       })
 
       if (!response.ok) {
@@ -37,17 +40,19 @@ export function useTeamInvitations() {
 
       return response.json()
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['user-teams'] }) // TEAMS_QUERY_KEY of TeamContext
-    },
+    // the promise is returned so that mutateAsync resolves once the teams are fetched again (TEAMS_QUERY_KEY of TeamContext)
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['user-teams'] }),
     // also after a refusal, so a row that was answered elsewhere leaves the list
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['team-invitations'] })
   })
 
   const declineInvitationMutation = useMutation({
     mutationFn: async (token: string) => {
+      // no network: the same coded error as a refused answer, so the catalog's text shows, not the browser's English
       const response = await fetch(withBasePath(`/api/v1/team-invitations/${token}/decline`), {
         method: 'POST'
+      }).catch(() => {
+        throw hookError('TEAM_INVITATION_DECLINE_FAILED', 'Failed to decline invitation')
       })
 
       if (!response.ok) {
