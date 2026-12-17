@@ -175,15 +175,32 @@ for (const [mode, invited] of [
     assert.deepEqual(signUp.emails, [])
     assert.equal(signIn.status, 200, JSON.stringify(signIn))
     const { rows } = await owner.query(`
-      SELECT u.email, u."emailVerified", m.role, (SELECT count(*)::int FROM teams) AS teams FROM users u
+      SELECT u.email, u."emailVerified", m.role, (SELECT count(*)::int FROM teams) AS teams,
+        (SELECT count(*)::int FROM session s WHERE s."userId" = u.id) AS sessions FROM users u
       JOIN team_members m ON m."userId" = u.id JOIN teams t ON t.id = m."teamId" JOIN users o ON o.id = t."ownerId" AND o.email = 'first@example.test'
       ORDER BY u.email`)
     assert.deepEqual(rows, [
-      { email: 'first@example.test', emailVerified: false, role: 'owner', teams: 1 },
-      { email: invited, emailVerified: true, role: 'member', teams: 1 },
+      { email: 'first@example.test', emailVerified: false, role: 'owner', teams: 1, sessions: 0 },
+      // one session, the sign-in's: the sign-up itself created none
+      { email: invited, emailVerified: true, role: 'member', teams: 1, sessions: 1 },
     ])
   })
 }
+
+test('an invitation sign-up without a password sends no email, creates no session, and leaves a verified member', { skip, timeout: 300000 }, async t => {
+  const { owner, ownerUrl } = await cutoverDatabase(t)
+  runSteps(ownerUrl, 'multi-tenant', [{ op: 'password', email: 'first@example.test' }])
+  await invite(owner, 'invited@example.test', 'token-valid')
+
+  const [signUp] = runSteps(ownerUrl, 'multi-tenant', [{ op: 'invite', email: 'invited@example.test', token: 'token-valid', passwordless: true }], undefined, { registration: { mode: 'open' }, methods: ['email-otp'], emailAndPassword: { enabled: false } })
+  assert.equal(signUp.status, 201, JSON.stringify(signUp))
+  assert.deepEqual(signUp.emails, [])
+  const { rows } = await owner.query(`
+    SELECT u."emailVerified", m.role, (SELECT count(*)::int FROM session s WHERE s."userId" = u.id) AS sessions,
+      (SELECT count(*)::int FROM account a WHERE a."userId" = u.id AND a."providerId" = 'credential') AS passwords FROM users u
+    JOIN team_members m ON m."userId" = u.id WHERE u.email = 'invited@example.test'`)
+  assert.deepEqual(rows, [{ emailVerified: true, role: 'member', sessions: 0, passwords: 0 }])
+})
 
 test('an invitation sign-up that fails after creating the account leaves one that can sign in, with the invitation pending', { skip, timeout: 300000 }, async t => {
   const { owner, ownerUrl } = await cutoverDatabase(t)
