@@ -240,6 +240,20 @@ describe('LoginForm — a social sign-in error shows with any mix of methods', (
     expect(alerts()).toHaveLength(0)
   })
 
+  test('the password form: its error is gone after going back to the buttons', async () => {
+    mockConfig.PUBLIC_AUTH_CONFIG.methods = ['email-password', 'google']
+    mockSignIn.mockRejectedValue(new Error('Invalid email or password'))
+    render(<LoginForm />)
+    fireEvent.click(byCy('auth.login.showEmail')!)
+    fireEvent.change(byCy('auth.login.emailInput')!, { target: { value: 'ada@example.com' } })
+    fireEvent.change(byCy('auth.login.passwordInput')!, { target: { value: 'Secret123!' } })
+    fireEvent.click(byCy('auth.login.submit')!)
+    await waitFor(() => expect(alerts()).toHaveLength(1))
+
+    fireEvent.click(byCy('auth.login.hideEmail')!)
+    expect(alerts()).toHaveLength(0)
+  })
+
   test('with no email form open, the alert has room above the first button', async () => {
     mockConfig.PUBLIC_AUTH_CONFIG.methods = ['google']
     render(<LoginForm />)
