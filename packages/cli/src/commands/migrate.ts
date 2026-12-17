@@ -10,7 +10,7 @@ import { apiUrlMoves, applyAppConversion, assertContained, onTermination, termin
 import { coreHostMode, runHostPreparation } from '../utils/preparation.js';
 import { closingBrace, sourceView, type SourceView } from '../utils/source-view.js';
 import { getNextMajorVersion } from '../utils/next-bundler.js';
-import { BUILD_ALLOWLIST, missingTranspilePackages, COMPAT_NOTE, addBuildAllowlist, addCompatRewrites, applyContractsPackage, catalogVersion, checkNextRange, compatRewrites, coreExportsSpecifier, countBlockThumbnails, dropLegacyBuildList, inAiWorkflowDirectory, isBlockConfig, legacyBuildList, hostFrameworkFixes, memberPeerUpdates, removeBlockThumbnails, planContractsPackage, updateHostFramework, updateNextRange, updatePeerRanges, type CompatRewrite, type HostFrameworkFix, type ContractsPlan, type NextRangeCheck, type PeerNote, type PeerUpdate, type PnpmBuildsPlan } from '../utils/migrate-extras.js';
+import { BUILD_ALLOWLIST, missingTranspilePackages, COMPAT_NOTE, addBuildAllowlist, addCompatRewrites, applyContractsPackage, catalogVersion, checkNextRange, compatRewrites, coreExportsSpecifier, countBlockThumbnails, dropLegacyBuildList, inAiWorkflowDirectory, isBlockConfig, legacyBuildList, hostFrameworkFixes, importComponentsStylesheet, memberPeerUpdates, removeBlockThumbnails, planContractsPackage, updateHostFramework, updateNextRange, updatePeerRanges, type CompatRewrite, type HostFrameworkFix, type ContractsPlan, type NextRangeCheck, type PeerNote, type PeerUpdate, type PnpmBuildsPlan } from '../utils/migrate-extras.js';
 import { pathToFileURL } from 'node:url';
 import { planRouteMetadata, writeRootLayoutFromMetadata, type RouteMetadataEntry } from '../utils/migrate-route-metadata.js';
 import { adaptProxySource, planProxyFile, type ProxyFileName } from '../utils/proxy-file.js';
@@ -3503,6 +3503,18 @@ function legacyRouteRoots(hostRoot: string): string[] {
   return ['app', 'pages'].filter(path => existsSync(join(hostRoot, path)));
 }
 
+/** A 0.x build loaded the theme's `styles/components.css` after `globals.css`; the host loads `globals.css` alone, so the moved file gets an `@import`. */
+function importMovedComponentsStylesheet(hostRoot: string): void {
+  const components = join(hostRoot, 'styles', 'components.css');
+  const globals = join(hostRoot, 'styles', 'globals.css');
+  if (!existsSync(components) || !existsSync(globals)) return;
+  const next = importComponentsStylesheet(readFileSync(globals, 'utf8'));
+  if (next === null) return;
+  assertContained(hostRoot, globals);
+  writeFileSync(globals, next);
+  console.log('  styles/globals.css: added @import "./components.css"; the 0.x build loaded that file and the root-first host loads styles/globals.css alone.');
+}
+
 function applyMove(repository: string, hostRoot: string, themeRoot: string, pluginsRoot: string, theme: string, plan: MovePlan, tsconfigAliases: AliasCatalog, envPlan: MigrateReport['envExample'], configPlugins: string[], rootProxyCustomizations: string[], scaffolds: MigrateReport['scaffolds'], templates: string | null): { moved: number; deduplicated: number; rewritten: number; envRemoved: boolean; configCreated: boolean; scriptsRenamed: number; contentsRemoved: boolean; remainingContents: RemainingContents[] } {
   const plannedItems = [...plan.moves, ...plan.duplicates];
   const planned = new Map(plannedItems.map(item => [item.source, item.destination]));
@@ -3553,6 +3565,7 @@ function applyMove(repository: string, hostRoot: string, themeRoot: string, plug
     assertContained(repository, item.source);
     unlinkSync(item.source);
   }
+  importMovedComponentsStylesheet(hostRoot);
   removeEmptyAncestors(themeRoot, hostRoot);
   for (const plugin of childDirectories(pluginsRoot)) removeEmptyAncestors(join(pluginsRoot, plugin), hostRoot);
   removeEmptyDirectories(join(hostRoot, 'contents'));
