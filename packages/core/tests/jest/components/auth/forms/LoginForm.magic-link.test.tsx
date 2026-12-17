@@ -31,7 +31,6 @@ jest.mock('next/link', () => ({
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string, options?: Record<string, unknown>) => (typeof options?.email === 'string' ? `${key}:${options.email}` : key),
 }))
-jest.mock('@/core/lib/i18n/AuthTranslationPreloader', () => ({ AuthTranslationPreloader: () => null }))
 jest.mock('@/core/lib/selectors/auth-sel', () => ({ sel: (path: string) => path }))
 jest.mock('@/core/lib/config/public-config-client', () => ({
   PUBLIC_AUTH_CONFIG: { registration: { mode: 'open' }, providers: { google: { enabled: false } }, methods: [], otp: { expiresIn: 300, otpLength: 6 } },

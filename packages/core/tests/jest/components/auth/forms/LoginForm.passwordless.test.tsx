@@ -59,9 +59,6 @@ jest.mock('next-intl', () => ({
   },
 }))
 
-jest.mock('@/core/lib/i18n/AuthTranslationPreloader', () => ({
-  AuthTranslationPreloader: () => null,
-}))
 
 jest.mock('@/core/components/auth/DevKeyring', () => ({
   DevKeyring: ({ config }: { config: { enabled: boolean } }) =>

@@ -28,7 +28,6 @@ import { Mail, User, Loader2, AlertCircle, ArrowRight, MailCheck, CheckCircle2, 
 import { inviteSignupSchema, signupSchema } from '../../../lib/validation'
 import { sel } from '../../../lib/selectors/auth-sel'
 import { useTranslations } from 'next-intl'
-import { AuthTranslationPreloader } from '../../../lib/i18n/AuthTranslationPreloader'
 import { toast } from 'sonner'
 
 type SignupFormData = z.infer<typeof signupSchema>
@@ -216,7 +215,6 @@ export function SignupForm() {
     const isError = readiness.state === 'error'
     return (
       <>
-        <AuthTranslationPreloader />
         <Card className="w-full max-w-md" data-cy={sel('auth.signup.form')}>
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-bold" role="heading" aria-level={1}>
@@ -384,7 +382,6 @@ export function SignupForm() {
 
   return (
     <>
-      <AuthTranslationPreloader />
       {/* MANDATORY: Screen reader announcements */}
       <div 
         aria-live="polite" 

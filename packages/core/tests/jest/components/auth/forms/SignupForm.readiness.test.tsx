@@ -33,7 +33,6 @@ jest.mock('next-intl', () => ({
   useTranslations: () => (key: string, options?: Record<string, unknown>) =>
     typeof options?.defaultValue === 'string' ? options.defaultValue : key,
 }))
-jest.mock('@/core/lib/i18n/AuthTranslationPreloader', () => ({ AuthTranslationPreloader: () => null }))
 jest.mock('@/core/lib/selectors/auth-sel', () => ({ sel: (path: string) => path }))
 jest.mock('sonner', () => ({ toast: { success: jest.fn() } }))
 

@@ -26,7 +26,6 @@ import { SOCIAL_ICONS } from '../../ui/social-icons'
 import { cn } from '../../../lib/utils'
 import { sel } from '../../../lib/selectors/auth-sel'
 import { useTranslations } from 'next-intl'
-import { AuthTranslationPreloader } from '../../../lib/i18n/AuthTranslationPreloader'
 import { PUBLIC_AUTH_CONFIG } from '../../../lib/config/public-config-client'
 import type { DevKeyringConfig } from '../../../lib/config/types'
 import { SOCIAL_PROVIDER_LABELS, getPrimaryEmailMethod, isSocialLoginMethod } from '../../../lib/auth/auth-methods'
@@ -186,7 +185,6 @@ export function LoginForm() {
     const isError = readiness.state === 'error'
     return (
       <>
-        <AuthTranslationPreloader />
         <Card className="w-full max-w-md" data-cy={sel('auth.login.card')}>
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-bold" role="heading" aria-level={1}>
@@ -565,7 +563,6 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
 
   return (
     <>
-      <AuthTranslationPreloader />
       {/* MANDATORY: Screen reader announcements */}
       <div 
         aria-live="polite" 
