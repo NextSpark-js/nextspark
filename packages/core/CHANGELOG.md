@@ -195,6 +195,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A failed answer to an invitation shows its reason and fetches the list again.** The decline dialog closes when the answer fails and the message shows next to the invitation; after a failed accept or decline, `useTeamInvitations` fetches the list again, so an invitation answered elsewhere leaves it; and the invitation page says "Invitation already accepted" when the accept finds the invitation answered meanwhile (`INVITATION_NOT_PENDING`).
+
 - **The invitation page is in the language of the request.** `/accept-invite/:token` is rendered per request in the language of the cookie, the signed-in user's or the browser's `Accept-Language`, and only its own texts (`auth.acceptInvite`) go to the browser; the other pages of the `(auth)` group stay prerendered. The layout's header and footer keep the default language. The view is `AcceptInviteView` in `routes/_internal/accept-invite-view.tsx`.
 
 - **The invitation email writes the expiry and the role in its own language.** The expiry is the number of days for the language of the email ("7 días", "7 days") and the role is the text of the teams catalog in that language; a role of the project's own, with no text, is written as it is.

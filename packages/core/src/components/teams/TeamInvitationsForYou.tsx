@@ -51,11 +51,11 @@ export function TeamInvitationsForYou() {
         await declineInvitationAsync(invitation.token)
         toast.success(t('invitations.received.declineSuccess', { team: invitation.teamName }))
       }
-      setDeclining(null)
     } catch (error) {
       setFailure({ id: invitation.id, message: hookErrorMessage(error, t as never, t(action === 'accept' ? 'errors.TEAM_INVITATION_ACCEPT_FAILED' : 'errors.TEAM_INVITATION_DECLINE_FAILED')) })
     } finally {
       setBusy(null)
+      setDeclining(null) // an error shows next to the invitation, not behind the dialog
     }
   }
 

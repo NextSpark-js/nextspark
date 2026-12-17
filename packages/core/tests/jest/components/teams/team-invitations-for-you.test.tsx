@@ -91,3 +91,13 @@ it('shows the error of a failed answer next to its row, in an alert, and keeps t
   expect(mockRefreshTeams).not.toHaveBeenCalled()
   expect((screen.getAllByRole('button', { name: /acceptLabel/ })[0] as HTMLButtonElement).disabled).toBe(false)
 })
+
+it('shows a failed decline next to its row, with the dialog closed', async () => {
+  mockDecline.mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'HookError', code: 'TEAM_INVITATION_DECLINE_FAILED', apiCode: 'INVITATION_NOT_PENDING' }))
+  render(<TeamInvitationsForYou />)
+  fireEvent.click(screen.getAllByRole('button', { name: /declineLabel/ })[0])
+  fireEvent.click(screen.getByText('invitations.received.declineConfirm'))
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe('errors.INVITATION_NOT_PENDING')
+  expect(screen.queryByText('invitations.received.declineTitle|Team 1')).toBeNull()
+})

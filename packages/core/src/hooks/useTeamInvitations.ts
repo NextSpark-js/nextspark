@@ -38,9 +38,10 @@ export function useTeamInvitations() {
       return response.json()
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['team-invitations'] })
       queryClient.invalidateQueries({ queryKey: ['user-teams'] }) // TEAMS_QUERY_KEY of TeamContext
-    }
+    },
+    // also after a refusal, so a row that was answered elsewhere leaves the list
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['team-invitations'] })
   })
 
   const declineInvitationMutation = useMutation({
@@ -55,9 +56,7 @@ export function useTeamInvitations() {
 
       return response.json()
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['team-invitations'] })
-    }
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['team-invitations'] })
   })
 
   return {

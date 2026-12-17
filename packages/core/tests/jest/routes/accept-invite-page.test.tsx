@@ -70,10 +70,20 @@ describe('the invitation page', () => {
     mockUser = { email: 'a@b.c' }
     global.fetch = jest.fn()
       .mockResolvedValueOnce({ ok: true, json: async () => ({ data: { teamName: 'Team', inviterName: 'Ana', role: 'viewer', email: 'a@b.c' } }) })
-      .mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'Invitation is no longer pending', code: 'INVITATION_NOT_PENDING' }) }) as never
+      .mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'Internal server error', code: 'INTERNAL_ERROR' }) }) as never
     render(<AcceptInviteView />)
     await waitFor(() => expect(screen.getAllByText('errors.accept').length).toBeGreaterThan(0))
-    expect(screen.queryByText('Invitation is no longer pending')).toBeNull()
+    expect(screen.queryByText('Internal server error')).toBeNull()
+  })
+
+  it('says it was accepted when the accept finds the invitation answered meanwhile', async () => {
+    mockUser = { email: 'a@b.c' }
+    global.fetch = jest.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ data: { teamName: 'Team', inviterName: 'Ana', role: 'viewer', email: 'a@b.c' } }) })
+      .mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'Invitation is no longer pending', code: 'INVITATION_NOT_PENDING' }) }) as never
+    render(<AcceptInviteView />)
+    await waitFor(() => expect(screen.getByText('acceptedTitle')).toBeTruthy())
+    expect(screen.queryByText('errorTitle')).toBeNull()
   })
 
   const used = (code: string) => jest.fn().mockResolvedValue({ ok: false, json: async () => ({ success: false, error: 'Invitation has already been accepted', code }) })

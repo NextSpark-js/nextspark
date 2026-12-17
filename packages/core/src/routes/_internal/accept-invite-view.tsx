@@ -102,6 +102,8 @@ export function AcceptInviteView() {
         if (!acceptResponse.ok) {
           if (acceptData.code === 'ALREADY_MEMBER') {
             setStatus('already_member')
+          } else if (acceptData.code === 'INVITATION_NOT_PENDING') {
+            setStatus('already_accepted') // answered from another tab or device between the check and the accept
           } else if (acceptData.code === 'EMAIL_MISMATCH') {
             setStatus('email_mismatch')
             setErrorMessage(tRef.current('mismatchDescription', { invitationEmail: data.data.email, userEmail: user.email ?? '' }))
