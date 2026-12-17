@@ -97,6 +97,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`/dashboard/settings/teams` no longer overflows a phone screen when a team has a long name or slug.** A new account's team slug (`team-` and about 41 characters, no spaces) pushed the role badge and the arrow out of the card at 375 px; the name and slug now wrap inside it and the badge keeps its size. The same holds for the name of a team in an invitation sent to you.
 
+- **`/verify-email` shows its own text when the link fails, not the server's answer.** It printed the raw body (`{"message":"Invalid token","code":"INVALID_TOKEN"}`). It now reads the error `code`: an invalid link and an expired link have their own texts, and anything else (another code, a body that is not JSON) shows the generic one, in the page's language. `/reset-password` and `/auth-error` already did this.
+
 ### Changed
 
 - **The dashboard and the auth pages do not download translation files in the background.** The layouts no longer start the download of the `teams`, `auth` and other message files after the page loads, and the page sends the messages it renders as it did. `useTranslationPreload`, `useNavigationPreload`, `AuthTranslationPreloader`, `DashboardTranslationPreloader` and `AuthWrapperWithPreload` are deprecated and do nothing, with the same signatures; remove their calls from code of your own.
