@@ -5,7 +5,7 @@
  * from a domain outside allowedDomains) shows its own translated message on
  * the login form and on the auth error page, not a generic error.
  */
-import { describe, test, expect, beforeEach, jest } from '@jest/globals'
+import { describe, test, expect, beforeEach, afterEach, jest } from '@jest/globals'
 import { render, fireEvent, waitFor } from '@testing-library/react'
 
 const mockSignIn = jest.fn<(...args: any[]) => Promise<any>>()
@@ -194,5 +194,31 @@ describe('AuthErrorPage — OAuth redirect with ?error=DOMAIN_NOT_ALLOWED', () =
     render(<AuthErrorPage />)
     expect(byCy('auth-error-title')).toHaveTextContent('generic.title')
     expect(byCy('auth-error-page')).toHaveTextContent('generic.description')
+  })
+})
+
+describe('LoginForm — a social sign-in error shows with any mix of methods', () => {
+  const methodsBefore = mockConfig.PUBLIC_AUTH_CONFIG.methods
+  beforeEach(() => { jest.clearAllMocks(); mockGoogleSignIn.mockRejectedValue(authError('SOCIAL_FAILED')) })
+  afterEach(() => { mockConfig.PUBLIC_AUTH_CONFIG.methods = methodsBefore })
+  const alerts = () => document.querySelectorAll('[data-cy="auth.login.errorAlert"]')
+
+  test('with Google as the only method (no email form), the failure shows once, as an alert', async () => {
+    mockConfig.PUBLIC_AUTH_CONFIG.methods = ['google']
+    render(<LoginForm />)
+    fireEvent.click(byCy('auth.login.googleSignin')!)
+
+    await waitFor(() => expect(byCy('auth.login.errorAlert')).toHaveAttribute('role', 'alert'))
+    expect(byCy('auth.login.errorAlert')).toHaveTextContent(authError('SOCIAL_FAILED').message)
+    expect(alerts()).toHaveLength(1)
+  })
+
+  test('with the email form open beside Google, the failure shows once too', async () => {
+    render(<LoginForm />)
+    fireEvent.click(byCy('auth.login.showEmail')!)
+    fireEvent.click(byCy('auth.login.googleSignin')!)
+
+    await waitFor(() => expect(alerts()).toHaveLength(1))
+    expect(byCy('auth.login.errorAlert')).toHaveAttribute('role', 'alert')
   })
 })

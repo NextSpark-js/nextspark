@@ -87,8 +87,7 @@ describe('SignupForm runtime readiness', () => {
 
   test('the Google button has its own text and starts the Google sign-in', async () => {
     readiness.state = 'ready'
-    // with the password form beside it: the error shows inside that form
-    readiness.availableMethods = ['email-password', 'google']
+    readiness.availableMethods = ['google']
     mockSocialSignIn.mockRejectedValueOnce('no detail')
     render(<SignupForm />)
 
@@ -96,6 +95,8 @@ describe('SignupForm runtime readiness', () => {
     fireEvent.click(byCy('auth.signup.googleButton')!)
     expect(mockSocialSignIn).toHaveBeenCalledWith('google', undefined)
     await waitFor(() => expect(byCy('auth.signup.error')).toHaveTextContent('signup.errors.googleFailed'))
+    expect(byCy('auth.signup.error')).toHaveAttribute('role', 'alert')
+    expect(document.querySelectorAll('[data-cy="auth.signup.error"]')).toHaveLength(1)
     expect(byCy('auth.signup.googleButton')).toBeEnabled()
   })
 

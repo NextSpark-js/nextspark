@@ -532,13 +532,6 @@ export function SignupForm() {
           </>
           )}
 
-          {error && (
-            <Alert variant="destructive" data-cy={sel('auth.signup.error')}>
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-
           <div className="flex items-center space-x-2">
             <Checkbox
               id="terms"
@@ -573,6 +566,14 @@ export function SignupForm() {
             )}
           </Button>
         </form>
+        )}
+
+        {/* Outside the form, so a social sign-up error shows when there is no password form */}
+        {error && (
+          <Alert variant="destructive" role="alert" className="mt-4" data-cy={sel('auth.signup.error')}>
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
 
         {!formAvailable && !socialAvailable && (

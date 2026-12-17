@@ -546,6 +546,20 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
     </div>
   )
 
+  // The one error alert. It sits inside the email form that is open; with none open (only social buttons)
+  // it sits above the buttons, so an error shows with any mix of methods
+  const errorAlert = error && (
+    <Alert
+      variant="destructive"
+      role="alert"
+      aria-live="assertive"
+      data-cy={sel('auth.login.errorAlert')}
+    >
+      <AlertCircle className="h-4 w-4" aria-hidden="true" />
+      <AlertDescription>{error}</AlertDescription>
+    </Alert>
+  )
+
   return (
     <>
       <AuthTranslationPreloader />
@@ -605,6 +619,8 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
               </AlertDescription>
             </Alert>
           )}
+
+          {!(showEmailForm && emailLoginAllowed) && errorAlert}
 
           {/* Social sign-in - Primary options, one button per ready built-in provider in the configured order */}
           {socialMethods.map((provider, index) => {
@@ -779,17 +795,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
                     </div>
                   )}
 
-                  {error && (
-                    <Alert
-                      variant="destructive"
-                      role="alert"
-                      aria-live="assertive"
-                      data-cy={sel('auth.login.errorAlert')}
-                    >
-                      <AlertCircle className="h-4 w-4" aria-hidden="true" />
-                      <AlertDescription>{error}</AlertDescription>
-                    </Alert>
-                  )}
+                  {errorAlert}
 
                   {otpStep === 'email' ? (
                     <Button
@@ -930,17 +936,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
                     </div>
                   )}
 
-                  {error && (
-                    <Alert
-                      variant="destructive"
-                      role="alert"
-                      aria-live="assertive"
-                      data-cy={sel('auth.login.errorAlert')}
-                    >
-                      <AlertCircle className="h-4 w-4" aria-hidden="true" />
-                      <AlertDescription>{error}</AlertDescription>
-                    </Alert>
-                  )}
+                  {errorAlert}
 
                   {magicLinkSent ? (
                     <div className="flex items-center justify-between text-sm">
@@ -1101,17 +1097,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
               )}
             </div>
 
-            {error && (
-              <Alert 
-                variant="destructive"
-                role="alert"
-                aria-live="assertive"
-                                data-cy={sel('auth.login.errorAlert')}
-              >
-                <AlertCircle className="h-4 w-4" aria-hidden="true" />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
+            {errorAlert}
 
             <div
               className="flex items-center justify-between"
