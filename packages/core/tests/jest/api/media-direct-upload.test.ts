@@ -310,7 +310,7 @@ describe('POST /api/v1/media/upload/confirm', () => {
     const claim = JSON.parse(Buffer.from(payload, 'base64url').toString())
     const altered = Buffer.from(JSON.stringify({ ...claim, name: 'someone-elses.png' })).toString('base64url')
 
-    for (const bad of [`${altered}.${signature}`, `${payload}.${signature.slice(0, -2)}AA`, 'pending/x.png', '', 'a.b.c', 42]) {
+    for (const bad of [`${altered}.${signature}`, `${payload}.${signature[0] === 'A' ? 'B' : 'A'}${signature.slice(1)}`, 'pending/x.png', '', 'a.b.c', 42]) {
       const { status, body } = await confirmWith(bad)
       expect(status).toBe(400)
       expect(['INVALID_UPLOAD_TOKEN', undefined]).toContain(body.code)
