@@ -70,6 +70,13 @@ it('lists team, inviter (name, or email without one) and expiry, and cannot acce
   expect((accepts[1] as HTMLButtonElement).disabled).toBe(true)
 })
 
+// A team name with no spaces wraps inside the row (wrap-anywhere), and the buttons go to the next line when they do not fit
+it('lets a long team name without spaces wrap inside the row, and the buttons wrap', () => {
+  render(<TeamInvitationsForYou />)
+  expect(screen.getByText('Team 1').className).toContain('wrap-anywhere')
+  expect(screen.getAllByRole('button', { name: /acceptLabel/ })[0].parentElement?.className).toContain('flex-wrap')
+})
+
 it('accepts with the invitation token and says so', async () => {
   render(<TeamInvitationsForYou />)
   fireEvent.click(screen.getAllByRole('button', { name: /acceptLabel/ })[0])

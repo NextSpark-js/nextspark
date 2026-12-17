@@ -103,7 +103,7 @@ export function TeamInvitationsForYou() {
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium break-words">{invitation.teamName}</span>
+                      <span className="font-medium wrap-anywhere">{invitation.teamName}</span>
                       <Badge variant="secondary">{t.has(`roles.${invitation.role}`) ? t(`roles.${invitation.role}`) : invitation.role}</Badge>
                     </div>
                     <p className="text-sm text-muted-foreground break-words">
@@ -114,7 +114,7 @@ export function TeamInvitationsForYou() {
                       {expired ? t('invitations.received.expired') : t('invitations.expires', { date: formatLocaleRelative(invitation.expiresAt, locale) })}
                     </p>
                   </div>
-                  <div className="flex shrink-0 gap-2">
+                  <div className="flex shrink-0 flex-wrap gap-2">
                     <Button
                       size="sm"
                       onClick={event => {

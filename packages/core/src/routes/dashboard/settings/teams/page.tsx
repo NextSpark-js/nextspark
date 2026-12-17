@@ -117,9 +117,9 @@ function TeamsSettingsPage() {
                     {currentTeam.name.slice(0, 2).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
-                <div>
-                  <div className="font-medium">{currentTeam.name}</div>
-                  <div className="text-sm text-muted-foreground">{currentTeam.slug}</div>
+                <div className="min-w-0">
+                  <div className="font-medium wrap-anywhere">{currentTeam.name}</div>
+                  <div className="text-sm text-muted-foreground wrap-anywhere">{currentTeam.slug}</div>
                 </div>
               </div>
             </CardContent>
@@ -171,28 +171,28 @@ function TeamsSettingsPage() {
                     <button
                       key={team.id}
                       onClick={() => setSelectedTeamId(isSelected ? null : team.id)}
-                      className={`w-full flex items-center justify-between p-4 rounded-lg border transition-colors hover:bg-accent/50 ${
+                      className={`w-full flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap p-4 rounded-lg border transition-colors hover:bg-accent/50 ${
                         isSelected ? 'bg-accent border-accent' : 'border-border'
                       }`}
                       data-cy={`team-item-${team.id}`}
                     >
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-10 w-10">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Avatar className="h-10 w-10 shrink-0">
                           <AvatarImage src={team.avatarUrl || undefined} alt={team.name} />
                           <AvatarFallback>
                             {team.name.slice(0, 2).toUpperCase()}
                           </AvatarFallback>
                         </Avatar>
-                        <div className="text-left">
+                        <div className="min-w-0 text-left">
                           <div className="flex items-center gap-2">
-                            <span className="font-medium">{team.name}</span>
+                            <span className="font-medium wrap-anywhere">{team.name}</span>
                           </div>
-                          <div className="text-sm text-muted-foreground">
+                          <div className="text-sm text-muted-foreground wrap-anywhere">
                             {team.slug}
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3">
+                      <div className="flex shrink-0 items-center gap-3">
                         <Badge variant={getRoleColor(role)}>
                           {RoleIcon && <RoleIcon className="h-3 w-3 mr-1" aria-hidden="true" />}
                           {tTeams(`roles.${role}`)}
@@ -214,7 +214,7 @@ function TeamsSettingsPage() {
             <CardHeader>
               <div className="flex items-center gap-2">
                 <Settings className="h-5 w-5" aria-hidden="true" />
-                <CardTitle className="flex-1">
+                <CardTitle className="min-w-0 flex-1">
                   <InlineEditableField
                     value={selectedMembership.team.name}
                     fieldType="name"
@@ -242,7 +242,7 @@ function TeamsSettingsPage() {
                   <label className="text-sm font-medium text-muted-foreground">
                     {tTeams('fields.slug')}
                   </label>
-                  <p className="mt-1">{selectedMembership.team.slug}</p>
+                  <p className="mt-1 wrap-anywhere">{selectedMembership.team.slug}</p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">

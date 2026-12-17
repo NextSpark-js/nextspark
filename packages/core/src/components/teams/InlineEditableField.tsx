@@ -178,7 +178,7 @@ export function InlineEditableField({
         <div className={cn('group flex items-center gap-2', className)}>
           <span
             data-cy={sel(selectors.value)}
-            className={cn('flex-1', !value && 'text-muted-foreground italic')}
+            className={cn('min-w-0 flex-1 break-words', !value && 'text-muted-foreground italic')}
           >
             {value ||
               placeholder ||
