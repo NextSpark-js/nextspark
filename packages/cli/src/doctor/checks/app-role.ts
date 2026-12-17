@@ -2,8 +2,10 @@
  * App role Health Check
  *
  * Runs core's scripts/db/check-app-role.mjs against DATABASE_URL: the policies are written TO authenticated, so
- * nextspark_app has to be a member of it that inherits. Migration 022 skips that GRANT when the migration role cannot
- * run it. A database with no nextspark_app (no cutover yet) has nothing to check, and says so as a pass.
+ * nextspark_app has to be a member of it that inherits (migration 022 skips that GRANT when the migration role cannot
+ * run it), and a database restored into a cluster without authenticated or anon has lost the policies that name them.
+ * Missing roles or policies are a warning that says what to do; the check never says whether this connection works.
+ * A core older than this check says nothing about them.
  */
 
 import { spawnSync } from 'node:child_process'
@@ -14,6 +16,7 @@ import type { HealthCheckResult } from '../index.js'
 import { resolveDatabaseUrl } from './database.js'
 
 const CODE = 'NS_APP_ROLE_NOT_AUTHENTICATED'
+const MISSING_CODE = 'NS_APP_ROLE_MISSING'
 
 export async function checkAppRole(coreDir = getCoreDir()): Promise<HealthCheckResult> {
   const name = 'App role'
@@ -38,6 +41,17 @@ export async function checkAppRole(coreDir = getCoreDir()): Promise<HealthCheckR
       code: CODE,
       message: `${CODE}: ${message}`,
       fix: `As a superuser, run: ${statement}`,
+    }
+  }
+  // exit 4: roles or policies are missing. A warning only: it says what is missing, not whether this connection works.
+  // As with exit 1, no statement means no verdict.
+  if (run.status === 4 && statement) {
+    return {
+      name,
+      status: 'warn',
+      code: MISSING_CODE,
+      message: `${MISSING_CODE}: ${message}`,
+      fix: statement,
     }
   }
   // the RLS check already warns about a database it cannot read
