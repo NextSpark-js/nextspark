@@ -289,6 +289,18 @@ describe("with defaultMode 'system' the public pages follow the device", () => {
     expect(seen.at(-1)).toEqual(expect.objectContaining({ forcedTheme: 'system', theme: 'light' }))
   })
 
+  it('with enableSystem off the provider keeps a public page light on a dark device', async () => {
+    prefersDark = true
+    const seen: UseThemeProps[] = []
+    function Probe() {
+      seen.push(useTheme())
+      return null
+    }
+    await hydrateAt('/', <ThemeProvider {...rootSystem} enableSystem={false}><Probe /></ThemeProvider>, seen)
+    expect(document.documentElement.className).toBe('light')
+    expect(seen.at(-1)).toEqual(expect.objectContaining({ forcedTheme: 'light' }))
+  })
+
   it('follows a client navigation from a public page to an area and back', async () => {
     prefersDark = true
     localStorage.setItem('theme', 'light')

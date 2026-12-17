@@ -32,7 +32,7 @@ cat styles/globals.css
 
 ├── styles/
 │   ├── globals.css      # CSS variables (:root and .dark)
-│   └── components.css   # Component-specific styles
+│   └── components.css   # Optional: loaded only if globals.css @imports it
 ├── config/
 │   └── theme.config.ts  # Theme metadata
 ```
