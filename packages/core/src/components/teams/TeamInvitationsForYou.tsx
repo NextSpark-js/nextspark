@@ -33,19 +33,26 @@ export function TeamInvitationsForYou() {
   const { invitations, acceptInvitationAsync, declineInvitationAsync } = useTeamInvitations()
   const [busy, setBusy] = useState<{ token: string; action: 'accept' | 'decline' } | null>(null)
   const [declining, setDeclining] = useState<{ token: string; teamName: string } | null>(null)
-  // the button that had the focus: it gets it back when the dialog closes and when a failed answer enables the buttons again
+  // the button that opened the answer, and where the focus goes once the buttons are enabled again: a failed answer gives it
+  // back to the button, a good one to the title of this card or, when it was the last invitation, to the title of the page
   const focusBack = useRef<HTMLElement | null>(null)
-  const [failure, setFailure] = useState<{ id: string; message: string } | null>(null)
+  const focusNext = useRef<(() => HTMLElement | null) | null>(null)
 
   useEffect(() => {
-    if (busy === null && failure) focusBack.current?.focus()
-  }, [busy, failure])
+    if (busy !== null || !focusNext.current) return
+    const target = focusNext.current()
+    focusNext.current = null
+    if (target) {
+      target.tabIndex = -1
+      target.focus()
+    }
+  }, [busy])
 
   if (invitations.length === 0) return null
 
   const run = async (invitation: { id: string; token: string; teamName: string }, action: 'accept' | 'decline') => {
     setBusy({ token: invitation.token, action })
-    setFailure(null)
+    const last = invitations.length === 1
     try {
       if (action === 'accept') {
         await acceptInvitationAsync(invitation.token)
@@ -54,11 +61,15 @@ export function TeamInvitationsForYou() {
         await declineInvitationAsync(invitation.token)
         toast.success(t('invitations.received.declineSuccess', { team: invitation.teamName }))
       }
+      focusBack.current = null // the button leaves with its row
+      focusNext.current = () => (last ? document.querySelector('h1') : document.getElementById('invitations-for-you-title'))
     } catch (error) {
-      setFailure({ id: invitation.id, message: hookErrorMessage(error, t as never, t(action === 'accept' ? 'errors.TEAM_INVITATION_ACCEPT_FAILED' : 'errors.TEAM_INVITATION_DECLINE_FAILED')) })
+      // a toast, not text in the row: the list is fetched again and the row may be gone (cancelled, answered elsewhere)
+      toast.error(hookErrorMessage(error, t as never, t(action === 'accept' ? 'errors.TEAM_INVITATION_ACCEPT_FAILED' : 'errors.TEAM_INVITATION_DECLINE_FAILED')))
+      focusNext.current = () => focusBack.current
     } finally {
       setBusy(null)
-      setDeclining(null) // an error shows next to the invitation, not behind the dialog
+      setDeclining(null)
     }
   }
 
@@ -100,9 +111,6 @@ export function TeamInvitationsForYou() {
                       <Clock className="h-3 w-3" aria-hidden="true" />
                       {expired ? t('invitations.received.expired') : t('invitations.expires', { date: formatLocaleRelative(invitation.expiresAt, locale) })}
                     </p>
-                    {failure?.id === invitation.id && (
-                      <p role="alert" className="text-sm text-destructive">{failure.message}</p>
-                    )}
                   </div>
                   <div className="flex shrink-0 gap-2">
                     <Button

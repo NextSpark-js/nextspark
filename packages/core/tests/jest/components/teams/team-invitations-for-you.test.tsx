@@ -77,13 +77,56 @@ it('declines only after the confirmation', async () => {
   await waitFor(() => expect(mockDecline).toHaveBeenCalledWith('tok-1'))
 })
 
-it('shows the error of a failed answer next to its row, in an alert, and keeps the buttons usable', async () => {
-  mockAccept.mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'HookError', code: 'TEAM_INVITATION_ACCEPT_FAILED', apiCode: 'INVITATION_EXPIRED' }))
+const hookFailure = (code: string, apiCode: string) => Object.assign(new Error('x'), { name: 'HookError', code, apiCode })
+
+// The reason of a failed answer is a toast: the list is fetched again and the row may be gone by then
+it.each([
+  ['accept', 'TEAM_INVITATION_ACCEPT_FAILED', 'INVITATION_NOT_FOUND'],
+  ['accept', 'TEAM_INVITATION_ACCEPT_FAILED', 'INVITATION_NOT_PENDING'],
+  ['accept', 'TEAM_INVITATION_ACCEPT_FAILED', 'INTERNAL_ERROR'],
+  ['decline', 'TEAM_INVITATION_DECLINE_FAILED', 'INVITATION_NOT_FOUND'],
+])('says why a failed %s failed with a toast, also when the invitation leaves the list (%s, %s)', async (action, code, apiCode) => {
+  const reject = action === 'accept' ? mockAccept : mockDecline
+  reject.mockImplementationOnce(async () => { mockInvitations = []; throw hookFailure(code, apiCode) })
+  const view = render(<TeamInvitationsForYou />)
+  fireEvent.click(screen.getAllByRole('button', { name: new RegExp(`${action}Label`) })[0])
+  if (action === 'decline') fireEvent.click(screen.getByText('invitations.received.declineConfirm'))
+  await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith(`errors.${apiCode}`))
+  view.rerender(<TeamInvitationsForYou />)
+  expect(view.container.innerHTML).toBe('') // the row, and the card, are gone; the reason is not
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('keeps the buttons usable after a failed answer, and gives the focus back to the button', async () => {
+  // a browser drops the focus from a button that gets disabled; jsdom does not, so the test does
+  mockAccept.mockImplementationOnce(async () => { (document.activeElement as HTMLElement).blur(); throw hookFailure('TEAM_INVITATION_ACCEPT_FAILED', 'INTERNAL_ERROR') })
   render(<TeamInvitationsForYou />)
-  fireEvent.click(screen.getAllByRole('button', { name: /acceptLabel/ })[0])
-  const alert = await screen.findByRole('alert')
-  expect(alert.textContent).toBe('errors.INVITATION_EXPIRED')
-  expect((screen.getAllByRole('button', { name: /acceptLabel/ })[0] as HTMLButtonElement).disabled).toBe(false)
+  const accept = screen.getAllByRole('button', { name: /acceptLabel/ })[0] as HTMLButtonElement
+  accept.focus()
+  fireEvent.click(accept)
+  await waitFor(() => expect(mockToast.error).toHaveBeenCalled())
+  await waitFor(() => expect(accept.disabled).toBe(false))
+  await waitFor(() => expect(document.activeElement).toBe(accept))
+})
+
+// After a good answer the focus is not left on the body: the title of the card while invitations remain, the title of the page after the last
+describe('the focus after a good answer', () => {
+  const renderWithPage = () => render(<><h1>Teams</h1><TeamInvitationsForYou /></>)
+
+  it.each(['accept', 'decline'] as const)('goes to the title of the card after a %s when invitations remain', async action => {
+    renderWithPage()
+    fireEvent.click(screen.getAllByRole('button', { name: new RegExp(`${action}Label`) })[0])
+    if (action === 'decline') fireEvent.click(screen.getByText('invitations.received.declineConfirm'))
+    await waitFor(() => expect(document.activeElement?.id).toBe('invitations-for-you-title'))
+  })
+
+  it.each(['accept', 'decline'] as const)('goes to the title of the page after a %s of the last one', async action => {
+    mockInvitations = [invitation('1')]
+    renderWithPage()
+    fireEvent.click(screen.getAllByRole('button', { name: new RegExp(`${action}Label`) })[0])
+    if (action === 'decline') fireEvent.click(screen.getByText('invitations.received.declineConfirm'))
+    await waitFor(() => expect(document.activeElement?.tagName).toBe('H1'))
+  })
 })
 
 // While an answer is on its way the invitation cannot be answered again, either way
@@ -97,16 +140,6 @@ it('disables Accept and Decline of every row while an answer is in flight', asyn
   expect((screen.getAllByRole('button', { name: /declineLabel/ })[1] as HTMLButtonElement).disabled).toBe(true)
   finish()
   await waitFor(() => expect((screen.getAllByRole('button', { name: /declineLabel/ })[0] as HTMLButtonElement).disabled).toBe(false))
-})
-
-it('shows a failed decline next to its row, with the dialog closed', async () => {
-  mockDecline.mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'HookError', code: 'TEAM_INVITATION_DECLINE_FAILED', apiCode: 'INVITATION_NOT_PENDING' }))
-  render(<TeamInvitationsForYou />)
-  fireEvent.click(screen.getAllByRole('button', { name: /declineLabel/ })[0])
-  fireEvent.click(screen.getByText('invitations.received.declineConfirm'))
-  const alert = await screen.findByRole('alert')
-  expect(alert.textContent).toBe('errors.INVITATION_NOT_PENDING')
-  expect(screen.queryByText('invitations.received.declineTitle|Team 1')).toBeNull()
 })
 
 it('is a labelled region', () => {
