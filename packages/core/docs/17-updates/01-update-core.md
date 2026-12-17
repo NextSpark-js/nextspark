@@ -234,17 +234,18 @@ Registry lookups go through `pnpm view`, so they use the registry your project's
   New core migrations: 1
 
   Next steps:
-    1. Review: git status && git diff
-    2. Test: pnpm build && pnpm dev
+    1. Read the upgrade notes before db:migrate and the build: node_modules/@nextsparkjs/core/CHANGELOG.md, "Upgrading from 0.1.0-beta.188"
+    2. Review: git status && git diff
     3. Migrate: pnpm db:migrate
-    4. Commit the update, with core.version.json
+    4. Test: pnpm build && pnpm dev
+    5. Commit the update, with core.version.json
 
   Roll back: git reset --hard 1a2b3c4d5e6f && git clean -fd && rm -rf node_modules && pnpm install --frozen-lockfile
 ```
 
-`New core migrations` and the `db:migrate` step only appear when the new core brings migrations the previous one didn't have.
+`New core migrations` and the `db:migrate` step only appear when the new core brings migrations the previous one didn't have. The first step, the upgrade notes, appears only when the `CHANGELOG.md` of the core just installed has an "Upgrading from" section for the version the project started from or for one in between (every one of them is named, oldest first, when versions are skipped); a project whose core has no `CHANGELOG.md`, or none of those sections, does not see it. A run that finishes an interrupted update names the sections from the version `core.version.json` records. The step is printed by the `update-core` that is already installed, so an update to the release that introduced it (`0.1.0-beta.211`) does not show it; it shows from the update after that. If you update from an earlier release, read the "Upgrading from" sections of every release between yours and the new one yourself, in `node_modules/@nextsparkjs/core/CHANGELOG.md`, after the update and before the build.
 
-The steps are printed in this order, but follow the order of this guide and of the upgrade notes: notes, backup, `pnpm db:migrate`, then build.
+The steps are printed in the order of this guide and of the upgrade notes: notes, backup, `pnpm db:migrate`, then build (the backup is yours to take before `db:migrate`).
 
 When core raises the version line of a dependency your project also declares, the update raises it for core's peer dependencies (`next`, `react`, `react-dom`, and the optional ones the project declares) and for `better-auth` and `zod`, because `nextspark prepare` stops on a `next` below what core supports and a second copy of those two cannot work. The new core is only known once it is installed, so after the first `pnpm install` the update compares your declared ranges with core's, writes core's range for each of those below it, and runs `pnpm install` again before `prepare`. It never adds a dependency the project does not declare, never lowers one, and leaves `workspace:`, `catalog:`, git and tag specs alone:
 

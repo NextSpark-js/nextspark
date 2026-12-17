@@ -730,6 +730,23 @@ function coreMigrations(cwd) {
   }
 }
 
+/**
+ * The "Upgrading from <version>" sections of the CHANGELOG.md of the core just installed that a project moving from
+ * `from` to `to` has to read, oldest first: one for each version in [from, to). Only sections the file has are named,
+ * and a missing or unreadable file, or one in another format, names none.
+ */
+export function upgradeNotes(cwd, from, to) {
+  try {
+    const changelog = fs.readFileSync(path.join(cwd, 'node_modules', CORE_PACKAGE, 'CHANGELOG.md'), 'utf8')
+    const versions = [...changelog.matchAll(/^#{2,4} +Upgrading from +(\S+) *$/gim)].map((match) => match[1])
+    return [...new Set(versions)]
+      .filter((version) => isVersion(version) && compareVersions(from, version) <= 0 && compareVersions(version, to) < 0)
+      .sort(compareVersions)
+  } catch {
+    return []
+  }
+}
+
 /** The core version `.nextspark/generation.json` says src/app was generated with, or null when there is no finished generation. */
 function generatedWith(cwd) {
   const record = readJson(path.join(cwd, GENERATION_FILE))
@@ -1530,8 +1547,15 @@ export async function updateCore(args, { cwd = process.cwd(), env = process.env,
     reportWorkspaceDependencies(out, cwd, root, reportDependenciesBelowCore(out, cwd, manifest), git.top, manifest)
     reportPluginCopies(out, reported, target)
     out('\n  Next steps:')
-    const nextSteps = ['Review: git status && git diff', 'Test: pnpm build && pnpm dev']
+    // As in the guide: notes, then the migration, then the build
+    const nextSteps = ['Review: git status && git diff']
     if (newMigrations.length > 0 || refreshes.some(({ migrations }) => migrations.length > 0)) nextSteps.push('Migrate: pnpm db:migrate')
+    nextSteps.push('Test: pnpm build && pnpm dev')
+    // A run that finishes an interrupted update starts from the version the record names, not from the one already installed
+    const notes = upgradeNotes(cwd, startedFrom !== target ? startedFrom : recordedNow && previous ? previous : startedFrom, target)
+    if (notes.length > 0) {
+      nextSteps.unshift(`Read the upgrade notes before db:migrate and the build: node_modules/${CORE_PACKAGE}/CHANGELOG.md, ${notes.map((version) => `"Upgrading from ${version}"`).join(', ')}`)
+    }
     nextSteps.push(branch ? `Commit on ${branch}, with ${VERSION_FILE}, and merge it` : `Commit the update, with ${VERSION_FILE}`)
     nextSteps.forEach((step, index) => out(`    ${index + 1}. ${step}`))
     out('')

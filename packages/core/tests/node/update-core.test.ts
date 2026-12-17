@@ -13,6 +13,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { packageManagerCommand } from '../../scripts/utils/package-manager.mjs'
+import { upgradeNotes } from '../../scripts/maintenance/core-updater.mjs'
 
 /** `pnpm` the way the code under test starts it: through cmd.exe, every argument quoted, on Windows (#450) */
 function pnpmCall<T extends object>(args: string[], options: T) {
@@ -208,6 +209,7 @@ const finish = () => {
     const migrations = path.join(dir, 'node_modules', '@nextsparkjs', 'core', 'migrations')
     fs.mkdirSync(migrations, { recursive: true })
     for (const file of state.newMigrations || []) fs.writeFileSync(path.join(migrations, file), '')
+    if (state.changelog !== undefined) fs.writeFileSync(path.join(dir, 'node_modules', '@nextsparkjs', 'core', 'CHANGELOG.md'), state.changelog)
   }
   process.exit(0)
 }
@@ -265,6 +267,8 @@ interface FakeState {
   installLeavesChildMs?: number
   syncExit?: number
   newMigrations?: string[]
+  /** The CHANGELOG.md the installed core has */
+  changelog?: string
   /** A file, relative to where the install runs, whose content every install records before it runs */
   snapshot?: string
   /** What the installed @nextsparkjs/core declares besides its name and version: its dependencies, say */
@@ -392,6 +396,7 @@ function fakePnpm(state: FakeState = {}) {
     installLeavesChildMs: state.installLeavesChildMs ?? 0,
     syncExit: state.syncExit ?? 0,
     newMigrations: state.newMigrations ?? [],
+    changelog: state.changelog,
     coreManifest: state.coreManifest ?? {},
     snapshot: state.snapshot ?? '',
     packs: state.packs ?? {},
@@ -1436,6 +1441,68 @@ test('reports the new core migrations and names db:migrate among the next steps'
   assert.equal(result.status, 0, result.output)
   assert.match(result.stdout, /New core migrations: 1/)
   assert.match(result.stdout, /Migrate: pnpm db:migrate/)
+})
+
+test('names the upgrade notes of the versions it moves over, first among the next steps, only the ones the changelog has', (t) => {
+  const root = createProject(t)
+  const changelog = [
+    '# Changelog', '', '## [Unreleased]', '', '### Upgrading from 0.1.0-beta.189', '', '- not for this update', '',
+    '## [0.1.0-beta.189] - 2026-01-02', '', '### Upgrading from 0.1.0-beta.188', '', '- do this', '',
+    '## [0.1.0-beta.187] - 2026-01-01', '', '### Upgrading from 0.1.0-beta.186', '', '- older than the project', '',
+  ].join('\n')
+
+  const result = runUpdateCore(root, ['--version', TO], { changelog })
+
+  assert.equal(result.status, 0, result.output)
+  const steps = result.stdout.slice(result.stdout.indexOf('Next steps:')).split('\n').filter((line) => /^ {4}\d\. /.test(line))
+  assert.equal(steps[0], `    1. Read the upgrade notes before db:migrate and the build: node_modules/@nextsparkjs/core/CHANGELOG.md, "Upgrading from ${FROM}"`)
+  assert.match(steps[1], /Review: git status/)
+})
+
+test('names no upgrade notes when the changelog is missing, has none for the versions it moves over, or is not in the format', (t) => {
+  for (const changelog of [undefined, '# Changelog\n\n## [0.1.0-beta.189]\n\n- nothing to do\n', 'Upgrading from the old way\n### Upgrading from soon\n']) {
+    const result = runUpdateCore(createProject(t), ['--version', TO], { changelog })
+    assert.equal(result.status, 0, result.output)
+    assert.doesNotMatch(result.stdout, /upgrade notes/)
+    assert.match(result.stdout, /1\. Review: git status/)
+  }
+})
+
+test('a run that finishes an interrupted update names the notes from the version the record names', (t) => {
+  const pins = Object.fromEntries(PACKAGES.map((name) => [name, TO]))
+  const root = createProject(t, {
+    pins,
+    installed: TO,
+    files: {
+      '.nextspark/generation.json': JSON.stringify({ versions: { core: FROM } }),
+      'core.version.json': `${JSON.stringify({ version: FROM, previousVersion: '0.1.0-beta.187' }, null, 2)}\n`,
+    },
+  })
+  fs.rmSync(path.join(root, 'node_modules', '.fake-last-install'))
+
+  const result = runUpdateCore(root, ['--version', TO], { changelog: `## [${TO}]\n\n### Upgrading from ${FROM}\n\n- do this\n` })
+
+  assert.equal(result.status, 0, result.output)
+  assert.match(result.stdout, /1\. Read the upgrade notes before db:migrate and the build: .*"Upgrading from 0\.1\.0-beta\.188"/)
+})
+
+test('the next steps put db:migrate before the build, as the guide does', (t) => {
+  const result = runUpdateCore(createProject(t), ['--version', TO], { newMigrations: ['0042_new_table.sql'], changelog: `### Upgrading from ${FROM}\n` })
+  const steps = result.stdout.slice(result.stdout.indexOf('Next steps:')).split('\n').filter((line) => /^ {4}\d\. /.test(line)).map((line) => line.replace(/^ {4}\d\. /, '').split(':')[0])
+  assert.deepEqual(steps.slice(0, 4), ['Read the upgrade notes before db', 'Review', 'Migrate', 'Test'])
+})
+
+test('a project that skips versions is told every "Upgrading from" in between, oldest first', () => {
+  const changelog = ['## [0.1.0-beta.207]', '### Upgrading from 0.1.0-beta.206', '## [0.1.0-beta.206]', '### Upgrading from 0.1.0-beta.205', '## [0.1.0-beta.205]', '### Upgrading from 0.1.0-beta.204'].join('\n')
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'upgrade-notes-'))
+  try {
+    fs.mkdirSync(path.join(root, 'node_modules/@nextsparkjs/core'), { recursive: true })
+    fs.writeFileSync(path.join(root, 'node_modules/@nextsparkjs/core/CHANGELOG.md'), changelog)
+    assert.deepEqual(upgradeNotes(root, '0.1.0-beta.205', '0.1.0-beta.207'), ['0.1.0-beta.205', '0.1.0-beta.206'])
+    assert.deepEqual(upgradeNotes(root, '0.1.0-beta.207', '0.1.0-beta.207'), [])
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('a project created without an update-core script runs it through the bin core declares', (t) => {
