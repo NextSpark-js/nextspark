@@ -124,7 +124,7 @@ A project with a dynamic route of two or more segments at the root has no unmatc
 
 Keep the lookup cheap (the proxy runs on every request). The reserved list above is a starting point: add every top-level route your project defines (a page, a route handler, a metadata file), because anything that is not in the list and not a published slug becomes a 404. The recipe covers `/not-a-page` only; `/blog/[slug]` (two segments) is not covered, so give that route its own check in the same hook. This snippet is a recipe, not covered by the repository's tests: after adding it, confirm with `curl -I https://your-host/not-a-page` that the status is 404.
 
-**Requests for files that do not exist.** The recipe skips any segment with a dot, so `/meta.json`, `/ads.txt` or `/wp-login.php` still reach the root item route, which renders the whole not-found page with a 200 each time (crawlers and scanners ask for such files all day). The framework proxy can answer them itself, with an empty 404 before any route renders (#480). It is off by default; turn it on in `src/proxy.ts`:
+**Requests for files that do not exist.** The recipe skips any segment with a dot, so `/meta.json`, `/ads.txt` or `/wp-login.php` still reach the root item route, which renders the whole not-found page with a 200 each time (crawlers and scanners ask for such files all day). The framework proxy can answer them itself, with an empty 404 before any route renders (#480). It is off in `createProxy()` by default; the `src/proxy.ts` of a project created from 0.1.0-beta.211 on has it on, and an existing project turns it on with one line in `src/proxy.ts`:
 
 ```typescript
 // src/proxy.ts
@@ -133,6 +133,7 @@ export const proxy = createProxy({ rejectUnknownRootFiles: true })
 export const config = { matcher: ['/((?!_next/static/|_next/image$|favicon\\.ico$).*)'] }
 ```
 
+- It does not cover `/.env` (a name with no extension after the dot) or `.html` files: those reach the root item route as before.
 - It covers one-segment paths with the extension of a static file (`.json`, `.txt`, `.xml`, `.webmanifest`, `.png`, `.jpg`, `.svg`, `.ico`, `.js`, `.css`, `.map`, `.woff2` and the others the item route treats as no item) or `.php`. Other extensions are left to the routes, because a slug may have a dot (`release-1.0`).
 - What exists passes: the files directly in `public/` and the root routes whose URL has a dot (core's `robots.txt` and `sitemap.xml`, a `templates/manifest.ts`, a `templates/llms.txt/route.ts`). `nextspark prepare`, which `nextspark build` runs, lists them in `.nextspark/registries/root-files.ts`.
 - The list is taken when `nextspark prepare` runs, before `next build`. A file added to `public/` later is not in it (in production Next serves only the files `public/` had at build time anyway). `next dev` serves `public/` as it is, so the option does nothing there.

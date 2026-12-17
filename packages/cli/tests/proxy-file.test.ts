@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
@@ -197,5 +198,71 @@ test('deleting the tag is how a project takes the file over', async () => {
 
   assert.equal(await readFile(join(root, 'middleware.ts'), 'utf-8'), mine)
   assert.equal(result?.written, false)
+  await cleanup()
+})
+
+const FACADE_TEMPLATE = `/** doc */\nexport { proxy } from '@nextsparkjs/core/proxy'\n\nexport const config = { matcher: ['/x'] }\n`
+
+test('a new project gets rejectUnknownRootFiles in its proxy, and the matcher stays', async () => {
+  const { root, templates, cleanup } = await project('16.0.1')
+  await writeFile(join(templates, 'proxy.ts'), FACADE_TEMPLATE)
+
+  await writeProxyFile(templates, root, 'src')
+
+  const written = await readFile(join(root, 'src', 'proxy.ts'), 'utf-8')
+  assert.match(written, /import \{ createProxy \} from '@nextsparkjs\/core\/proxy'/)
+  assert.match(written, /export const proxy = createProxy\(\{ rejectUnknownRootFiles: true \}\)/)
+  assert.match(written, /needs another build/)
+  assert.match(written, /export const config = \{ matcher: \['\/x'\] \}/)
+  assert.equal(await readFile(join(templates, 'proxy.ts'), 'utf-8'), FACADE_TEMPLATE)
+  await cleanup()
+})
+
+test('on Next 15 the same proxy is exported as middleware', async () => {
+  const { root, templates, cleanup } = await project('15.5.24')
+  await writeFile(join(templates, 'proxy.ts'), FACADE_TEMPLATE)
+
+  await writeProxyFile(templates, root, '')
+
+  assert.match(await readFile(join(root, 'middleware.ts'), 'utf-8'), /export const middleware = createProxy\(\{ rejectUnknownRootFiles: true \}\)/)
+  await cleanup()
+})
+
+test('a template that is not the facade is written as it is', async () => {
+  const { root, templates, cleanup } = await project('16.0.1')
+
+  await writeProxyFile(templates, root, 'src')
+
+  assert.equal(await readFile(join(root, 'src', 'proxy.ts'), 'utf-8'), TEMPLATE)
+  await cleanup()
+})
+
+test('an earlier unchanged proxy is replaced with the plain facade: the option is only for a project with no proxy', async () => {
+  const { root, templates, cleanup } = await project('16.0.1')
+  await writeFile(join(templates, 'proxy.ts'), FACADE_TEMPLATE)
+  const earlier = 'export async function proxy(request) {\n  return null\n}\n'
+  await mkdir(join(root, 'scripts', 'build', 'registry', 'host'), { recursive: true })
+  await writeFile(join(root, 'scripts', 'build', 'registry', 'host', 'previous-templates.json'), JSON.stringify({ 'proxy.ts': [createHash('sha256').update(earlier).digest('hex')] }))
+  await mkdir(join(root, 'src'), { recursive: true })
+  await writeFile(join(root, 'src', 'proxy.ts'), earlier)
+
+  const result = await writeProxyFile(templates, root, 'src')
+
+  assert.equal(result?.written, true)
+  assert.equal(await readFile(join(root, 'src', 'proxy.ts'), 'utf-8'), FACADE_TEMPLATE)
+  await cleanup()
+})
+
+test('the proxy of the project is kept as it is, with or without the option', async () => {
+  const { root, templates, cleanup } = await project('16.0.1')
+  await writeFile(join(templates, 'proxy.ts'), FACADE_TEMPLATE)
+  await mkdir(join(root, 'src'), { recursive: true })
+  const mine = "import { createProxy } from '@nextsparkjs/core/proxy'\nexport const proxy = createProxy({ authenticatedPaths: ['/account'] })\n"
+  await writeFile(join(root, 'src', 'proxy.ts'), mine)
+
+  const result = await writeProxyFile(templates, root, 'src')
+
+  assert.equal(result?.written, false)
+  assert.equal(await readFile(join(root, 'src', 'proxy.ts'), 'utf-8'), mine)
   await cleanup()
 })

@@ -125,3 +125,25 @@ export function planProxyFile(
 
   return { fileName, content: targetIsOurs ? adaptProxySource(source, fileName) : null, remove, preserved };
 }
+
+/**
+ * The proxy a NEW project is given: the template with `rejectUnknownRootFiles` on, so a URL with a file extension that
+ * nothing serves (/wp-login.php, /meta.json) answers 404. Only the wizard applies this. The template itself stays the
+ * plain facade: `nextspark prepare` and `migrate` replace an unchanged copy of an earlier template with it, and an
+ * existing project must not get the option that way.
+ */
+export function withRejectUnknownRootFiles(source: string): string {
+  return source.replace(
+    /export\s*\{\s*proxy(\s+as\s+middleware)?\s*\}\s*from\s*'@nextsparkjs\/core\/proxy'\r?\n/,
+    (_match, renamed) => [
+      "import { createProxy } from '@nextsparkjs/core/proxy'",
+      '',
+      '// rejectUnknownRootFiles: a URL with a file extension that no file of public/ and no route serves',
+      '// (/wp-login.php, /meta.json) answers 404 instead of the not-found page with a 200. The files are',
+      '// listed when you build, so a file added to public/ afterwards needs another build. Delete the',
+      '// option to turn it off. (/.env and .html are not covered.)',
+      `export const ${renamed ? 'middleware' : 'proxy'} = createProxy({ rejectUnknownRootFiles: true })`,
+      '',
+    ].join('\n'),
+  );
+}

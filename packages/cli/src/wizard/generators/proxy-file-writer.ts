@@ -6,6 +6,7 @@ import { readPreviousTemplates } from '../../utils/previous-templates.js';
 import {
   isGeneratedProxySource,
   planProxyFile,
+  withRejectUnknownRootFiles,
   proxyDirectoryFor,
   type ProxyDirectory,
   type ProxyFileName,
@@ -57,8 +58,9 @@ export async function writeProxyFile(
 
   const previous = readPreviousTemplates(templatesDir);
   const plan = planProxyFile(source, getNextMajorVersion(projectRoot), existing, previous);
+  // Only a project with no proxy yet gets the option: an existing one, replaced as an unchanged earlier copy, keeps the plain facade.
   if (plan.content !== null) {
-    await fs.writeFile(join(destinationDir, plan.fileName), plan.content, 'utf-8');
+    await fs.writeFile(join(destinationDir, plan.fileName), Object.keys(existing).length === 0 ? withRejectUnknownRootFiles(plan.content) : plan.content, 'utf-8');
   }
   if (plan.remove) {
     await fs.remove(join(destinationDir, plan.remove));

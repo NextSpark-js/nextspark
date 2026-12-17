@@ -152,6 +152,22 @@ test('a proxy built with createProxy, or re-exporting core\'s, gets neither the 
   }
 })
 
+test('the src/proxy.ts of an existing project and the one a new project gets are neither replaced nor reported', () => {
+  const { root, cleanup } = project()
+  try {
+    const NEW_PROJECT = PROXY.replace(/export \{ proxy \} from '@nextsparkjs\/core\/proxy'\n/, "import { createProxy } from '@nextsparkjs/core/proxy'\nexport const proxy = createProxy({ rejectUnknownRootFiles: true })\n")
+    assert.notEqual(NEW_PROJECT, PROXY)
+    for (const source of [PROXY, NEW_PROJECT]) {
+      write(root, 'src/proxy.ts', source)
+      assert.deepEqual(upgradeProjectEntries(root, { previous: PREVIOUS }), [])
+      assert.equal(readFileSync(join(root, 'src/proxy.ts'), 'utf8'), source)
+      assert.deepEqual(projectEntryNotices(root, { previous: PREVIOUS }), [])
+    }
+  } finally {
+    cleanup()
+  }
+})
+
 /** The 0.1.0-beta.197 template, from git when the checkout has history (CI clones shallow and skips this). */
 function gitShow(spec) {
   try {
