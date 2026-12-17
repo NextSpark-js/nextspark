@@ -96,3 +96,17 @@ test('without --no-env-file the .env still supplies the database, and an exporte
   assert.match(output, /from_exported/)
   assert.doesNotMatch(output, /from_env_file/)
 })
+
+test('the no-URL explanation is the same text in the CLI and in the runner', async () => {
+  const { readFile } = await import('node:fs/promises')
+  // the lines of the array that follows the "Same lines as" comment, without the runner's indent
+  const lines = async (file: string) => {
+    const source = await readFile(join(CORE_ROOT, file), 'utf8')
+    const block = source.slice(source.indexOf('Same lines as'))
+    return [...block.slice(0, block.indexOf(']')).matchAll(/^\s+'\s*(db:migrate reads[^\n]*|- [^\n]*|Set both[^\n]*|Put them[^\n]*)',$/gm)].map(match => match[1].trim())
+  }
+  const cli = await lines('../cli/src/commands/db.ts')
+  const runner = await lines('scripts/db/run-migrations.mjs')
+  assert.equal(cli.length, 5)
+  assert.deepEqual(cli, runner)
+})
