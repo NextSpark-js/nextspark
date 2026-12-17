@@ -33,7 +33,7 @@ app: {
 
 Change the existing lines; do not add a second `:root`. In the dark theme the starter inverts `--primary` (it is nearly white), so give it its own, lighter value.
 
-**You should see:** after signing in, a primary button such as **Create** on `/dashboard/tasks/create` turns violet. Switch the dashboard to the dark theme with its theme toggle: the button takes the lighter violet. The public pages (`/`, `/login`) are light by default (`defaultMode` of the theme config can change it); only `/dashboard`, `/devtools` and `/superadmin` follow the theme.
+**You should see:** after signing in, a primary button such as **Create** on `/dashboard/tasks/create` turns violet. Switch the dashboard to the dark theme with its theme toggle: the button takes the lighter violet. The public pages (`/`, `/login`) follow the device's light or dark scheme by default (`defaultMode` of the theme config can fix one); the toggle changes only `/dashboard`, `/devtools` and `/superadmin`.
 
 ## 3. The home page
 
