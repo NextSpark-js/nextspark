@@ -52,13 +52,6 @@ export const GET = withRateLimitTier(withApiLogging(
         return addCorsHeaders(response, req)
       }
 
-      // Check if invitation has expired
-      const expiresAt = new Date(invitation.expiresAt)
-      if (expiresAt < new Date()) {
-        const response = createApiError('Invitation has expired', 410, null, 'INVITATION_EXPIRED')
-        return addCorsHeaders(response, req)
-      }
-
       // Check if invitation is still pending
       if (invitation.status !== 'pending') {
         const response = createApiError(
@@ -67,6 +60,13 @@ export const GET = withRateLimitTier(withApiLogging(
           null,
           `INVITATION_${invitation.status.toUpperCase()}`
         )
+        return addCorsHeaders(response, req)
+      }
+
+      // Check if invitation has expired
+      const expiresAt = new Date(invitation.expiresAt)
+      if (expiresAt < new Date()) {
+        const response = createApiError('Invitation has expired', 410, null, 'INVITATION_EXPIRED')
         return addCorsHeaders(response, req)
       }
 
