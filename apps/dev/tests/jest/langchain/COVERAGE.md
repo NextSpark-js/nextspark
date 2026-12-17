@@ -333,13 +333,13 @@ jest.mock('@nextsparkjs/plugin-langchain/lib/token-tracker', () => ({
 
 ```bash
 # Run all LangChain tests
-pnpm --dir apps/dev exec jest --watchman=false -- --testPathPattern=langchain
+pnpm --dir apps/dev exec jest --watchman=false -- --testPathPatterns=langchain
 
 # Run specific test file
 pnpm --dir apps/dev exec jest --watchman=false -- tests/jest/langchain/guardrails.test.ts
 
 # Run with coverage
-pnpm --dir apps/dev exec jest --watchman=false -- --coverage --testPathPattern=langchain
+pnpm --dir apps/dev exec jest --watchman=false -- --coverage --testPathPatterns=langchain
 ```
 
 ---

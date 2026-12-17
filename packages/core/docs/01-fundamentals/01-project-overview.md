@@ -29,7 +29,7 @@ NextSpark is a Next.js 16 application, designed for rapid SaaS product developme
 
 - **PostgreSQL** - Robust relational database (via Supabase)
 - **pg v8.16** - PostgreSQL client for Node.js
-- **Better Auth v1.3.5** - Modern authentication library with session management
+- **Better Auth v1.7** - Modern authentication library with session management
 - **Row-Level Security (RLS)** - Database-level data isolation per user
 
 ### Authentication & Security

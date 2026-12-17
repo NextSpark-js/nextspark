@@ -329,7 +329,7 @@ Backend phases follow Test-Driven Development: write tests first, then implement
 **Type:** Quality Gate - BLOCKS if failed
 
 **Gate Conditions:**
-- [ ] `pnpm test:core -- --testPathPattern=api` passes
+- [ ] `pnpm test:core -- --testPathPatterns=api` passes
 - [ ] `pnpm build` successful
 - [ ] `pnpm --dir apps/dev exec tsc --noEmit` has no errors
 - [ ] `pnpm lint` passes

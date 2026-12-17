@@ -1,12 +1,12 @@
 # Authentication Overview
 
-NextSpark implements a comprehensive authentication system powered by Better Auth v1.3.5, providing multiple authentication methods, session management, and secure API access for both internal and external clients.
+NextSpark implements a comprehensive authentication system powered by Better Auth v1.7, providing multiple authentication methods, session management, and secure API access for both internal and external clients.
 
 ## Technology Stack
 
 ### Core Authentication
 
-- **Better Auth v1.3.5** - Modern authentication library with built-in security features
+- **Better Auth v1.7** - Modern authentication library with built-in security features
 - **PostgreSQL** - User data and session storage (standard PostgreSQL; see [Environment Configuration](../02-getting-started/05-environment-configuration.md))
 - **Resend** - Transactional email service for verification and password resets
 - **Next.js Middleware** - Route protection and authentication checks

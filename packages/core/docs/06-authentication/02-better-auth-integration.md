@@ -1,6 +1,6 @@
 # Better Auth Integration
 
-This guide covers the complete Better Auth v1.3.5 configuration in NextSpark, including database setup, user model customization, email verification, password reset, and session management.
+This guide covers the complete Better Auth v1.7 configuration in NextSpark, including database setup, user model customization, email verification, password reset, and session management.
 
 ## Installation
 
