@@ -39,6 +39,7 @@ const INVITE_ERRORS: Record<string, string> = {
   EMAIL_MISMATCH: 'signup.errors.emailMismatch',
   INVITATION_EXPIRED: 'signup.errors.invitationExpired',
   INVITATION_NOT_FOUND: 'signup.errors.invitationNotFound',
+  RATE_LIMIT_EXCEEDED: 'login.errors.rateLimited',
 }
 
 export function SignupForm() {
@@ -123,12 +124,13 @@ export function SignupForm() {
           }),
         })
 
-        const result = await response.json()
+        // A body that is not JSON (a gateway's HTML page) is an answer without a code: the generic text
+        const result = await response.json().catch(() => null)
 
         // The catch below shows the text of the code
-        if (!response.ok) throw { code: result.code }
+        if (!response.ok) throw { code: result?.code }
 
-        const redirectTo = result.data?.redirectTo || '/dashboard/settings/teams'
+        const redirectTo = result?.data?.redirectTo || '/dashboard/settings/teams'
         // The normal sign-in with the password just typed: it loads redirectTo, and the form stays busy until then.
         // A failure is not an error here, the account exists: the login page takes over
         leaving = !invitePasswordless && !!(await signIn({ email: data.email, password: data.password, redirectTo }).catch(() => null))
@@ -661,7 +663,7 @@ export function SignupForm() {
           <p className="text-sm text-muted-foreground text-center w-full">
             {t('signup.footer.alreadyHaveAccount')}{' '}
             <Link
-              href="/login"
+              href={loginHref}
               className="text-primary hover:underline font-medium focus:outline-none focus:ring-2 focus:ring-accent"
               aria-label={t('signup.footer.signInAria')}
               data-cy={sel('auth.signup.loginLink')}

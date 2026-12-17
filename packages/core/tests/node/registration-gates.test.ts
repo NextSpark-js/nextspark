@@ -18,7 +18,7 @@ const skip = !HAS_POSTGRES && 'initdb/pg_ctl not on PATH'
 const FIXTURE = path.join(CORE, 'tests/node/fixtures/registration-gates')
 const ORIGIN = 'http://localhost:5173'
 
-type Step = { op: 'password'; email: string; inviteToken?: string } | { op: 'signin'; email: string; password: string } | { op: 'change-password'; email: string; password: string; newPassword: string } | { op: 'otp'; email: string } | { op: 'google'; email: string; emailVerified?: boolean } | { op: 'invite'; email: string; token: string; passwordless?: boolean } | { op: 'resend'; email: string }
+type Step = { op: 'password'; email: string; inviteToken?: string } | { op: 'signin'; email: string; password: string } | { op: 'change-password'; email: string; password: string; newPassword: string } | { op: 'otp'; email: string } | { op: 'google'; email: string; emailVerified?: boolean } | { op: 'invite'; email: string; token: string; passwordless?: boolean } | { op: 'resend'; email: string } | { op: 'change-email'; email: string; password: string; newEmail: string }
 type Result = Step & { status: number; code?: string; location?: string; emails?: { to: string; subject: string }[] }
 
 function runSteps(databaseUrl: string, teams: string, steps: Step[], demo?: { auth: object }, auth?: object): Result[] {
@@ -186,6 +186,20 @@ for (const [mode, invited] of [
     ])
   })
 }
+
+test('the account of an invitation sign-up still gets the verification email of a change of email', { skip, timeout: 300000 }, async t => {
+  const { owner, ownerUrl } = await cutoverDatabase(t)
+  runSteps(ownerUrl, 'multi-tenant', [{ op: 'password', email: 'first@example.test' }])
+  await invite(owner, 'invited@example.test', 'token-valid')
+
+  const [signUp, change] = runSteps(ownerUrl, 'multi-tenant', [
+    { op: 'invite', email: 'invited@example.test', token: 'token-valid' },
+    { op: 'change-email', email: 'invited@example.test', password: PASSWORD, newEmail: 'moved@example.test' },
+  ])
+  assert.deepEqual(signUp.emails, [])
+  assert.equal(change.status, 200, JSON.stringify(change))
+  assert.deepEqual(change.emails?.map(e => e.to), ['moved@example.test'], JSON.stringify(change))
+})
 
 test('an invitation sign-up without a password sends no email, creates no session, and leaves a verified member', { skip, timeout: 300000 }, async t => {
   const { owner, ownerUrl } = await cutoverDatabase(t)

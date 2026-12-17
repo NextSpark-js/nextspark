@@ -23,6 +23,8 @@ type Step =
   | { op: 'invite'; email: string; token: string; passwordless?: boolean }
   // POST /send-verification-email
   | { op: 'resend'; email: string }
+  // POST /change-email with the session of a sign-in; the emails are those the change sends
+  | { op: 'change-email'; email: string; password: string; newEmail: string }
   // emails: the /user/emails answer (none: no address at all)
   | { op: 'github'; email: string; emailVerified?: boolean; name?: string | null; noEmail?: boolean; id?: number }
   // Apple posts its answer back (form_post) with the name on the first consent only
@@ -322,6 +324,11 @@ async function run(step: Step) {
       return { status: 0 }
     case 'invite':
       return outcomeWithEmails(() => inviteRoute.POST(json('/api/v1/auth/signup-with-invite', { email: step.email, ...(step.passwordless ? {} : { password: PASSWORD }), firstName: 'Invited', inviteToken: step.token })))
+    case 'change-email': {
+      const signedIn = await authRoute.POST(json('/api/auth/sign-in/email', { email: step.email, password: step.password }))
+      const cookie = signedIn.headers.getSetCookie().map((c: string) => c.split(';')[0]).join('; ')
+      return outcomeWithEmails(() => authRoute.POST(json('/api/auth/change-email', { newEmail: step.newEmail }, { cookie })))
+    }
     case 'resend':
       return outcomeWithEmails(() => authRoute.POST(json('/api/auth/send-verification-email', { email: step.email })))
   }

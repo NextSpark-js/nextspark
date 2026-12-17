@@ -87,14 +87,16 @@ describe('SignupForm runtime readiness', () => {
 
   test('the Google button has its own text and starts the Google sign-in', async () => {
     readiness.state = 'ready'
-    readiness.availableMethods = ['google']
+    // with the password form beside it: the error shows inside that form
+    readiness.availableMethods = ['email-password', 'google']
     mockSocialSignIn.mockRejectedValueOnce('no detail')
     render(<SignupForm />)
 
     expect(byCy('auth.signup.googleButton')).toHaveTextContent('signup.form.continueWithGoogle')
     fireEvent.click(byCy('auth.signup.googleButton')!)
     expect(mockSocialSignIn).toHaveBeenCalledWith('google', undefined)
-    await waitFor(() => expect(byCy('auth.signup.googleButton')).toBeEnabled())
+    await waitFor(() => expect(byCy('auth.signup.error')).toHaveTextContent('signup.errors.googleFailed'))
+    expect(byCy('auth.signup.googleButton')).toBeEnabled()
   })
 
   test('a provider without a known button (one the map enabled) draws nothing', () => {
@@ -242,8 +244,8 @@ describe('SignupForm runtime readiness', () => {
       mockSignIn.mockReset()
     })
 
-    function submit(status = 201, body: object = { data: { redirectTo: '/dashboard/settings/teams' } }) {
-      global.fetch = jest.fn(async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch
+    function submit(status = 201, body: object | string = { data: { redirectTo: '/dashboard/settings/teams' } }) {
+      global.fetch = jest.fn(async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status })) as unknown as typeof fetch
       render(<SignupForm />)
       fireEvent.change(byCy('auth.signup.firstName')!, { target: { value: 'Ana' } })
       fireEvent.change(byCy('auth.signup.lastName')!, { target: { value: 'Diaz' } })
@@ -260,6 +262,8 @@ describe('SignupForm runtime readiness', () => {
       await waitFor(() => expect(mockSignIn).toHaveBeenCalledWith({ email: 'invitee@example.com', password: 'NewPassw0rd!xyz', redirectTo: '/dashboard/settings/teams' }))
       await act(async () => {})
       expect(mockPush).not.toHaveBeenCalled()
+      // nothing to tell: the sign-in worked
+      expect(toast.success).not.toHaveBeenCalled()
       // the page is on its way out: a second click must not send the sign-up again
       expect(byCy('auth.signup.submitButton')).toBeDisabled()
     })
@@ -279,11 +283,27 @@ describe('SignupForm runtime readiness', () => {
       expect(byCy('auth.signup.error')).not.toBeInTheDocument()
     })
 
+    test('an answer that is not JSON shows the generic text, not the parser error', async () => {
+      submit(502, '<html>Bad Gateway</html>')
+
+      await waitFor(() => expect(byCy('auth.signup.error')).toHaveTextContent('signup.errors.failedToCreate'))
+      expect(mockSignIn).not.toHaveBeenCalled()
+      expect(byCy('auth.signup.submitButton')).toBeEnabled()
+    })
+
+    test('the sign-in link keeps the way back to the invitation', () => {
+      mockSearch.value += '&callbackUrl=%2Faccept-invite%2Ftok-123'
+      render(<SignupForm />)
+
+      expect(byCy('auth.signup.loginLink')).toHaveAttribute('href', '/login?callbackUrl=%2Faccept-invite%2Ftok-123')
+    })
+
     test.each([
       [409, 'USER_ALREADY_EXISTS', 'signup.errors.userAlreadyExists'],
       [403, 'EMAIL_MISMATCH', 'signup.errors.emailMismatch'],
       [410, 'INVITATION_EXPIRED', 'signup.errors.invitationExpired'],
       [404, 'INVITATION_NOT_FOUND', 'signup.errors.invitationNotFound'],
+      [429, 'RATE_LIMIT_EXCEEDED', 'login.errors.rateLimited'],
       [500, undefined, 'signup.errors.failedToCreate'],
       [403, 'DOMAIN_NOT_ALLOWED', 'registrationErrors.domainNotAllowed'],
     ])('a %s %s answer shows its own text and does not sign in', async (status, code, key) => {
