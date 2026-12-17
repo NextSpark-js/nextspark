@@ -27,7 +27,7 @@ jest.mock('@nextsparkjs/core/hooks/useAuth', () => ({ useAuth: () => ({ user: mo
 jest.mock('@nextsparkjs/core/lib/base-path', () => ({ withBasePath: (path: string) => path }))
 jest.mock('@nextsparkjs/core/selectors/teams', () => ({ sel: (path: string) => path }))
 
-import AcceptInvitePage from '../../../src/routes/(auth)/accept-invite/[token]/page'
+import { AcceptInviteView } from '../../../src/routes/_internal/accept-invite-view'
 
 const invitation = (role: string, email = 'a@b.c') =>
   jest.fn().mockResolvedValue({ ok: true, json: async () => ({ data: { teamName: 'Team', inviterName: 'Ana', role, email } }) })
@@ -37,12 +37,12 @@ describe('the invitation page', () => {
 
   it('shows the role with the text of the page, and a role of the project by its key', async () => {
     global.fetch = invitation('viewer') as never
-    const { unmount } = render(<AcceptInvitePage />)
+    const { unmount } = render(<AcceptInviteView />)
     await waitFor(() => expect(screen.getAllByText('lector').length).toBeGreaterThan(0))
     unmount()
 
     global.fetch = invitation('editor') as never
-    render(<AcceptInvitePage />)
+    render(<AcceptInviteView />)
     await waitFor(() => expect(screen.getAllByText('editor').length).toBeGreaterThan(0))
   })
 
@@ -52,7 +52,7 @@ describe('the invitation page', () => {
       .mockResolvedValueOnce({ ok: true, json: async () => ({ data: { teamName: 'Team', inviterName: 'Ana', role: 'viewer', email: 'a@b.c' } }) })
       .mockResolvedValueOnce({ ok: true, json: async () => ({}) })
     global.fetch = fetchMock as never
-    render(<AcceptInvitePage />)
+    render(<AcceptInviteView />)
     await waitFor(() => expect(screen.getByText('successTitle')).toBeTruthy())
     expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/team-invitations/tok/accept')
     expect(screen.queryByText('accept')).toBeNull()
@@ -61,7 +61,7 @@ describe('the invitation page', () => {
   // #722: the page says it in its own language, not with the API's English text
   it('shows its own text when the invitation cannot be validated', async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: false, json: async () => ({ success: false, error: 'Internal server error', code: 'INTERNAL_ERROR' }) }) as never
-    render(<AcceptInvitePage />)
+    render(<AcceptInviteView />)
     await waitFor(() => expect(screen.getAllByText('errors.validate').length).toBeGreaterThan(0))
     expect(screen.queryByText('Internal server error')).toBeNull()
   })
@@ -71,7 +71,7 @@ describe('the invitation page', () => {
     global.fetch = jest.fn()
       .mockResolvedValueOnce({ ok: true, json: async () => ({ data: { teamName: 'Team', inviterName: 'Ana', role: 'viewer', email: 'a@b.c' } }) })
       .mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'Invitation is no longer pending', code: 'INVITATION_NOT_PENDING' }) }) as never
-    render(<AcceptInvitePage />)
+    render(<AcceptInviteView />)
     await waitFor(() => expect(screen.getAllByText('errors.accept').length).toBeGreaterThan(0))
     expect(screen.queryByText('Invitation is no longer pending')).toBeNull()
   })
@@ -80,7 +80,7 @@ describe('the invitation page', () => {
 
   it('says an accepted invitation was accepted, and sends a signed-in user to the teams and a signed-out one to sign in', async () => {
     global.fetch = used('INVITATION_ACCEPTED') as never
-    const signedOut = render(<AcceptInvitePage />)
+    const signedOut = render(<AcceptInviteView />)
     await waitFor(() => expect(screen.getByText('acceptedTitle')).toBeTruthy())
     expect(screen.getByText('signIn').closest('a')?.getAttribute('href')).toBe('/login?callbackUrl=%2Fdashboard%2Fsettings%2Fteams')
     expect(screen.queryByText('errorTitle')).toBeNull()
@@ -88,14 +88,14 @@ describe('the invitation page', () => {
 
     mockUser = { email: 'a@b.c' }
     global.fetch = used('INVITATION_ACCEPTED') as never
-    render(<AcceptInvitePage />)
+    render(<AcceptInviteView />)
     await waitFor(() => expect(screen.getByText('acceptedTitle')).toBeTruthy())
     expect(screen.getByText('goToTeams').closest('a')?.getAttribute('href')).toBe('/dashboard/settings/teams')
   })
 
   it('says a declined invitation was declined, without naming the team or the person', async () => {
     global.fetch = used('INVITATION_DECLINED') as never
-    render(<AcceptInvitePage />)
+    render(<AcceptInviteView />)
     await waitFor(() => expect(screen.getByText('declinedTitle')).toBeTruthy())
     expect(screen.getByText('declinedDescription')).toBeTruthy()
     expect(screen.queryByText('errorTitle')).toBeNull()

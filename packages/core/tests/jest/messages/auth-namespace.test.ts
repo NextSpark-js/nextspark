@@ -58,7 +58,7 @@ describe.each(Object.keys(LOCALES))('%s auth messages', locale => {
 
 // The pages and layout of (auth) that read the namespace, with the prefix their useTranslations/getAuthTranslations has
 const READERS: Array<[string, string]> = [
-  ['src/routes/(auth)/accept-invite/[token]/page.tsx', 'auth.acceptInvite'],
+  ['src/routes/_internal/accept-invite-view.tsx', 'auth.acceptInvite'],
   ['src/routes/(auth)/forgot-password/page.tsx', 'auth'],
   ['src/routes/(auth)/reset-password/page.tsx', 'auth.resetPassword'],
   ['src/routes/(auth)/verify-email/page.tsx', 'auth.verifyEmail'],
