@@ -52,12 +52,9 @@ const REFRESH_CONFIG = {
  * Note: In production, this would use the same pool as Better Auth
  */
 const databaseUrl = process.env.DATABASE_URL!;
-const connectionString = databaseUrl.includes('?')
-  ? `${databaseUrl}&pgbouncer=true`
-  : `${databaseUrl}?pgbouncer=true`;
 
 const pool = createPool('oauth-token-refresh', {
-  connectionString,
+  connectionString: databaseUrl,
   ssl: parseSSLConfig(databaseUrl),
 });
 
