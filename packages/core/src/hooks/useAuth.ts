@@ -233,10 +233,13 @@ export function useAuthActions() {
   const handleSocialSignIn = async (provider: SocialLoginMethod, redirectTo?: string) => {
     // For OAuth, Better Auth handles the redirect automatically
     // The method will be saved on the dashboard page after successful redirect
-    await authClient.signIn.social({
+    const { error } = await authClient.signIn.social({
       provider,
       callbackURL: signInCallbackURL(provider, redirectTo)
     })
+
+    // Better Auth answers a refusal (a registration-mode code, a 429, a server error) as { error }, it does not throw
+    if (error) throw toAuthError(error, 'Failed to sign in')
   }
 
   const handleGoogleSignIn = (redirectTo?: string) => handleSocialSignIn('google', redirectTo)

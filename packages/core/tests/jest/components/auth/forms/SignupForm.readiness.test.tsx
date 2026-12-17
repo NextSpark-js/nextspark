@@ -88,16 +88,39 @@ describe('SignupForm runtime readiness', () => {
   test('the Google button has its own text and starts the Google sign-in', async () => {
     readiness.state = 'ready'
     readiness.availableMethods = ['google']
-    mockSocialSignIn.mockRejectedValueOnce('no detail')
+    // the server's own text is English: the form says its translated one
+    mockSocialSignIn.mockRejectedValueOnce(new Error('Internal Server Error'))
     render(<SignupForm />)
 
     expect(byCy('auth.signup.googleButton')).toHaveTextContent('signup.form.continueWithGoogle')
     fireEvent.click(byCy('auth.signup.googleButton')!)
     expect(mockSocialSignIn).toHaveBeenCalledWith('google', undefined)
     await waitFor(() => expect(byCy('auth.signup.error')).toHaveTextContent('signup.errors.googleFailed'))
+    expect(byCy('auth.signup.error')).not.toHaveTextContent('Internal Server Error')
     expect(byCy('auth.signup.error')).toHaveAttribute('role', 'alert')
     expect(document.querySelectorAll('[data-cy="auth.signup.error"]')).toHaveLength(1)
     expect(byCy('auth.signup.googleButton')).toBeEnabled()
+  })
+
+  test('another provider failing says socialFailed, not the raw error', async () => {
+    readiness.state = 'ready'
+    readiness.availableMethods = ['github']
+    mockSocialSignIn.mockRejectedValueOnce(new Error('Failed to fetch'))
+    render(<SignupForm />)
+    fireEvent.click(byCy('auth.signup.githubButton')!)
+
+    await waitFor(() => expect(byCy('auth.signup.error')).toHaveTextContent('signup.errors.socialFailed'))
+    expect(byCy('auth.signup.error')).not.toHaveTextContent('Failed to fetch')
+  })
+
+  test('a registration-mode code on a social sign-up shows its own text', async () => {
+    readiness.state = 'ready'
+    readiness.availableMethods = ['google']
+    mockSocialSignIn.mockRejectedValueOnce(Object.assign(new Error("This email's domain can't sign in here."), { code: 'DOMAIN_NOT_ALLOWED' }))
+    render(<SignupForm />)
+    fireEvent.click(byCy('auth.signup.googleButton')!)
+
+    await waitFor(() => expect(byCy('auth.signup.error')).toHaveTextContent('registrationErrors.domainNotAllowed'))
   })
 
   test('a provider without a known button (one the map enabled) draws nothing', () => {

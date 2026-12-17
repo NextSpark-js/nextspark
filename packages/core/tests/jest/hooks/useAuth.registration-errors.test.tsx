@@ -9,11 +9,12 @@ import { renderHook } from '@testing-library/react'
 const mockSendOtp = jest.fn()
 const mockOtpSignIn = jest.fn()
 const mockPasswordSignIn = jest.fn()
+const mockSocialSignIn = jest.fn()
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }) }))
 jest.mock('@/core/lib/auth-client', () => ({
   authClient: {
     useSession: jest.fn(),
-    signIn: { email: (...args: unknown[]) => mockPasswordSignIn(...args), emailOtp: (...args: unknown[]) => mockOtpSignIn(...args), social: jest.fn() },
+    signIn: { email: (...args: unknown[]) => mockPasswordSignIn(...args), emailOtp: (...args: unknown[]) => mockOtpSignIn(...args), social: (...args: unknown[]) => mockSocialSignIn(...args) },
     emailOtp: { sendVerificationOtp: (...args: unknown[]) => mockSendOtp(...args) },
   },
 }))
@@ -63,5 +64,20 @@ describe('useAuthActions registration-policy codes', () => {
     await expect(result.current.sendOtp('a@nextspark.dev')).rejects.toMatchObject({ code: 'RATE_LIMITED', retryAfter: 540 })
     await expect(result.current.signInWithOtp({ email: 'a@nextspark.dev', otp: '123456' })).rejects.toMatchObject({ code: 'RATE_LIMITED', retryAfter: 540 })
     await expect(result.current.signIn({ email: 'a@nextspark.dev', password: 'secret1' })).rejects.toMatchObject({ code: 'RATE_LIMITED', retryAfter: 540 })
+  })
+
+  test('a social sign-in throws the { error } Better Auth answers, with its registration code; a good answer resolves', async () => {
+    const { result } = renderHook(() => useAuthActions())
+
+    mockSocialSignIn.mockResolvedValue({ data: { url: 'https://accounts.example/auth', redirect: true }, error: null })
+    await expect(result.current.socialSignIn('github', '/dashboard')).resolves.toBeUndefined()
+    await expect(result.current.googleSignIn('/dashboard')).resolves.toBeUndefined()
+
+    mockSocialSignIn.mockResolvedValue({ data: null, error: domainError })
+    await expect(result.current.socialSignIn('github')).rejects.toMatchObject({ code: 'DOMAIN_NOT_ALLOWED', message: domainError.message })
+    await expect(result.current.googleSignIn()).rejects.toMatchObject({ code: 'DOMAIN_NOT_ALLOWED' })
+
+    mockSocialSignIn.mockResolvedValue({ data: null, error: { status: 500, message: 'Internal Server Error' } })
+    await expect(result.current.socialSignIn('github')).rejects.toThrow('Internal Server Error')
   })
 })

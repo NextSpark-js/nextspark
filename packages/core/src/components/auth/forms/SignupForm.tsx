@@ -176,7 +176,8 @@ export function SignupForm() {
     try {
       await socialSignIn(provider, callbackUrl || undefined)
     } catch (err) {
-      setError(err instanceof Error ? err.message : t(provider === 'google' ? 'signup.errors.googleFailed' : 'signup.errors.socialFailed', { provider: SOCIAL_PROVIDER_LABELS[provider] }))
+      const registrationKey = registrationErrorKey((err as AuthError | null)?.code)
+      setError(registrationKey ? t(registrationKey) : t(provider === 'google' ? 'signup.errors.googleFailed' : 'signup.errors.socialFailed', { provider: SOCIAL_PROVIDER_LABELS[provider] }))
     } finally {
       setLoadingProvider(null)
     }
