@@ -98,6 +98,10 @@ Without a `description` the page takes its first paragraph as plain text, cut ne
 
 `image` is an absolute URL (it starts with `https://`; `//cdn.example/a.png` is read as a path of your app) or a path of your app written without the `basePath` (`/docs/cover.png`, a file under `public/`). Link previews use it as the picture of the page: **1200 x 630 px** is the size Open Graph recommends. A page that declares none has no image. A value that is empty or not text is ignored.
 
+### Heading Ids and Anchors
+
+Every heading of a page, its title included, gets an id built the way GitHub builds one: lower case, punctuation removed, spaces as hyphens (`## Hello, World!` is `#hello-world`). A repeated heading takes `-1`, `-2`, and the page title counts first, so a `## Setup` under a page titled `Setup` is `#setup-1`. GitHub agrees when the page starts with `# Setup`; when the title is only in the frontmatter, GitHub does not see it and would give the `## Setup` the id `#setup`. A heading with no text is `#section`, which GitHub does not do. The ids are not prefixed: a heading called `Main content` takes the id `main-content`, which an element of your own layout may already have, so give such a heading another text.
+
 ### Title Fallback
 
 `title` is not required, but give every page one. Without it the page takes the text of its first `#` heading (that heading is then not repeated in the body, since the page renders the title as its own `<h1>`), and without a heading the file name (`01-introduction.md` becomes "Introduction"). The browser title, `og:title`, breadcrumb, `<h1>` and sidebar all use the same result, and the registry build prints `docs/…/x.md has no title; using "…"` for each page that needs the fallback.
