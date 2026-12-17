@@ -77,6 +77,9 @@ describe('useAuthActions registration-policy codes', () => {
     await expect(result.current.socialSignIn('github')).rejects.toMatchObject({ code: 'DOMAIN_NOT_ALLOWED', message: domainError.message })
     await expect(result.current.googleSignIn()).rejects.toMatchObject({ code: 'DOMAIN_NOT_ALLOWED' })
 
+    mockSocialSignIn.mockResolvedValue({ data: null, error: { status: 429, message: 'Too many requests' } })
+    await expect(result.current.socialSignIn('github')).rejects.toMatchObject({ code: 'RATE_LIMITED' })
+
     mockSocialSignIn.mockResolvedValue({ data: null, error: { status: 500, message: 'Internal Server Error' } })
     await expect(result.current.socialSignIn('github')).rejects.toThrow('Internal Server Error')
   })

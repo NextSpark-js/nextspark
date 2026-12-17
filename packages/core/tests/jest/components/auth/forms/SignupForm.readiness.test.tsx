@@ -113,6 +113,31 @@ describe('SignupForm runtime readiness', () => {
     expect(byCy('auth.signup.error')).not.toHaveTextContent('Failed to fetch')
   })
 
+  test('a 429 on a social sign-up says the rate limit, as the login page does', async () => {
+    readiness.state = 'ready'
+    readiness.availableMethods = ['google']
+    mockSocialSignIn.mockRejectedValueOnce(Object.assign(new Error('Too many requests'), { code: 'RATE_LIMITED' }))
+    render(<SignupForm />)
+    fireEvent.click(byCy('auth.signup.googleButton')!)
+
+    await waitFor(() => expect(byCy('auth.signup.error')).toHaveTextContent('login.errors.rateLimited'))
+  })
+
+  test('the error has room from the button when there is no password form, and from the form when there is', async () => {
+    readiness.state = 'ready'
+    readiness.availableMethods = ['google']
+    mockSocialSignIn.mockRejectedValue(new Error('x'))
+    const only = render(<SignupForm />)
+    fireEvent.click(byCy('auth.signup.googleButton')!)
+    await waitFor(() => expect(byCy('auth.signup.error')).toHaveClass('mb-4'))
+    only.unmount()
+
+    readiness.availableMethods = ['email-password', 'google']
+    render(<SignupForm />)
+    fireEvent.click(byCy('auth.signup.googleButton')!)
+    await waitFor(() => expect(byCy('auth.signup.error')).toHaveClass('mt-4'))
+  })
+
   test('a registration-mode code on a social sign-up shows its own text', async () => {
     readiness.state = 'ready'
     readiness.availableMethods = ['google']

@@ -40,6 +40,7 @@ const INVITE_ERRORS: Record<string, string> = {
   INVITATION_EXPIRED: 'signup.errors.invitationExpired',
   INVITATION_NOT_FOUND: 'signup.errors.invitationNotFound',
   RATE_LIMIT_EXCEEDED: 'login.errors.rateLimited',
+  RATE_LIMITED: 'login.errors.rateLimited', // useAuth's code for a 429 that carries none of its own
 }
 
 export function SignupForm() {
@@ -176,7 +177,8 @@ export function SignupForm() {
     try {
       await socialSignIn(provider, callbackUrl || undefined)
     } catch (err) {
-      const registrationKey = registrationErrorKey((err as AuthError | null)?.code)
+      const code = (err as AuthError | null)?.code
+      const registrationKey = registrationErrorKey(code) ?? INVITE_ERRORS[code!]
       setError(registrationKey ? t(registrationKey) : t(provider === 'google' ? 'signup.errors.googleFailed' : 'signup.errors.socialFailed', { provider: SOCIAL_PROVIDER_LABELS[provider] }))
     } finally {
       setLoadingProvider(null)
@@ -571,7 +573,7 @@ export function SignupForm() {
 
         {/* Outside the form, so a social sign-up error shows when there is no password form */}
         {error && (
-          <Alert variant="destructive" role="alert" className="mt-4" data-cy={sel('auth.signup.error')}>
+          <Alert variant="destructive" role="alert" className={formAvailable ? 'mt-4' : 'mb-4'} data-cy={sel('auth.signup.error')}>
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>{error}</AlertDescription>
           </Alert>

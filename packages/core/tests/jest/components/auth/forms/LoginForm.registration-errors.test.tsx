@@ -221,4 +221,31 @@ describe('LoginForm — a social sign-in error shows with any mix of methods', (
     await waitFor(() => expect(alerts()).toHaveLength(1))
     expect(byCy('auth.login.errorAlert')).toHaveAttribute('role', 'alert')
   })
+
+  test('an error does not follow the user from the buttons to the email form, or back', async () => {
+    mockSendOtp.mockRejectedValue(authError('DOMAIN_NOT_ALLOWED'))
+    render(<LoginForm />)
+
+    // a Google failure, then the email form: the Google error is gone
+    fireEvent.click(byCy('auth.login.googleSignin')!)
+    await waitFor(() => expect(alerts()).toHaveLength(1))
+    fireEvent.click(byCy('auth.login.showEmail')!)
+    expect(alerts()).toHaveLength(0)
+
+    // a failure of the code request, then back to the buttons: the form error is gone
+    fireEvent.change(byCy('auth.login.otpEmailInput')!, { target: { value: 'someone@other.example' } })
+    fireEvent.click(byCy('auth.login.otpSend')!)
+    await waitFor(() => expect(alerts()).toHaveLength(1))
+    fireEvent.click(byCy('auth.login.hideEmail')!)
+    expect(alerts()).toHaveLength(0)
+  })
+
+  test('with no email form open, the alert has room above the first button', async () => {
+    mockConfig.PUBLIC_AUTH_CONFIG.methods = ['google']
+    render(<LoginForm />)
+    fireEvent.click(byCy('auth.login.googleSignin')!)
+
+    await waitFor(() => expect(alerts()).toHaveLength(1))
+    expect(alerts()[0].parentElement).toHaveClass('mb-4')
+  })
 })

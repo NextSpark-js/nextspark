@@ -546,6 +546,9 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
     </div>
   )
 
+  // Opening or closing the email form drops the error of the other side: it would show over the buttons, or over the form
+  const toggleEmailForm = (open: boolean) => { setShowEmailForm(open); setError(null) }
+
   // The one error alert. It sits inside the email form that is open; with none open (only social buttons)
   // it sits above the buttons, so an error shows with any mix of methods
   const errorAlert = error && (
@@ -620,7 +623,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
             </Alert>
           )}
 
-          {!(showEmailForm && emailLoginAllowed) && errorAlert}
+          {!(showEmailForm && emailLoginAllowed) && errorAlert && <div className="mb-4">{errorAlert}</div>}
 
           {/* Social sign-in - Primary options, one button per ready built-in provider in the configured order */}
           {socialMethods.map((provider, index) => {
@@ -657,7 +660,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
                 <LastUsedBadge text={t('login.form.lastUsed')}>
                   <button
                     type="button"
-                    onClick={() => setShowEmailForm(true)}
+                    onClick={() => toggleEmailForm(true)}
                     disabled={!!loadingProvider}
                     className="text-sm text-primary hover:underline focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] inline-flex items-center"
                                         data-cy={sel('auth.login.showEmail')}
@@ -668,7 +671,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
               ) : (
                 <button
                   type="button"
-                  onClick={() => setShowEmailForm(true)}
+                  onClick={() => toggleEmailForm(true)}
                   disabled={!!loadingProvider}
                   className="text-sm text-primary hover:underline focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] inline-flex items-center"
                                     data-cy={sel('auth.login.showEmail')}
@@ -873,7 +876,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
                     <div className="text-center">
                       <button
                         type="button"
-                        onClick={() => setShowEmailForm(false)}
+                        onClick={() => toggleEmailForm(false)}
                         className="text-sm text-muted-foreground hover:text-primary focus:outline-none focus:ring-2 focus:ring-accent min-h-[44px] inline-flex items-center"
                         data-cy={sel('auth.login.hideEmail')}
                       >
@@ -1009,7 +1012,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
                     <div className="text-center">
                       <button
                         type="button"
-                        onClick={() => setShowEmailForm(false)}
+                        onClick={() => toggleEmailForm(false)}
                         className="text-sm text-muted-foreground hover:text-primary focus:outline-none focus:ring-2 focus:ring-accent min-h-[44px] inline-flex items-center"
                         data-cy={sel('auth.login.hideEmail')}
                       >
@@ -1167,7 +1170,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
                   <div className="text-center mt-4">
                     <button
                       type="button"
-                      onClick={() => setShowEmailForm(false)}
+                      onClick={() => toggleEmailForm(false)}
                       className="text-sm text-muted-foreground hover:text-primary focus:outline-none focus:ring-2 focus:ring-accent min-h-[44px] inline-flex items-center"
                                           data-cy={sel('auth.login.hideEmail')}
                     >
