@@ -156,7 +156,8 @@ export class TeamInvitationService {
       )
     } catch (error) {
       // Two invitations to the same address at once: the unique index of pending invitations lets one in
-      if ((error as { code?: string }).code === '23505') {
+      const { code, constraint } = error as { code?: string; constraint?: string }
+      if (code === '23505' && constraint === 'idx_unique_pending_invitation') {
         return { success: false, status: 409, code: 'INVITATION_EXISTS', error: 'A pending invitation already exists for this email' }
       }
       throw error

@@ -54,11 +54,16 @@ test('the address is looked up with lower() and stored without capitals or space
 })
 
 test('a second invitation to the same address at the same moment is INVITATION_EXISTS, not an error', async () => {
-  mockMutateWithRLS.mockRejectedValue(Object.assign(new Error('duplicate key value violates unique constraint'), { code: '23505' }))
+  mockMutateWithRLS.mockRejectedValue(Object.assign(new Error('duplicate key value violates unique constraint'), { code: '23505', constraint: 'idx_unique_pending_invitation' }))
 
   const result = await TeamInvitationService.create(params)
 
   expect(result).toMatchObject({ success: false, status: 409, code: 'INVITATION_EXISTS' })
+})
+
+test('a unique violation of another constraint is not turned into INVITATION_EXISTS', async () => {
+  mockMutateWithRLS.mockRejectedValue(Object.assign(new Error('duplicate key value violates unique constraint'), { code: '23505', constraint: 'team_invitations_token_key' }))
+  await expect(TeamInvitationService.create(params)).rejects.toThrow('duplicate key')
 })
 
 test('another error of the insert is not turned into INVITATION_EXISTS', async () => {
