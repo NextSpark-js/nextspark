@@ -676,7 +676,7 @@ Link: </docs/migration-guide-v2>; rel="deprecation"
 ### 1. Document All Endpoints
 
 **✅ DO: Provide comprehensive documentation**
-```markdown
+````markdown
 ## GET /api/v1/tasks
 
 List all tasks for the authenticated user.
@@ -720,7 +720,7 @@ curl "https://yourdomain.com/api/v1/tasks?page=1&limit=10" \
 **Error Responses:**
 - `401 Unauthorized` - Missing or invalid API key
 - `429 Too Many Requests` - Rate limit exceeded
-```
+````
 
 ---
 
