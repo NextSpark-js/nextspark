@@ -100,6 +100,37 @@
     "plural": "Publicaciones"
   },
   "dashboard": {
+    "home": {
+      "greetingMorning": "Buenos días, {name}",
+      "greetingAfternoon": "Buenas tardes, {name}",
+      "greetingEvening": "Buenas noches, {name}",
+      "writerFallback": "autor",
+      "subtitle": "¿Todo listo para escribir algo increíble hoy?",
+      "viewBlog": "Ver el blog",
+      "stats": {
+        "total": "Total de publicaciones",
+        "totalHint": "Desde siempre",
+        "published": "Publicadas",
+        "publishedHint": "En línea en el blog",
+        "drafts": "Borradores",
+        "draftsHint": "En curso"
+      },
+      "recent": {
+        "title": "Publicaciones recientes",
+        "description": "Tus últimos artículos",
+        "viewAll": "Ver todas",
+        "emptyTitle": "Aún no hay publicaciones",
+        "emptyDescription": "Empieza a escribir tu primera publicación",
+        "create": "Crea tu primera publicación",
+        "updated": "Actualizada {when}"
+      },
+      "quick": {
+        "writeTitle": "Escribir una publicación",
+        "writeDescription": "Empieza tu próximo artículo",
+        "manageTitle": "Administrar publicaciones",
+        "manageDescription": "Edita, publica o elimina publicaciones"
+      }
+    },
     "posts": {
       "title": "Publicaciones",
       "subtitle": "Gestiona y organiza el contenido de tu blog",

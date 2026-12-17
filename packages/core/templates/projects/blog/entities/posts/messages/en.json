@@ -100,6 +100,37 @@
     "plural": "Posts"
   },
   "dashboard": {
+    "home": {
+      "greetingMorning": "Good morning, {name}",
+      "greetingAfternoon": "Good afternoon, {name}",
+      "greetingEvening": "Good evening, {name}",
+      "writerFallback": "Writer",
+      "subtitle": "Ready to write something amazing today?",
+      "viewBlog": "View Blog",
+      "stats": {
+        "total": "Total Posts",
+        "totalHint": "All time",
+        "published": "Published",
+        "publishedHint": "Live on blog",
+        "drafts": "Drafts",
+        "draftsHint": "In progress"
+      },
+      "recent": {
+        "title": "Recent Posts",
+        "description": "Your latest articles",
+        "viewAll": "View all",
+        "emptyTitle": "No posts yet",
+        "emptyDescription": "Start writing your first blog post",
+        "create": "Create your first post",
+        "updated": "Updated {when}"
+      },
+      "quick": {
+        "writeTitle": "Write a new post",
+        "writeDescription": "Start creating your next article",
+        "manageTitle": "Manage posts",
+        "manageDescription": "Edit, publish, or delete posts"
+      }
+    },
     "posts": {
       "title": "Posts",
       "subtitle": "Manage and organize your blog content",
