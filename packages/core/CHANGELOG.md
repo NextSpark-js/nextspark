@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A long team name or slug wraps in the teams settings and in the invitations for you on Tailwind 4.0 too.** The class was `wrap-anywhere`, which exists only from Tailwind 4.1, and core accepts `^4`; it is now `[overflow-wrap:anywhere]`, which every 4.x emits.
+
 ## [0.1.0-beta.211] - 2026-12-17
 
 ### Upgrading from 0.1.0-beta.210

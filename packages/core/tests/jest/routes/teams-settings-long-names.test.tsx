@@ -21,9 +21,9 @@ import TeamsSettingsPage from '@/core/routes/dashboard/settings/teams/page'
 
 it('lets the name and slug of a team wrap inside its row, and the badge go to the next line when it does not fit', () => {
   render(<TeamsSettingsPage />)
-  // wrap-anywhere, not break-all: a normal name is not cut in the middle of a word
-  expect(screen.getByText(team.name).className).toContain('wrap-anywhere')
-  expect(screen.getByText(team.slug).className).toContain('wrap-anywhere')
+  // [overflow-wrap:anywhere], not break-all: a normal name is not cut in the middle of a word
+  expect(screen.getByText(team.name).className).toContain('[overflow-wrap:anywhere]')
+  expect(screen.getByText(team.slug).className).toContain('[overflow-wrap:anywhere]')
   expect(screen.getByText(team.slug).className).not.toContain('break-all')
   expect(screen.getByText(team.slug).parentElement?.className).toContain('min-w-0')
   const badgeBox = screen.getByText('roles.owner').parentElement as HTMLElement

@@ -103,7 +103,7 @@ export function TeamInvitationsForYou() {
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium wrap-anywhere">{invitation.teamName}</span>
+                      <span className="font-medium [overflow-wrap:anywhere]">{invitation.teamName}</span>
                       <Badge variant="secondary">{t.has(`roles.${invitation.role}`) ? t(`roles.${invitation.role}`) : invitation.role}</Badge>
                     </div>
                     <p className="text-sm text-muted-foreground break-words">

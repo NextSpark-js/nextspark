@@ -118,8 +118,8 @@ function TeamsSettingsPage() {
                   </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0">
-                  <div className="font-medium wrap-anywhere">{currentTeam.name}</div>
-                  <div className="text-sm text-muted-foreground wrap-anywhere">{currentTeam.slug}</div>
+                  <div className="font-medium [overflow-wrap:anywhere]">{currentTeam.name}</div>
+                  <div className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{currentTeam.slug}</div>
                 </div>
               </div>
             </CardContent>
@@ -185,9 +185,9 @@ function TeamsSettingsPage() {
                         </Avatar>
                         <div className="min-w-0 text-left">
                           <div className="flex items-center gap-2">
-                            <span className="font-medium wrap-anywhere">{team.name}</span>
+                            <span className="font-medium [overflow-wrap:anywhere]">{team.name}</span>
                           </div>
-                          <div className="text-sm text-muted-foreground wrap-anywhere">
+                          <div className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
                             {team.slug}
                           </div>
                         </div>
@@ -242,7 +242,7 @@ function TeamsSettingsPage() {
                   <label className="text-sm font-medium text-muted-foreground">
                     {tTeams('fields.slug')}
                   </label>
-                  <p className="mt-1 wrap-anywhere">{selectedMembership.team.slug}</p>
+                  <p className="mt-1 [overflow-wrap:anywhere]">{selectedMembership.team.slug}</p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">
