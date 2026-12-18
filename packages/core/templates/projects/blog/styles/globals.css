@@ -12,8 +12,8 @@
    IMPORTS
    ============================================= */
 /* A font from a stylesheet URL (`@import url("https://fonts.googleapis.com/...")`) goes ABOVE this line: after it
-   Tailwind expands in place and the import is dropped from the CSS. The default CSP also blocks that host: see
-   "Custom Fonts" in docs/07-theme-system/06-asset-management.md. `next/font` needs neither. */
+   Tailwind expands in place and the import is dropped from the CSS. The default CSP also blocks that host: add the
+   hosts to `csp` in `next.config.extend.mjs` (`style-src` and `font-src`). `next/font` needs neither. */
 @import "tailwindcss";
 
 /* =============================================

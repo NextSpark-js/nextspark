@@ -176,7 +176,7 @@ Then deberia encontrar el mensaje de error de signup
 - `auth.signup.submitButton` selector exists
 - `auth.signup.googleButton` selector exists
 - `auth.signup.loginLink` selector exists
-- `auth.signup.error` selector appears when email already exists
+- `auth.signup.error` selector appears when the sign-up is refused
 
 ---
 
