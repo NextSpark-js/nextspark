@@ -259,7 +259,7 @@ public/fonts/
 **Method 2: Using next/font**
 
 ```typescript
-// app/layout.tsx
+// templates/layout.tsx (src/app/layout.tsx is generated: do not edit it)
 import localFont from 'next/font/local'
 
 const customFont = localFont({
@@ -279,14 +279,13 @@ const customFont = localFont({
   display: 'swap',
 })
 
-export default function RootLayout({ children }) {
-  return (
-    <html lang="en" className={customFont.variable}>
-      <body>{children}</body>
-    </html>
-  )
+// The host's root layout already renders <html> and <body> around this one
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return <div className={customFont.variable}>{children}</div>
 }
 ```
+
+`--font-custom` is then defined for everything inside the layout: use it in your `styles/globals.css` (`--font-sans: var(--font-custom)`) or with `font-[family-name:var(--font-custom)]`.
 
 `next/font` is the way to go for a font from Google Fonts too (`next/font/google`): it self-hosts the files, so no CSP change and no request to another host.
 
