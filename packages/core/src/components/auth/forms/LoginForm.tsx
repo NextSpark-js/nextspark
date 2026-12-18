@@ -125,9 +125,6 @@ function getErrorCodeFromMessage(message: string): AuthErrorCode {
   if (lowerMessage.includes('rate') || lowerMessage.includes('too many')) {
     return 'RATE_LIMITED'
   }
-  if (lowerMessage.includes('oauth') || lowerMessage.includes('google') || lowerMessage.includes('provider')) {
-    return 'OAUTH_ERROR'
-  }
   if (lowerMessage.includes('network') || lowerMessage.includes('connection')) {
     return 'NETWORK_ERROR'
   }
