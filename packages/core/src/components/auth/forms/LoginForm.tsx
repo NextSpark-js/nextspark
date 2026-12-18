@@ -80,31 +80,27 @@ function getErrorMessageFromCode(
     return error.message || t('login.messages.otpVerifyFailed')
   }
 
-  const baseKey = context === 'email' ? 'login.errors' : context === 'google' ? 'login.errors.google' : 'login.errors.social'
-  // The other providers' messages name the provider
-  const provider = context === 'email' || context === 'google' ? undefined : SOCIAL_PROVIDER_LABELS[context]
+  // A social sign-in the server refused with no code the form knows reads the same here and on the sign-up page (SignupForm):
+  // the server's words and a guess from them would say "no account" or "server error" about what is a refused redirect
+  if (context !== 'email' && authError.code !== 'RATE_LIMITED') return t('login.messages.socialSignInFailed', { provider: SOCIAL_PROVIDER_LABELS[context] })
 
   switch (errorCode) {
     case 'INVALID_CREDENTIALS':
-      return t(`${baseKey}.invalidCredentials`, { provider })
+      return t('login.errors.invalidCredentials')
     case 'USER_NOT_FOUND':
-      return t(`${baseKey}.userNotFound`, { provider })
+      return t('login.errors.userNotFound')
     case 'EMAIL_NOT_VERIFIED':
-      return t(`${baseKey}.emailNotVerified`, { provider })
+      return t('login.errors.emailNotVerified')
     case 'ACCOUNT_LOCKED':
-      return t(`${baseKey}.accountLocked`, { provider })
+      return t('login.errors.accountLocked')
     case 'RATE_LIMITED':
-      return t(`${baseKey}.rateLimited`, { provider })
-    case 'OAUTH_ERROR':
-      return t(`${baseKey}.oauthError`, { provider })
+      return t('login.errors.rateLimited')
     case 'NETWORK_ERROR':
-      return t(`${baseKey}.networkError`, { provider })
+      return t('login.errors.networkError')
     case 'SERVER_ERROR':
-      return t(`${baseKey}.serverError`, { provider })
+      return t('login.errors.serverError')
     default:
-      return error.message || (provider
-        ? t('login.messages.socialSignInFailed', { provider })
-        : t(context === 'email' ? 'login.messages.signInFailed' : 'login.messages.googleSignInFailed'))
+      return error.message || t('login.messages.signInFailed')
   }
 }
 
@@ -498,7 +494,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
       await googleSignIn(callbackUrl || undefined)
       setStatusMessage(t('login.messages.googleSignInSuccess'))
     } catch (err) {
-      const error = err instanceof Error ? err : new Error(t('login.messages.googleSignInFailed'))
+      const error = err instanceof Error ? err : new Error(t('login.messages.socialSignInFailed', { provider: SOCIAL_PROVIDER_LABELS.google }))
       const errorMessage = getErrorMessageFromCode(error, t, 'google')
       setError(errorMessage)
       setStatusMessage(t('login.messages.googleSignInError', { error: errorMessage }))

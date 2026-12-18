@@ -90,7 +90,6 @@ const mockTranslations = {
   'login.messages.signInError': 'Sign in error: {error}',
   'login.messages.googleSigningIn': 'Redirecting to Google...',
   'login.messages.googleSignInSuccess': 'Google sign in successful',
-  'login.messages.googleSignInFailed': 'Google sign in failed',
   'login.messages.googleSignInError': 'Google sign in error: {error}',
 }
 
@@ -243,7 +242,7 @@ describe('LoginForm Component', () => {
 
     test('should handle Google authentication errors', async () => {
       const user = userEvent.setup()
-      const errorMessage = 'Google authentication failed'
+      const errorMessage = 'Internal Server Error' // no code: the same text as the sign-up page, not "server error"
       mockGoogleSignIn.mockRejectedValue(new Error(errorMessage))
 
       render(<LoginForm />)
@@ -252,7 +251,7 @@ describe('LoginForm Component', () => {
       await user.click(googleButton)
 
       await waitFor(() => {
-        expect(screen.getByText('Google sign in error: login.errors.google.oauthError')).toBeInTheDocument()
+        expect(screen.getByText('Google sign in error: login.messages.socialSignInFailed')).toBeInTheDocument()
       })
     })
 

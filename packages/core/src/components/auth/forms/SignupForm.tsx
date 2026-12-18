@@ -178,7 +178,7 @@ export function SignupForm() {
     } catch (err) {
       const code = (err as AuthError | null)?.code
       const registrationKey = registrationErrorKey(code) ?? INVITE_ERRORS[code!]
-      setError(registrationKey ? t(registrationKey) : t(provider === 'google' ? 'signup.errors.googleFailed' : 'signup.errors.socialFailed', { provider: SOCIAL_PROVIDER_LABELS[provider] }))
+      setError(registrationKey ? t(registrationKey) : t('login.messages.socialSignInFailed', { provider: SOCIAL_PROVIDER_LABELS[provider] }))
     } finally {
       setLoadingProvider(null)
     }

@@ -94,21 +94,21 @@ describe('SignupForm runtime readiness', () => {
     expect(byCy('auth.signup.googleButton')).toHaveTextContent('signup.form.continueWithGoogle')
     fireEvent.click(byCy('auth.signup.googleButton')!)
     expect(mockSocialSignIn).toHaveBeenCalledWith('google', undefined)
-    await waitFor(() => expect(byCy('auth.signup.error')).toHaveTextContent('signup.errors.googleFailed'))
+    await waitFor(() => expect(byCy('auth.signup.error')).toHaveTextContent('login.messages.socialSignInFailed'))
     expect(byCy('auth.signup.error')).not.toHaveTextContent('Internal Server Error')
     expect(byCy('auth.signup.error')).toHaveAttribute('role', 'alert')
     expect(document.querySelectorAll('[data-cy="auth.signup.error"]')).toHaveLength(1)
     expect(byCy('auth.signup.googleButton')).toBeEnabled()
   })
 
-  test('another provider failing says socialFailed, not the raw error', async () => {
+  test('another provider failing says the same failure text as the login page, not the raw error', async () => {
     readiness.state = 'ready'
     readiness.availableMethods = ['github']
     mockSocialSignIn.mockRejectedValueOnce(new Error('Failed to fetch'))
     render(<SignupForm />)
     fireEvent.click(byCy('auth.signup.githubButton')!)
 
-    await waitFor(() => expect(byCy('auth.signup.error')).toHaveTextContent('signup.errors.socialFailed'))
+    await waitFor(() => expect(byCy('auth.signup.error')).toHaveTextContent('login.messages.socialSignInFailed'))
     expect(byCy('auth.signup.error')).not.toHaveTextContent('Failed to fetch')
   })
 

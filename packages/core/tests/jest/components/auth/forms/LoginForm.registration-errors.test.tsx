@@ -206,8 +206,19 @@ describe('LoginForm — a social sign-in error shows with any mix of methods', (
     fireEvent.click(byCy('auth.login.googleSignin')!)
 
     await waitFor(() => expect(byCy('auth.login.errorAlert')).toHaveAttribute('role', 'alert'))
-    expect(byCy('auth.login.errorAlert')).toHaveTextContent(authError('SOCIAL_FAILED').message)
+    expect(byCy('auth.login.errorAlert')).toHaveTextContent('login.messages.socialSignInFailed')
     expect(alerts()).toHaveLength(1)
+  })
+
+  test('a refusal with no code the form knows says the same text as the sign-up page, not "server error" or "no account"', async () => {
+    mockConfig.PUBLIC_AUTH_CONFIG.methods = ['google']
+    for (const message of ['Internal Server Error', 'Provider not found']) {
+      mockGoogleSignIn.mockRejectedValueOnce(new Error(message))
+      const { unmount } = render(<LoginForm />)
+      fireEvent.click(byCy('auth.login.googleSignin')!)
+      await waitFor(() => expect(byCy('auth.login.errorAlert')).toHaveTextContent('login.messages.socialSignInFailed'))
+      unmount()
+    }
   })
 
   test('with the email form open beside Google, the failure shows once too', async () => {
