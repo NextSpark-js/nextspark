@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Saving a new `app.name` in `config/app.config.ts` reaches the home page with `pnpm dev` running.** `/login` took the new name and `/` kept the old one until a restart, because the merged config was cached on `globalThis`, which survives a hot reload. Only a production server reuses that cache now; it costs nothing there, since a production server never reloads.
+
 - **A social sign-in the server refuses reads the same on `/login` and `/signup`.** With a refusal that has no code the forms know, `/signup` said "Google sign up failed" and `/login` said "Server error" or "No account found", a guess from the server's English words. Both now say, in the visitor's language, that the sign-in with that provider could not continue and to try again or use another method. The registration codes and the rate limit show as before. The messages `login.errors.google`, `login.errors.social`, `login.messages.googleSignInFailed`, `signup.errors.googleFailed` and `signup.errors.socialFailed` are gone from the six catalogs, and `login.messages.socialSignInFailed` is the one text.
 
 - **A long team name or slug wraps in the teams settings and in the invitations for you on Tailwind 4.0 too.** The class was `wrap-anywhere`, which exists only from Tailwind 4.1, and core accepts `^4`; it is now `[overflow-wrap:anywhere]`, which every 4.x emits.
