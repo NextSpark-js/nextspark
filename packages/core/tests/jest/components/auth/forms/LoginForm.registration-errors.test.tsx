@@ -221,6 +221,16 @@ describe('LoginForm — a social sign-in error shows with any mix of methods', (
     }
   })
 
+  test('a 429 with no time to wait on a social sign-in says the rate limit, not the generic text', async () => {
+    mockConfig.PUBLIC_AUTH_CONFIG.methods = ['google']
+    mockGoogleSignIn.mockRejectedValueOnce(Object.assign(new Error('Too many requests'), { code: 'RATE_LIMITED' }))
+    render(<LoginForm />)
+    fireEvent.click(byCy('auth.login.googleSignin')!)
+
+    await waitFor(() => expect(byCy('auth.login.errorAlert')).toHaveTextContent('login.errors.rateLimited'))
+    expect(byCy('auth.login.errorAlert')).not.toHaveTextContent('socialSignInFailed')
+  })
+
   test('with the email form open beside Google, the failure shows once too', async () => {
     render(<LoginForm />)
     fireEvent.click(byCy('auth.login.showEmail')!)
