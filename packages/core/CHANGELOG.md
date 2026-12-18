@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The starter's `auth.cy.ts` runs clean with Google configured or not, and with demo mode on or off.** The Google sign-up button test now runs only when `/api/auth/readiness` lists `google`, and fails if it does and the button is missing. The test for the sign-up error no longer signs up with an existing email: such a sign-up answers "check your email", like a new one, so it stubs the refusal of the server instead. The copy under `apps/dev` gets the same two changes.
+
 - **Saving a new `app.name` in `config/app.config.ts` reaches the home page with `pnpm dev` running.** `/login` took the new name and `/` kept the old one until a restart, because the merged config was cached on `globalThis`, which survives a hot reload. Only a production server reuses that cache now; it costs nothing there, since a production server never reloads.
 
 - **A social sign-in the server refuses reads the same on `/login` and `/signup`.** With a refusal that has no code the forms know, `/signup` said "Google sign up failed" and `/login` said "Server error" or "No account found", a guess from the server's English words. Both now say, in the visitor's language, that the sign-in with that provider could not continue and to try again or use another method. The registration codes and the rate limit show as before. The messages `login.errors.google`, `login.errors.social`, `login.messages.googleSignInFailed`, `signup.errors.googleFailed` and `signup.errors.socialFailed` are gone from the six catalogs, and `login.messages.socialSignInFailed` is the one text.
