@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrading from 0.1.0-beta.211
+
+- **Copy the fixed auth selectors spec into a project made from the `starter` template, if you run its Cypress suite.** Take `tests/cypress/e2e/_utils/selectors/auth.cy.ts` from `node_modules/@nextsparkjs/core/templates/projects/starter/`. It skips the Google sign-up test when Google is not configured, and its sign-up error test stubs the server's refusal instead of signing up with an existing email. Nothing else in a project changes with these fixes: the `globals.css` comment about font imports is optional.
+
 ### Fixed
 
 - **The guide to custom fonts says where a font stylesheet goes and what the default CSP needs.** An `@import url("https://fonts.googleapis.com/...")` below `@import "tailwindcss"` in `styles/globals.css` is dropped from the compiled CSS (the build only prints a warning), and above it the browser still refuses the stylesheet, because the default `style-src` and `font-src` do not list the host. The guide names both steps (the hosts go in `csp` of `next.config.extend.mjs`) and recommends `next/font`, which needs neither; the four templates' `globals.css` carry a short comment.
