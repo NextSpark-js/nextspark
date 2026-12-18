@@ -9,7 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrading from 0.1.0-beta.211
 
-- **Copy the fixed auth selectors spec into a project made from the `starter` template, if you run its Cypress suite.** Take `tests/cypress/e2e/_utils/selectors/auth.cy.ts` from `node_modules/@nextsparkjs/core/templates/projects/starter/`. It skips the Google sign-up test when Google is not configured, and its sign-up error test stubs the server's refusal instead of signing up with an existing email. Nothing else in a project changes with these fixes: the `globals.css` comment about font imports is optional.
+- **Copy the fixed auth selectors spec into a project made from the `starter` template, if you run its Cypress suite.** Take `tests/cypress/e2e/_utils/selectors/auth.cy.ts` from `node_modules/@nextsparkjs/core/templates/projects/starter/`. It skips the Google sign-up test when Google is not configured, and its sign-up error test stubs the server's refusal instead of signing up with an existing email.
+
+- **The social sign-in messages of `auth` are one text now: a copy of core's `LoginForm` or `SignupForm`, or code of yours that reads the deleted keys, shows the key.** Gone from the six `auth.json` catalogs: `login.errors.google.*` and `login.errors.social.*` (`invalidCredentials`, `userNotFound`, `emailNotVerified`, `accountLocked`, `rateLimited`, `oauthError`, `networkError`, `serverError`), `login.messages.googleSignInFailed`, `signup.errors.googleFailed` and `signup.errors.socialFailed`. Read `login.messages.socialSignInFailed` instead (it takes `provider`, for example `t('login.messages.socialSignInFailed', { provider: 'Google' })`), or add the keys you use to your `messages/<locale>/auth.json`. A text you overrode under a deleted key no longer shows: override `login.messages.socialSignInFailed`.
 
 ### Fixed
 
