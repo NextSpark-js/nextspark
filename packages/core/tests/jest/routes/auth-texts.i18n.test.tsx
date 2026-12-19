@@ -39,6 +39,7 @@ import { generateMetadata as layoutMetadata } from '@/core/routes/_internal/auth
 import { AuthFooter } from '@/core/routes/_internal/auth-footer'
 import fr from '@/core/messages/fr/index'
 import es from '@/core/messages/es/index'
+import pt from '@/core/messages/pt/index'
 
 beforeEach(() => mockGetTranslations.mockClear())
 
@@ -79,24 +80,25 @@ describe("with requestLocale.auth on, or a host that reads the request anyway", 
 // With two or more languages and the group prerendered in the default one, the footer carries a line per language and CSS
 // shows the one that matches <html lang>: the invitation page sets it to the request's language, the rest keep the default's
 describe('the footer of a group prerendered in the default locale, with several languages', () => {
-  beforeEach(() => { mockInDefaultLocale = true; mockI18n.supportedLocales = ['fr', 'es', 'pt-BR'] })
+  beforeEach(() => { mockInDefaultLocale = true; mockI18n.supportedLocales = ['fr', 'es', 'pt'] })
   afterEach(() => { mockI18n.supportedLocales = ['fr'] })
   const lines = () => [...document.querySelectorAll('[data-auth-footer]')].map(p => [p.getAttribute('lang'), p.textContent])
 
   it('has one line per language, each in its own', async () => {
     render(await AuthFooter())
-    expect(lines()).toEqual([['fr', fr.auth.layout.protected], ['es', es.auth.layout.protected], ['pt-BR', fr.auth.layout.protected]]) // pt-BR has no catalog: the default's line
+    expect(lines()).toEqual([['fr', fr.auth.layout.protected], ['es', es.auth.layout.protected], ['pt', pt.auth.layout.protected]])
   })
 
   it('shows the default language unless <html lang> is another one of them, and then only that one', async () => {
     render(await AuthFooter())
     const css = document.querySelector('style')!.textContent!
-    expect(css).toContain('[data-auth-footer]:not([lang="fr"]){display:none}')
-    for (const locale of ['es', 'pt-BR']) {
+    // by class, not by the <style>: a CSP without 'unsafe-inline' drops that, and every line would show
+    expect([...document.querySelectorAll('[data-auth-footer]:not(.hidden)')].map(p => p.getAttribute('lang'))).toEqual(['fr'])
+    for (const locale of ['es', 'pt']) {
       expect(css).toContain(`html[lang="${locale}"] [data-auth-footer][lang="${locale}"]{display:block}`)
       expect(css).toContain(`html[lang="${locale}"] [data-auth-footer]:not([lang="${locale}"]){display:none}`)
     }
-    expect(css).not.toContain('html[lang="fr"]') // the default's line is the one the base rule leaves
+    expect(css).not.toContain('html[lang="fr"]') // the default's line is the one without the class
   })
 
   it('leaves a locale code that is not a plain code out of the lines and the CSS', async () => {
@@ -116,7 +118,7 @@ describe('the footer of a group prerendered in the default locale, with several 
     const second = render(await AuthFooter())
     expect(second.container.querySelectorAll('p')).toHaveLength(1)
     second.unmount()
-    mockI18n.supportedLocales = ['es', 'pt-BR']
+    mockI18n.supportedLocales = ['es', 'pt']
     expect(render(await AuthFooter()).container.querySelectorAll('p')).toHaveLength(1)
   })
 })

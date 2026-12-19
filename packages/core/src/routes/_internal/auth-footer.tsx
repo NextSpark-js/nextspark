@@ -13,8 +13,8 @@ const LOCALE_CODE = /^[A-Za-z0-9-]+$/
  * the group is prerendered in the default language, so a page that renders per request in another one (the invitation
  * page, whose `HtmlLang` sets `<html lang>`) would keep the default language's line: with two or more languages the
  * layout then carries one line per language and CSS shows the one that matches `<html lang>`. A reader with no JavaScript
- * keeps the default language (`<html lang>` is the default's until `HtmlLang` runs), and the others are `display: none`,
- * so a screen reader reads one line. A project with its own `(auth)` layout renders none of this.
+ * keeps the default language (`<html lang>` is the default's until `HtmlLang` runs), and the others carry the class
+ * `hidden`, so a screen reader reads one line, also under a CSP that drops the inline `<style>`. A project with its own `(auth)` layout renders none of this.
  */
 export async function AuthFooter() {
   const { defaultLocale } = I18N_CONFIG
@@ -28,10 +28,9 @@ export async function AuthFooter() {
     )
   }
   const line = async (locale: string) => (await getTranslations({ locale, namespace: 'auth.layout' }))('protected')
-  // a language with no catalog of its own says the default language's line, as the rest of the app falls back to it
-  const lines = await Promise.all(locales.map(async locale => [locale, await line(locale).catch(() => line(defaultLocale))] as const))
+  const lines = await Promise.all(locales.map(async locale => [locale, await line(locale)] as const))
   // The default language's line shows unless <html lang> is another supported one, which shows its own and hides the rest
-  const css = `[data-auth-footer]:not([lang="${defaultLocale}"]){display:none}` + locales
+  const css = locales
     .filter(locale => locale !== defaultLocale)
     .map(locale => `html[lang="${locale}"] [data-auth-footer][lang="${locale}"]{display:block}html[lang="${locale}"] [data-auth-footer]:not([lang="${locale}"]){display:none}`)
     .join('')
@@ -39,7 +38,7 @@ export async function AuthFooter() {
     <div className="mt-6 text-center">
       <style>{css}</style>
       {lines.map(([locale, text]) => (
-        <p key={locale} lang={locale} data-auth-footer="" className="text-xs text-muted-foreground">{text}</p>
+        <p key={locale} lang={locale} data-auth-footer="" className={`text-xs text-muted-foreground${locale === defaultLocale ? '' : ' hidden'}`}>{text}</p>
       ))}
     </div>
   )
