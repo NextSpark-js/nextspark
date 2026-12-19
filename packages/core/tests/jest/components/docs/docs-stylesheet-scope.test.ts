@@ -29,7 +29,7 @@ describe('docs stylesheet scope', () => {
   test('it is plain CSS: no @apply, @reference or @import, so no project theme is needed to process it', () => {
     const css = read('styles/docs.css').replace(/\/\*[\s\S]*?\*\//g, '')
     expect(css).not.toMatch(/@(apply|reference|import|theme|tailwind|source|utility)\b/)
-    expect(css).toMatch(/:where\(\.docs-content\) h2 \{/)
+    expect(css).toMatch(/\.docs-content :where\(h2\) \{/)
   })
 
   test('the subpath is still exported, so a project that imports it from globals.css keeps working', () => {
@@ -37,8 +37,10 @@ describe('docs stylesheet scope', () => {
     expect(exportsMap['./styles/docs.css']).toBe('./styles/docs.css')
   })
 
-  // What a project's own rule needs to win, as it did when the file was imported at the top of globals.css (an equal specificity
-  // and a later position now go to core, which is loaded after the project's stylesheet)
+  // What a project's own rules need, as it was when the file was imported at the top of globals.css (an equal specificity and a
+  // later position now go to core, which is loaded after the project's stylesheet): a rule of the project on `.docs-content h2`
+  // (0,1,1) wins over the rule of core on h2, one on `.docs-content code` (0,1,1) does not reach into `pre code`, and `main p`
+  // (0,0,2) loses to both, as it did. So the element, not the class, is in :where(), and `pre code` keeps its (0,1,1).
   const withoutWhere = (css: string) => {
     let out = ''
     for (let i = 0; i < css.length; i++) {
@@ -54,11 +56,36 @@ describe('docs stylesheet scope', () => {
     }
     return out
   }
+  type Spec = [number, number, number]
+  const specificity = (selector: string): Spec => {
+    let rest = selector
+    let ids = 0
+    let classes = 0
+    let types = 0
+    // :where() counts nothing; :is() and :not() count as one class here (their arguments are one class or attribute in this file)
+    rest = withoutWhere(rest)
+    rest = rest.replace(/:(is|not)\([^()]*\)/g, () => (classes++, ''))
+    rest = rest.replace(/#[\w-]+/g, () => (ids++, '')).replace(/\.[\w-]+|\[[^\]]*\]|:[a-z-]+/g, () => (classes++, ''))
+    rest.replace(/(^|[\s>+~])[a-z][a-z0-9]*/g, () => (types++, ''))
+    return [ids, classes, types]
+  }
+  const below = (a: Spec, b: Spec) => a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] < b[2])))
+  const selectorsOf = (css: string) =>
+    [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:^|\})\s*([^{}@]+?)\s*\{/g)].flatMap(match => match[1].split(/,(?![^()]*\))/).map(item => item.trim()))
 
-  test('no selector depends on .docs-content outside :where(), so a rule of the project on .docs-content h2, a, ... still wins', () => {
-    const css = read('styles/docs.css').replace(/\/\*[\s\S]*?\*\//g, '')
-    expect(css).toMatch(/:where\(\.docs-content\)/)
-    expect(withoutWhere(css)).not.toContain('.docs-content')
+  test('the rules of core on an element lose to `.docs-content <element>` of the project, and `pre code` is not reached by `.docs-content code`', () => {
+    const selectors = selectorsOf(read('styles/docs.css'))
+    const project: Spec = [0, 1, 1]
+    const own = selectors.filter(selector => selector.includes('.docs-content :where(') && !selector.includes('.mermaid') && !selector.includes('pre) code') && !selector.includes(':hover'))
+    expect(own.length).toBeGreaterThanOrEqual(15)
+    for (const selector of own) expect([selector, below(specificity(selector), project)]).toEqual([selector, true])
+    const preCode = selectors.find(selector => selector.includes('pre) code'))
+    expect(preCode).toBeDefined()
+    expect(below(specificity(preCode!), project)).toBe(false)
+    // and nothing in core is above what it was: no rule of the file reaches (0,3,2), the most the file had
+    for (const selector of selectors) expect([selector, below(specificity(selector), [0, 3, 2])]).toEqual([selector, true])
+    // `main p` of the project (0,0,2) loses to every rule of core on an element, as it did
+    for (const selector of own) expect(below([0, 0, 2], specificity(selector))).toBe(true)
   })
 
   test('the rules are not in a layer, so they still beat the reset of Tailwind', () => {
