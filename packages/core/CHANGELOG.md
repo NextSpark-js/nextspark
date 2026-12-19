@@ -30,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Reads without a session of a public entity sort, search and filter by its public fields.** `access.publicFields` now also decides which fields a request without a session can use to filter, sort, search and project (`fields`, `distinct`, `dateField`) and which taxonomies it can filter by. The archive page of the entity offers as sortable only the fields on the list and the two dates, shows its search form only when one of the default search fields (`name`, `title`, `slug`, `content`) is on it, and searches those. A `distinct` list of a public field returns its values. See [`access.publicFields`](./docs/04-entities/03-configuration-reference.md#accesspublicfields).
+### Fixed
+
+- **The archive of a public entity whose items have no page is in `/sitemap.xml` (#730).** An entity with `access.public: true` and `ui.public.hasArchivePage: true` but no item page (the starter's `tasks`, once made public) was left out whole, though its archive at `/tasks` answers 200 and can be indexed. The archive is listed now, at the address the host serves it (its base path when the items have a page, `/<slug>` otherwise, and only for an enabled entity when it has no base path), and its items are still listed only when they have a page. The entity is not read from the database for that: only its archive is added.
 
 ## [0.1.0-beta.211] - 2026-12-17
 

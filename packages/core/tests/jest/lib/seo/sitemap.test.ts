@@ -2,7 +2,7 @@
  * #273: the sitemap builder - which URLs, lastmod, extra and excluded paths, base path - and the rows it is given.
  */
 import { buildSitemap, isExcluded, isSitemapEntity, type BuildSitemapInput, type SitemapEntity } from '@/core/lib/seo/sitemap'
-import { readPublishedEntries } from '@/core/lib/seo/sitemap-entries'
+import { readEntities, readPublishedEntries } from '@/core/lib/seo/sitemap-entries'
 import type { EntityConfig } from '@/core/lib/entities/types'
 import { resolveSitemap } from 'next/dist/build/webpack/loaders/metadata/resolve-route-data'
 
@@ -73,7 +73,8 @@ describe('buildSitemap', () => {
       { config: entity({ access: { public: true } }), rows },
     ]
 
-    expect(buildSitemap({ ...BASE, entities })).toEqual([])
+    // the items stay out; the two without a builder still have the archive the host serves at /<slug> (#730)
+    expect(urls(buildSitemap({ ...BASE, entities }))).toEqual(['https://example.com/posts'])
     expect(entities.map(({ config }) => isSitemapEntity(config))).toEqual([false, false, false, false, false])
   })
 
@@ -84,6 +85,20 @@ describe('buildSitemap', () => {
     expect(urls(buildSitemap({ ...BASE, entities: [{ config: noArchive, rows: [] }] }))).toEqual([])
     expect(urls(buildSitemap({ ...BASE, entities: [{ config: root, rows: [] }] }))).toEqual([])
     expect(urls(buildSitemap({ ...BASE, entities: [{ config: entity(), rows: [] }] }))).toEqual(['https://example.com/blog'])
+  })
+
+  it('lists the archive of a public entity whose items have no page, and no item (#730)', async () => {
+    // `tasks` in the starter: no base path, no builder, no `hasSinglePage`; /tasks answers 200
+    const tasks = entity({ slug: 'tasks', tableName: 'tasks', enabled: true, access: { public: true }, builder: undefined, ui: { public: { hasArchivePage: true, hasSinglePage: false } } })
+    const run = jest.fn()
+    const { entities } = await readEntities([tasks], run)
+
+    expect(run).not.toHaveBeenCalled()
+    expect(urls(buildSitemap({ ...BASE, entities }))).toEqual(['https://example.com/tasks'])
+    // what the archive route answers 404 is not listed: a disabled entity without a base path, a private one, one without an archive
+    for (const config of [entity({ ...tasks, enabled: false }), entity({ ...tasks, access: { public: false } }), entity({ ...tasks, ui: {} })]) {
+      expect(urls(buildSitemap({ ...BASE, entities: [{ config, rows: [{ slug: 'x' }] }] }))).toEqual([])
+    }
   })
 
   it('adds the extra urls and drops the excluded paths, exact or by prefix, from everything', () => {
