@@ -8,6 +8,7 @@
   "dangerousAction": "Esta é uma ação potencialmente perigosa",
   "roleChanged": "Permissão atualizada",
   "roleChangedDescription": "Suas permissões foram atualizadas. A página será atualizada para refletir as alterações.",
+  "offline": "Sem conexão com a internet. Verifique e tente novamente.",
   "roles": {
     "owner": {
       "title": "Proprietário",
