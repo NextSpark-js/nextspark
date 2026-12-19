@@ -190,7 +190,6 @@ This file contains EVERYTHING:
    ============================================= */
 @import "tailwindcss";
 @import "@nextsparkjs/core/styles/utilities.css";
-@import "@nextsparkjs/core/styles/docs.css";
 @source "../../../**/*.{js,ts,jsx,tsx}";
 
 /* =============================================
