@@ -26,7 +26,6 @@
  */
 
 import { existsSync } from 'node:fs'
-import { readdirSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 
@@ -181,9 +180,9 @@ export async function readEntityFacts({ source, file, exportName, projectRoot })
 }
 
 /**
- * Whether the entity declares a `status` select whose options are all literals and none is `published`: the files of its own
- * directory are read (its `fields` file, as the starter has it). Anything the scan cannot read as a literal (a spread, a variable,
- * an option built in code) is not a finding, so this never warns about a list that may well show rows.
+ * Whether the entity declares a `status` select whose options are all literals and none is `published`: its config file and its
+ * `<entity>.fields.ts` are read, as the starter lays them out. Anything the scan cannot read as a literal (a spread, a variable,
+ * an option built in code, an empty list) is not a finding, so this never warns about a list that may well show rows.
  */
 export async function statusWithoutPublished({ file, name, projectRoot }) {
   const dir = dirname(file)
@@ -201,22 +200,16 @@ export async function statusWithoutPublished({ file, name, projectRoot }) {
             const option = unwrap(element, ts)
             return option && ts.isObjectLiteralExpression(option) ? literalOf(property(option, 'value', ts).node ?? option, ts) : { state: 'unknown' }
           })
-          if (values.every(value => value.state === 'value' && typeof value.value === 'string') && !values.some(value => value.value === 'published')) found = true
+          if (values.length && values.every(value => value.state === 'value' && typeof value.value === 'string') && !values.some(value => value.value === 'published')) found = true
         }
       }
     }
     ts.forEachChild(node, visit)
   }
-  let names
-  try {
-    names = readdirSync(dir).filter(entry => /\.(ts|tsx)$/.test(entry) && !/\.(test|spec|d)\.tsx?$/.test(entry))
-  } catch {
-    return false
-  }
-  for (const entry of names) {
-    const text = await readFile(join(dir, entry), 'utf8').catch(() => null)
+  for (const path of new Set([file, join(dir, `${name}.fields.ts`)])) {
+    const text = await readFile(path, 'utf8').catch(() => null)
     if (text === null) continue
-    const sourceFile = ts.createSourceFile(entry, text, ts.ScriptTarget.Latest, true)
+    const sourceFile = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
     if (!(sourceFile.parseDiagnostics ?? []).length) visit(sourceFile)
   }
   return found

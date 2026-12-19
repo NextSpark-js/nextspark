@@ -798,9 +798,15 @@ test('a public entity whose `status` select has no `published` option gets a not
     'entities/private/private.config.ts': cfg('private', 'public: false'),
     'entities/private/private.fields.ts': fields(todo),
     'entities/nofield/nofield.config.ts': cfg('nofield', 'public: true'),
+    'entities/empty/empty.config.ts': cfg('empty', 'public: true'),
+    'entities/empty/empty.fields.ts': fields('[]'),
+    // another file of the directory is not read: only the config and `<entity>.fields.ts`
+    'entities/other/other.config.ts': cfg('other', 'public: true'),
+    'entities/other/other.fields.ts': fields("[{ value: 'published' }]"),
+    'entities/other/helpers.ts': fields(todo),
   })
   try {
-    const names = ['lists', 'shown', 'dynamic', 'spread', 'private', 'nofield']
+    const names = ['lists', 'shown', 'dynamic', 'spread', 'private', 'nofield', 'empty', 'other']
     const entities = names.map(name => entity(name, `${name}EntityConfig`))
     const facts = await readAllEntityFacts({ entities, projectRoot: w.source })
     assert.deepEqual(names.filter(name => facts.get(name).facts.statusWithoutPublished), ['lists'])
