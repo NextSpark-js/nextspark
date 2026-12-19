@@ -32,7 +32,7 @@ module.exports = {
   ],
   moduleNameMapper: {
     // A stylesheet imported by a component (the docs components import styles/docs.css)
-    '\\.css$': '<rootDir>/tests/jest/__mocks__/style.js',
+    '^@nextsparkjs/core/styles/.*\\.css$': '<rootDir>/tests/jest/__mocks__/style.js',
     // Workspace packages
     '^@nextsparkjs/ui$': '<rootDir>/../ui/src/index.ts',
     '^@nextsparkjs/core/selectors$': '<rootDir>/src/lib/selectors',
