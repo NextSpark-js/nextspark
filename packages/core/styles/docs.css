@@ -3,8 +3,11 @@
    Styles for rendered markdown content in docs pages.
    Plain CSS on the theme variables (--foreground, --muted, --border, --primary, ...), with no Tailwind
    directive, so the file works wherever it is imported: the docs components of core import it, and
-   only the pages that render them load it. A project created before 0.1.0-beta.212 imports it from
-   its globals.css as well: it still works there, and the line can go (see the changelog).
+   only the pages that render them load it. The rules hang from `:where(.docs-content)`, so they have the
+   specificity of the element alone: a rule of the project on `.docs-content h2`, `.docs-content a`, ... wins,
+   as it did when this file was imported at the top of globals.css. They are not in a layer, so they still win
+   over the reset of Tailwind. A project created before 0.1.0-beta.212 imports it from its globals.css as well:
+   see the changelog for what that changes.
    ============================================= */
 
 /* The column of a docs page does not count its content in its width, so a code block or a table cannot make it wider than the screen */
@@ -12,7 +15,7 @@
   contain: inline-size;
 }
 
-.docs-content {
+:where(.docs-content) {
   /* A long word or URL wraps instead of widening the page */
   overflow-wrap: break-word;
 }
@@ -25,11 +28,11 @@
 
 /* A heading reached by a #anchor link stops below the sticky bar of a narrow screen (about 4.6rem) */
 /* (the page title is the h1 of .docs-main, outside .docs-content) */
-:is(.docs-main, .docs-content) :is(h1, h2, h3, h4, h5, h6)[id] {
+:where(.docs-main, .docs-content) :where(h1, h2, h3, h4, h5, h6)[id] {
   scroll-margin-top: 5rem;
 }
 
-.docs-content h2 {
+:where(.docs-content) h2 {
   margin-top: calc(var(--spacing, 0.25rem) * 8);
   margin-bottom: calc(var(--spacing, 0.25rem) * 4);
   border-bottom-style: solid;
@@ -41,7 +44,7 @@
   font-weight: var(--font-weight-bold, 700);
 }
 
-.docs-content h3 {
+:where(.docs-content) h3 {
   margin-top: calc(var(--spacing, 0.25rem) * 6);
   margin-bottom: calc(var(--spacing, 0.25rem) * 3);
   font-size: var(--text-xl, 1.25rem);
@@ -49,7 +52,7 @@
   font-weight: var(--font-weight-semibold, 600);
 }
 
-.docs-content h4 {
+:where(.docs-content) h4 {
   margin-top: calc(var(--spacing, 0.25rem) * 4);
   margin-bottom: calc(var(--spacing, 0.25rem) * 2);
   font-size: var(--text-lg, 1.125rem);
@@ -57,12 +60,12 @@
   font-weight: var(--font-weight-semibold, 600);
 }
 
-.docs-content p {
+:where(.docs-content) p {
   line-height: calc(var(--spacing, 0.25rem) * 7);
   color: var(--foreground);
 }
 
-.docs-content code {
+:where(.docs-content) code {
   border-radius: 0.25rem;
   background-color: var(--muted);
   padding-inline: calc(var(--spacing, 0.25rem) * 1.5);
@@ -73,10 +76,10 @@
   color: var(--foreground);
 }
 
-.docs-content pre {
+:where(.docs-content) pre {
   margin-block: calc(var(--spacing, 0.25rem) * 4);
   overflow-x: auto;
-  border-radius: var(--radius-lg, 0.5rem);
+  border-radius: var(--radius-lg, var(--radius, 0.5rem));
   border-style: solid;
   border-width: 1px;
   border-color: var(--border);
@@ -84,18 +87,18 @@
   padding: calc(var(--spacing, 0.25rem) * 4);
 }
 
-.docs-content pre code {
+:where(.docs-content) pre code {
   background-color: transparent;
   padding: 0;
 }
 
-.docs-content ul {
+:where(.docs-content) ul {
   list-style-position: inside;
   list-style-type: disc;
   color: var(--foreground);
 }
 
-.docs-content ol {
+:where(.docs-content) ol {
   list-style-position: inside;
   list-style-type: decimal;
   color: var(--foreground);
@@ -106,11 +109,11 @@
   margin-block-end: calc(var(--spacing, 0.25rem) * 2);
 }
 
-.docs-content li {
+:where(.docs-content) li {
   line-height: calc(var(--spacing, 0.25rem) * 7);
 }
 
-.docs-content a {
+:where(.docs-content) a {
   color: var(--primary);
   text-underline-offset: 4px;
   transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
@@ -119,12 +122,12 @@
 }
 
 @media (hover: hover) {
-  .docs-content a:hover {
+  :where(.docs-content) a:hover {
     text-decoration-line: underline;
   }
 }
 
-.docs-content blockquote {
+:where(.docs-content) blockquote {
   margin-block: calc(var(--spacing, 0.25rem) * 4);
   border-left-style: solid;
   border-left-width: 4px;
@@ -134,7 +137,7 @@
   font-style: italic;
 }
 
-.docs-content table {
+:where(.docs-content) table {
   margin-block: calc(var(--spacing, 0.25rem) * 4);
   width: 100%;
   border-collapse: collapse;
@@ -143,40 +146,40 @@
   overflow-x: auto;
 }
 
-.docs-content thead {
+:where(.docs-content) thead {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-color: var(--border);
 }
 
-.docs-content th {
+:where(.docs-content) th {
   background-color: var(--muted);
   padding: calc(var(--spacing, 0.25rem) * 2);
   text-align: left;
   font-weight: var(--font-weight-semibold, 600);
 }
 
-.docs-content td {
+:where(.docs-content) td {
   border-bottom-style: solid;
   border-bottom-width: 1px;
   border-color: var(--border);
   padding: calc(var(--spacing, 0.25rem) * 2);
 }
 
-.docs-content img {
+:where(.docs-content) img {
   margin-block: calc(var(--spacing, 0.25rem) * 4);
   height: auto;
   max-width: 100%;
-  border-radius: var(--radius-lg, 0.5rem);
+  border-radius: var(--radius-lg, var(--radius, 0.5rem));
 }
 
-.docs-content hr {
+:where(.docs-content) hr {
   margin-block: calc(var(--spacing, 0.25rem) * 8);
   border-color: var(--border);
 }
 
 /* Mermaid diagrams: rendered client-side from a <pre class="mermaid"> marker */
-.docs-content pre.mermaid {
+:where(.docs-content) pre.mermaid {
   margin-block: calc(var(--spacing, 0.25rem) * 6);
   overflow-x: auto;
   border-style: solid;
@@ -187,13 +190,13 @@
   line-height: normal;
 }
 
-.docs-content pre.mermaid svg {
+:where(.docs-content) pre.mermaid svg {
   height: auto;
   max-width: 100%;
 }
 
 /* Raw source shown briefly before the client render replaces it */
-.docs-content pre.mermaid:not([data-processed="true"]) {
+:where(.docs-content) pre.mermaid:not([data-processed="true"]) {
   font-size: var(--text-sm, 0.875rem);
   line-height: var(--text-sm--line-height, calc(1.25 / 0.875));
   color: var(--muted-foreground);

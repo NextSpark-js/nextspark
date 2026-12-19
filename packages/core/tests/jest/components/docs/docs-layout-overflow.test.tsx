@@ -46,8 +46,8 @@ describe('docs layout', () => {
 
   test('the docs stylesheet lets a table scroll and keeps a heading below the sticky bar', () => {
     const css = fs.readFileSync(path.resolve(srcRoot, '../styles/docs.css'), 'utf8')
-    expect(css).toMatch(/\.docs-content table \{[^}]*overflow-x: auto/)
-    expect(css).toMatch(/:is\(\.docs-main, \.docs-content\) :is\(h1, h2, h3, h4, h5, h6\)\[id\] \{[^}]*scroll-margin-top/)
+    expect(css).toMatch(/:where\(\.docs-content\) table \{[^}]*overflow-x: auto/)
+    expect(css).toMatch(/:where\(\.docs-main, \.docs-content\) :where\(h1, h2, h3, h4, h5, h6\)\[id\] \{[^}]*scroll-margin-top/)
   })
 })
 

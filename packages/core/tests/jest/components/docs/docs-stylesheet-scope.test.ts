@@ -29,11 +29,46 @@ describe('docs stylesheet scope', () => {
   test('it is plain CSS: no @apply, @reference or @import, so no project theme is needed to process it', () => {
     const css = read('styles/docs.css').replace(/\/\*[\s\S]*?\*\//g, '')
     expect(css).not.toMatch(/@(apply|reference|import|theme|tailwind|source|utility)\b/)
-    expect(css).toMatch(/\.docs-content h2 \{/)
+    expect(css).toMatch(/:where\(\.docs-content\) h2 \{/)
   })
 
   test('the subpath is still exported, so a project that imports it from globals.css keeps working', () => {
     const exportsMap = JSON.parse(read('package.json')).exports
     expect(exportsMap['./styles/docs.css']).toBe('./styles/docs.css')
+  })
+
+  // What a project's own rule needs to win, as it did when the file was imported at the top of globals.css (an equal specificity
+  // and a later position now go to core, which is loaded after the project's stylesheet)
+  const withoutWhere = (css: string) => {
+    let out = ''
+    for (let i = 0; i < css.length; i++) {
+      if (!css.startsWith(':where(', i)) {
+        out += css[i]
+        continue
+      }
+      let depth = 0
+      for (i += ':where'.length; i < css.length; i++) {
+        if (css[i] === '(') depth++
+        if (css[i] === ')' && --depth === 0) break
+      }
+    }
+    return out
+  }
+
+  test('no selector depends on .docs-content outside :where(), so a rule of the project on .docs-content h2, a, ... still wins', () => {
+    const css = read('styles/docs.css').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(css).toMatch(/:where\(\.docs-content\)/)
+    expect(withoutWhere(css)).not.toContain('.docs-content')
+  })
+
+  test('the rules are not in a layer, so they still beat the reset of Tailwind', () => {
+    expect(read('styles/docs.css').replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/@layer\b/)
+  })
+
+  test('the radius falls back to --radius: a project on @theme inline has no --radius-lg variable', () => {
+    const css = read('styles/docs.css')
+    const uses = css.match(/var\(--radius-lg\b[^;]*;/g) ?? []
+    expect(uses.length).toBeGreaterThan(0)
+    for (const use of uses) expect(use).toMatch(/^var\(--radius-lg, var\(--radius, [^)]+\)\);$/)
   })
 })
