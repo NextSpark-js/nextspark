@@ -825,9 +825,10 @@ function printDryRun() {
   }
   if (policyPlan.length > 0) {
     console.log(`\nPolicies of the entity tables a real run would correct, after the migrations above (${policyPlan.length}):`);
+    // read from the database as it is: a migration above (033, 035, 043) may already make some of these changes, and then the run makes none of them
+    if (pending.length > 0) console.log('       (This list is what the database has today. The migrations above run first and may already make some of these changes: a real run then makes none of them, and prints none.)');
     for (const line of policyPlan) console.log(`       ${line}`);
   }
-  if (pending.length > 0) console.log('\nThe policies of the entity tables are corrected after the migrations above have run: the list above is what the database has today.');
   for (const note of dryRunNotes) console.log(`\n⚠️  ${note}`);
   console.log('\n✅ Dry run finished. Nothing was written: no migration ran, and the ledgers were neither created nor changed.');
 }
