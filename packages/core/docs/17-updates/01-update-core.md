@@ -4,7 +4,7 @@
 
 `update-core` moves a NextSpark project to another release of the `@nextsparkjs` packages.
 
-A project takes NextSpark from npm: `package.json` pins `@nextsparkjs/core`, `@nextsparkjs/cli` and the other `@nextsparkjs` packages to one version, `src/app/` is generated from the installed core by `nextspark prepare` (`dev` and `build` run it too) and is git-ignored. Project-owned source stays in the root-first directories such as `entities/`, `plugins/`, `api/`, and `templates/`. An update sets those pins to the new version, installs it, and regenerates `src/app/`; it does not replace project-owned source.
+A project takes NextSpark from npm: `package.json` pins `@nextsparkjs/core`, `@nextsparkjs/cli` and the other `@nextsparkjs` packages to one version, `src/app/` is generated from the installed core by `nextspark prepare` (`dev` and `build` run it too) and is git-ignored. Project-owned source stays in the root-first directories such as `entities/`, `plugins/`, `api/`, and `templates/`. An update sets those pins to the new version, installs it, and regenerates `src/app/`; it does not replace project-owned source. `template.version` in `nextspark.config.ts` is part of that: it is the version the project was created with, nothing reads it, and `update-core` leaves it as it is; the installed version is the one pinned in `package.json`.
 
 ---
 
