@@ -97,3 +97,14 @@ test('missingPolicies only looks at tables that are there', () => {
   const expected = [{ table: 'a', policy: 'p', command: 'ALL' }, { table: 'b', policy: 'q', command: 'SELECT' }]
   assert.deepEqual(missingPolicies(expected, [], new Set(['a'])), [expected[0]])
 })
+
+test('a policy ALL of core is stood in for only by the project\'s own policies that cover the four commands', () => {
+  const expected = [{ table: 'a', policy: 'p', command: 'ALL' }]
+  const own = (command: string, policy = command) => ({ table: 'a', policy: `own ${policy}`, command })
+  const tables = new Set(['a'])
+  assert.deepEqual(missingPolicies(expected, [own('SELECT')], tables), expected)
+  assert.deepEqual(missingPolicies(expected, [own('SELECT'), own('INSERT'), own('UPDATE')], tables), expected)
+  assert.deepEqual(missingPolicies(expected, [own('SELECT'), own('INSERT'), own('UPDATE'), own('DELETE')], tables), [])
+  assert.deepEqual(missingPolicies(expected, [own('ALL')], tables), [])
+  assert.deepEqual(missingPolicies(expected, [own('SELECT'), own('ALL', 'rest')], tables), [])
+})

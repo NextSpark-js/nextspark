@@ -76,9 +76,10 @@ export function missingPolicies(expected, present, tables) {
   const there = new Set(present.map(item => `${item.table}\0${item.policy}`))
   return expected.filter(item => {
     if (!tables.has(item.table) || there.has(`${item.table}\0${item.policy}`)) return false
-    // one of the project's own on the table for the same command is what stands in for it
-    const replaced = present.some(other => other.table === item.table && !named.has(`${other.table}\0${other.policy}`) && (other.command === item.command || other.command === 'ALL'))
-    return !replaced
+    // the project's own policies on the table for the same command stand in for it; for an ALL of core, they have to cover the four commands
+    const own = present.filter(other => other.table === item.table && !named.has(`${other.table}\0${other.policy}`))
+    const covers = command => own.some(other => other.command === command || other.command === 'ALL')
+    return !(item.command === 'ALL' ? ['SELECT', 'INSERT', 'UPDATE', 'DELETE'].every(covers) : covers(item.command))
   })
 }
 
@@ -108,7 +109,7 @@ async function main() {
     }
     const files = coreMigrationFiles()
     const applied = new Set((await client.query('SELECT filename FROM _migrations')).rows.map(row => row.filename))
-    const pending = files.filter(file => !applied.has(file) && !/^09\d_/.test(file))
+    const pending = files.filter(file => !applied.has(file))
     if (pending.length) {
       console.log(`Not checked: ${pending.length} core migration(s) are not applied yet (run \`pnpm db:migrate\`)`)
       return 0
