@@ -567,7 +567,7 @@ test('prepare prints both notices of a builder entity without public routes as w
   const { readFileSync } = await import('node:fs')
   const source = readFileSync(join(CORE_ROOT, 'scripts/build/registry/host/prepare-cli.mjs'), 'utf8')
   const warnings = source.match(/const WARNING_NOTICES = new Set\(\[([^\]]*)\]\)/)?.[1] ?? ''
-  for (const code of ['NS_HOST_ENTITY_NOT_PUBLIC', PLAN_NOTICES.ENTITY_TEMPLATE_NOT_USED]) assert.ok(warnings.includes(`'${code}'`), code)
+  for (const code of ['NS_HOST_ENTITY_NOT_PUBLIC', 'NS_HOST_ENTITY_STATUS_NO_PUBLISHED', PLAN_NOTICES.ENTITY_TEMPLATE_NOT_USED]) assert.ok(warnings.includes(`'${code}'`), code)
 })
 
 test('an `access.public` the host cannot read is a diagnostic for a builder entity with a base path, and writes no public route', async () => {
@@ -777,6 +777,37 @@ test('every entity\'s facts are read from its config file (real reader, real fil
     assert.equal(value(map.get('tasks').facts.slug), 'tasks')
     assert.match(map.get('broken').error, /does not parse/)
     assert.match(map.get('gone').error, /cannot be read/)
+  } finally {
+    w.cleanup()
+  }
+})
+
+test('a public entity whose `status` select has no `published` option gets a notice, and nothing else does (#731)', async () => {
+  const fields = options => `export const fields = [\n  { name: 'title', type: 'text' },\n  { name: 'status', type: 'select', options: ${options} },\n]\n`
+  const cfg = (name, access) => config(`  slug: '${name}',\n  enabled: true,\n  access: { ${access} },\n  ui: { dashboard: { showInMenu: true } },`, `${name}EntityConfig`)
+  const todo = "[{ value: 'todo', label: 'To do' }, { value: 'done', label: 'Done' }]"
+  const w = world({
+    'entities/lists/lists.config.ts': cfg('lists', 'public: true'),
+    'entities/lists/lists.fields.ts': fields(todo),
+    'entities/shown/shown.config.ts': cfg('shown', 'public: true'),
+    'entities/shown/shown.fields.ts': fields("[{ value: 'draft' }, { value: 'published' }]"),
+    'entities/dynamic/dynamic.config.ts': cfg('dynamic', 'public: true'),
+    'entities/dynamic/dynamic.fields.ts': fields('STATUSES') + "const STATUSES = [{ value: 'a' }]\n",
+    'entities/spread/spread.config.ts': cfg('spread', 'public: true'),
+    'entities/spread/spread.fields.ts': fields("[{ value: 'a' }, ...MORE]"),
+    'entities/private/private.config.ts': cfg('private', 'public: false'),
+    'entities/private/private.fields.ts': fields(todo),
+    'entities/nofield/nofield.config.ts': cfg('nofield', 'public: true'),
+  })
+  try {
+    const names = ['lists', 'shown', 'dynamic', 'spread', 'private', 'nofield']
+    const entities = names.map(name => entity(name, `${name}EntityConfig`))
+    const facts = await readAllEntityFacts({ entities, projectRoot: w.source })
+    assert.deepEqual(names.filter(name => facts.get(name).facts.statusWithoutPublished), ['lists'])
+    const { notices } = planEntityRoutes({ entities, facts, coreRoutes: [], resolveFile: w.resolveFile })
+    const found = notices.filter(notice => notice.code === 'NS_HOST_ENTITY_STATUS_NO_PUBLISHED')
+    assert.equal(found.length, 1)
+    assert.match(found[0].message, /^entities\/lists \(listsEntityConfig\): the entity is public and its `status` field has no `published` option/)
   } finally {
     w.cleanup()
   }

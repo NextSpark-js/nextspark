@@ -26,8 +26,9 @@
  */
 
 import { existsSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 
 import { loadTypeScriptFor } from '../shared/typescript-compiler.mjs'
 import { CORE_ROUTES_SPECIFIER } from './core-routes.mjs'
@@ -45,6 +46,8 @@ export const ENTITY_DIAGNOSTICS = Object.freeze({
 export const ENTITY_NOTICES = Object.freeze({
   // A builder entity with a base path but without `access.public: true`: no public route is written for it
   NOT_PUBLIC: 'NS_HOST_ENTITY_NOT_PUBLIC',
+  // A public entity whose `status` select has no `published` option: anonymous reads list only rows with that status, so its public list is always empty (#731)
+  STATUS_NO_PUBLISHED: 'NS_HOST_ENTITY_STATUS_NO_PUBLISHED',
 })
 
 /**
@@ -177,6 +180,48 @@ export async function readEntityFacts({ source, file, exportName, projectRoot })
   return { facts: Object.fromEntries(Object.entries(FACT_PATHS).map(([name, path]) => [name, read(object, path, ts)])) }
 }
 
+/**
+ * Whether the entity declares a `status` select whose options are all literals and none is `published`: the files of its own
+ * directory are read (its `fields` file, as the starter has it). Anything the scan cannot read as a literal (a spread, a variable,
+ * an option built in code) is not a finding, so this never warns about a list that may well show rows.
+ */
+export async function statusWithoutPublished({ file, name, projectRoot }) {
+  const dir = dirname(file)
+  if (basename(dir) !== name) return false // the config sits in a directory shared with other entities: another one's `status` is not this one's
+  const ts = await loadTypeScriptFor(projectRoot)
+  let found = false
+  const visit = node => {
+    if (ts.isObjectLiteralExpression(node)) {
+      const nameFact = property(node, 'name', ts)
+      const options = property(node, 'options', ts)
+      if (nameFact.node && literalOf(nameFact.node, ts).value === 'status' && options.node) {
+        const list = unwrap(options.node, ts)
+        if (ts.isArrayLiteralExpression(list)) {
+          const values = list.elements.map(element => {
+            const option = unwrap(element, ts)
+            return option && ts.isObjectLiteralExpression(option) ? literalOf(property(option, 'value', ts).node ?? option, ts) : { state: 'unknown' }
+          })
+          if (values.every(value => value.state === 'value' && typeof value.value === 'string') && !values.some(value => value.value === 'published')) found = true
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  let names
+  try {
+    names = readdirSync(dir).filter(entry => /\.(ts|tsx)$/.test(entry) && !/\.(test|spec|d)\.tsx?$/.test(entry))
+  } catch {
+    return false
+  }
+  for (const entry of names) {
+    const text = await readFile(join(dir, entry), 'utf8').catch(() => null)
+    if (text === null) continue
+    const sourceFile = ts.createSourceFile(entry, text, ts.ScriptTarget.Latest, true)
+    if (!(sourceFile.parseDiagnostics ?? []).length) visit(sourceFile)
+  }
+  return found
+}
+
 // ---------------------------------------------------------------------------
 // Planning
 // ---------------------------------------------------------------------------
@@ -290,6 +335,12 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
     }
 
     const source = `${where} (${entity.exportName})`
+    if (hasValue(f.statusWithoutPublished, true)) {
+      notices.push({
+        code: ENTITY_NOTICES.STATUS_NO_PUBLISHED,
+        message: `${source}: the entity is public and its \`status\` field has no \`published\` option. Anonymous reads (the public list and archive, and \`GET /api/v1/${entity.name}\` without a session) list only the rows whose status is \`published\`, so they come back empty. Add a \`published\` option, or make the entity not public`,
+      })
+    }
     const config = arg.config(entity)
     const configSource = { entity: { name: entity.name, exportName: entity.exportName, source } }
     const factory = (name, specifier) => ({ name, specifier, file: resolveFile(specifier) })
@@ -473,7 +524,10 @@ export async function readAllEntityFacts({ entities, projectRoot, sourceRoot = p
       facts.set(entity.name, { error: `cannot be read (${error.code ?? error.message})` })
       continue
     }
-    facts.set(entity.name, await readEntityFacts({ source, file, exportName: entity.exportName, projectRoot }))
+    const result = await readEntityFacts({ source, file, exportName: entity.exportName, projectRoot })
+    // only read for a public entity: that is the one whose anonymous list the `published` rule empties
+    if (result.facts && hasValue(result.facts.isPublic, true) && await statusWithoutPublished({ file, name: entity.name, projectRoot })) result.facts.statusWithoutPublished = { state: 'value', value: true }
+    facts.set(entity.name, result)
   }
   return facts
 }
