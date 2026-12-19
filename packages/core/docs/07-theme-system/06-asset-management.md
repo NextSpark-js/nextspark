@@ -281,11 +281,11 @@ const customFont = localFont({
 
 // The host's root layout already renders <html> and <body> around this one
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <div className={customFont.variable}>{children}</div>
+  return <div className={`${customFont.variable} font-[family-name:var(--font-custom)]`}>{children}</div>
 }
 ```
 
-`--font-custom` is then defined for everything inside the layout: use it in your `styles/globals.css` (`--font-sans: var(--font-custom)`) or with `font-[family-name:var(--font-custom)]`.
+Everything inside the layout uses the font. To make it the `font-sans` utility too, add `@theme inline { --font-sans: var(--font-custom); }` to `styles/globals.css`.
 
 `next/font` is the way to go for a font from Google Fonts too (`next/font/google`): it self-hosts the files, so no CSP change and no request to another host.
 
