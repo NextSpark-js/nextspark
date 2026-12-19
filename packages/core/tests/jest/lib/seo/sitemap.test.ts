@@ -111,6 +111,10 @@ describe('buildSitemap', () => {
     expect(sitemapArchivePath(entity({ ...plain, enabled: true }))).toBe('/tasks')
     expect(sitemapArchivePath(entity({ ...plain, enabled: undefined }))).toBeUndefined()
     expect(sitemapArchivePath(entity({ ...plain, enabled: false }))).toBeUndefined()
+    // with a base path and no page for the items, `enabled: false` alone takes it out (the host does not serve it)
+    const withBase = { ...plain, access: { public: true, basePath: '/archive' } }
+    expect(sitemapArchivePath(entity({ ...withBase, enabled: true }))).toBe('/tasks')
+    expect(sitemapArchivePath(entity({ ...withBase, enabled: false }))).toBeUndefined()
   })
 
   it('adds the extra urls and drops the excluded paths, exact or by prefix, from everything', () => {

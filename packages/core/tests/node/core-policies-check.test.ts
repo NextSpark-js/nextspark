@@ -9,6 +9,7 @@ import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { CORE, HAS_POSTGRES, cutoverDatabase } from './_pg-cutover'
 // @ts-expect-error plain ES module
@@ -107,4 +108,14 @@ test('a policy ALL of core is stood in for only by the project\'s own policies t
   assert.deepEqual(missingPolicies(expected, [own('SELECT'), own('INSERT'), own('UPDATE'), own('DELETE')], tables), [])
   assert.deepEqual(missingPolicies(expected, [own('ALL')], tables), [])
   assert.deepEqual(missingPolicies(expected, [own('SELECT'), own('ALL', 'rest')], tables), [])
+})
+
+test('coreMigrationFiles lists the migrations in order and leaves out the sample data (09x) and what is not a migration', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'core-migrations-'))
+  try {
+    for (const name of ['010_b.sql', '002_a.sql', '090_sample_data.sql', '091_more_sample.sql', 'README.md', 'notes.sql']) fs.writeFileSync(path.join(dir, name), '')
+    assert.deepEqual(coreMigrationFiles(dir), ['002_a.sql', '010_b.sql'])
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
 })
