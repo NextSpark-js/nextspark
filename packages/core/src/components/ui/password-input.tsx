@@ -69,13 +69,12 @@ const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
         {showRequirements && password && (
           <div className="flex flex-wrap gap-2">
             {passwordRequirements.map((req, index) => (
-              <Badge 
+              <Badge
                 key={index}
-                variant={req.met ? "default" : "secondary"}
-                className="text-xs"
+                variant="outline"
               >
                 {req.met ? (
-                  <CheckCircle2 className="w-3 h-3 mr-1" />
+                  <CheckCircle2 className="w-3 h-3 mr-1 text-green-700" />
                 ) : (
                   <XCircle className="w-3 h-3 mr-1" />
                 )}

@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The requirements under a new password read as met or not met in both themes.** `PasswordInput` colored them with the theme's primary and secondary, which swap between light and dark: in the dark theme a met requirement was a white pill and an unmet one white text on a dark chip. The text now has the badge's normal color and a met requirement's icon (the check; an unmet one has a cross) is green (`text-green-700`), in `/reset-password`, the sign-up form and the change-password page.
+
 - **`/verify-email` shows its own text when the server cannot find the account of the link.** Better Auth answers `USER_NOT_FOUND` when the account was deleted or its email changed after the link was sent, and the page showed the generic text; it now says `auth.verifyEmail.errors.userNotFound` ("No account found associated with this link"), in the page's language, as it does for an invalid or an expired link.
 
 - **The guide to custom fonts says where a font stylesheet goes and what the default CSP needs.** An `@import url("https://fonts.googleapis.com/...")` below `@import "tailwindcss"` in `styles/globals.css` is dropped from the compiled CSS (the build only prints a warning), and above it the browser still refuses the stylesheet, because the default `style-src` and `font-src` do not list the host. The guide names both steps (the hosts go in `csp` of `next.config.extend.mjs`) and recommends `next/font`, which needs neither; the four templates' `globals.css` carry a short comment.
