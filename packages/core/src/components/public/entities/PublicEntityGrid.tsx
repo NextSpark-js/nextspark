@@ -19,10 +19,11 @@ import { notFound } from 'next/navigation'
 import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
 import { Alert, AlertDescription } from '../../ui/alert'
-import { listEntityRecords, type ListEntityPage } from '../../../lib/api/entity/generic-handler'
+import { listEntityRecords, SEARCHABLE_FIELDS, type ListEntityPage } from '../../../lib/api/entity/generic-handler'
 import { resolveEntityFromUrl } from '../../../lib/api/entity/resolver'
 import { getPublicLocale, getPublicTranslations } from '../../../lib/i18n/public-translations'
 import type { EntityConfig, EntityField } from '../../../lib/entities/types'
+import { anonymousHiddenFields } from '../../../lib/entities/field-access'
 import { withBasePath } from '../../../lib/base-path'
 
 interface PublicEntityGridProps {
@@ -60,12 +61,18 @@ export interface ArchiveQuery {
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? ''
 
+/** Whether a visitor can search the entity: some default search field it declares is not withheld from them by `publicFields`. */
+function visitorsCanSearch(config: EntityConfig): boolean {
+  const hidden = anonymousHiddenFields(config)
+  return hidden.size === 0 || SEARCHABLE_FIELDS.some(name => config.fields.some(field => field.name === name) && !hidden.has(name))
+}
+
 /** The anonymous read of `GET /api/v1/<entity>`: published items whose date has come, public fields only. */
 export async function readAnonymous(config: EntityConfig, { page, search, sortBy, sortOrder }: ArchiveQuery): Promise<ListEntityPage | null> {
   const url = new URL('http://list/')
   url.searchParams.set('page', String(page))
   url.searchParams.set('limit', String(PAGE_SIZE))
-  if (search) url.searchParams.set('search', search)
+  if (search && visitorsCanSearch(config)) url.searchParams.set('search', search)
   url.searchParams.set('sortBy', sortBy)
   url.searchParams.set('sortOrder', sortOrder)
   const result = await listEntityRecords({ entityConfig: config, entityName: config.slug, url, userId: null, teamId: null, isBypass: false })
@@ -77,13 +84,15 @@ export async function PublicEntityGrid({ entitySlug, entityConfig, basePath, sea
   const config = entityConfig ?? (await resolveEntityFromUrl(`/api/v1/${entitySlug}`)).entityConfig
   const plain = searchParams === undefined // one page of the plain listing: its pager links are paths
 
-  const searchTerm = first(searchParams?.search).trim()
+  const canSearch = !config || visitorsCanSearch(config)
+  const searchTerm = canSearch ? first(searchParams?.search).trim() : ''
   const requestedPage = plain ? pageProp ?? 1 : Math.max(1, parseInt(first(searchParams?.page), 10) || 1)
   const viewMode = first(searchParams?.view) === 'list' ? 'list' : 'grid'
   const sortDirection = first(searchParams?.order) === 'asc' ? 'asc' : 'desc'
 
   // Sortable fields: the entity's own plus the implicit timestamps; a sort the list does not offer is ignored
-  const configFields = config?.fields.filter(field => field.api?.sortable && field.display.showInList) ?? []
+  const hiddenFromVisitors = config ? anonymousHiddenFields(config) : new Set<string>()
+  const configFields = config?.fields.filter(field => field.api?.sortable && field.display.showInList && !hiddenFromVisitors.has(field.name)) ?? []
   const sortableFields = [...configFields, ...(timestampFields ?? []).filter(field => !configFields.some(f => f.name === field.name))]
   const requestedSort = first(searchParams?.sort)
   const sortField = sortableFields.some(field => field.name === requestedSort) ? requestedSort : 'createdAt'
@@ -126,7 +135,7 @@ export async function PublicEntityGrid({ entitySlug, entityConfig, basePath, sea
     <div className={`space-y-6 ${className ?? ''}`}>
       {/* Search, sort, order and view: a GET form and plain links to the variant */}
       <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
-        <form method="get" action={controlsPath && withBasePath(controlsPath)} role="search" className="flex flex-1 max-w-xl items-center gap-2">
+        {canSearch ? <form method="get" action={controlsPath && withBasePath(controlsPath)} role="search" className="flex flex-1 max-w-xl items-center gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -144,7 +153,7 @@ export async function PublicEntityGrid({ entitySlug, entityConfig, basePath, sea
           <Button type="submit" variant="outline" size="sm" aria-label={text('search')}>
             <Search className="h-4 w-4" />
           </Button>
-        </form>
+        </form> : <div className="flex-1" />}
 
         <div className="flex items-center gap-2">
           {sortableFields.length > 0 && (

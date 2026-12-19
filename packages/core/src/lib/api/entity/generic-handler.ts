@@ -23,7 +23,7 @@ import { publicSlugIssue, otherBasePathSegments } from '../../entities/public-sl
 import { getAllEntityConfigs } from '../../entities/registry'
 import { bindFieldValue, findInvalidRelationField } from '../../entities/relation-references'
 import { getChildEntities } from '../../entities/queries'
-import { hasRoleFieldRules, roleForFieldRules, hiddenFieldsForRole, deniedWriteFields, omitHiddenFields } from '../../entities/field-access'
+import { hasRoleFieldRules, roleForFieldRules, hiddenFieldsForRole, anonymousHiddenFields, ANONYMOUS_SORT_COLUMNS, deniedWriteFields, omitHiddenFields } from '../../entities/field-access'
 import { customFieldsToStore, storeCustomFields } from '../../entities/custom-fields'
 import { builderSeoColumns, entityResponseSystemColumns, taxonomyResponseFields } from '../../entities/portable/response-shape'
 import { queryWithRLS, mutateWithRLS, queryOneWithRLS, getTransactionClient } from '../../db'
@@ -127,14 +127,19 @@ async function rejectDeniedFields(
   )
 }
 
-/** The fields `access.fieldVisibility` hides from this caller; none for public requests and admin bypass. */
+/**
+ * The fields this caller may not use to filter, sort or search, nor receive: for a member, what `access.fieldVisibility`
+ * hides from their team role; for a public request, what is not in `access.publicFields`. None for an admin bypass.
+ */
 async function hiddenFieldsFor(
   entityConfig: EntityConfig,
   userId: string | null,
   teamId: string | null,
   isBypass: boolean
 ): Promise<Set<string>> {
-  if (isBypass || !entityConfig.access?.fieldVisibility?.length) return new Set()
+  if (isBypass) return new Set()
+  if (userId === null) return anonymousHiddenFields(entityConfig)
+  if (!entityConfig.access?.fieldVisibility?.length) return new Set()
   return hiddenFieldsForRole(entityConfig, await roleForFieldRules(entityConfig, userId, teamId))
 }
 
@@ -403,7 +408,7 @@ const LIST_RESERVED_PARAMS = new Set([
 const TAXONOMY_FILTER_PARAMS = ['categoryId', 'taxonomyId', 'taxonomyType']
 
 /** Fields `?search=` matches against (any that the entity declares). */
-const SEARCHABLE_FIELDS = ['name', 'title', 'slug', 'content']
+export const SEARCHABLE_FIELDS = ['name', 'title', 'slug', 'content']
 
 /** Most fields one request may list in `?searchField=`. */
 const MAX_SEARCH_FIELDS = 5
@@ -1070,11 +1075,17 @@ export async function listEntityRecords({ entityConfig, entityName, url, userId,
 
   // Custom filter keys must be declared entity fields (or, for
   // taxonomy-enabled entities, the taxonomy filter params).
-  const taxonomyFilterParams = entityConfig.taxonomies?.enabled ? TAXONOMY_FILTER_PARAMS : []
+  // Without a session, only the taxonomies whose field is public count: the parameters need one of them, and the filter below is narrowed to them
+  const anonymous = userId === null
+  const taxonomyTypes = entityConfig.taxonomies?.enabled ? entityConfig.taxonomies.types ?? [] : []
+  const visibleTaxonomyTypes = anonymous ? taxonomyTypes.filter(type => !hiddenFields.has(type.field)).map(type => type.type) : []
+  const narrowTaxonomies = anonymous && visibleTaxonomyTypes.length < taxonomyTypes.length
+  const taxonomyFilterParams = entityConfig.taxonomies?.enabled && !(narrowTaxonomies && visibleTaxonomyTypes.length === 0) ? TAXONOMY_FILTER_PARAMS : []
   const invalidFilterKeys = Object.keys(customFilters).filter(
     key => !isEntityField(entityConfig, key) && !taxonomyFilterParams.includes(key)
       || (userFilterKeys.includes(key) && hiddenFields.has(key))
   )
+  if (anonymous && url.searchParams.get('parentId') && hiddenFields.has('parentId')) invalidFilterKeys.push('parentId')
   if (invalidFilterKeys.length > 0) {
     const response = createApiError(
       `Unknown filter parameter(s) for ${entityConfig.slug}: ${invalidFilterKeys.join(', ')}`,
@@ -1139,11 +1150,12 @@ export async function listEntityRecords({ entityConfig, entityName, url, userId,
   // `sortBy` (alias `sort`) must be an entity field or a base column — it is
   // interpolated as an identifier, so this check is also the SQL-injection guard.
   const sortByParam = url.searchParams.get('sortBy') || url.searchParams.get('sort')
-  if (sortByParam && (hiddenFields.has(sortByParam) || !isEntityField(entityConfig, sortByParam) && !SORTABLE_BASE_FIELDS.includes(sortByParam))) {
+  const sortHidden = (name: string) => hiddenFields.has(name) && !(anonymous && ANONYMOUS_SORT_COLUMNS.includes(name))
+  if (sortByParam && (sortHidden(sortByParam) || !isEntityField(entityConfig, sortByParam) && !SORTABLE_BASE_FIELDS.includes(sortByParam))) {
     const response = createApiError(
       `Invalid sortBy field for ${entityConfig.slug}: ${sortByParam}`,
       400,
-      { allowedFields: [...SORTABLE_BASE_FIELDS, ...entityConfig.fields.map((f: EntityField) => f.name)].filter(name => !hiddenFields.has(name)) },
+      { allowedFields: [...SORTABLE_BASE_FIELDS, ...entityConfig.fields.map((f: EntityField) => f.name)].filter(name => !sortHidden(name)) },
       'INVALID_SORT_FIELD'
     )
     return addCorsHeaders(response, request)
@@ -1490,9 +1502,11 @@ export async function listEntityRecords({ entityConfig, entityName, url, userId,
         SELECT 1 FROM entity_taxonomy_relations etr
         WHERE etr."entityId" = t.id::text
           AND etr."entityType" = '${entityConfig.slug}'
-          AND etr."taxonomyId" = $${paramIndex++}
+          AND etr."taxonomyId" = $${paramIndex++}${narrowTaxonomies ? `
+          AND etr."taxonomyId" IN (SELECT id FROM taxonomies WHERE type = ANY($${paramIndex++}::text[]))` : ''}
       )`)
       queryParams.push(taxonomyFilter.taxonomyId)
+      if (narrowTaxonomies) queryParams.push(visibleTaxonomyTypes)
     }
 
     const whereClause = whereConditions.length > 0
@@ -1580,7 +1594,8 @@ export async function listEntityRecords({ entityConfig, entityName, url, userId,
   }
 
   // Filter public fields for unauthenticated requests
-  const finalData = filterPublicFields(dataWithTaxonomies, entityConfig, userId)
+  // (the rows of a `distinct` list are value/label pairs of a field already checked above, not records)
+  const finalData = fieldsParam && distinctParam ? dataWithTaxonomies : filterPublicFields(dataWithTaxonomies, entityConfig, userId)
 
   // #114: let plugins / declared EntityConfig.hooks shape or redact the
   // final result set before it's returned.

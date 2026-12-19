@@ -314,6 +314,31 @@ Is it shared between users?
 - `shared: false` → personal tasks, a user's products
 - `shared: true` → global categories, system settings
 
+### `access.publicFields`
+
+The fields a request without a session gets from a public entity (`access.public: true`).
+
+**Type:** `string[] | undefined`
+
+**Behavior:**
+- A response to a request without a session carries only these fields (list and read). Signed-in requests get every field
+- The same list decides what a request without a session can use: it can filter, sort, search and project (`fields`, `distinct`, `dateField`) only by a field on the list. A field that is not on it is treated as a field that does not exist (`INVALID_FILTER`, `INVALID_SORT_FIELD`, `INVALID_SEARCH_FIELD`, `INVALID_FIELD`), and the default `search` leaves it out of the fields it matches. The taxonomy fields and `parentId` count as fields that are not on the list unless you name them, and `teamId` and `userId` cannot be used to sort unless you name them
+- `categoryId`, `taxonomyId` and `taxonomyType` filter only by the taxonomies whose field is on the list; with none on it they answer `INVALID_FILTER`
+- `status` can always be sent as a filter: a request without a session already gets only `published` items. `id`, `createdAt` and `updatedAt` can always be used to sort (the public archive pages order by `createdAt`), and only to sort
+- The public archive page offers as sortable only the fields on the list and the two dates, and shows its search form only when one of the default search fields (`name`, `title`, `slug`, `content`) is on it
+- An `x-team-id` header still narrows an anonymous list to that team's published items
+- A read hook that adds a field of the entity that is not on the list does not reach a request without a session: add it to the list
+- Without the option (or with an empty list) every field is returned and usable, as before
+
+```typescript
+{
+  access: {
+    public: true,
+    publicFields: ['title', 'slug', 'excerpt', 'publishedAt']
+  }
+}
+```
+
 ### `access.fieldVisibility`
 
 Fields that a team role does not receive from the entity's API.
@@ -324,7 +349,7 @@ Fields that a team role does not receive from the entity's API.
 - The `hideFields` fields do not appear in the list, read, create and update responses, whether through REST, MCP or server actions (`GenericEntityService`)
 - They cannot be sent either: a `POST` or `PATCH` with a field hidden from the role answers `403 FIELD_MODIFICATION_DENIED` and writes nothing (the server actions throw the same message)
 - They are no use for filtering, sorting, searching or asking for distinct values (`distinct`) either: for that role they are treated as fields that do not exist (`INVALID_FILTER`, `INVALID_SORT_FIELD`, `INVALID_SEARCH_FIELD`, `INVALID_FIELD`)
-- It only applies to authenticated requests with a role in the team: a public request is governed by `access.publicFields`, and the administrator bypass sees every field. If a field is in `publicFields` and in `hideFields`, a public request receives it and a member with that role does not
+- It only applies to authenticated requests with a role in the team: a public request is governed by [`access.publicFields`](#accesspublicfields), and the administrator bypass sees every field. If a field is in `publicFields` and in `hideFields`, a public request receives it and a member with that role does not
 - Roles that are not listed see every field; without the option, nothing changes
 
 ```typescript
