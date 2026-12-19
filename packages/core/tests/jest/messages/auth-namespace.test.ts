@@ -62,7 +62,7 @@ const READERS: Array<[string, string]> = [
   ['src/routes/(auth)/forgot-password/page.tsx', 'auth'],
   ['src/routes/(auth)/reset-password/page.tsx', 'auth.resetPassword'],
   ['src/routes/(auth)/verify-email/page.tsx', 'auth.verifyEmail'],
-  ['src/routes/_internal/default-auth-layout.tsx', 'auth.layout'],
+  ['src/routes/_internal/auth-footer.tsx', 'auth.layout'],
   ['src/routes/_internal/auth-layout.tsx', 'auth.metadata'],
 ]
 

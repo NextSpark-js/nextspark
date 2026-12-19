@@ -9,13 +9,14 @@ import { render, screen } from '@testing-library/react'
 jest.mock('@nextsparkjs/core/components/auth/layouts/AuthWrapper', () => ({
   AuthWrapper: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
+// an async server component with its own test (auth-texts.i18n): not what this one checks
+jest.mock('../../../../../src/routes/_internal/auth-footer', () => ({ AuthFooter: () => null }))
 jest.mock('@nextsparkjs/core/lib/config/public-config-client', () => ({ APP_NAME: 'App', APP_DESCRIPTION: 'Desc' }))
 
 import { DefaultAuthLayout } from '@/core/routes/_internal/default-auth-layout'
 
 describe('landmarks', () => {
   it('the default auth layout is the only main of its pages', async () => {
-    // a server component: it reads its text from the auth messages
     render(
       await DefaultAuthLayout({ children: <form aria-label="login" /> })
     )
