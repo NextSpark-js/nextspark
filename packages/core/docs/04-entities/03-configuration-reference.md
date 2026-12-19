@@ -202,7 +202,7 @@ Is it accessible without authentication?
 }
 ```
 
-**An entity with a `status` field lists only the rows whose status is `published`.** Anonymous reads of a public entity (its public list and archive page, and `GET /api/v1/<entity>` without a session or an API key) add `status = 'published'` in SQL, so drafts stay private by default. An entity whose `status` select has no `published` option (the starter's `tasks` has `todo`, `in-progress`, `review`, `done` and `blocked`) lists nothing publicly, whatever the table holds. Add a `published` option to the field to publish rows, or keep the entity private. `nextspark prepare` warns (`NS_HOST_ENTITY_STATUS_NO_PUBLISHED`) about a public entity whose `status` select, read from the files in its own directory, has no `published` option; the filter itself does not change.
+**An entity with a `status` field lists only the rows whose status is `published`.** Anonymous reads of a public entity (its public list and archive page, and `GET /api/v1/<entity>` without a session or an API key) add `status = 'published'` in SQL, so drafts stay private by default. An entity whose `status` select has no `published` option (the starter's `tasks` has `todo`, `in-progress`, `review`, `done` and `blocked`) lists nothing publicly, whatever the table holds. Add a `published` option to the field to publish rows, or keep the entity private. `nextspark prepare` warns (`NS_HOST_ENTITY_STATUS_NO_PUBLISHED`) about a public entity whose `status` select, read from its config file and its `<entity>.fields.ts`, has no `published` option; the filter itself does not change.
 
 **Note:** with `public: true`, public/unauthenticated reads enter with
 `userId = null` → **service connection (RLS bypass)** and are filtered in SQL in the handler
