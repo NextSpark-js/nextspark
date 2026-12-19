@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { ApiError } from '../lib/api/api-error'
-import { offlineText, setOfflineText } from '../lib/api/offline'
+import { networkText, setNetworkTexts } from '../lib/api/offline'
 import { registerQueryCache, getQueryCacheEpoch } from '../lib/auth/query-caches'
 
 // NEXT_PUBLIC_RQ_DEVTOOLS is inlined when the app is built. Set to any value other than 'true' (the env template sets false),
@@ -28,7 +28,7 @@ let pageClient: QueryClient | undefined
 export function QueryProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations('permissions')
   const tRef = useRef(t)
-  useEffect(() => { tRef.current = t; setOfflineText(t('offline')) }, [t])
+  useEffect(() => { tRef.current = t; setNetworkTexts(t('offline'), t('unreachable')) }, [t])
 
   const handlePermissionDenied = useCallback(() => {
     toast.info(tRef.current('roleChanged'), {
@@ -47,14 +47,14 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
           staleTime: 60 * 1000,
           refetchOnWindowFocus: false,
         },
-        // A write made without a connection fails at once instead of waiting for it, and runs later with no one watching
+        // A write made without a connection fails at once; it does not wait for the connection and then run by itself
         mutations: { networkMode: 'always' },
       },
       mutationCache: new MutationCache({
         onError: (error) => {
-          // Runs before the screen's own handler, which shows `error.message`: with no connection that is the translated text
-          const offline = offlineText(error)
-          if (offline) (error as Error).message = offline
+          // Runs before the screen's own handler, which shows `error.message`: for a request that got no answer that is the translated text
+          const network = networkText(error)
+          if (network) (error as Error).message = network
           else if (error instanceof ApiError && error.isPermissionDenied()) {
             handlePermissionDenied()
           }

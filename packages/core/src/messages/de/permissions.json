@@ -9,6 +9,7 @@
   "roleChanged": "Berechtigung aktualisiert",
   "roleChangedDescription": "Ihre Berechtigungen wurden aktualisiert. Die Seite wird aktualisiert, um die Änderungen widerzuspiegeln.",
   "offline": "Keine Internetverbindung. Prüfen Sie sie und versuchen Sie es erneut.",
+  "unreachable": "Der Server ist nicht erreichbar. Falls Sie etwas gespeichert haben, prüfen Sie vor einem neuen Versuch, ob es gespeichert wurde.",
   "roles": {
     "owner": {
       "title": "Eigentümer",

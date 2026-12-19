@@ -9,6 +9,7 @@
   "roleChanged": "Permesso aggiornato",
   "roleChangedDescription": "I tuoi permessi sono stati aggiornati. La pagina si aggiornerà per riflettere le modifiche.",
   "offline": "Nessuna connessione a internet. Controllala e riprova.",
+  "unreachable": "Impossibile raggiungere il server. Se stavi salvando qualcosa, controlla che sia stato salvato prima di riprovare.",
   "roles": {
     "owner": {
       "title": "Proprietario",
