@@ -1,7 +1,7 @@
 /**
  * #273: the sitemap builder - which URLs, lastmod, extra and excluded paths, base path - and the rows it is given.
  */
-import { buildSitemap, isExcluded, isSitemapEntity, type BuildSitemapInput, type SitemapEntity } from '@/core/lib/seo/sitemap'
+import { buildSitemap, isExcluded, isSitemapEntity, sitemapArchivePath, type BuildSitemapInput, type SitemapEntity } from '@/core/lib/seo/sitemap'
 import { readEntities, readPublishedEntries } from '@/core/lib/seo/sitemap-entries'
 import type { EntityConfig } from '@/core/lib/entities/types'
 import { resolveSitemap } from 'next/dist/build/webpack/loaders/metadata/resolve-route-data'
@@ -99,6 +99,18 @@ describe('buildSitemap', () => {
     for (const config of [entity({ ...tasks, enabled: false }), entity({ ...tasks, access: { public: false } }), entity({ ...tasks, ui: {} })]) {
       expect(urls(buildSitemap({ ...BASE, entities: [{ config, rows: [{ slug: 'x' }] }] }))).toEqual([])
     }
+  })
+
+  it('sitemapArchivePath: an archive at the root is the home page, and one without a base path needs `enabled` (#730)', () => {
+    const archive = { public: { hasArchivePage: true, hasSinglePage: true } }
+    // items with a page, archived at the root: the home page, which the static paths list
+    expect(sitemapArchivePath(entity({ access: { public: true, basePath: '/' }, ui: archive }))).toBeUndefined()
+    expect(sitemapArchivePath(entity({ access: { public: true, basePath: '/blog/' }, ui: archive }))).toBe('/blog')
+    // no base path, no builder: the host serves /<slug>, but its route answers 404 unless the entity is `enabled`
+    const plain = { slug: 'tasks', access: { public: true }, builder: undefined, ui: { public: { hasArchivePage: true } } }
+    expect(sitemapArchivePath(entity({ ...plain, enabled: true }))).toBe('/tasks')
+    expect(sitemapArchivePath(entity({ ...plain, enabled: undefined }))).toBeUndefined()
+    expect(sitemapArchivePath(entity({ ...plain, enabled: false }))).toBeUndefined()
   })
 
   it('adds the extra urls and drops the excluded paths, exact or by prefix, from everything', () => {
