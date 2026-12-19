@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`/verify-email` shows its own text when the server cannot find the account of the link.** Better Auth answers `USER_NOT_FOUND` when the account was deleted or its email changed after the link was sent, and the page showed the generic text; it now says `auth.verifyEmail.errors.userNotFound` ("No account found associated with this link"), in the page's language, as it does for an invalid or an expired link.
+
 - **The guide to custom fonts says where a font stylesheet goes and what the default CSP needs.** An `@import url("https://fonts.googleapis.com/...")` below `@import "tailwindcss"` in `styles/globals.css` is dropped from the compiled CSS (the build only prints a warning), and above it the browser still refuses the stylesheet, because the default `style-src` and `font-src` do not list the host. The guide names both steps (the hosts go in `csp` of `next.config.extend.mjs`) and recommends `next/font`, which needs neither; the four templates' `globals.css` carry a short comment.
 
 - **The starter's `auth.cy.ts` runs clean with Google configured or not, and with demo mode on or off.** The Google sign-up button test now runs only when `/api/auth/readiness` lists `google`, and fails if it does and the button is missing. The test for the sign-up error no longer signs up with an existing email: such a sign-up answers "check your email", like a new one, so it stubs the refusal of the server instead. The copy under `apps/dev` gets the same two changes.

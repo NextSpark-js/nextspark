@@ -44,7 +44,7 @@ function VerifyEmailContent() {
           // The server's body is JSON with a `code`; its text is English and never shown.
           // Anything else (not JSON, no code) gets the generic text
           const code = await response.json().then((body) => body?.code, () => null);
-          const key = code === 'INVALID_TOKEN' ? 'invalidToken' : code === 'TOKEN_EXPIRED' ? 'tokenExpired' : 'verificationFailed';
+          const key = code === 'INVALID_TOKEN' ? 'invalidToken' : code === 'TOKEN_EXPIRED' ? 'tokenExpired' : code === 'USER_NOT_FOUND' ? 'userNotFound' : 'verificationFailed';
           setError(tRef.current(`errors.${key}`));
           setStatus('error');
         } else {
