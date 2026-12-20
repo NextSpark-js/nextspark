@@ -29,7 +29,7 @@ import { query, queryOne } from '@nextsparkjs/core/lib/db'
 import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
 import { builtInWebhookRouteClosed } from '@nextsparkjs/core/lib/billing/gateways/webhook-routes'
 import { getBillingGateway } from '@nextsparkjs/core/lib/billing/gateways/factory'
-import { processWebhookEventOnce, webhookOutcomeResponse } from '@nextsparkjs/core/lib/billing/webhook-events'
+import { processWebhookEventOnce, webhookOutcomeResponse, isPaidSubscriptionOnDeletedTeamError } from '@nextsparkjs/core/lib/billing/webhook-events'
 import {
   isValidLemonSqueezyTeamToken,
   lemonSqueezyTeamTokenSecret,
@@ -126,7 +126,7 @@ async function handleLemonSqueezyWebhook(request: NextRequest, loadExtensions: L
 
   // 3. Claim the event and handle it once (see lib/billing/webhook-events.ts)
   try {
-    const outcome = await processWebhookEventOnce('lemonsqueezy', event.id, event.name, () => handleEvent(event, loadExtensions))
+    const outcome = await processWebhookEventOnce('lemonsqueezy', event.id, event.name, () => handleEvent(event, loadExtensions), isPaidSubscriptionOnDeletedTeamError)
     if (outcome !== 'processed') console.log(`[lemonsqueezy-webhook] Event ${event.id}: ${outcome}, skipping`)
     return webhookOutcomeResponse(outcome) as NextResponse
   } catch (error) {
