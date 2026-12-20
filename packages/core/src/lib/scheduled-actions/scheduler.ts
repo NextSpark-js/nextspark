@@ -53,6 +53,11 @@ export async function scheduleAction(
   payload: unknown,
   options?: ScheduleOptions
 ): Promise<string> {
+  // scheduledActions.enabled: false switches the system off: nothing is scheduled, and the caller is told why
+  if (APP_CONFIG_MERGED.scheduledActions?.enabled === false) {
+    throw new Error(`[ScheduledActions] Cannot schedule '${actionType}': scheduledActions.enabled is false in the app config`)
+  }
+
   const dedupeConfig = APP_CONFIG_MERGED.scheduledActions?.deduplication
   const windowSeconds = dedupeConfig?.windowSeconds ?? 5
 
