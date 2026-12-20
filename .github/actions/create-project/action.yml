@@ -18,8 +18,9 @@ inputs:
     default: ''
   pnpm:
     description: >-
-      Exact pnpm version the generated project installs and builds with, through Corepack. Empty keeps the pnpm the
-      repository uses. The repository itself stays on its packageManager either way.
+      Exact pnpm version the generated project installs and builds with, through Corepack. Empty uses the pin of
+      .github/actions/project-pnpm (10.34.6): create-nextspark-app refuses the repository's pnpm 9. The repository itself
+      stays on its packageManager either way.
     default: ''
 
 runs:
@@ -43,17 +44,11 @@ runs:
 
     # create-nextspark-app asks the `pnpm` found from the project's directory, which Corepack resolves from the
     # packageManager of the nearest package.json above it: the one written here, not the repository's.
-    - name: Use pnpm ${{ inputs.pnpm }} for the project
-      if: inputs.pnpm != ''
-      shell: bash
-      run: |
-        echo '{"packageManager":"pnpm@${{ inputs.pnpm }}"}' > "$RUNNER_TEMP/project/package.json"
-        mkdir -p "$RUNNER_TEMP/pnpm-bin"
-        corepack enable --install-directory "$RUNNER_TEMP/pnpm-bin" pnpm
-        echo "$RUNNER_TEMP/pnpm-bin" >> "$GITHUB_PATH"
-        echo 'COREPACK_ENABLE_DOWNLOAD_PROMPT=0' >> "$GITHUB_ENV"
-        cd "$RUNNER_TEMP/project"
-        PATH="$RUNNER_TEMP/pnpm-bin:$PATH" COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm --version
+    - name: Use a supported pnpm for the project
+      uses: ./.github/actions/project-pnpm
+      with:
+        dir: ${{ runner.temp }}/project
+        pnpm: ${{ inputs.pnpm }}
 
     - name: Create the ${{ inputs.theme }} project from the tarballs
       shell: bash

@@ -402,6 +402,9 @@ jobs:
           name: create-nextspark-app-dist
           path: packages/create-nextspark-app/dist
 
+      - name: Use a supported pnpm for the generated project
+        uses: ./.github/actions/project-pnpm
+
       - name: Deploy the starter as standalone output and check it
         run: scripts/deploy/verify-standalone.sh --packages "$RUNNER_TEMP/packages" --work "$RUNNER_TEMP/standalone" --logs "$RUNNER_TEMP/standalone-logs"
         env:
