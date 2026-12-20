@@ -219,8 +219,8 @@ export const billingConfig: BillingConfig = {
 
 `defaultPlan` is the plan a new team starts on, and the plan a team goes back to when its paid subscription ends: Stripe's `customer.subscription.deleted`, the end of a trial, or the end of the 3-day grace period of a `past_due` subscription. The old subscription is closed (`canceled` or `expired`) and the team gets a live subscription to the default plan, so its quotas read that plan's limits. Nothing is created when a subscription is read.
 
-- **free and freemium:** a plan slug, normally `'free'`. The build fails if the slug is not one of `plans`; with `plans: []` (a free app with no plans) any slug is accepted.
-- **paid:** `null`. Without payment there is no plan: a new team has none, and a team whose subscription ends has none. The wizard writes `defaultPlan: null` for the paid model.
+- **free and freemium:** a plan slug, normally `'free'`. The slug must be one of `plans` and that plan must have `type: 'free'`: `prepare` and `build` fail otherwise (a string default is the free floor a team falls back to without paying). With `plans: []` (a free app with no plans) any slug is accepted.
+- **paid (an app whose plans are all paid):** `null`. Without payment there is no plan: a new team has none, and a team whose subscription ends has none. The wizard writes `defaultPlan: null` for the paid model.
 
 ## Feature Definitions
 

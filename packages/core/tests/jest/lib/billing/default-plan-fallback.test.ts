@@ -199,6 +199,20 @@ describeWithPostgres('billing: fall back to the default plan (#739)', () => {
     expect(await liveOf(team)).toEqual([expect.objectContaining({ id: sub, slug: 'pro' })])
   })
 
+  test('withServiceTransaction alone is unchanged: a nested call is independent and its writes survive the outer rollback', async () => {
+    const { team } = await teamOnPro('active')
+    const { withServiceTransaction, query } = require('@nextsparkjs/core/lib/db')
+
+    await expect(withServiceTransaction(async () => {
+      await withServiceTransaction(async () => {
+        await query(`UPDATE subscriptions SET status = 'paused' WHERE "teamId" = $1`, [team])
+      })
+      throw new Error('outer fails')
+    })).rejects.toThrow('outer fails')
+
+    expect((await rowsOf(team)).map(r => r.status)).toEqual(['paused'])
+  })
+
   test('a late webhook for a deleted team ends the previous subscription and creates nothing (#739)', async () => {
     const { team, sub, external } = await teamOnPro('active')
     await db.query(`UPDATE teams SET "deletedAt" = now() WHERE id = $1`, [team])

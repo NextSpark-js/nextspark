@@ -10,7 +10,7 @@
  */
 
 import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
-import { query, queryOne, withServiceTransaction } from '../db'
+import { query, queryOne, withServiceTransactionOrJoin } from '../db'
 import type { Subscription } from './types'
 
 export interface FallbackOptions {
@@ -36,7 +36,7 @@ export async function fallbackToDefaultPlan(teamId: string, options: FallbackOpt
   const defaultSlug = BILLING_REGISTRY.defaultPlan
   const { endSubscriptionId, endStatus = 'canceled' } = options
 
-  return withServiceTransaction(async () => {
+  return withServiceTransactionOrJoin(async () => {
     // Serializes concurrent fallbacks of one team, so the unique index of live subscriptions is never hit
     // A deleted team keeps its ended subscription closed but gets no default plan
     const team = await queryOne<{ id: string }>(`SELECT id FROM "teams" WHERE id = $1 AND "deletedAt" IS NULL FOR UPDATE`, [teamId])

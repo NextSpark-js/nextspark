@@ -159,12 +159,10 @@ function openServiceTransaction(): PoolClient | null {
 
 /**
  * Runs `fn` in one transaction on the service (RLS-bypass) pool: it commits when `fn` resolves and rolls back when it
- * throws. Inside `fn`, the db helpers above use that transaction, and a nested call joins it instead of opening another. Calls with a userId (app pool, RLS evaluated) and
+ * throws. Inside `fn`, the db helpers above use that transaction. Calls with a userId (app pool, RLS evaluated) and
  * getTransactionClient() still open their own connection and commit on their own.
  */
 export async function withServiceTransaction<T>(fn: () => Promise<T>): Promise<T> {
-  // Already inside one: join it, so the work commits or rolls back with the outer transaction (#739)
-  if (openServiceTransaction()) return fn();
   const client = await acquireClient(true);
   const tx = { client, open: true };
   try {
@@ -225,6 +223,16 @@ export function validateUserId(userId: string): void {
   if (isProduction && !isValidUUID(userId) && !/^[a-zA-Z0-9_-]+$/.test(userId)) {
     throw new Error('Invalid userId format - must be valid UUID or alphanumeric');
   }
+}
+
+/**
+ * Like withServiceTransaction, but runs `fn` in the service transaction that is already open when there is one (its
+ * writes commit or roll back with it), and opens its own otherwise. Opt-in: withServiceTransaction itself never
+ * joins, a nested call of it is independent. Used by the billing fallback, which runs inside a webhook's claim
+ * transaction (#739).
+ */
+export async function withServiceTransactionOrJoin<T>(fn: () => Promise<T>): Promise<T> {
+  return openServiceTransaction() ? fn() : withServiceTransaction(fn);
 }
 
 /**
