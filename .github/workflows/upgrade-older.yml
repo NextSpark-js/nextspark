@@ -12,7 +12,7 @@ name: Upgrade from older releases
 on:
   # a pull request that changes this workflow or the script runs it, since a schedule and a dispatch only exist on main
   pull_request:
-    branches: [main]
+    branches: [main, 'integration/**']
     paths:
       - '.github/workflows/upgrade-older.yml'
       - 'scripts/upgrade/**'
