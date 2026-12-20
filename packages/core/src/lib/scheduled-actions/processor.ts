@@ -191,6 +191,52 @@ async function claimPendingActions(batchSize: number): Promise<ScheduledAction[]
 }
 
 /**
+ * Claim one pending action by id, for a manual run (the DevTools Run button): the same atomic UPDATE as the batch claim
+ * (status pending -> running, attempts + 1, lease set, RETURNING *), so a manual run and a cron run on the same row
+ * cannot both get it, and the row is refused while another row of its lockGroup is `running`.
+ * A manual run is immediate, so unlike the batch claim it does not wait for "scheduledAt" nor for older rows of the group.
+ *
+ * @returns the claimed row (now `running`, to hand to executeAction), or null when it is not pending, another run holds
+ * it, or its lockGroup has a running row
+ */
+export async function claimActionById(actionId: string): Promise<ScheduledAction | null> {
+  registerCoreHandlers()
+  const timeouts: Record<string, number> = {}
+  for (const name of getAllRegisteredActions()) {
+    const timeout = getActionHandler(name)?.timeout
+    if (timeout !== undefined) timeouts[name] = timeout
+  }
+
+  const { rows } = await mutateWithRLS<ScheduledAction>(
+    `UPDATE "scheduled_actions" AS sa
+     SET status = 'running',
+         "startedAt" = NOW(),
+         attempts = sa.attempts + 1,
+         "leaseExpiresAt" = NOW() + (COALESCE(($2::jsonb ->> sa."actionType")::numeric, $3::numeric) + $4::numeric) * INTERVAL '1 millisecond',
+         "updatedAt" = NOW()
+     WHERE sa.id IN (
+       SELECT c.id
+       FROM "scheduled_actions" c
+       WHERE c.id = $1
+         AND c.status = 'pending'
+         AND (
+           c."lockGroup" IS NULL
+           OR NOT EXISTS (
+             SELECT 1 FROM "scheduled_actions" r
+             WHERE r."lockGroup" = c."lockGroup" AND r.status = 'running'
+           )
+         )
+       FOR UPDATE OF c SKIP LOCKED
+     )
+     AND sa.status = 'pending'
+     RETURNING sa.*`,
+    [actionId, JSON.stringify(timeouts), getConfigDefaultTimeout(), LEASE_MARGIN_MS],
+    null // System operation
+  )
+  return rows[0] ?? null
+}
+
+/**
  * Recover the actions left in `running` by a process that died (a serverless timeout, a deploy, a crash).
  *
  * A running row is expired once its persisted "leaseExpiresAt" has passed; a legacy running row with no lease (claimed

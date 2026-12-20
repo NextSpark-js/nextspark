@@ -16,10 +16,9 @@ import {
   createDevtoolsUnauthorizedResponse,
 } from '@nextsparkjs/core/lib/api/auth/devtools-auth'
 import { queryWithRLS } from '@nextsparkjs/core/lib/db'
-import type { ScheduledAction } from '@nextsparkjs/core/lib/scheduled-actions/types'
 import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit'
 import { corsPreflight } from '@nextsparkjs/core/lib/api/cors-response'
-import { executeAction } from '@nextsparkjs/core/lib/scheduled-actions/processor'
+import { claimActionById, executeAction } from '@nextsparkjs/core/lib/scheduled-actions/processor'
 
 export const POST = withRateLimitTier(async (request: NextRequest) => {
   // Authenticate request; the API-key scope is declared at the entry point,
@@ -46,40 +45,39 @@ export const POST = withRateLimitTier(async (request: NextRequest) => {
       return createApiError('actionId must be a string', 400, undefined, 'VALIDATION_ERROR')
     }
 
-    // Fetch the pending action
-    const actions = await queryWithRLS<ScheduledAction>(
-      `SELECT
-        id,
-        "actionType",
-        status,
-        payload,
-        "teamId",
-        "scheduledAt",
-        attempts,
-        "maxRetries",
-        "recurringInterval",
-        "recurrenceType",
-        "lockGroup"
-      FROM "scheduled_actions"
-      WHERE id = $1`,
+    const existing = await queryWithRLS<{ status: string }>(
+      `SELECT status FROM "scheduled_actions" WHERE id = $1`,
       [actionId],
       null
     )
 
-    if (actions.length === 0) {
+    if (existing.length === 0) {
       return createApiError('Action not found', 404, undefined, 'NOT_FOUND')
     }
 
-    const action = actions[0]
-
     // Only allow running pending actions
-    if (action.status !== 'pending') {
+    if (existing[0].status !== 'pending') {
       return createApiError('Only pending actions can be executed', 400, undefined, 'VALIDATION_ERROR')
     }
 
+    // Claim it atomically (pending -> running) before running it, like a cron run does: a cron run that takes the row
+    // at the same time, or a running action in the same lockGroup, leaves this request without it
+    const claimed = await claimActionById(actionId)
+    if (!claimed) {
+      return createApiError(
+        'The action was taken by another run, or another action of its lock group is running. Try again later',
+        409,
+        undefined,
+        'ACTION_NOT_CLAIMABLE'
+      )
+    }
+
     try {
-      // Execute the action immediately
-      await executeAction(action)
+      const executed = await executeAction(claimed)
+      if (!executed) {
+        // The row was recovered by another run while this one held it: that run owns the outcome
+        return createApiError('The action was taken over by another run', 409, undefined, 'ACTION_NOT_CLAIMABLE')
+      }
 
       return NextResponse.json({
         success: true,

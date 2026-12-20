@@ -336,6 +336,66 @@ test('scheduled actions processor against a real PostgreSQL', { skip: (!HAS_POST
     })
   }
 
+  /** What the DevTools Run route does with a row: claim it by id, run it, report executed only for the owner. */
+  const manualRun = async (id: string) => {
+    const claimed = await s.processor.claimActionById(id)
+    if (!claimed) return { executed: false, claimed: false }
+    return { executed: await s.processor.executeAction(claimed), claimed: true }
+  }
+
+  await t.test('a manual run claims the row and really executes the handler once', { timeout: 60000 }, async () => {
+    await reset()
+    register('test:action')
+    await s.insert('man-1', { scheduledAt: new Date(Date.now() + 3600000).toISOString() }) // not due yet: a manual run is immediate
+
+    assert.deepEqual(await manualRun('man-1'), { executed: true, claimed: true })
+
+    assert.equal(executions('man-1'), 1)
+    const row = await s.row('man-1')
+    assert.equal(row.status, 'completed')
+    assert.equal(row.attempts, 1)
+    assert.equal(row.leaseExpiresAt, null)
+    assert.deepEqual(await manualRun('man-1'), { executed: false, claimed: false }, 'a completed row cannot be run again')
+  })
+
+  await t.test('a manual run and a cron run on the same row execute the handler once, and only the owner reports it', { timeout: 60000 }, async () => {
+    await reset()
+    register('test:action')
+    await s.insert('man-2')
+
+    const lock = await holdTable(s.owner, s.ownerUrl, fn => t.after(fn))
+    const manual = manualRun('man-2')
+    const cron = processPendingActions(50)
+    await until(async () => (await lock.waiting()) >= 2, 'the manual and the cron claim to be blocked')
+    await lock.release()
+    const [m, c] = await Promise.all([manual, cron])
+
+    assert.equal(executions('man-2'), 1, 'the handler ran once')
+    assert.equal((await s.row('man-2')).attempts, 1)
+    assert.equal(Number(m.executed) + c.succeeded, 1, 'exactly one of them reports it executed')
+    assert.equal(m.executed, m.claimed)
+    assert.equal(c.processed, m.claimed ? 0 : 1)
+  })
+
+  await t.test('a manual run is refused while another row of its lockGroup is running', { timeout: 60000 }, async () => {
+    await reset()
+    register('test:action')
+    await s.insert('mg-1', { lockGroup: 'mg', scheduledAt: new Date(Date.now() - 20000).toISOString() })
+    await s.insert('mg-2', { lockGroup: 'mg', scheduledAt: new Date(Date.now() - 10000).toISOString() })
+    gates.set('mg-1', gate())
+
+    const cron = processPendingActions(50)
+    await until(() => executions('mg-1') === 1, 'mg-1 to be in its handler')
+    assert.deepEqual(await manualRun('mg-2'), { executed: false, claimed: false })
+    assert.equal((await s.row('mg-2')).status, 'pending')
+    assert.equal(executions('mg-2'), 0)
+
+    gates.get('mg-1')!.open()
+    await cron
+    assert.deepEqual(await manualRun('mg-2'), { executed: true, claimed: true }, 'allowed once the group is free')
+    assert.equal(maxConcurrent('mg'), 1)
+  })
+
   await t.test('a legacy running row (no lease) is recovered from startedAt + defaultTimeout + margin', { timeout: 60000 }, async () => {
     await reset()
     register('test:action')
