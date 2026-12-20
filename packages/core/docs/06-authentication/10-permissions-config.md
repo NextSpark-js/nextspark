@@ -425,6 +425,6 @@ teams: [
 
 - [Permissions and Roles](./06-permissions-and-roles.md)
 - [Extensible Roles](./09-extensible-roles.md)
-- [Permission Service](../14-permissions/03-permission-service.md)
+- [Permission Service](../25-permissions/03-permission-service.md)
 - [Registry System](../03-registry-system/01-introduction.md)
 - [Entity Configuration](../04-entities/03-configuration-reference.md)

@@ -683,7 +683,7 @@ export async function register() {
 
 ## Documentation
 
-Full documentation: `core/docs/20-scheduled-actions/`
+Full documentation: `core/docs/27-scheduled-actions/`
 - `01-overview.md` - System overview
 - `02-scheduling.md` - Scheduling patterns
 - `03-handlers.md` - Handler development
