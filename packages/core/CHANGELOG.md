@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The README Quick Start ends with a working sign-in, and the wizard page describes only what the wizard does.** The Quick Start now includes `pnpm db:seed`, the two sign-in paths (Dev Keyring, and the code printed in the `pnpm dev` terminal), what to do with `invitation-only` templates such as `blog`, and a link to the Quick Start guide. `03-project-wizard.md` no longer lists "Configure database URL" (the wizard writes a placeholder), the Git step, or the "Pending Improvements" section. Documentation only.
+
 - **The guide to custom fonts says where a font stylesheet goes and what the default CSP needs.** An `@import url("https://fonts.googleapis.com/...")` below `@import "tailwindcss"` in `styles/globals.css` is dropped from the compiled CSS (the build only prints a warning), and above it the browser still refuses the stylesheet, because the default `style-src` and `font-src` do not list the host. The guide names both steps (the hosts go in `csp` of `next.config.extend.mjs`) and recommends `next/font`, which needs neither; the four templates' `globals.css` carry a short comment.
 
 - **The starter's `auth.cy.ts` runs clean with Google configured or not, and with demo mode on or off.** The Google sign-up button test now runs only when `/api/auth/readiness` lists `google`, and fails if it does and the button is missing. The test for the sign-up error no longer signs up with an existing email: such a sign-up answers "check your email", like a new one, so it stubs the refusal of the server instead. The copy under `apps/dev` gets the same two changes.
