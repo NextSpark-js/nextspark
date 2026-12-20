@@ -433,6 +433,22 @@ describe('Scheduled Actions Processor', () => {
       expect(result.errors[0].error).toContain('exceeded timeout')
     }, 3000)
 
+    test('a handler that returns a promise its abort listener resolves still times out: failed and retried, never completed', async () => {
+      mockClaim(mockMutateWithRLS, [createMockAction({ actionType: 'resolves:on-abort', attempts: 1, maxRetries: 3 })])
+      // NOT an async function: the returned promise settles inside abort(), with no extra microtask in between
+      registerScheduledAction('resolves:on-abort', ((_payload: unknown, _action: ScheduledAction, ctx: { signal: AbortSignal }) =>
+        new Promise<void>(resolve => ctx.signal.addEventListener('abort', () => resolve()))) as never, { timeout: 50 })
+
+      const result = await processPendingActions()
+
+      const sqls = mockMutateWithRLS.mock.calls.map(call => String(call[0]))
+      expect(result.failed).toBe(1)
+      expect(result.succeeded).toBe(0)
+      expect(result.errors[0].error).toContain('exceeded timeout')
+      expect(sqls.some(sql => sql.includes("status = 'completed'"))).toBe(false)
+      expect(sqls.some(sql => sql.includes("status = 'pending'") && !isClaimSql(sql))).toBe(true) // rescheduled for retry
+    }, 3000)
+
     test('a handler that finishes in time is not aborted', async () => {
       mockClaim(mockMutateWithRLS, [createMockAction({ actionType: 'fast:action' })])
       let signalSeen: AbortSignal | undefined

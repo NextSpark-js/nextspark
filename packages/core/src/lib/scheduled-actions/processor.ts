@@ -476,12 +476,14 @@ export async function executeWithTimeout<T>(
   timeoutMessage: string
 ): Promise<T> {
   const controller = new AbortController()
+  const timeoutError = new Error(timeoutMessage)
+  let timedOut = false
   let timer: ReturnType<typeof setTimeout>
   const timeoutPromise = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      const error = new Error(timeoutMessage)
-      controller.abort(error) // listeners run now, before the caller sees the rejection and schedules the retry
-      reject(error)
+      timedOut = true // set first: an abort listener that settles the handler's promise must not win the race below
+      controller.abort(timeoutError) // listeners run now, before the caller sees the rejection and schedules the retry
+      reject(timeoutError)
     }, timeoutMs)
   })
 
@@ -493,9 +495,14 @@ export async function executeWithTimeout<T>(
     clearTimeout(timer!)
     throw error
   }
-  // After a timeout the handler may still reject later: that outcome is no longer awaited, so it must not surface as unhandled
-  attempt.catch(() => {})
-  return Promise.race([attempt, timeoutPromise]).finally(() => clearTimeout(timer))
+  // Once the timer has fired the attempt is over, whatever the handler does next: a handler whose abort listener
+  // resolves the promise it returned (not an async function, so no extra tick) must not turn the timeout into a success.
+  // The race attaches to this wrapper, so a late rejection of the handler is handled too.
+  const guarded = attempt.then(
+    (value) => { if (timedOut) throw timeoutError; return value },
+    (error) => { throw timedOut ? timeoutError : error }
+  )
+  return Promise.race([guarded, timeoutPromise]).finally(() => clearTimeout(timer))
 }
 
 /**
