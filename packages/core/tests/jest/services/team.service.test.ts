@@ -384,12 +384,14 @@ describe('TeamService', () => {
       const tx = { mutate: jest.fn().mockResolvedValue({ rowCount: 1 }), query: jest.fn().mockResolvedValue([]), commit: jest.fn(), rollback: jest.fn() }
       mockGetServiceTransactionClient.mockResolvedValue(tx as never)
       mockQueryOneWithRLS.mockResolvedValue(mockTeam)
+      mockQueryWithRLS.mockReset().mockResolvedValue([])
 
       await TeamService.delete('team-123', 'user-456')
 
       expect(tx.mutate.mock.calls[0][0]).toContain('"deletedAt" = NOW()')
       expect(tx.mutate.mock.calls[0][1]).toEqual(['team-123', 'user-456'])
-      expect(mockQueryWithRLS).not.toHaveBeenCalled()
+      // the only list query is the check for a paid subscription (#738)
+      expect(mockQueryWithRLS.mock.calls.map(([sql]) => String(sql))).toEqual([expect.stringContaining('FROM "subscriptions"')])
     })
 
     it('throws error when user is not owner', async () => {
