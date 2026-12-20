@@ -194,7 +194,13 @@ async function claimPendingActions(batchSize: number): Promise<ScheduledAction[]
  * Claim one pending action by id, for a manual run (the DevTools Run button): the same atomic UPDATE as the batch claim
  * (status pending -> running, attempts + 1, lease set, RETURNING *), so a manual run and a cron run on the same row
  * cannot both get it, and the row is refused while another row of its lockGroup is `running`.
- * A manual run is immediate, so unlike the batch claim it does not wait for "scheduledAt" nor for older rows of the group.
+ * A manual run is immediate, so unlike the batch claim it does not wait for "scheduledAt". It follows the batch claim's
+ * lockGroup rule, so a cron run and a manual run on different rows of one group cannot both start: a row is refused
+ * while a row of its group is `running` or while an OLDER DUE pending row of the group exists (older: "scheduledAt", then
+ * id; due: "scheduledAt" <= NOW(), the rows the batch claim considers). The oldest due row of the group is the one that
+ * can be run, and the row lock on it serializes the manual run with cron. A not-yet-due row that is older does not block.
+ * Known limit: two manual runs at the same moment on two different not-yet-due rows of one group, with no due row in
+ * it, can both start, because neither row is visible to the other's check.
  *
  * @returns the claimed row (now `running`, to hand to executeAction), or null when it is not pending, another run holds
  * it, or its lockGroup has a running row
@@ -221,9 +227,18 @@ export async function claimActionById(actionId: string): Promise<ScheduledAction
          AND c.status = 'pending'
          AND (
            c."lockGroup" IS NULL
-           OR NOT EXISTS (
-             SELECT 1 FROM "scheduled_actions" r
-             WHERE r."lockGroup" = c."lockGroup" AND r.status = 'running'
+           OR (
+             NOT EXISTS (
+               SELECT 1 FROM "scheduled_actions" r
+               WHERE r."lockGroup" = c."lockGroup" AND r.status = 'running'
+             )
+             AND NOT EXISTS (
+               SELECT 1 FROM "scheduled_actions" o
+               WHERE o."lockGroup" = c."lockGroup"
+                 AND o.status = 'pending'
+                 AND o."scheduledAt" <= NOW()
+                 AND (o."scheduledAt", o.id) < (c."scheduledAt", c.id)
+             )
            )
          )
        FOR UPDATE OF c SKIP LOCKED

@@ -3,7 +3,8 @@
  *
  * POST /api/v1/devtools/scheduled-actions/run
  *
- * Executes a pending action immediately.
+ * Executes a pending action immediately. In a lockGroup, only the oldest due pending action can be run, and none
+ * while another action of the group is running: the others answer 409.
  * Requires the developer role.
  */
 
@@ -65,7 +66,7 @@ export const POST = withRateLimitTier(async (request: NextRequest) => {
     const claimed = await claimActionById(actionId)
     if (!claimed) {
       return createApiError(
-        'The action was taken by another run, or another action of its lock group is running. Try again later',
+        'The action was taken by another run, or its lock group has an action running or an older one waiting. Run the oldest action of the group, or try again later',
         409,
         undefined,
         'ACTION_NOT_CLAIMABLE'

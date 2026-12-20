@@ -396,6 +396,41 @@ test('scheduled actions processor against a real PostgreSQL', { skip: (!HAS_POST
     assert.equal(maxConcurrent('mg'), 1)
   })
 
+  await t.test('cron on the oldest row and a manual run on a younger row of one lockGroup, released together: at most one runs', { timeout: 60000 }, async () => {
+    await reset()
+    register('test:action', { delay: 100 })
+    await s.insert('mx-x', { lockGroup: 'mx', scheduledAt: new Date(Date.now() - 20000).toISOString() })
+    await s.insert('mx-y', { lockGroup: 'mx', scheduledAt: new Date(Date.now() - 10000).toISOString() })
+
+    const lock = await holdTable(s.owner, s.ownerUrl, fn => t.after(fn))
+    const cron = processPendingActions(50)
+    const manual = manualRun('mx-y')
+    await until(async () => (await lock.waiting()) >= 2, 'the cron and the manual claim to be blocked')
+    await lock.release()
+    const [c, m] = await Promise.all([cron, manual])
+
+    assert.deepEqual(m, { executed: false, claimed: false }, 'the younger row is refused while an older one is pending')
+    assert.equal(c.succeeded, 1)
+    assert.equal(executions('mx-x'), 1)
+    assert.equal(executions('mx-y'), 0)
+    assert.equal(maxConcurrent('mx'), 1)
+    assert.equal((await s.row('mx-y')).status, 'pending')
+  })
+
+  await t.test('a manual run on the oldest row of a group works, a not-yet-due older row does not block it', { timeout: 60000 }, async () => {
+    await reset()
+    register('test:action')
+    await s.insert('mo-1', { lockGroup: 'mo', scheduledAt: new Date(Date.now() - 20000).toISOString() })
+    await s.insert('mo-2', { lockGroup: 'mo', scheduledAt: new Date(Date.now() - 10000).toISOString() })
+    await s.insert('mo-3', { lockGroup: 'mo2', scheduledAt: new Date(Date.now() + 3600000).toISOString() })
+    await s.insert('mo-4', { lockGroup: 'mo2', scheduledAt: new Date(Date.now() + 7200000).toISOString() })
+
+    assert.deepEqual(await manualRun('mo-2'), { executed: false, claimed: false }, 'not the oldest')
+    assert.deepEqual(await manualRun('mo-1'), { executed: true, claimed: true }, 'the oldest')
+    assert.deepEqual(await manualRun('mo-2'), { executed: true, claimed: true }, 'now the oldest')
+    assert.deepEqual(await manualRun('mo-4'), { executed: true, claimed: true }, 'an older row that is not due does not block')
+  })
+
   await t.test('a legacy running row (no lease) is recovered from startedAt + defaultTimeout + margin', { timeout: 60000 }, async () => {
     await reset()
     register('test:action')
