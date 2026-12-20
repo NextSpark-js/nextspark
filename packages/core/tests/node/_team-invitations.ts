@@ -14,10 +14,12 @@ const FIXTURE = path.join(CORE, 'tests/node/fixtures/team-invitations')
 export type Step =
   | { method: 'GET' | 'POST' | 'DELETE'; path: string; key: string; body?: unknown }
   | { method: 'GET'; path: string; sessionOf: string }
+  | { method: 'POST'; path: string; anon: true; body?: unknown }
+  | { method: 'ALL'; path: string; steps: Step[] }
   | { method: 'CREATE'; path: string; actor: { id: string; email: string }; teamId: string; input: unknown; emailFails?: boolean }
 export type Result = { method: string; path: string; status: number; body: any; cacheControl?: string | null; mails: Array<{ slug: string; locale?: string; data: any }> }
 
-function driverEnv(appUrl: string, ownerUrl: string, steps: Step[]) {
+function driverEnv(appUrl: string, ownerUrl: string, steps: Step[], extraEnv: Record<string, string> = {}) {
   return {
     PATH: process.env.PATH,
     HOME: process.env.HOME,
@@ -32,6 +34,7 @@ function driverEnv(appUrl: string, ownerUrl: string, steps: Step[]) {
     NEXT_PUBLIC_APP_URL: 'http://localhost:5173',
     DISABLE_RATE_LIMITING: 'true',
     TEAM_INVITATIONS_STEPS: JSON.stringify(steps),
+    ...extraEnv,
   }
 }
 
@@ -41,22 +44,22 @@ function parseResults(stdout: string, stderr: string, steps: Step[]) {
   return results
 }
 
-export function runSteps(appUrl: string, ownerUrl: string, steps: Step[]): Result[] {
+export function runSteps(appUrl: string, ownerUrl: string, steps: Step[], extraEnv: Record<string, string> = {}): Result[] {
   const run = spawnSync(process.execPath, ['--import', 'tsx', path.join(FIXTURE, 'driver.mts')], {
     cwd: CORE,
     encoding: 'utf8',
     timeout: 120000,
-    env: driverEnv(appUrl, ownerUrl, steps),
+    env: driverEnv(appUrl, ownerUrl, steps, extraEnv),
   })
   return parseResults(run.stdout, run.stderr, steps)
 }
 
 /** `runSteps` without blocking the test, for a request that has to run while the test holds a transaction open. */
-export function runStepsAsync(appUrl: string, ownerUrl: string, steps: Step[]): Promise<Result[]> {
+export function runStepsAsync(appUrl: string, ownerUrl: string, steps: Step[], extraEnv: Record<string, string> = {}): Promise<Result[]> {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, ['--import', 'tsx', path.join(FIXTURE, 'driver.mts')], {
       cwd: CORE,
-      env: driverEnv(appUrl, ownerUrl, steps),
+      env: driverEnv(appUrl, ownerUrl, steps, extraEnv),
     })
     let stdout = ''
     let stderr = ''

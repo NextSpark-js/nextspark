@@ -181,7 +181,8 @@ describe('signup-with-invite password policy', () => {
     expect(await response.json()).toMatchObject({ code: 'TEAM_NOT_FOUND' })
     expect(mockCreateUser).toHaveBeenCalledTimes(1)
     expect(mockTx.query).not.toHaveBeenCalled()
-    expect(mockTx.rollback).toHaveBeenCalledTimes(1)
+    // the seat pre-check before the account and the join after it each end in a rollback
+    expect(mockTx.rollback).toHaveBeenCalledTimes(2)
     expect(mockTx.commit).not.toHaveBeenCalled()
   })
 
