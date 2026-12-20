@@ -83,8 +83,8 @@ const OLD_TEMPLATE_TABLES = `
 `
 
 test('migration 043 wraps the helper calls of existing policies and changes nothing else', { skip: !HAS_POSTGRES && 'initdb/pg_ctl not on PATH', timeout: 240000 }, async t => {
-  // 050 comes after 043 and writes its policy wrapped: the database here is the one 043 finds, so 050 is left out
-  const { owner, app } = await cutoverDatabase(t, { except: [MIGRATION, '050_team_invitations_select_policy.sql'] })
+  // 050 and 052 come after 043 and write their policies wrapped: the database here is the one 043 finds, so they are left out
+  const { owner, app } = await cutoverDatabase(t, { except: [MIGRATION, '050_team_invitations_select_policy.sql', '052_oauth_provider.sql'] })
   await owner.query(OLD_TEMPLATE_TABLES)
   const as = asUser(app)
   const visible = async () => {
