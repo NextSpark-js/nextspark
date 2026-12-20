@@ -533,9 +533,11 @@ NODE_ENV="development"
 ${config.features.billing ? `# =============================================================================
 # STRIPE (Billing)
 # =============================================================================
-STRIPE_SECRET_KEY="sk_test_..."
-STRIPE_WEBHOOK_SECRET="whsec_..."
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_..."
+# Left empty on purpose: a placeholder value would pass the "not configured" check and
+# end in raw Stripe API errors. Uncomment and set the real keys from the Stripe dashboard.
+# STRIPE_SECRET_KEY=
+# STRIPE_WEBHOOK_SECRET=
+# NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=
 ` : '# Billing is disabled - no Stripe configuration needed'}
 
 # =============================================================================

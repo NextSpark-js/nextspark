@@ -116,3 +116,25 @@ test('wizard environment files and env.template document the shared rate limit s
     await rm(root, { recursive: true, force: true })
   }
 })
+
+// #747: placeholder Stripe keys passed core's "not configured" check and produced raw Stripe API errors.
+test('a billing project writes the Stripe keys empty and commented, with no invented values', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'nextspark-wizard-billing-'))
+  const previousCwd = process.cwd()
+  try {
+    process.chdir(root)
+    await generateEnvExample({ ...config, features: { billing: true } } as WizardConfig)
+    await copyEnvExampleToEnv()
+    for (const file of ['.env.example', '.env']) {
+      const content = await readFile(join(root, file), 'utf8')
+      for (const key of ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY']) {
+        assert.match(content, new RegExp(`^# ${key}=$`, 'm'), `${file}: ${key} is commented and empty`)
+        assert.doesNotMatch(content, new RegExp(`^${key}=`, 'm'), `${file}: ${key} is not set`)
+      }
+      assert.doesNotMatch(content, /sk_test_|whsec_|pk_test_/, `${file}: no placeholder key`)
+    }
+  } finally {
+    process.chdir(previousCwd)
+    await rm(root, { recursive: true, force: true })
+  }
+})
