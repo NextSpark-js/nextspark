@@ -36,7 +36,7 @@ export interface PlanDefinition {
 export interface BillingConfig {
   provider: 'stripe' | 'custom'
   currency: string
-  defaultPlan: string
+  defaultPlan: string | null
   features: Record<string, FeatureDefinition>
   limits: Record<string, LimitDefinition>
   plans: PlanDefinition[]

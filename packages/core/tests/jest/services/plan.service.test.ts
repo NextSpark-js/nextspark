@@ -175,6 +175,19 @@ describe('PlanService', () => {
         ['free']
       )
     })
+
+    it('returns null, without a query, when the registry has no default plan (paid model, #739)', async () => {
+      const registry = BILLING_REGISTRY as { defaultPlan: string | null }
+      const original = registry.defaultPlan
+      registry.defaultPlan = null
+      try {
+        mockQueryOneWithRLS.mockClear()
+        expect(await PlanService.getDefault()).toBeNull()
+        expect(mockQueryOneWithRLS).not.toHaveBeenCalled()
+      } finally {
+        registry.defaultPlan = original
+      }
+    })
   })
 
   describe('exists', () => {

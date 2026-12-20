@@ -21,7 +21,7 @@ import { query, queryOne } from '@nextsparkjs/core/lib/db'
 // Polar webhook verification - import from gateway
 import { builtInWebhookRouteClosed } from '@nextsparkjs/core/lib/billing/gateways/webhook-routes'
 import { getBillingGateway } from '@nextsparkjs/core/lib/billing/gateways/factory'
-import { processWebhookEventOnce, webhookOutcomeResponse } from '@nextsparkjs/core/lib/billing/webhook-events'
+import { processWebhookEventOnce, webhookOutcomeResponse, isPaidSubscriptionOnDeletedTeamError } from '@nextsparkjs/core/lib/billing/webhook-events'
 import { subscriptionRowForNewSubscription } from '@nextsparkjs/core/lib/billing/subscription-binding'
 import type { PolarWebhookExtensions } from '@nextsparkjs/core/lib/billing/polar-webhook'
 
@@ -99,7 +99,7 @@ async function handlePolarWebhook(request: NextRequest, loadExtensions: PolarWeb
         default:
           console.log(`[polar-webhook] Unhandled event type: ${event.type}`)
       }
-    })
+    }, isPaidSubscriptionOnDeletedTeamError)
     if (outcome !== 'processed') console.log(`[polar-webhook] Event ${eventId}: ${outcome}, skipping`)
     return webhookOutcomeResponse(outcome) as NextResponse
   } catch (error) {

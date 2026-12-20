@@ -59,7 +59,7 @@ declare module '@nextsparkjs/registries/billing-registry' {
   export interface BillingConfig {
     provider: PaymentProvider
     currency: string
-    defaultPlan: string
+    defaultPlan: string | null
     plans: PlanDefinition[]
     features: Record<string, FeatureDefinition>
     limits: Record<string, LimitDefinition>

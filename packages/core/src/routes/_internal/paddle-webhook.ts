@@ -31,7 +31,7 @@ import { query, queryOne } from '@nextsparkjs/core/lib/db'
 import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
 import { builtInWebhookRouteClosed } from '@nextsparkjs/core/lib/billing/gateways/webhook-routes'
 import { getBillingGateway } from '@nextsparkjs/core/lib/billing/gateways/factory'
-import { processWebhookEventOnce, webhookOutcomeResponse } from '@nextsparkjs/core/lib/billing/webhook-events'
+import { processWebhookEventOnce, webhookOutcomeResponse, isPaidSubscriptionOnDeletedTeamError } from '@nextsparkjs/core/lib/billing/webhook-events'
 import { isValidPaddleTeamToken, paddleTeamTokenSecret } from '@nextsparkjs/core/lib/billing/paddle-webhook'
 import { subscriptionRowForNewSubscription } from '@nextsparkjs/core/lib/billing/subscription-binding'
 
@@ -89,7 +89,7 @@ async function handlePaddleWebhook(request: NextRequest): Promise<NextResponse> 
 
   // 3. Claim the event and handle it once (see lib/billing/webhook-events.ts)
   try {
-    const outcome = await processWebhookEventOnce('paddle', event.id, event.name, () => handleEvent(event))
+    const outcome = await processWebhookEventOnce('paddle', event.id, event.name, () => handleEvent(event), isPaidSubscriptionOnDeletedTeamError)
     if (outcome !== 'processed') console.log(`[paddle-webhook] Event ${event.id}: ${outcome}, skipping`)
     return webhookOutcomeResponse(outcome) as NextResponse
   } catch (error) {
