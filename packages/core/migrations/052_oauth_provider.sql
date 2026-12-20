@@ -206,6 +206,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_oauth_consent_connection ON public."oauthCo
 -- ============================================
 -- RLS: service-only on every table
 -- ============================================
+-- The helper is called as (SELECT public.can_bypass_rls()), the form 043 left every policy in: it runs once per
+-- statement, and the step db:migrate ends with finds nothing to wrap.
 
 DO $$
 DECLARE
@@ -218,7 +220,7 @@ BEGIN
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', t || ' service all', t);
     EXECUTE format(
-      'CREATE POLICY %I ON public.%I FOR ALL TO authenticated USING (public.can_bypass_rls()) WITH CHECK (public.can_bypass_rls())',
+      'CREATE POLICY %I ON public.%I FOR ALL TO authenticated USING ((SELECT public.can_bypass_rls())) WITH CHECK ((SELECT public.can_bypass_rls()))',
       t || ' service all', t
     );
   END LOOP;
@@ -248,7 +250,7 @@ CREATE INDEX IF NOT EXISTS idx_oauth_revocation_user ON public."oauthRevocation"
 ALTER TABLE public."oauthRevocation" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "oauthRevocation service all" ON public."oauthRevocation";
 CREATE POLICY "oauthRevocation service all" ON public."oauthRevocation"
-  FOR ALL TO authenticated USING (public.can_bypass_rls()) WITH CHECK (public.can_bypass_rls());
+  FOR ALL TO authenticated USING ((SELECT public.can_bypass_rls())) WITH CHECK ((SELECT public.can_bypass_rls()));
 
 -- Removes a user's rows that no access token can still be older than (they live minutes), keeping the newest: it is
 -- the number new tokens carry. Called on every new row, so the table stays a few rows per user.

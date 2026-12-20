@@ -349,7 +349,7 @@ CREATE TRIGGER oauth_refresh_token_requires_consent
 - Know how the library reacts to a raised exception before you raise: 052 cuts a token down instead of refusing
   it because refusing after the old token was marked replaced would leave the connection with no token.
 - **Service-only RLS on library-owned tables.** The library reads and writes them with no user context, so every
-  policy is `FOR ALL TO authenticated USING (public.can_bypass_rls()) WITH CHECK (public.can_bypass_rls())`.
+  policy is `FOR ALL TO authenticated USING ((SELECT public.can_bypass_rls())) WITH CHECK ((SELECT public.can_bypass_rls()))`, the helper wrapped as 043 leaves every policy.
   Core reads them on the service connection (see `rls-enforcement`).
 - **A function an operator calls on service-only tables is not `SECURITY DEFINER`.** 052's
   `revoke_oauth_scope(text)` (behind `nextspark mcp:revoke-scope`) runs with the caller's role: for a role RLS

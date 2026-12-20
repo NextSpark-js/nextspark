@@ -308,7 +308,7 @@ continue that authorization. It needs the same binaries and skips the same way.
 
 The full flow against a running app (discovery, client metadata documents, PKCE, consent, token, refresh,
 revocation, a real MCP client) has no suite in the repository. It was run by hand against a deployment, and is the
-"connect a real client" step of [MCP Browser Sign-In Deployment](../14-deployment/12-mcp-browser-sign-in.md#8-verify).
+"connect a real client" step of [MCP Browser Sign-In Deployment](../14-deployment/12-mcp-browser-sign-in.md#9-verify).
 
 For a rule held outside the database, see
 [Verifying the shared rate limit with Redis](./12-shared-rate-limit-verification.md).

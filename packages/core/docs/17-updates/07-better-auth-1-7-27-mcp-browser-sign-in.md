@@ -27,18 +27,22 @@ project that does not turn the feature on has two things to do: move one depende
 
 Found by comparing the same app on 1.7.7 and on 1.7.27, with the feature off. A range (`~1.7.7`, `~1.7.13`) resolves
 the newest 1.7 release when a project installs, so a project whose lockfile already holds 1.7.27 or later has
-these already; the new range makes them hold for every project:
+these already; the new range makes them hold for every project. The sign-out answer is the same on 1.7.30, the
+version the repository's lockfile resolves:
 
 | Behaviour | 1.7.7 | 1.7.27 |
 | --- | --- | --- |
 | `POST /api/auth/sign-out` with no body | `415` | `200` |
-| A sign-up whose `after` hook fails because the user's team could not be created (`TEAM_CREATION_FAILED`, `500`) | The verification email had already been sent; its link found no user | The verification email is not sent. The rest is the same: `500`, and no rows are left |
 | Apple sign-in | | Only an `RS256` id token is accepted, which is what Apple issues. This matters to a test fixture that signed with another algorithm, not to a deployment |
 
 Not changed: the schema of `users`, `session`, `account` and `verification`, and the names and attributes of the
 session cookies (a production build sets the `__Secure-` prefixed cookies it set before).
 
-A test that asserted the `415` of an empty sign-out, or the verification email of a failed sign-up, needs updating.
+A test that asserted the `415` of an empty sign-out needs updating.
+
+One thing does not change, though 1.7.27 behaved differently: a sign-up whose `after` hook fails because the
+user's team could not be created (`TEAM_CREATION_FAILED`, `500`) has already sent its verification email, whose link
+finds no user. 1.7.27 did not send it; 1.7.30 sends it again, as 1.7.7 did.
 
 ## What a project has to do
 
