@@ -11,6 +11,10 @@ type Step =
   | { method: 'GET' | 'POST' | 'DELETE'; path: string; key: string; body?: unknown }
   // a real Better Auth session of `userId` (a row in `session` and its signed cookie), in place of an API key
   | { method: 'GET'; path: string; sessionOf: string }
+  // no credential: the invitee of signup-with-invite has no session yet
+  | { method: 'POST'; path: string; anon: true; body?: unknown }
+  // the steps at once, on separate connections: the body is the list of their results
+  | { method: 'ALL'; path: string; steps: Step[] }
   | { method: 'CREATE'; path: string; actor: { id: string; email: string }; teamId: string; input: unknown; emailFails?: boolean }
 
 const CORE_SRC = new URL('../../../../src/', import.meta.url)
@@ -20,6 +24,8 @@ const tokenRoute = await import(new URL('routes/api/v1/team-invitations/[token]/
 const acceptRoute = await import(new URL('routes/api/v1/team-invitations/[token]/accept/route.ts', CORE_SRC).href)
 const declineRoute = await import(new URL('routes/api/v1/team-invitations/[token]/decline/route.ts', CORE_SRC).href)
 const membersRoute = await import(new URL('routes/api/v1/teams/[teamId]/members/route.ts', CORE_SRC).href)
+const teamsRoute = await import(new URL('routes/api/v1/teams/route.ts', CORE_SRC).href)
+const signupWithInviteRoute = await import(new URL('routes/api/v1/auth/signup-with-invite/route.ts', CORE_SRC).href)
 const { TeamInvitationService } = await import(new URL('lib/services/team-invitation.service.ts', CORE_SRC).href)
 const { auth } = await import(new URL('lib/auth.ts', CORE_SRC).href)
 const { sentMails } = await import(new URL('tests/node/fixtures/team-invitations/email-registry.ts', new URL('../../../../', import.meta.url)).href)
@@ -28,7 +34,11 @@ const { EmailFactory } = await import(new URL('lib/email/factory.ts', CORE_SRC).
 let mailFails = false
 EmailFactory.getInstance = () => ({ send: async () => (mailFails ? { success: false, error: 'mail down' } : { success: true }) })
 
-async function run(step: Step) {
+async function run(step: Step): Promise<{ status: number; body: unknown; cacheControl?: string | null }> {
+  if (step.method === 'ALL') {
+    const results = await Promise.all(step.steps.map(inner => run(inner)))
+    return { status: 200, body: results }
+  }
   sentMails.length = 0
   mailFails = false
   if (step.method === 'CREATE') {
@@ -47,6 +57,8 @@ async function run(step: Step) {
     const session = await context.internalAdapter.createSession(step.sessionOf)
     const signature = createHmac('sha256', context.secret).update(session.token).digest('base64')
     credential = { cookie: `better-auth.session_token=${encodeURIComponent(`${session.token}.${signature}`)}` }
+  } else if ('anon' in step) {
+    credential = {}
   } else {
     credential = { authorization: `Bearer ${step.key}` }
   }
@@ -58,10 +70,10 @@ async function run(step: Step) {
   // /api/v1/team-invitations, /api/v1/team-invitations/<token>[/accept|/decline],
   // /api/v1/teams/<teamId>/invitations or /api/v1/teams/<teamId>/members
   const [, , , area, id, kind] = url.pathname.split('/')
-  const module = area === 'team-invitations'
+  const module = area === 'auth' ? signupWithInviteRoute : area === 'teams' && id === undefined ? teamsRoute : area === 'team-invitations'
     ? id === undefined ? listRoute : kind === 'accept' ? acceptRoute : kind === 'decline' ? declineRoute : tokenRoute
     : kind === 'members' ? membersRoute : teamInvitationsRoute
-  const response: Response = await module[step.method](request, { params: Promise.resolve(area === 'team-invitations' ? { token: id } : { teamId: id }) })
+  const response: Response = await module[step.method](request, { params: Promise.resolve(area !== 'teams' ? { token: id } : { teamId: id }) })
   const text = await response.text()
   let body: unknown
   try { body = JSON.parse(text) } catch { body = text }

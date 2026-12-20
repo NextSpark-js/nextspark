@@ -14,10 +14,12 @@ const FIXTURE = path.join(CORE, 'tests/node/fixtures/team-invitations')
 export type Step =
   | { method: 'GET' | 'POST' | 'DELETE'; path: string; key: string; body?: unknown }
   | { method: 'GET'; path: string; sessionOf: string }
+  | { method: 'POST'; path: string; anon: true; body?: unknown }
+  | { method: 'ALL'; path: string; steps: Step[] }
   | { method: 'CREATE'; path: string; actor: { id: string; email: string }; teamId: string; input: unknown; emailFails?: boolean }
 export type Result = { method: string; path: string; status: number; body: any; cacheControl?: string | null; mails: Array<{ slug: string; locale?: string; data: any }> }
 
-export function runSteps(appUrl: string, ownerUrl: string, steps: Step[]): Result[] {
+export function runSteps(appUrl: string, ownerUrl: string, steps: Step[], extraEnv: Record<string, string> = {}): Result[] {
   const run = spawnSync(process.execPath, ['--import', 'tsx', path.join(FIXTURE, 'driver.mts')], {
     cwd: CORE,
     encoding: 'utf8',
@@ -36,6 +38,7 @@ export function runSteps(appUrl: string, ownerUrl: string, steps: Step[]): Resul
       NEXT_PUBLIC_APP_URL: 'http://localhost:5173',
       DISABLE_RATE_LIMITING: 'true',
       TEAM_INVITATIONS_STEPS: JSON.stringify(steps),
+      ...extraEnv,
     },
   })
   const results = run.stdout.split('\n').filter(l => l.startsWith('RESULT ')).map(l => JSON.parse(l.slice(7)) as Result)
