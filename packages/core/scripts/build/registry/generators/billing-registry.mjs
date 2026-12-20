@@ -129,7 +129,7 @@ export async function generateBillingRegistry(configOrName, _legacyContentsDir, 
     throw new Error(`Billing config ${absolutePath} must export \`billingConfig\` with plans, features and limits`)
   }
 
-  // defaultPlan is a declared plan, null (the paid model: no plan without payment), or, when no plans are declared
+  // defaultPlan is a declared free plan, null (the paid model: no plan without payment), or, when no plans are declared
   // (the free model of the starter), any slug: there is nothing to check it against
   const { defaultPlan } = billingConfig
   if (defaultPlan !== null && defaultPlan !== undefined && typeof defaultPlan !== 'string') {
@@ -138,6 +138,11 @@ export async function generateBillingRegistry(configOrName, _legacyContentsDir, 
   if (typeof defaultPlan === 'string' && billingConfig.plans.length > 0 && !billingConfig.plans.some(plan => plan.slug === defaultPlan)) {
     const declared = billingConfig.plans.map(plan => plan.slug).join(', ')
     throw new Error(`Billing config ${absolutePath}: defaultPlan "${defaultPlan}" is not one of the declared plans (${declared}). Use one of them, or null if a team has no plan until it pays.`)
+  }
+  // A string default is the free floor a team falls back to without paying: it must be a free plan (paid uses null)
+  const defaultDeclared = typeof defaultPlan === 'string' ? billingConfig.plans.find(plan => plan.slug === defaultPlan) : undefined
+  if (defaultDeclared && defaultDeclared.type !== 'free') {
+    throw new Error(`Billing config ${absolutePath}: defaultPlan "${defaultPlan}" must be a plan with type: 'free' (it is '${defaultDeclared.type}'). Use null if a team has no plan until it pays.`)
   }
 
   // Pre-compute everything at build time

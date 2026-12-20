@@ -5,6 +5,7 @@
  * past_due grace period) goes back to the plan of `billingConfig.defaultPlan`, so quota checks keep a plan to read.
  * Nothing is created when a subscription is read: only these paths write.
  *
+ * A non-null `defaultPlan` must be a free plan (the build checks it, and so does this helper).
  * `defaultPlan: null` is the `paid` model: without payment there is no plan, and no fallback.
  */
 
@@ -37,7 +38,8 @@ export async function fallbackToDefaultPlan(teamId: string, options: FallbackOpt
 
   return withServiceTransaction(async () => {
     // Serializes concurrent fallbacks of one team, so the unique index of live subscriptions is never hit
-    const team = await queryOne<{ id: string }>(`SELECT id FROM "teams" WHERE id = $1 FOR UPDATE`, [teamId])
+    // A deleted team keeps its ended subscription closed but gets no default plan
+    const team = await queryOne<{ id: string }>(`SELECT id FROM "teams" WHERE id = $1 AND "deletedAt" IS NULL FOR UPDATE`, [teamId])
 
     if (endSubscriptionId) {
       await query(
@@ -58,9 +60,14 @@ export async function fallbackToDefaultPlan(teamId: string, options: FallbackOpt
     )
     if (live) return live
 
-    const plan = await queryOne<{ id: string }>(`SELECT id FROM "plans" WHERE slug = $1`, [defaultSlug])
+    const plan = await queryOne<{ id: string; type: string }>(`SELECT id, type FROM "plans" WHERE slug = $1`, [defaultSlug])
     if (!plan) {
       console.warn(`[billing] defaultPlan "${defaultSlug}" is not in the plans table: team ${teamId} stays without a plan`)
+      return null
+    }
+    // A string default is the free floor; a paid plan is never handed out without payment (the paid model uses null)
+    if (plan.type !== 'free') {
+      console.warn(`[billing] defaultPlan "${defaultSlug}" is not a free plan: team ${teamId} stays without a plan`)
       return null
     }
 

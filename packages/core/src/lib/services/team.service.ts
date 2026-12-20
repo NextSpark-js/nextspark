@@ -381,10 +381,15 @@ export class TeamService {
       // (defaultPlan: null) a team has no plan until it pays.
       const defaultSlug = BILLING_REGISTRY.defaultPlan
       const defaultPlan = defaultSlug
-        ? await tx.queryOne<{ id: string }>(`SELECT id FROM "plans" WHERE slug = $1 LIMIT 1`, [defaultSlug])
+        ? await tx.queryOne<{ id: string; type: string }>(`SELECT id, type FROM "plans" WHERE slug = $1 LIMIT 1`, [defaultSlug])
         : null
 
-      if (defaultPlan) {
+      // A string default is the free floor: a plan of another type is never handed out without payment
+      if (defaultPlan && defaultPlan.type !== 'free') {
+        console.warn(`[billing] defaultPlan "${defaultSlug}" is not a free plan: team ${team.id} starts without a plan`)
+      }
+
+      if (defaultPlan && defaultPlan.type === 'free') {
         await tx.query(
           `INSERT INTO "subscriptions" ("teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd", "billingInterval")
            VALUES ($1, $2, 'active', NOW(), NOW() + INTERVAL '100 years', 'monthly')`,

@@ -19,7 +19,7 @@ const PKG_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 let CLI_ENTRY = ''
 before(() => { CLI_ENTRY = buildCli() })
 
-const VALID = `export const billingConfig = { provider: 'stripe', currency: 'usd', defaultPlan: 'free', features: {}, limits: {}, plans: [{ slug: 'free', visibility: 'public', features: [], limits: {} }] }\n`
+const VALID = `export const billingConfig = { provider: 'stripe', currency: 'usd', defaultPlan: 'free', features: {}, limits: {}, plans: [{ slug: 'free', type: 'free', visibility: 'public', features: [], limits: {} }] }\n`
 
 async function prepareWith(billing: string | null) {
   const root = await mkdtemp(join(tmpdir(), 'nextspark-billing-load-'))

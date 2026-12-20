@@ -10,6 +10,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { Client } from 'pg'
+import type { Subscription } from '@nextsparkjs/core/lib/billing/types'
 import { HAS_POSTGRES, startCluster, type ThrowawayCluster } from '../../../support/throwaway-postgres'
 
 jest.mock('@nextsparkjs/core/lib/billing/gateways/factory', () => ({
@@ -180,6 +181,57 @@ describeWithPostgres('billing: fall back to the default plan (#739)', () => {
     expect(result).toMatchObject({ status: 'active' })
     expect((await rowsOf(team)).find(r => r.id === sub)).toMatchObject({ status: 'canceled' })
     expect(await liveOf(team)).toEqual([expect.objectContaining({ slug: 'basic' })])
+  })
+
+  test('inside an open service transaction the fallback joins it: a rollback afterwards undoes it (#739)', async () => {
+    const { team, sub } = await teamOnPro('active')
+    const { fallbackToDefaultPlan } = require('@nextsparkjs/core/lib/billing/default-plan')
+    const { withServiceTransaction } = require('@nextsparkjs/core/lib/db')
+    const before = await rowsOf(team)
+
+    await expect(withServiceTransaction(async () => {
+      const result: Subscription = await fallbackToDefaultPlan(team, { endSubscriptionId: sub, endStatus: 'canceled' })
+      expect(result).toMatchObject({ status: 'active' })
+      throw new Error('claim lost')
+    })).rejects.toThrow('claim lost')
+
+    expect(await rowsOf(team)).toEqual(before)
+    expect(await liveOf(team)).toEqual([expect.objectContaining({ id: sub, slug: 'pro' })])
+  })
+
+  test('a late webhook for a deleted team ends the previous subscription and creates nothing (#739)', async () => {
+    const { team, sub, external } = await teamOnPro('active')
+    await db.query(`UPDATE teams SET "deletedAt" = now() WHERE id = $1`, [team])
+    await deleted(external!, `evt_del_deleted_team_${team}`)
+
+    expect((await rowsOf(team)).map(r => [r.id, r.status])).toEqual([[sub, 'canceled']])
+    expect(await liveOf(team)).toEqual([])
+  })
+
+  test('a default plan that is not free creates nothing, in the fallback and in TeamService.create (#739)', async () => {
+    registry.defaultPlan = 'pro'
+    const { team, sub, external } = await teamOnPro('active')
+    await deleted(external!, `evt_del_nonfree_${team}`)
+    expect((await rowsOf(team)).map(r => [r.id, r.status])).toEqual([[sub, 'canceled']])
+    expect(await liveOf(team)).toEqual([])
+
+    const created = await TeamService.create('u1', 'Non-free default team')
+    expect(await liveOf(created.id)).toEqual([])
+  })
+
+  test('a trial on the default plan that expires leaves the team on the default plan, active, on the same row (#739)', async () => {
+    const id = ++n
+    const team = `team-${id}`
+    await db.query(`INSERT INTO teams (id, name, slug, "ownerId") VALUES ($1, $1, $1, 'u1')`, [team])
+    await db.query(
+      `INSERT INTO subscriptions (id, "teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd", "trialEndsAt")
+       VALUES ($1, $2, 'plan-free', 'trialing', now(), now() + interval '1 month', '2020-01-01T00:00:00Z')`,
+      [`sub-${id}`, team]
+    )
+    const result = await jobs.expireTrials()
+
+    expect(result.errors).toEqual([])
+    expect(await rowsOf(team)).toEqual([expect.objectContaining({ id: `sub-${id}`, slug: 'free', status: 'active' })])
   })
 
   test('paid model (defaultPlan null): a team that loses its subscription has no plan, and getDefault() is null', async () => {
