@@ -167,7 +167,7 @@ export const myPluginConfig: PluginConfig = {
 
 ### `enabled` (boolean) ✅ REQUIRED
 
-**Purpose**: Controls whether plugin is active and loaded by the system.
+**Purpose**: Catalog metadata. The `plugins` list in `nextspark.config.ts` decides what is built and loaded; today nothing reads `enabled` to stop a plugin from loading (a plugin you do not want, you remove from that list).
 
 **Values**:
 - `true` - Plugin is active and will be loaded
@@ -290,16 +290,19 @@ repository: 'https://gitlab.com/company/plugin-ai'
 
 ---
 
+## Packaged plugins and migrations
+
+`pnpm db:migrate` runs the migrations of plugins in `plugins/<name>/` only, so `prepare` and `db:migrate` stop for a plugin installed as an npm package that ships migrations. As an escape hatch, list the package in `package.json` under `"nextspark": { "allowPackagedPluginMigrations": ["<package>"] }`; both commands then print a warning that its migrations are not run.
+
+---
+
 ## Dependencies
 
 ### `dependencies` (string[]) ⚠️ OPTIONAL
 
-**Purpose**: List of other plugins this plugin depends on.
+**Purpose**: List of other plugins this plugin depends on (informational).
 
-**Rules**:
-- Dependencies must be loaded before this plugin
-- Circular dependencies are not allowed
-- Dependency plugins must be enabled
+**Today**: nothing orders plugins by `dependencies` (the order of the `plugins` list is the order of the registries) and a cycle is not an error. List a plugin your plugin needs in your project's `plugins` yourself.
 
 **Examples**:
 ```typescript
@@ -364,6 +367,8 @@ export const brokenPluginConfig: PluginConfig = {
 ### `hooks` (PluginHooks) ⚠️ OPTIONAL
 
 **Purpose**: Define plugin behavior at different lifecycle stages.
+
+> **Not called yet:** only `onLoad` runs today. `onRegister`, `onActivate`, `onDeactivate` and `onUnload` are accepted by the types but nothing calls them; do not rely on them.
 
 **Available Hooks**:
 ```typescript
@@ -472,6 +477,8 @@ export const aiPluginConfig: PluginConfig = {
 
 ### `onActivate` Hook
 
+> **Not called yet.** Nothing calls this hook today.
+
 **When**: Plugin is enabled (enabled: true)
 
 **Use Cases**:
@@ -515,6 +522,8 @@ export const analyticsPluginConfig: PluginConfig = {
 ---
 
 ### `onDeactivate` Hook
+
+> **Not called yet.** Nothing calls this hook today.
 
 **When**: Plugin is disabled (enabled: false)
 
@@ -566,6 +575,8 @@ export const myPluginConfig: PluginConfig = {
 ---
 
 ### `onUnload` Hook
+
+> **Not called yet.** Nothing calls this hook today.
 
 **When**: Server shutdown or plugin removal
 

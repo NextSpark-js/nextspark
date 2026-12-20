@@ -230,6 +230,34 @@ describe('handleGenericCreate / handleGenericUpdate — #97 CHECK constraint vio
     expect(response.body.details).toEqual(expect.objectContaining({ constraint: 'pets_ownerId_fkey' }))
   })
 
+  it('a 23505 names the column that has to change, from the detail of the error or the name of the index, and keeps the generic text without one (#721)', async () => {
+    mocks.mutateWithRLS.mockRejectedValueOnce(pgError('23505', { constraint: 'posts_slug_key', detail: 'Key (slug)=(my-post) already exists.' }))
+    const named = await handleGenericCreate(makeRequest({
+      method: 'POST', url: 'http://localhost/api/v1/pets', headers: TEAM_HEADERS, body: { name: 'Rex' },
+    })) as unknown as Res
+    expect(named.status).toBe(409)
+    expect(named.body.error).toBe('A record with this slug already exists')
+
+    // another team's row is not readable under RLS: pg sends no detail, and the index name carries the column
+    mocks.mutateWithRLS.mockRejectedValueOnce(pgError('23505', { constraint: 'posts_slug_key', table: 'posts' }))
+    const byName = await handleGenericCreate(makeRequest({
+      method: 'POST', url: 'http://localhost/api/v1/pets', headers: TEAM_HEADERS, body: { name: 'Rex' },
+    })) as unknown as Res
+    expect(byName.body.error).toBe('A record with this slug already exists')
+
+    mocks.mutateWithRLS.mockRejectedValueOnce(pgError('23505', { constraint: 'categories_slug_teamId_idx', table: 'categories' }))
+    const several = await handleGenericCreate(makeRequest({
+      method: 'POST', url: 'http://localhost/api/v1/pets', headers: TEAM_HEADERS, body: { name: 'Rex' },
+    })) as unknown as Res
+    expect(several.body.error).toBe('A record with this slug, teamId already exists')
+
+    mocks.mutateWithRLS.mockRejectedValueOnce(pgError('23505', { constraint: 'pets_name_key' }))
+    const bare = await handleGenericCreate(makeRequest({
+      method: 'POST', url: 'http://localhost/api/v1/pets', headers: TEAM_HEADERS, body: { name: 'Rex' },
+    })) as unknown as Res
+    expect(bare.body.error).toBe('A record with this value already exists')
+  })
+
   it('regression: 23505 still maps to 409 UNIQUE_CONSTRAINT_VIOLATION and unknown errors stay 500', async () => {
     mocks.mutateWithRLS.mockRejectedValueOnce(pgError('23505', { constraint: 'pets_name_key' }))
     const conflict = await handleGenericCreate(makeRequest({

@@ -7,6 +7,7 @@ import { getApplicationConfig } from '../config';
 import { auth } from '../auth';
 import { isSuspendedRole } from '../auth/suspension';
 import { MetaService } from '../services/meta.service';
+import { hasMetaTable } from '../entities/custom-fields';
 import { ScopeService } from '../services/scope.service';
 import { getEntityConfig } from '../entities/registry';
 import { getChildEntities, getEntity } from '../entities/queries';
@@ -14,6 +15,7 @@ import { CreateMetaPayload } from '../../types/meta.types';
 import { getCorsOrigins } from '../utils/cors';
 import { corsGrant, requestPathname, setCorsHeaders, varyOnOrigin } from './cors-response';
 import { isValidUUID } from '../utils/uuid';
+import { debugLog } from '../utils/debug-log';
 import {
   type AuthenticateOptions,
   describeRoute,
@@ -88,7 +90,7 @@ export async function validateAndAuthenticateRequest(
         return { auth: sessionAuth };
       }
     } catch (sessionError) {
-      console.log(`[Auth] Session authentication failed:`, sessionError);
+      debugLog(`[Auth] Session authentication failed:`, sessionError);
       // Session auth failed, try API key
     }
   }
@@ -96,7 +98,7 @@ export async function validateAndAuthenticateRequest(
   // Fallback to API key authentication. `validateApiKey` already resolves to
   // null (never throws) for a missing or invalid key; keep that contract here
   // instead of delegating to the strict, throwing API-key-only variant.
-  console.log(`[Auth] Falling back to API key authentication`);
+  debugLog(`[Auth] Falling back to API key authentication`);
   const apiKeyAuth = await validateApiKey(request);
 
   if (!apiKeyAuth) {
@@ -506,7 +508,7 @@ export interface MetaParams {
   includeAll: boolean;
 }
 
-export function parseMetaParams(request: NextRequest): MetaParams {
+export function parseMetaParams(request: Pick<NextRequest, 'url'>): MetaParams {
   const url = new URL(request.url);
   const metasParam = url.searchParams.get('metas');
   
@@ -547,7 +549,7 @@ export interface ChildParams {
  * Parse child entities parameters from request URL
  * Supports: child=all, child=audiences, child=audiences,products
  */
-export function parseChildParams(request: NextRequest): ChildParams {
+export function parseChildParams(request: Pick<NextRequest, 'url'>): ChildParams {
   const url = new URL(request.url);
   const childParam = url.searchParams.get('child');
 
@@ -590,6 +592,8 @@ export async function includeEntityMetadata<T extends { id: string }>(
   }
 
   try {
+    // an entity without a metas table has none to read (#666)
+    if (!(await hasMetaTable(entityType))) return entities;
     const entityIds = entities.map(entity => entity.id);
     
     let bulkMetadata: Record<string, Record<string, unknown>>;
@@ -706,6 +710,8 @@ export async function includeEntityMetadataForSingle<T extends { id: string }>(
   }
 
   try {
+    // an entity without a metas table has none to read (#666)
+    if (!(await hasMetaTable(entityType))) return entity;
     let metadata: Record<string, unknown>;
     
     if (metaParams.includeAll) {

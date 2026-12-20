@@ -161,8 +161,11 @@
       "facadeDirective": null,
       "sourceMustBeClient": false,
       "requiresDefault": true,
+      "rootOnly": ["metadata", "generateMetadata"],
       "exports": {
-        "default": "default"
+        "default": "default",
+        "metadata": "reexport",
+        "generateMetadata": "reexport"
       }
     },
     "global-not-found": {

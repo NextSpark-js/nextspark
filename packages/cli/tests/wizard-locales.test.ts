@@ -1,13 +1,12 @@
 /**
  * #443: --locales picks the languages the i18n prompt would, and the rest of the wizard works from the same config.
- * #444: a preset named like a template says the template is still the starter.
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { applyPreset, parseLocales, presetTemplateNotice } from '../src/wizard/presets.js'
+import { buildConfig, parseLocales } from '../src/wizard/defaults.js'
 import { processI18n } from '../src/wizard/generators/messages-generator.js'
 import { AVAILABLE_LOCALES } from '../src/wizard/types.js'
 
@@ -35,11 +34,11 @@ test('an empty list and a default outside the list are errors', () => {
   assert.throws(() => parseLocales('en,es', 'fr'), /not one of the selected/)
 })
 
-test('a preset run with --locales has the languages the prompt result would give', () => {
-  const fromFlag = applyPreset(info, 'saas', undefined, parseLocales('es,en'))
-  const fromPrompt = { ...applyPreset(info, 'saas'), supportedLocales: ['en', 'es'], defaultLocale: 'en' }
+test('a --locales run has the languages the prompt result would give', () => {
+  const fromFlag = buildConfig(info, { locales: parseLocales('es,en') })
+  const fromPrompt = { ...buildConfig(info), supportedLocales: ['en', 'es'], defaultLocale: 'en' }
   assert.deepEqual(fromFlag, fromPrompt)
-  assert.deepEqual(applyPreset(info, 'saas').supportedLocales, ['en'])
+  assert.deepEqual(buildConfig(info).supportedLocales, ['en'])
 })
 
 test('the catalogs of a --locales en,es run are the es ones next to the en ones', async () => {
@@ -48,7 +47,7 @@ test('the catalogs of a --locales en,es run are the es ones next to the en ones'
   try {
     fs.cpSync(path.resolve(import.meta.dirname, '../../core/templates/projects/starter/messages'), path.join(root, 'messages'), { recursive: true })
     process.chdir(root)
-    await processI18n(applyPreset(info, 'saas', undefined, parseLocales('en,es')))
+    await processI18n(buildConfig(info, { locales: parseLocales('en,es') }))
     assert.ok(fs.existsSync(path.join(root, 'messages/es')))
     assert.ok(fs.existsSync(path.join(root, 'messages/en')))
     assert.ok(!fs.existsSync(path.join(root, 'messages/fr')))
@@ -56,13 +55,4 @@ test('the catalogs of a --locales en,es run are the es ones next to the en ones'
     process.chdir(cwd)
     fs.rmSync(root, { recursive: true, force: true })
   }
-})
-
-test('a crm or blog preset without --theme says the template stays the starter; with --theme, or saas, nothing', () => {
-  assert.match(presetTemplateNotice('crm', undefined) ?? '', /starter template.*--theme crm/)
-  assert.match(presetTemplateNotice('blog', undefined) ?? '', /--theme blog/)
-  assert.equal(presetTemplateNotice('crm', 'crm'), null)
-  assert.equal(presetTemplateNotice('crm', 'none'), null)
-  assert.equal(presetTemplateNotice('saas', undefined), null)
-  assert.equal(presetTemplateNotice(undefined, undefined), null)
 })

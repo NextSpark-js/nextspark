@@ -262,6 +262,47 @@ test('core route variants: variants.json replaces entries by target only when th
   }
 })
 
+test("readArchivesInPlace reads the real value of the key in 14 forms, or stops with a message; none ends in a wrong value in silence", async () => {
+  const { readArchivesInPlace } = await import('../prepare.mjs')
+  const file = body => `export const APP_CONFIG_OVERRIDES = {\n${body}\n}\n`
+  const cases = [
+    ['no file', null, false],
+    ['absent', file("  app: { name: 'x' },"), false],
+    ['literal true', file('  publicArchivesInPlace: true,'), true],
+    ['literal false', file('  publicArchivesInPlace: false,'), false],
+    ['true as const', file('  publicArchivesInPlace: true as const,'), true],
+    ['commented out', file('  // publicArchivesInPlace: true,'), false],
+    ['quoted key', file("  'publicArchivesInPlace': true,"), true],
+    ['a url with // on the same line', file("  cdn: '//cdn.example.com', publicArchivesInPlace: true,"), true],
+    ['a /api/* string before a block comment', file("  exclude: ['/api/*'], /* later */ publicArchivesInPlace: true,"), true],
+    ['the text inside a string', file("  note: 'publicArchivesInPlace: true',"), false],
+    ['the key in another object', file('  other: { publicArchivesInPlace: true },'), false],
+    ['repeated key, the last wins', file('  publicArchivesInPlace: true,\n  publicArchivesInPlace: false,'), false],
+    ['variable', file('  publicArchivesInPlace: flag,'), /must be the literal true or false \(found flag\)/],
+    ['expression', file('  publicArchivesInPlace: true && false,'), /found true && false/],
+    ['shorthand', file('  publicArchivesInPlace,'), /found a shorthand property/],
+    ['a spread (development warns when the merged config says true)', file('  ...shared,'), false],
+    ['a spread before the key', file('  ...shared,\n  publicArchivesInPlace: true,'), true],
+    ['a spread after the key', file('  publicArchivesInPlace: true,\n  ...shared,'), /spread after publicArchivesInPlace.*put the key after the spread/],
+  ]
+  for (const [name, text, expected] of cases) {
+    const { root, cleanup } = project(text === null ? {} : { 'config/app.config.ts': text })
+    try {
+      if (expected instanceof RegExp) assert.throws(() => readArchivesInPlace(root), expected, name)
+      else assert.equal(readArchivesInPlace(root), expected, name)
+    } finally {
+      cleanup()
+    }
+  }
+  const { root, cleanup } = project({ 'config/app.config.ts': file('  publicArchivesInPlace: flag,') })
+  try {
+    assert.throws(() => readArchivesInPlace(root), /config\/app\.config\.ts.*publicArchivesInPlace|publicArchivesInPlace in config\/app\.config\.ts/)
+    assert.throws(() => readArchivesInPlace(root), /Write `publicArchivesInPlace: true` or remove the key/)
+  } finally {
+    cleanup()
+  }
+})
+
 test("readCacheComponents reads only a literal next.config setting", async () => {
   const { readCacheComponents } = await import('../prepare.mjs')
   const cases = [
@@ -340,7 +381,7 @@ test('core\'s routes carry their protection level, so a composed layout can be t
   assert.equal(withCc.routes.find(route => route.target === 'layout.tsx').compose.specifier, '@nextsparkjs/core/routes/_internal/root-layout.ppr')
   assert.equal(withCc.routes.find(route => route.target === '(auth)/login/page.tsx').specifier, '@nextsparkjs/core/routes/(auth)/login/page.cc')
   assert.deepEqual(withCc.variantsApplied.sort(), [
-    '(auth)/layout.tsx', '(auth)/login/page.tsx', '(auth)/oauth/consent/page.tsx', '(auth)/oauth/select-team/page.tsx', '(auth)/signup/page.tsx', '(public)/docs/[section]/[page]/page.tsx', '(public)/layout.tsx', '(public)/page.tsx',
+    '(auth)/layout.tsx', '(auth)/login/page.tsx', '(auth)/oauth/consent/page.tsx', '(auth)/oauth/select-team/page.tsx', '(auth)/signup/page.tsx', '(public)/docs/[section]/[page]/page.tsx', '(public)/layout.tsx',
     'dashboard/(main)/layout.tsx', 'dashboard/layout.tsx', 'devtools/layout.tsx', 'layout.tsx', 'superadmin/docs/[section]/[page]/page.tsx', 'superadmin/layout.tsx',
   ])
   // The layouts that load messages keep their wrapper (from the Cache Components module) and their protection level
@@ -395,6 +436,27 @@ test('the core manifest ships dashboard/profile as a route that yields to a proj
   const profile = manifest.routes.find(route => route.target === 'dashboard/profile/route.ts')
   assert.equal(profile?.kind, 'route')
   assert.equal(profile?.yieldsToUrl, true)
+})
+
+test('core ships the default home as a route that yields to a project page at /, in any route group (#724)', async () => {
+  const manifest = await loadCoreRouteManifest({ coreRoot: new URL('../../../../..', import.meta.url).pathname })
+  const home = manifest.routes.find(route => route.target === '(public)/route.ts')
+  assert.equal(home?.kind, 'route')
+  assert.equal(home?.yieldsToUrl, true)
+  assert.equal(manifest.routes.some(route => route.target === '(public)/page.tsx'), false, 'a prerendered page would only redirect for a browser with JavaScript')
+  const layout = core('(public)/layout.tsx', 'layout')
+  const targets = files => {
+    const { root, cleanup } = project(files)
+    try {
+      const { routes, diagnostics } = planHost({ coreRoutes: [layout, core('(public)/route.ts', 'route', { yieldsToUrl: true })], project: { root } })
+      return [routes.map(route => route.target), diagnostics]
+    } finally {
+      cleanup()
+    }
+  }
+  assert.deepEqual(targets({}), [['(public)/layout.tsx', '(public)/route.ts'], []])
+  assert.deepEqual(targets({ 'templates/(public)/page.tsx': PAGE }), [['(public)/layout.tsx', '(public)/page.tsx'], []])
+  assert.deepEqual(targets({ 'templates/(marketing)/page.tsx': PAGE }), [['(marketing)/page.tsx', '(public)/layout.tsx'], []])
 })
 
 test('planHost without a project (or a project without a root) plans core and the plugins only, without throwing', () => {

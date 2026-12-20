@@ -11,8 +11,9 @@ import { getEntityData } from '@nextsparkjs/core/lib/api/entities'
 import { useTeam } from '@nextsparkjs/core/hooks/useTeam'
 
 /**
- * The edit form of one entity's dashboard. The generated host's per-entity routes pass their
- * entity's slug and read `id` from theirs.
+ * The edit form of one entity's dashboard, with the block editor for the entities that have a builder. The generated
+ * host's per-entity routes pass their entity's slug and read `id` from theirs; those of an entity with no builder render
+ * entity-edit-form-view, the same form without the editor (#586). Keep the two in step.
  */
 export function EntityEditView({ entity, id }: { entity: string; id: string }) {
   const router = useRouter()

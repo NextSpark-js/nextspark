@@ -7,22 +7,17 @@ Split a payment between the platform and a connected seller: the buyer pays, the
 | Stripe Connect | Express account | Destination charge with `application_fee_amount` |
 | MercadoPago | OAuth | Checkout preference created with the seller's token, with `marketplace_fee` |
 
-**Status: not verified against a provider's sandbox yet.** Signatures and API calls are tested locally, with generated signatures and simulated HTTP clients. Run the [sandbox plan](#sandbox-run) before going live.
+**Status: experimental, and not verified against a provider's sandbox yet.** Signatures and API calls are tested locally, with generated signatures and simulated HTTP clients. Run the [sandbox plan](#sandbox-run) before going live.
 
 ## Installation
 
-1. Add the package and enable it:
+1. Add it to your project as a local plugin:
 
    ```bash
-   pnpm add @nextsparkjs/plugin-marketplace-payments
+   pnpm exec nextspark add:plugin @nextsparkjs/plugin-marketplace-payments
    ```
 
-   ```ts
-   // nextspark.config.ts
-   export default defineConfig({ plugins: ['@nextsparkjs/plugin-marketplace-payments'] })
-   ```
-
-   Add the package to `transpilePackages` in your Next config. `nextspark prepare` tells you if it is missing.
+   The command copies the plugin into `plugins/marketplace-payments/`, lists it in `nextspark.config.ts` and adds its dependencies to your `package.json`; run `pnpm install` afterwards. Do not use `pnpm add`: a plugin installed as a package does not get its migrations run, and `nextspark prepare` stops with an error if it ships them.
 
 2. Run the migration: `pnpm db:migrate`. It adds `marketplace_accounts`, `marketplace_seller_credentials`, `marketplace_payments` and `marketplace_oauth_states`.
 

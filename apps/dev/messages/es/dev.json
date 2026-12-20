@@ -46,7 +46,12 @@
     "loading": "Cargando...",
     "fileNotFound": "Archivo No Encontrado",
     "fileNotFoundDescription": "El archivo de test \"{path}\" no se pudo encontrar.",
-    "backToList": "Volver a la Lista"
+    "backToList": "Volver a la Lista",
+    "collapseAll": "Contraer todo",
+    "copyScenario": "Copiar escenario",
+    "expandAll": "Expandir todo",
+    "noMatchingTests": "Ningún test coincide con tu búsqueda",
+    "searchPlaceholder": "Buscar tests..."
   },
   "config": {
     "title": "Visor de Configuración",

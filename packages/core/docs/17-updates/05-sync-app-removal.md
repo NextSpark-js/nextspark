@@ -1,6 +1,6 @@
 # `sync:app` and the postinstall write: removal timeline
 
-`nextspark sync:app` copied core's app files into a project, and core's postinstall ran it after every install. Both are **removed in `0.1.0-beta.192`**. They were not deprecated first: the framework is not public, every existing project belongs to the team that runs it, and each of them migrates once with `nextspark migrate`.
+`nextspark sync:app` copied core's app files into a project, and core's postinstall ran it after every install. Both are **removed in `0.1.0-beta.192`**. They were not deprecated first: the framework was still in beta, and each existing project migrates once with `nextspark migrate`.
 
 This is the published timeline for RFC #203, acceptance criterion 12 ("`sync:app` and the postinstall write are removed in beta.192").
 

@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
 import { authClient, type ClientSession } from '../lib/auth-client'
 import type { SessionUser } from '../lib/auth'
 import { useOrigin } from './useOrigin'
@@ -12,7 +11,7 @@ import { DASHBOARD_HOME_CONFIG } from '../lib/config/public-config-client'
 import { withBasePath } from '../lib/base-path'
 import { oauthAuthorizePath } from '../lib/mcp/oauth/sign-in-continuation'
 import { isMcpOAuthBuilt } from '../lib/mcp/oauth/built'
-import { loadLoginPage } from '../lib/auth/load-login-page'
+import { loadAppPage, loadLoginPage } from '../lib/auth/load-login-page'
 import { setSessionHint } from '../lib/auth/session-hint'
 import { clearQueryCaches } from '../lib/auth/query-caches'
 import { setUserLocaleClient } from '../lib/locale-client'
@@ -100,14 +99,12 @@ const SESSION_DROP_TIMEOUT_MS = 2000
  * tests/jest/hooks/useAuth.signed-in-data.test.tsx pins the call, re-check it when better-auth is bumped.
  */
 async function waitForSessionToDrop() {
-  let timer: ReturnType<typeof setTimeout> | undefined
   try {
     const refetch = authClient.$store?.atoms?.session?.get?.()?.refetch?.()
-    await Promise.race([refetch, new Promise<void>(resolve => { timer = setTimeout(resolve, SESSION_DROP_TIMEOUT_MS) })])
+    // the timer is left to run out: it only resolves a promise nobody awaits by then, and the page is about to unload
+    await Promise.race([refetch, new Promise<void>(resolve => setTimeout(resolve, SESSION_DROP_TIMEOUT_MS))])
   } catch {
     // the sign-out itself went through; the page is on its way to the login page
-  } finally {
-    clearTimeout(timer)
   }
 }
 
@@ -116,7 +113,6 @@ async function waitForSessionToDrop() {
  * page that only acts, like the login and signup forms, makes no session request.
  */
 export function useAuthActions() {
-  const router = useRouter()
   const origin = useOrigin()
   const { saveAuthMethod } = useLastAuthMethod()
 
@@ -144,7 +140,7 @@ export function useAuthActions() {
       saveAuthMethod('email')
       forgetSignedInData()
       rememberSignedIn(data.user)
-      router.push(safeCallbackPath(redirectTo) ?? resolveHomeRoute(DASHBOARD_HOME_CONFIG, (data.user as { role?: string } | undefined)?.role))
+      loadAppPage(safeCallbackPath(redirectTo) ?? resolveHomeRoute(DASHBOARD_HOME_CONFIG, (data.user as { role?: string } | undefined)?.role))
     }
 
     return data
@@ -230,7 +226,7 @@ export function useAuthActions() {
       saveAuthMethod('email')
       forgetSignedInData()
       rememberSignedIn(data.user)
-      router.push(safeCallbackPath(redirectTo) ?? resolveHomeRoute(DASHBOARD_HOME_CONFIG, (data.user as { role?: string } | undefined)?.role))
+      loadAppPage(safeCallbackPath(redirectTo) ?? resolveHomeRoute(DASHBOARD_HOME_CONFIG, (data.user as { role?: string } | undefined)?.role))
     }
 
     return data
@@ -259,10 +255,13 @@ export function useAuthActions() {
   const handleSocialSignIn = async (provider: SocialLoginMethod, redirectTo?: string) => {
     // For OAuth, Better Auth handles the redirect automatically
     // The method will be saved on the dashboard page after successful redirect
-    await authClient.signIn.social({
+    const { error } = await authClient.signIn.social({
       provider,
       callbackURL: signInCallbackURL(provider, redirectTo)
     })
+
+    // Better Auth answers a refusal (a registration-mode code, a 429, a server error) as { error }, it does not throw
+    if (error) throw toAuthError(error, 'Failed to sign in')
   }
 
   const handleGoogleSignIn = (redirectTo?: string) => handleSocialSignIn('google', redirectTo)
@@ -296,36 +295,26 @@ export function useAuthActions() {
     }
   }
 
-  const handleUpdatePassword = async (newPassword: string, token?: string) => {
+  // Password reset with the emailed token; an authenticated user changes the password with changePassword
+  const handleUpdatePassword = async (newPassword: string, token: string) => {
     try {
-      // If token is provided, this is a password reset
-      if (token) {
-        const { data, error } = await authClient.resetPassword({
-          newPassword,
-          token
-        })
-        
-        if (error) {
-          return {
-            success: false,
-            data: undefined,
-            error: toAuthError(error, 'Failed to reset password').message
-          }
-        }
-        
+      const { data, error } = await authClient.resetPassword({
+        newPassword,
+        token
+      })
+
+      if (error) {
         return {
-          success: true,
-          data,
-          error: undefined
+          success: false,
+          data: undefined,
+          error: toAuthError(error, 'Failed to reset password').message
         }
       }
-      
-      // Otherwise, this is a password change for authenticated user
-      // This would require current password - not implemented yet
+
       return {
-        success: false,
-        data: undefined,
-        error: 'Password change for authenticated users not yet implemented'
+        success: true,
+        data,
+        error: undefined
       }
     } catch (error) {
       return {

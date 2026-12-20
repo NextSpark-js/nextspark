@@ -83,15 +83,19 @@ export const CORE_COMPOSITION_WRAPPERS = Object.freeze({
   // The same, for a Cache Components host (each segment checks inside its own Suspense boundary).
   [`${INTERNAL}area-access.cc`]: ['withSuperadminAccess', 'withDevtoolsAccess', 'withSuperadminMetadata', 'withDevtoolsMetadata', 'withSuperadminRouteAccess', 'withDevtoolsRouteAccess'],
   [`${INTERNAL}entity-layout-route`]: ['createEntityLayoutRoute'],
-  [`${INTERNAL}entity-list-route`]: ['createEntityListRoute'],
+  [`${INTERNAL}entity-list-route`]: ['createEntityListRoute', 'createClientReadEntityListRoute'],
   [`${INTERNAL}entity-detail-route`]: ['createEntityDetailRoute'],
   [`${INTERNAL}entity-create-route`]: ['createEntityCreateRoute'],
   [`${INTERNAL}entity-edit-route`]: ['createEntityEditRoute'],
+  [`${INTERNAL}entity-create-form-route`]: ['createEntityCreateRoute'],
+  [`${INTERNAL}entity-edit-form-route`]: ['createEntityEditRoute'],
+  [`${INTERNAL}entity-edit-form-route.cc`]: ['createEntityEditRoute'],
   [`${INTERNAL}entity-detail-route.cc`]: ['createEntityDetailRoute'],
   [`${INTERNAL}entity-edit-route.cc`]: ['createEntityEditRoute'],
   [`${INTERNAL}public-item-route`]: ['createPublicItemRoute', 'createPublicItemMetadata', 'createPublicItemStaticParams'],
   [`${INTERNAL}public-item-route.cc`]: ['createPublicItemRoute', 'createPublicItemRouteWithNotFound', 'createPublicItemMetadata', 'createPublicItemStaticParams'],
-  [`${INTERNAL}public-archive-route`]: ['createPublicArchiveRoute', 'createPublicArchiveMetadata'],
+  [`${INTERNAL}public-archive-route`]: ['createPublicArchiveRoute', 'createPublicArchiveMetadata', 'createPublicArchiveSearchRoute', 'createPublicArchiveSearchMetadata', 'createPublicArchivePageRoute', 'createPublicArchivePageMetadata', 'createPublicArchiveStaticParams'],
+  [`${INTERNAL}public-archive-route.cc`]: ['createPublicArchiveRoute', 'createPublicArchiveMetadata', 'createPublicArchiveSearchRoute', 'createPublicArchiveSearchMetadata', 'createPublicArchivePageRoute', 'createPublicArchivePageMetadata', 'createPublicArchiveStaticParams'],
   [`${INTERNAL}billing-webhooks`]: ['createStripeWebhookRoute', 'createPolarWebhookRoute', 'createLemonSqueezyWebhookRoute'],
   // /sitemap.xml and /robots.txt with the project's settings (sitemap.mjs).
   [`${INTERNAL}sitemap-route`]: ['createSitemapRoute'],
@@ -103,8 +107,8 @@ export const CORE_COMPOSITION_WRAPPERS = Object.freeze({
 
 /** The callees that take the array of child entity names as their second argument. */
 const CHILD_NAMES_CALLEES = new Set(['createEntityDetailRoute'])
-/** The callees whose second argument is a boolean literal (whether the route is a catch-all). */
-const BOOLEAN_FLAG_CALLEES = new Set(['createPublicItemStaticParams'])
+/** The callees whose second argument is a boolean literal (whether the route is a catch-all; whether the archive asks to render in place). */
+const BOOLEAN_FLAG_CALLEES = new Set(['createPublicItemStaticParams', 'createPublicArchiveRoute'])
 /** The callees whose first argument is a JSON literal of settings (nextspark.config.ts `sitemap`, the static public pages). */
 const LITERAL_SETTINGS_CALLEES = new Set(['createSitemapRoute', 'createRobotsRoute'])
 
@@ -279,7 +283,7 @@ function compositionProblem(node, ts, imported, importedFrom, wrappers) {
       const nested = compositionProblem(argument, ts, imported, importedFrom, wrappers)
       if (nested) return nested
     } else {
-      return 'arguments are imported names or nested compositions (only createEntityDetailRoute takes a second argument that is an array of child entity names, and createSitemapRoute / createRobotsRoute a JSON literal of settings, createPublicItemStaticParams a true or false)'
+      return 'arguments are imported names or nested compositions (only createEntityDetailRoute takes a second argument that is an array of child entity names, and createSitemapRoute / createRobotsRoute a JSON literal of settings, createPublicItemStaticParams and createPublicArchiveRoute a true or false)'
     }
   }
   return null

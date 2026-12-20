@@ -13,12 +13,13 @@ import de from '@/core/messages/de/index'
 import fr from '@/core/messages/fr/index'
 import it from '@/core/messages/it/index'
 import pt from '@/core/messages/pt/index'
+import { isRequired } from './required-locales'
 
 const LOCALES = { en, es, de, fr, it, pt } as Record<string, Record<string, any>>
 const EMAIL_TEMPLATES = ['otpVerification', 'magicLink', 'verifyEmail', 'resetPassword', 'teamInvitation']
 
 describe('core messages expose the email namespace', () => {
-  test.each(Object.keys(LOCALES))('%s exports email.* for every server email template', (locale) => {
+  test.each(Object.keys(LOCALES).filter(isRequired))('%s exports email.* for every server email template', (locale) => {
     const messages = LOCALES[locale]
     expect(messages.email).toBeDefined()
     for (const template of EMAIL_TEMPLATES) {

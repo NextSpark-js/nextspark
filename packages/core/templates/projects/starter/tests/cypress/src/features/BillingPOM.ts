@@ -270,34 +270,6 @@ export class BillingPOM extends BasePOM {
     return this
   }
 
-  // ============================================================
-  // FEATURE PAGES METHODS
-  // ============================================================
-
-  /**
-   * Visit feature analytics page
-   */
-  visitAnalyticsFeature(): BillingPOM {
-    cy.visit('/dashboard/features/analytics', { timeout: 30000 })
-    return this
-  }
-
-  /**
-   * Visit feature webhooks page
-   */
-  visitWebhooksFeature(): BillingPOM {
-    cy.visit('/dashboard/features/webhooks', { timeout: 30000 })
-    return this
-  }
-
-  /**
-   * Visit feature automation page
-   */
-  visitAutomationFeature(): BillingPOM {
-    cy.visit('/dashboard/features/automation', { timeout: 30000 })
-    return this
-  }
-
   /**
    * Get feature placeholder
    */

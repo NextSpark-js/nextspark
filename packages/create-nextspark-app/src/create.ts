@@ -287,7 +287,8 @@ export function wizardCommand(projectPath: string, initArgs: string[], platform:
 export interface ProjectOptions {
   projectName: string
   projectPath: string
-  preset?: string
+  teams?: string
+  billing?: string
   type?: string
   name?: string
   slug?: string
@@ -321,7 +322,7 @@ export const ESSENTIAL_DEPENDENCIES = [
 ] as const
 
 export async function createProject(options: ProjectOptions): Promise<void> {
-  const { projectName, projectPath, preset } = options
+  const { projectName, projectPath } = options
 
   // Validate directory
   if (await fs.pathExists(projectPath)) {
@@ -545,8 +546,11 @@ export async function createProject(options: ProjectOptions): Promise<void> {
   // Build init command with all flags
   // Use array format for proper handling of values with spaces
   const initArgs: string[] = ['nextspark', 'init']
-  if (preset) {
-    initArgs.push('--preset', preset)
+  if (options.teams) {
+    initArgs.push('--teams', options.teams)
+  }
+  if (options.billing) {
+    initArgs.push('--billing', options.billing)
   }
   if (options.type) {
     initArgs.push('--type', options.type)

@@ -27,13 +27,6 @@ export const DEFAULT_DASHBOARD_CONFIG = {
     },
 
     /**
-     * Notifications dropdown
-     */
-    notifications: {
-      enabled: false,
-    },
-
-    /**
      * Theme mode toggle
      */
     themeToggle: {
@@ -187,8 +180,6 @@ export const DEFAULT_DASHBOARD_CONFIG = {
         order: 2,
         features: {
           sessionManagement: true,
-          loginHistory: true,
-          securityQuestions: false,
         },
       },
 
@@ -202,20 +193,6 @@ export const DEFAULT_DASHBOARD_CONFIG = {
           passwordChange: true,
           passwordStrength: true,
           passwordHistory: false,
-        },
-      },
-
-      notifications: {
-        enabled: true,
-        label: 'settings.pages.notifications',
-        description: 'settings.pages.notificationsDescription',
-        icon: 'bell',
-        order: 4,
-        features: {
-          emailNotifications: true,
-          pushNotifications: true,
-          smsNotifications: false,
-          notificationCategories: true,
         },
       },
 
@@ -441,21 +418,6 @@ export const DEFAULT_DASHBOARD_CONFIG = {
   // =============================================================================
   accessibility: {
     /**
-     * Keyboard navigation
-     * @todo Shortcuts are not implemented yet
-     */
-    keyboard: {
-      enabled: true,
-      showShortcuts: true,
-      customShortcuts: {
-        'Ctrl+K': 'openSearch',
-        'Ctrl+Shift+N': 'quickCreate',
-        'Ctrl+B': 'toggleSidebar',
-        'Esc': 'closeModals',
-      },
-    },
-
-    /**
      * Screen reader support
      */
     screenReader: {
@@ -490,8 +452,9 @@ export const DEFAULT_DASHBOARD_CONFIG = {
    * Get enabled settings pages sorted by order
    */
   getEnabledSettingsPages(this: any) {
+    // A key core has no page for (a project's config from before the page was removed still has `notifications`) is not listed (#711)
     return Object.entries(this.settings.pages)
-      .filter(([_, config]: [string, any]) => config.enabled)
+      .filter(([key, config]: [string, any]) => config.enabled && key in DEFAULT_DASHBOARD_CONFIG.settings.pages)
       .sort((a: [string, any], b: [string, any]) => a[1].order - b[1].order)
       .map(([key, config]: [string, any]) => ({
         key,

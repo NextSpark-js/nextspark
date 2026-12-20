@@ -12,10 +12,9 @@ jest.mock('@/core/lib/user-data-utils', () => ({ extractUserPlanData: () => ({ p
 jest.mock('@/core/lib/entities/registry.client', () => ({ getEnabledEntities: () => [] }))
 jest.mock('@/core/lib/entities/queries', () => ({ getEntityRegistry: () => ({}) }))
 
-import { useSearch } from '@/core/hooks/useSearch'
 import { useEntitySearch } from '@/core/hooks/useEntitySearch'
 
-const hooks = [['useSearch', useSearch], ['useEntitySearch', useEntitySearch]] as const
+const hooks = [['useEntitySearch', useEntitySearch]] as const
 
 async function search(result: { current: { setQuery: (q: string) => void } }) {
   act(() => { result.current.setQuery('billing') })

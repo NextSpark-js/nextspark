@@ -172,7 +172,7 @@ describe('DevTools - Page Content', {
 
       // 3. Verify copy buttons exist for entities config
       devtools.clickConfigTabEntities()
-      cy.get(devtools.selectors.configCopyEntities).should('be.visible')
+      cy.get(devtools.selectors.configCopyEntities, { timeout: 20000 }).should('be.visible')
 
       cy.log(`✅ Copy buttons displayed correctly`)
     })

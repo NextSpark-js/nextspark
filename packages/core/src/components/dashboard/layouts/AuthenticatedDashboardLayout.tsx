@@ -5,7 +5,6 @@ import { loadLoginPage } from '../../../lib/auth/load-login-page'
 import { useAuth } from '../../../hooks/useAuth'
 import { DashboardProviders } from '../../../providers/DashboardProviders'
 import { ThemeArea } from '../../../providers/theme-area'
-import { DashboardTranslationPreloader } from '../../../lib/i18n/DashboardTranslationPreloader'
 import { TranslationDebugger } from '../../../utils/dev/TranslationDebugger'
 import { useEnsureUserMetadata } from '../../../hooks/useEnsureUserMetadata'
 import { useAuthMethodDetector } from '../../../hooks/useAuthMethodDetector'
@@ -34,7 +33,6 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     <>
       {user && (
         <>
-          <DashboardTranslationPreloader />
           <TranslationDebugger />
           <Suspense fallback={null}>
             <AuthMethodDetectorWrapper />

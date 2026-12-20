@@ -270,20 +270,17 @@ border-radius: calc(var(--radius) + 4px);  /* Slightly larger */
 
 ### Custom Spacing
 
-Add custom spacing in `theme.config.ts`:
+Declare the tokens in `styles/globals.css`, in a `:root` rule or in Tailwind's `@theme` block:
 
-```typescript
-styles: {
-  variables: {
-    '--spacing-xs': '0.125rem',
-    '--spacing-sm': '0.25rem',
-    '--spacing-md': '0.5rem',
-    '--spacing-lg': '1rem',
-    '--spacing-xl': '1.5rem',
-    '--spacing-2xl': '2rem'
-  }
+```css
+:root {
+  --spacing-xs: 0.125rem;
+  --spacing-sm: 0.25rem;
+  --spacing-md: 0.5rem;
 }
 ```
+
+(`styles.variables` in `theme.config.ts` does nothing.)
 
 ## Build Process
 
@@ -340,37 +337,34 @@ cd apps/dev && node ../../packages/cli/dist/cli.js prepare
 }
 ```
 
-### components.css
+### Splitting the stylesheet
 
-**Location:** `styles/components.css`
+**Purpose:** Keep component rules in a file of their own.
 
-**Purpose:** Component-specific style additions.
-
-**Example:**
+`styles/globals.css` is the only stylesheet the root layout imports, and `theme.config.ts` loads no other file: there is no `styles.components` (or `styles.variables`) key that does anything. To split your CSS, create the file and `@import` it from `globals.css`, after the Tailwind import, so `@apply` and your tokens are available in it:
 
 ```css
-/**
- * Component-specific styles
- */
+/* styles/globals.css */
+@import "tailwindcss";
+@import "./components.css";
+```
 
-/* Custom button variant */
-.btn-gradient {
+**Example** (`styles/components.css`):
+
+```css
+/* Custom button styles */
+.btn-theme-special {
   @apply bg-gradient-to-r from-primary to-secondary;
   @apply shadow-lg hover:shadow-xl transition-shadow;
-  @apply text-primary-foreground font-semibold;
 }
 
 /* Custom card hover effect */
-.card-hover {
+.card-theme-hover {
   @apply transition-transform hover:scale-105;
-  @apply cursor-pointer;
-}
-
-/* Theme-specific utility */
-.theme-glow {
-  box-shadow: 0 0 20px hsl(var(--primary) / 0.3);
 }
 ```
+
+The imported rules ship in the same stylesheet as `globals.css`, on every page, so keep the file to what the site uses. A `styles/components.css` that `globals.css` does not import is not loaded.
 
 ## Advanced Styling
 

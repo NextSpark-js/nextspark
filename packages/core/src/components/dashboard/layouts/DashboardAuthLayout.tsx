@@ -4,7 +4,6 @@ import { useAuth } from '../../../hooks/useAuth'
 import { loadLoginPage } from '../../../lib/auth/load-login-page'
 import { useEffect, Suspense } from 'react'
 import { DashboardAuthSkeleton } from './DashboardAuthSkeleton'
-import { DashboardTranslationPreloader } from '../../../lib/i18n/DashboardTranslationPreloader'
 import { TranslationDebugger } from '../../../utils/dev/TranslationDebugger'
 import { useEnsureUserMetadata } from '../../../hooks/useEnsureUserMetadata'
 import { useAuthMethodDetector } from '../../../hooks/useAuthMethodDetector'
@@ -48,9 +47,6 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      {/* Preload dashboard translations for smooth navigation UX */}
-      <DashboardTranslationPreloader key="dashboard-translation-preloader" />
-
       {/* Translation debugger (dev only, ?debug-i18n=true) */}
       <TranslationDebugger key="translation-debugger" />
 

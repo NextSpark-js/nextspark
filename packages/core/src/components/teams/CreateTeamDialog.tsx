@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   Dialog,
@@ -14,7 +14,9 @@ import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Label } from '../ui/label'
 import { Textarea } from '../ui/textarea'
-import { useTeams } from '../../hooks/useTeams'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { TeamsAPI } from '../../lib/teams/teams.api'
+import { teamsKeys } from '../../lib/teams/teams.keys'
 import { useTeamContext } from '../../contexts/TeamContext'
 import { toast } from 'sonner'
 
@@ -25,14 +27,30 @@ interface CreateTeamDialogProps {
 
 export function CreateTeamDialog({ open, onOpenChange }: CreateTeamDialogProps) {
   const t = useTranslations('teams')
-  const { createTeamAsync, isCreating } = useTeams()
+  // Only the creation: `useTeams()` also mounted a query of the team list (its own cache, apart from the team
+  // context's) that the create then refetched. The context's `refreshTeams()` below is the one list request.
+  const queryClient = useQueryClient()
+  const { mutateAsync: createTeamAsync, isPending: isCreating } = useMutation({
+    mutationFn: TeamsAPI.createTeam,
+    onSuccess: () => {
+      // lists that nothing has mounted are marked stale, not fetched
+      queryClient.invalidateQueries({ queryKey: teamsKeys.user() })
+      queryClient.invalidateQueries({ queryKey: teamsKeys.admin() })
+    },
+  })
   const { refreshTeams } = useTeamContext()
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
   const [description, setDescription] = useState('')
+  // The slug follows the name until the user types in the slug field
+  const [slugEdited, setSlugEdited] = useState(false)
+  // `isCreating` turns true after the render that follows the first submit: a second click before it is this one
+  const submitting = useRef(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (submitting.current) return
+    submitting.current = true
 
     try {
       await createTeamAsync({
@@ -48,18 +66,24 @@ export function CreateTeamDialog({ open, onOpenChange }: CreateTeamDialogProps) 
       // Reset form
       setName('')
       setSlug('')
+      setSlugEdited(false)
       setDescription('')
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('errors.permissionDenied'))
+      const code = (error as { code?: string })?.code
+      toast.error(code === 'SLUG_EXISTS' ? t('errors.slugExists') : error instanceof Error ? error.message : t('errors.permissionDenied'))
+    } finally {
+      submitting.current = false
     }
   }
 
   // Auto-generate slug from name
   const handleNameChange = (value: string) => {
     setName(value)
-    if (!slug) {
+    if (!slugEdited) {
       setSlug(
         value
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-+|-+$/g, '')
@@ -102,7 +126,7 @@ export function CreateTeamDialog({ open, onOpenChange }: CreateTeamDialogProps) 
                 id="team-slug"
                 name="slug"
                 value={slug}
-                onChange={(e) => setSlug(e.target.value)}
+                onChange={(e) => { setSlug(e.target.value); setSlugEdited(e.target.value !== "") }}
                 placeholder={t('createTeam.slugPlaceholder')}
                 pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
                 required

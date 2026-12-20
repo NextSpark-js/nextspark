@@ -49,11 +49,11 @@ The application uses a robust migration system to manage database schema changes
 ├── 004_api_key.sql                     # API keys table
 ├── 005_api_audit_log.sql               # Audit logging
 ├── ...
-├── 049_oauth_provider.sql              # MCP browser sign-in: OAuth tables and triggers
+├── 052_oauth_provider.sql              # MCP browser sign-in: OAuth tables and triggers
 └── 090_sample_data.sql                 # Sample data (dev only)
 ```
 
-The listing is an excerpt: core ships migrations `001` to `049`, and the sample data as `090`.
+The listing is an excerpt: core ships migrations `001` to `052`, and the sample data as `090` and `091`.
 
 **Theme Migrations:**
 ```text
@@ -102,6 +102,8 @@ Migrations follow a strict naming pattern:
 ### Order of Execution
 
 `db:migrate` runs the migrations of all entities and folders together, ordered by the **number the file name starts with**, then by file name. The number is read as a number, not as text: `151_x.sql` runs before `1001_x.sql`. Text order would put `1001_` first. A file whose name does not start with digits runs after the numbered ones. The order never depends on which entity or folder the file is in, so a migration that needs a table from another entity needs a higher number than the migration that creates it.
+
+After the schema migrations of the project and its plugins, and before the sample data, `db:migrate` runs one more step that is not recorded as run: it brings the policies of `entity_taxonomy_relations`, `pages_metas` and `posts_metas`, and the cleanup function of the taxonomy relations, to what core's `033` and `035` give them when the tables came from an earlier template, and wraps the helper calls of the policies that still have them bare, as `043` does. A new database and an upgraded one end with the same policies, whatever the order the files ran in; see [A new database and an upgraded one](./03-rls-policies.md#a-new-database-and-an-upgraded-one). `--dry-run` lists what it would change in the database as it is now.
 
 **Numbering a project migration:** list the numbers already used in `migrations/` and in every `entities/*/migrations/` (and in the plugins you enable), and take the next one up. The width does not matter (`151`, `0152` and `1001` order as 151, 152 and 1001), but keep one width within a project so file listings stay readable. Core and the project templates use three digits.
 
@@ -283,7 +285,7 @@ pnpm db:migrate --dry-run
 pnpm db:migrate --expect-database app --expect-host db.example.com
 ```
 
-`--dry-run` connects with the same connection a real run would use and prints `Dry run against host H, database D`, then the migrations it would apply, numbered in run order and tagged with where each comes from: core, then the project and plugin files, then the entities, and last the sample data when the run would apply it (`db:seed --dry-run`, or `--sample-data`):
+`--dry-run` connects with the same connection a real run would use and prints `Dry run against host H, database D`, then the migrations it would apply, numbered in run order and tagged with where each comes from: core, then the project and plugin files, then the entities, and last the sample data when the run would apply it (`db:seed --dry-run`):
 
 ```text
 Pending migrations, in the order a real run applies them (3):
@@ -444,13 +446,13 @@ The rule above has a counterpart for work in progress:
 - **Once the file is published** (part of a released version, or applied to a database other people use), it is
   **never edited**. A change is a new migration with the next number.
 
-MCP browser sign-in (#541) followed it: the whole feature is `049_oauth_provider.sql`. The work added no other
+MCP browser sign-in (#541) followed it: the whole feature is `052_oauth_provider.sql`. The work added no other
 migration and changed no existing one, although the file was rewritten several times while the feature was being
 built. From the release that carries it, a change to those tables or triggers is a new migration.
 
-### Migration 049: MCP browser sign-in
+### Migration 052: MCP browser sign-in
 
-`049_oauth_provider.sql` creates what the OAuth 2.1 authorization server of the MCP endpoint needs (see
+`052_oauth_provider.sql` creates what the OAuth 2.1 authorization server of the MCP endpoint needs (see
 [MCP server](../05-api/20-mcp-server.md)). It runs on every project, with the feature on or off; while it is off
 the app neither reads nor writes these tables (its three triggers on `account`, `users` and `team_members` run
 all the same, and write at most one row of `oauthRevocation` per user).

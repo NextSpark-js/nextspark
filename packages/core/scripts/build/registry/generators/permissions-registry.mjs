@@ -91,6 +91,21 @@ export function computeTeamRoleConfig({ rolesConfig = null, teamRolesConfig = nu
 }
 
 /**
+ * The English text of an entity permission whose config gives none (#553). The Team Roles matrix recognizes this text
+ * and writes it in the interface language from the catalog, so a test keeps its copy
+ * (`lib/permissions/permission-texts.ts`) equal to this one.
+ *
+ * @param {string} action
+ * @param {string} displayName
+ */
+export function defaultEntityPermissionTexts(action, displayName) {
+  return {
+    label: `${action.charAt(0).toUpperCase() + action.slice(1)} ${displayName}`,
+    description: `Can ${action} ${displayName.toLowerCase()}`,
+  }
+}
+
+/**
  * Generate pre-computed permissions registry
  * Merges core permissions + theme permissions + entity permissions at build time
  *
@@ -194,10 +209,11 @@ export async function generatePermissionsRegistry(permissionsConfig, entities, c
       const displayName = matchingEntity?.displayName || entitySlug.charAt(0).toUpperCase() + entitySlug.slice(1)
 
       for (const action of actions) {
+        const defaults = defaultEntityPermissionTexts(action.action, displayName)
         entityPermissions.push({
           id: `${entitySlug}.${action.action}`,
-          label: action.label || `${action.action.charAt(0).toUpperCase() + action.action.slice(1)} ${displayName}`,
-          description: action.description || `${action.action} permission for ${displayName}`,
+          label: action.label || defaults.label,
+          description: action.description || defaults.description,
           category: displayName,
           roles: action.roles || ['owner', 'admin'],
           dangerous: action.dangerous || false,
@@ -300,8 +316,21 @@ ${imports.join('\n')}
 // BUILD-TIME CONSTANTS
 // ============================================================================
 
-// Entity permissions (from permissions.config.ts -> entities)
-const ENTITY_PERMISSIONS = ${JSON.stringify(entityPermissions, null, 2)} as unknown as ResolvedPermission[]
+// Entity permissions (from permissions.config.ts -> entities). The config object already ships with this module, so the
+// list is derived from it here instead of being written out a second time with its texts (one copy per entity action).
+const ENTITY_DISPLAY_NAMES: Record<string, string> = ${JSON.stringify(Object.fromEntries([...processedEntities].map(slug => [slug, entities.find(e => e.name === slug)?.displayName || slug.charAt(0).toUpperCase() + slug.slice(1)])))}
+const ENTITY_PERMISSIONS: ResolvedPermission[] = ${hasThemeConfig ? `Object.keys(ENTITY_DISPLAY_NAMES).flatMap((slug) => {
+  const name = ENTITY_DISPLAY_NAMES[slug]
+  return ((PERMISSIONS_CONFIG_OVERRIDES.entities as Record<string, Array<{ action: string; label?: string; description?: string; roles?: string[]; dangerous?: boolean }>>)[slug] ?? []).map((a) => ({
+    id: \`\${slug}.\${a.action}\`,
+    label: a.label || \`\${a.action.charAt(0).toUpperCase() + a.action.slice(1)} \${name}\`,
+    description: a.description || \`Can \${a.action} \${name.toLowerCase()}\`,
+    category: name,
+    roles: a.roles || ['owner', 'admin'],
+    dangerous: a.dangerous || false,
+    source: 'theme',
+  })) as unknown as ResolvedPermission[]
+})` : '[]'}
 
 // Team permissions (from permissions.config.ts -> teams)
 const TEAM_PERMISSIONS = ${JSON.stringify(teamPermissions, null, 2)} as unknown as ResolvedPermission[]

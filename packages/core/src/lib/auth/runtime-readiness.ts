@@ -5,6 +5,7 @@ import { isDemoMode } from '../demo/mode'
 import type { AuthConfig, AuthLoginMethod, SocialLoginMethod } from '../config/types'
 import { SOCIAL_PROVIDER_LABELS, isPasswordLoginEnabled, isSocialLoginMethod } from './auth-methods'
 import { warnClientIpSourceAtStartup } from '../api/client-ip'
+import { warnRateLimitStoreAtStartup } from '../rate-limit-redis'
 import { warnSampleAccountsAtStartup } from './sample-accounts'
 import { isAppleSigningKey } from './apple-key'
 import {
@@ -100,6 +101,7 @@ export const SAMPLE_ACCOUNTS_CHECK_WAIT_MS = 3_000
 export async function logAuthReadinessAtStartup(options: RuntimeAuthReadinessOptions = {}): Promise<void> {
   // The startup hook every project's instrumentation already calls, so the client address warning rides on it
   warnClientIpSourceAtStartup(options.env ?? process.env)
+  warnRateLimitStoreAtStartup(options.env ?? process.env)
   const sampleAccountsCheck = warnSampleAccountsAtStartup(options.env ?? process.env)
   logLoginReadiness(options)
   let timer: ReturnType<typeof setTimeout> | undefined

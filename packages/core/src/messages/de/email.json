@@ -65,6 +65,12 @@
     "helpInstructions": "Kopieren Sie diesen Link und fügen Sie ihn in Ihren Browser ein:",
     "copyright": "© {year} {appName}. Alle Rechte vorbehalten.",
     "footerSentTo": "Diese Einladung wurde an {inviteeEmail} gesendet.",
-    "footerUnexpected": "Wenn Sie diese Einladung nicht erwartet haben, können Sie diese E-Mail ignorieren."
+    "footerUnexpected": "Wenn Sie diese Einladung nicht erwartet haben, können Sie diese E-Mail ignorieren.",
+    "roles": {
+      "owner": "Eigentümer",
+      "admin": "Administrator",
+      "member": "Mitglied",
+      "viewer": "Betrachter"
+    }
   }
 }

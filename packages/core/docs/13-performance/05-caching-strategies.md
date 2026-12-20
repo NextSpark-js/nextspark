@@ -890,6 +890,41 @@ console.log('Cache hit rate:',
 
 ---
 
+## A cached read of a project that builds without a database
+
+A page that reads the database while `next build` prerenders it fails the build when the database is not there yet (a Docker image, a CI job, a deploy that migrates after building). Core's archive pages handle it; a project's own cached read (a home page, a list, a feed) needs two calls from `@nextsparkjs/core/lib/build-phase-read`, and **both are required**:
+
+- `deferWhileBuilding(error)` in the `catch` of the `'use cache'` function. A throw inside a cached function fails the build whatever the caller does. While building, it answers a marker that expires at once (so it is never cached); anywhere else it rethrows the error.
+- `readOrDefer(route, read)` in the code that calls the cached function, outside any `'use cache'` function. It prints one warning naming the route and the cause, and leaves the page for request time. At request time an error is still an error.
+
+```ts
+// lib/latest-posts.ts
+import { cacheLife, cacheTag } from 'next/cache'
+import { deferWhileBuilding, readOrDefer, type DeferredRead } from '@nextsparkjs/core/lib/build-phase-read'
+import { query } from '@nextsparkjs/core/lib/db'
+
+async function readLatestPosts(): Promise<Post[] | DeferredRead> {
+  'use cache'
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 })
+  cacheTag('entity:posts')
+  try {
+    const { rows } = await query('select id, title, slug from posts where status = $1 order by "createdAt" desc limit 10', ['published'])
+    return rows
+  } catch (error) {
+    return deferWhileBuilding(error)
+  }
+}
+
+// In the page or component (not in a 'use cache' function)
+export async function latestPosts() {
+  return (await readOrDefer<Post[]>('/', readLatestPosts)) ?? []
+}
+```
+
+The signatures are `deferWhileBuilding(error: unknown): DeferredRead` and `readOrDefer<T>(route: string, read: () => Promise<T | DeferredRead | null>): Promise<T | null>`.
+
+**What a project that always builds without a database gets** (for example in Docker): the pages that read are rendered on each visit, not at build time. On the default host the read behind them is cached (one query per page and process until it expires or a write), but a CDN cannot cache the page. With `cacheComponents: false` (ISR) the page is dynamic, so every request queries, until a build that has a database. Build with the database wherever you can: the warning `the data could not be read while building` in a build log that had one means a read is failing.
+
 ## Next Steps
 
 - **Implement caching:** Start with TanStack Query for user data

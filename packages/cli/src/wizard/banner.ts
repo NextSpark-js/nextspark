@@ -54,7 +54,8 @@ const BANNER = `
  */
 export function showBanner(): void {
   const version = getCliVersion()
-  console.log(chalk.cyan(BANNER))
+  // One call per line: the output guard escapes a newline inside a call, as it would one in a file name (#648)
+  for (const line of BANNER.split('\n')) console.log(chalk.cyan(line))
   console.log(chalk.bold.white('  Welcome to NextSpark - The Complete SaaS Framework for Next.js'))
   console.log(chalk.gray(`  Version ${version} - Create production-ready SaaS applications in minutes\n`))
   console.log(chalk.gray('  ' + '='.repeat(60) + '\n'))

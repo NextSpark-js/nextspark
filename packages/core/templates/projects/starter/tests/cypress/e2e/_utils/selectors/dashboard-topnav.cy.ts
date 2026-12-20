@@ -28,6 +28,7 @@
 
 import { DashboardPOM } from '../../../src/features/DashboardPOM'
 import { loginAsDefaultDeveloper } from '../../../src/session-helpers'
+import { itWithTopbar } from '../../../src/project-content'
 
 describe('Dashboard Topnav Selectors Validation', { tags: ['@ui-selectors', '@dashboard', '@topnav'] }, () => {
   const dashboard = DashboardPOM.create()
@@ -51,7 +52,7 @@ describe('Dashboard Topnav Selectors Validation', { tags: ['@ui-selectors', '@da
       cy.get(dashboard.selectors.topnavActions).should('exist')
     })
 
-    it('should find topnav search container', () => {
+    itWithTopbar('search')('should find topnav search container', () => {
       cy.get(dashboard.selectors.topnavSearchContainer).should('exist')
     })
   })
@@ -64,15 +65,11 @@ describe('Dashboard Topnav Selectors Validation', { tags: ['@ui-selectors', '@da
       cy.get(dashboard.selectors.topnavSidebarToggle).should('exist')
     })
 
-    it('should find notifications trigger', () => {
-      cy.get(dashboard.selectors.topnavNotificationsTrigger).should('exist')
-    })
-
-    it('should find help button', () => {
+    itWithTopbar('support')('should find help button', () => {
       cy.get(dashboard.selectors.topnavHelp).should('exist')
     })
 
-    it('should find theme toggle button', () => {
+    itWithTopbar('themeToggle')('should find theme toggle button', () => {
       cy.get(dashboard.selectors.topnavThemeToggle).should('exist')
     })
   })
@@ -82,12 +79,12 @@ describe('Dashboard Topnav Selectors Validation', { tags: ['@ui-selectors', '@da
   // NOTE: Developer user has access (showToDevelopers: true by default)
   // ============================================
   describe('SEL_TNAV_003: Topnav Admin Links', { tags: '@SEL_TNAV_003' }, () => {
-    it('should find superadmin link (developer sees with showToDevelopers)', () => {
+    itWithTopbar('superadminAccess')('should find superadmin link (developer sees with showToDevelopers)', () => {
       // Config: superadminAccess.enabled && (isSuperAdmin || (isDeveloper && showToDevelopers))
       cy.get(dashboard.selectors.topnavSuperadmin).should('exist')
     })
 
-    it('should find devtools link (developer role)', () => {
+    itWithTopbar('devtoolsAccess')('should find devtools link (developer role)', () => {
       // Config: devtoolsAccess.enabled && isDeveloper
       cy.get(dashboard.selectors.topnavDevtools).should('exist')
     })
@@ -140,8 +137,8 @@ describe('Dashboard Topnav Selectors Validation', { tags: ['@ui-selectors', '@da
 
     it.skip('should find quick create link for entity when opened (requires entity with create permission)', () => {
       cy.get(dashboard.selectors.topnavQuickCreateTrigger).click()
-      // Test with 'customers' entity (common in default theme)
-      cy.get(dashboard.selectors.topnavQuickCreateLink('customers')).should('exist')
+      // the starter's own entity
+      cy.get(dashboard.selectors.topnavQuickCreateLink('tasks')).should('exist')
     })
   })
 

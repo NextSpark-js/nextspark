@@ -60,6 +60,7 @@ const KEY_LIMIT = 1000
 const keysByHash = new Map<string, { id: string; userId: string }>()
 beforeEach(() => {
   ;(queryOne as unknown as jest.Mock).mockImplementation(async (sql: unknown, params: unknown) => {
+    if (String(sql).includes('FROM "api_key" k')) return { status: 'active', role: 'member' }
     if (!String(sql).includes('WHERE "keyHash"')) return null
     const row = keysByHash.get((params as string[])[0])
     return row ? { ...row, scopes: ['users:read'], status: 'active', expiresAt: null, failedAttempts: 0, lockedUntil: null } : null

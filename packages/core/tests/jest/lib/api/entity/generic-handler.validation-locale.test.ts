@@ -187,4 +187,23 @@ describe('generic routes - validation locale', () => {
     ;(resolveEntityFromUrl as jest.Mock).mockResolvedValue({ entityName: 'items', entityConfig: own, isValidEntity: true })
     expect(await createMessage({})).toBe('Falta Title')
   })
+
+  test('the validation logs of a create and an update carry the field errors, not the request body', async () => {
+    const MARKER = 'body-marker-7f3a'
+    const previous = process.env.NEXTSPARK_DEBUG
+    process.env.NEXTSPARK_DEBUG = 'true' // the update log is debug-only: switch it on so it is checked too
+    mockGetApplicationConfig.mockResolvedValue({ api: {} })
+    const body = { title: '', note: MARKER }
+    try {
+      expect((await handleGenericCreate({ ...request(), json: async () => body })).status).toBe(400)
+      expect((await handleGenericUpdate({ ...request(), json: async () => body, method: 'PATCH' }, { params: Promise.resolve({ entity: 'items', id: 'item-1' }) })).status).toBe(400)
+    } finally {
+      if (previous === undefined) delete process.env.NEXTSPARK_DEBUG
+      else process.env.NEXTSPARK_DEBUG = previous
+    }
+    const logged = [...(console.error as jest.Mock).mock.calls, ...(console.log as jest.Mock).mock.calls]
+    const validation = logged.filter(call => String(call[0]).includes('Validation failed'))
+    expect(validation).toHaveLength(2)
+    expect(JSON.stringify(logged)).not.toContain(MARKER)
+  })
 })

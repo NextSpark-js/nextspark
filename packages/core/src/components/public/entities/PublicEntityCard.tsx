@@ -5,26 +5,31 @@
  * Focuses on clean, website-friendly presentation.
  */
 
-'use client'
-
-import { useTranslations, useLocale } from 'next-intl'
 import React from 'react'
 import Link from 'next/link'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../ui/card'
 import { Badge } from '../../ui/badge'
 import { CalendarDays, Eye } from 'lucide-react'
 import type { EntityConfig, EntityField } from '../../../lib/entities/types'
+import { hasPublicItemPage } from '../../../lib/entities/public-item-page'
 
 interface PublicEntityCardProps {
   entityConfig: EntityConfig | null
   entitySlug: string
+  /** Where the entity's items are served (`/blog`; '' at the site root); `/<entity>` when not given (#573). */
+  basePath?: string
   data: Record<string, unknown>
   className?: string
+  /** The entity's singular name in the page's locale (#702); the config's name, else the slug, when not given. */
+  entityName?: string
+  /** The locale dates and numbers are written in (the page's, from `getPublicLocale()`). */
+  locale: string
+  /** The `public.entities` translator of the page (`getPublicTranslations('public.entities')`). */
+  text: (key: string, values?: Record<string, string | number>) => string
 }
 
-export function PublicEntityCard({ entityConfig, entitySlug, data, className }: PublicEntityCardProps) {
-  const text = useTranslations('public.entities')
-  const locale = useLocale()
+/** A server component (#724): the card is in the page's HTML and ships no JavaScript of its own. */
+export function PublicEntityCard({ entityConfig, entitySlug, basePath, data, className, entityName, locale, text }: PublicEntityCardProps) {
   const entityId = data.id as string
 
   // Use entityConfig if available, otherwise use fallback logic
@@ -64,18 +69,20 @@ export function PublicEntityCard({ entityConfig, entitySlug, data, className }: 
     entityDisplayName = entitySlug.charAt(0).toUpperCase() + entitySlug.slice(1)
   }
 
-  const createdAt = data.createdAt as string
+  if (entityName) entityDisplayName = entityName
 
-  // Format date
-  const formatDate = (dateString: string) => {
+  const createdAt = data.createdAt as string | Date | undefined
+
+  // Format date (the server read gives a Date, JSON a string)
+  const formatDate = (value: string | Date) => {
     try {
-      return new Date(dateString).toLocaleDateString(locale, {
+      return new Date(value).toLocaleDateString(locale, {
         year: 'numeric',
         month: 'short',
         day: 'numeric'
       })
     } catch {
-      return dateString
+      return String(value)
     }
   }
 
@@ -86,7 +93,7 @@ export function PublicEntityCard({ entityConfig, entitySlug, data, className }: 
     switch (field.type) {
       case 'date':
       case 'datetime':
-        return formatDate(value as string)
+        return formatDate(value as string | Date)
       case 'boolean':
         return value ? text('yes') : text('no')
       case 'number':
@@ -100,13 +107,19 @@ export function PublicEntityCard({ entityConfig, entitySlug, data, className }: 
     }
   }
 
+  // A card is a link only where the item has a page: the URL of an entity without one answers 404. Without its config the card keeps the link.
+  const linked = !entityConfig || hasPublicItemPage(entityConfig)
+  const Wrapper = ({ children }: { children: React.ReactNode }) =>
+    linked ? <Link href={`${basePath ?? `/${entitySlug}`}/${data.slug || entityId}`} className="block">{children}</Link> : <div>{children}</div>
+  const hover = linked ? 'group-hover:text-primary transition-colors' : ''
+
   return (
-    <Card className={`group hover:shadow-lg transition-all duration-200 ${className}`}>
-      <Link href={`/${entitySlug}/${entityId}`} className="block">
+    <Card className={`${linked ? 'group hover:shadow-lg transition-all duration-200' : ''} ${className}`}>
+      <Wrapper>
         <CardHeader className="pb-3">
           <div className="flex items-start justify-between">
             <div className="flex-1">
-              <CardTitle className="text-lg font-semibold group-hover:text-primary transition-colors line-clamp-2">
+              <CardTitle className={`text-lg font-semibold ${hover} line-clamp-2`}>
                 {title}
               </CardTitle>
               {description && (
@@ -115,7 +128,7 @@ export function PublicEntityCard({ entityConfig, entitySlug, data, className }: 
                 </CardDescription>
               )}
             </div>
-            <Eye className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors ml-2 flex-shrink-0" />
+            {linked && <Eye className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors ml-2 flex-shrink-0" />}
           </div>
         </CardHeader>
         
@@ -150,7 +163,7 @@ export function PublicEntityCard({ entityConfig, entitySlug, data, className }: 
             </Badge>
           </div>
         </CardContent>
-      </Link>
+      </Wrapper>
     </Card>
   )
 }

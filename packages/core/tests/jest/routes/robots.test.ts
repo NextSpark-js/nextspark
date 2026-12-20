@@ -31,13 +31,13 @@ afterEach(() => {
 describe('robots', () => {
   it('allows the public pages, disallows the authenticated areas and the API, and advertises the sitemap', () => {
     expect(robots()).toEqual({
-      rules: { userAgent: '*', allow: '/', disallow: DISALLOWED },
+      rules: { userAgent: '*', allow: ['/', '/api/v1/media/files/'], disallow: DISALLOWED },
       sitemap: 'https://example.com/sitemap.xml',
     })
   })
 
   it('leaves the sitemap line out when the sitemap is off', () => {
-    expect(createRobotsRoute({ sitemap: false })()).toEqual({ rules: { userAgent: '*', allow: '/', disallow: DISALLOWED } })
+    expect(createRobotsRoute({ sitemap: false })()).toEqual({ rules: { userAgent: '*', allow: ['/', '/api/v1/media/files/'], disallow: DISALLOWED } })
   })
 
   it('advertises the preview deployment URL when the variable is not set (#349)', () => {
@@ -55,7 +55,7 @@ describe('robots', () => {
   it('follows the base path', () => {
     process.env.__NEXT_ROUTER_BASEPATH = '/app'
     expect(robots()).toEqual({
-      rules: { userAgent: '*', allow: '/app', disallow: blocked('/app') },
+      rules: { userAgent: '*', allow: ['/app', '/app/api/v1/media/files/'], disallow: blocked('/app') },
       sitemap: 'https://example.com/app/sitemap.xml',
     })
   })
@@ -65,6 +65,7 @@ describe('robots', () => {
       [
         'User-Agent: *',
         'Allow: /',
+        'Allow: /api/v1/media/files/',
         ...DISALLOWED.map(path => `Disallow: ${path}`),
         '',
         'Sitemap: https://example.com/sitemap.xml',
@@ -77,6 +78,8 @@ describe('robots', () => {
     for (const url of ['/api', '/api/v1/x', '/api?x=1', '/dashboard', '/dashboard/teams', '/dashboard?tab=1', '/superadmin', '/devtools?x']) {
       expect(isBlocked(url)).toBe(true)
     }
+    // an upload served by the local media driver stays crawlable: the longer Allow beats Disallow /api/ (#725)
+    expect(robots().rules).toMatchObject({ allow: expect.arrayContaining(['/api/v1/media/files/']) })
     for (const url of ['/', '/apiary', '/dashboards-guide', '/support', '/blog/api']) expect(isBlocked(url)).toBe(false)
   })
 })

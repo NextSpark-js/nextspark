@@ -8,7 +8,7 @@
 import { TeamService } from '@/core/lib/services/team.service'
 import { queryOneWithRLS, queryWithRLS, getServiceTransactionClient } from '@/core/lib/db'
 import type { Team } from '@/core/lib/teams/types'
-import { TEAMS_CONFIG } from '@/core/lib/config'
+import { TEAMS_CONFIG, I18N_CONFIG } from '@/core/lib/config'
 
 // Mock database functions
 jest.mock('@/core/lib/scheduled-actions/scheduler', () => ({ scheduleAction: jest.fn().mockResolvedValue('action-1') }))
@@ -258,6 +258,20 @@ describe('TeamService', () => {
       expect(result).toEqual(mockTeam)
       expect(mockTx.query).toHaveBeenCalledTimes(2) // Add member + create subscription
       expect(mockTx.commit).toHaveBeenCalled()
+    })
+
+    it('names the personal team in the default language of the project (#649)', async () => {
+      const replaced = jest.replaceProperty(I18N_CONFIG, 'defaultLocale', 'es')
+      mockQueryOneWithRLS.mockResolvedValue({ id: 'user-123', email: 'test@test.com', name: 'Ada' })
+      mockTx.queryOne.mockReset()
+      mockTx.queryOne.mockResolvedValue(mockTeam)
+      try {
+        await TeamService.create('user-123')
+      } finally {
+        replaced.restore()
+      }
+      const insert = mockTx.queryOne.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO "teams"'))
+      expect((insert?.[1] as string[])[0]).toBe('Equipo de Ada')
     })
 
     describe('slug', () => {

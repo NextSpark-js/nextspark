@@ -12,14 +12,6 @@ import {
   TableRow,
 } from '../../ui/table';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '../../ui/dropdown-menu';
-import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -30,18 +22,7 @@ import {
 import { Button } from '../../ui/button';
 import { Badge } from '../../ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '../../ui/avatar';
-import { 
-  MoreHorizontal, 
-  Shield, 
-  Mail, 
-  Calendar,
-  Eye,
-  Settings,
-  AlertTriangle,
-  Ban,
-  Trash2,
-  UserMinus
-} from "lucide-react";
+import { Shield, Mail, Calendar, AlertTriangle } from "lucide-react";
 import { useRoleTranslations } from '../../../lib/role-helpers';
 import { useCommonText } from '../../../lib/i18n/common-text';
 import { formatLocaleDate } from '../../../lib/i18n/format';
@@ -51,6 +32,8 @@ import { useToast } from '../../../hooks/useToast';
 import { withBasePath } from '../../../lib/base-path';
 import { canActOnUser } from '../../../lib/auth/assignable-roles';
 import { actionErrorMessage } from './action-error';
+import { LazyMenu, lazyMenu } from './LazyMenu';
+import type { SuperAdminActionsMenuProps } from './SuperAdminActionsMenu';
 import type { UserRole } from '../../../types/user.types';
 
 interface SuperAdmin {
@@ -73,6 +56,11 @@ interface SuperAdminsTableProps {
 }
 
 type ActionType = 'demote' | 'suspend' | 'delete';
+
+// The row menus load their dropdown on demand (#589)
+const superAdminMenu = lazyMenu<SuperAdminActionsMenuProps>(() => import('./SuperAdminActionsMenu').then((m) => m.SuperAdminActionsMenu));
+/** Loads the row menus' dropdown (the tests start with it loaded). */
+export const preloadSuperAdminMenu = superAdminMenu.load;
 
 /**
  * SuperAdmins Table Component
@@ -251,50 +239,11 @@ export function SuperAdminsTable({
 
                 {/* Actions */}
                 <TableCell className="text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                        <span className="sr-only">{openMenuText}</span>
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>{t('actions.adminActions')}</DropdownMenuLabel>
-                      <DropdownMenuItem 
-                        className="cursor-pointer"
-                      >
-                        <Eye className="mr-2 h-4 w-4" />
-                        {t('actions.viewProfile')}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="cursor-pointer">
-                        <Settings className="mr-2 h-4 w-4" />
-                        {t('actions.adminSettings')}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="cursor-pointer">
-                        <Mail className="mr-2 h-4 w-4" />
-                        {t('actions.sendMessage')}
-                      </DropdownMenuItem>
-                      
-                      {/* Only a developer acts on a superadmin, and nobody on their own account */}
-                      {!isCurrentUser && canActOnUser(viewerRole, admin.role) && (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem className="cursor-pointer text-orange-600" onClick={() => setPending({ type: 'demote', admin })}>
-                            <UserMinus className="mr-2 h-4 w-4" />
-                            {t('actions.demoteToMember')}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="cursor-pointer text-yellow-600" onClick={() => setPending({ type: 'suspend', admin })}>
-                            <Ban className="mr-2 h-4 w-4" />
-                            {t('actions.suspendUser')}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="cursor-pointer text-destructive" onClick={() => setPending({ type: 'delete', admin })}>
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            {t('actions.deleteUser')}
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <LazyMenu
+                    menu={superAdminMenu}
+                    props={{ canAct: !isCurrentUser && canActOnUser(viewerRole, admin.role), onPick: (type: ActionType) => setPending({ type, admin }) }}
+                    label={openMenuText}
+                  />
                 </TableCell>
               </TableRow>
             );

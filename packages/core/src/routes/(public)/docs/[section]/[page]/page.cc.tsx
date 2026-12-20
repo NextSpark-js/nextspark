@@ -18,9 +18,19 @@ import { DocsBreadcrumbs } from '@nextsparkjs/core/components/docs/docs-breadcru
 import { DocsContent } from '@nextsparkjs/core/components/docs/docs-content'
 import { sel } from '@nextsparkjs/core/selectors/public'
 import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
+import { renderInPlace } from '@nextsparkjs/core/lib/render-in-place'
+import { APP_CONFIG_MERGED } from '@nextsparkjs/core/lib/config/config-sync'
 import { resolveRegistryDoc } from '@nextsparkjs/core/lib/docs/registry-doc'
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
+import { docDescription, docImage } from '@nextsparkjs/core/lib/docs/page-meta'
+import { titleHeadingId } from '@nextsparkjs/core/lib/docs/heading-ids'
 import type { Metadata } from 'next'
+
+// With `publicArchivesInPlace: true` in app.config.ts the page renders in its place in the HTML: the layouts put no boundary around
+// it, so a document over 12.8 kB is not moved into a hidden segment. It reads no request data: its params are the
+// generateStaticParams below, its text the document. Off by default for the reason the option is: a `(public)` layout that reads
+// cookies or headers, or renders a client component that waits for the browser, needs the boundary and stops compiling without it.
+if (APP_CONFIG_MERGED.publicArchivesInPlace === true) renderInPlace('/docs/[section]/[page]')
 
 interface DocsPageProps {
   params: Promise<{
@@ -56,8 +66,8 @@ async function loadDoc(sectionSlug: string, pageSlug: string) {
   const doc = resolveRegistryDoc(DOCS_REGISTRY.public, 'public', sectionSlug, pageSlug)
   if (!doc) return null
 
-  const { metadata, html } = await parseMarkdownFile(doc.filePath)
-  return { sectionTitle: doc.sectionTitle, metadata, html }
+  const { metadata, html, summary } = await parseMarkdownFile(doc.filePath)
+  return { sectionTitle: doc.sectionTitle, metadata, html, summary }
 }
 
 export async function generateMetadata({ params }: DocsPageProps): Promise<Metadata> {
@@ -69,8 +79,9 @@ export async function generateMetadata({ params }: DocsPageProps): Promise<Metad
 
   return pageMetadata({
     title: tIndex('pageTitle', { title: doc.metadata.title }),
-    description: doc.metadata.description || tIndex('pageDescription', { title: doc.metadata.title }),
-    path: `/docs/${sectionSlug}/${pageSlug}`
+    description: docDescription(doc.metadata, doc.summary, tIndex('pageDescription', { title: doc.metadata.title })),
+    path: `/docs/${sectionSlug}/${pageSlug}`,
+    image: docImage(doc.metadata)
   })
 }
 
@@ -95,7 +106,7 @@ export default async function DocsPage({ params }: DocsPageProps) {
       />
 
       <article className="mt-8 prose prose-slate dark:prose-invert max-w-none">
-        <h1 className="text-4xl font-bold mb-2">{metadata.title}</h1>
+        <h1 id={titleHeadingId(metadata.title)} className="text-4xl font-bold mb-2">{metadata.title}</h1>
         {metadata.description && (
           <p className="text-xl text-muted-foreground mb-8">{metadata.description}</p>
         )}

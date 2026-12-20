@@ -12,55 +12,89 @@
     "publishedOn": "Publicado el",
     "readMore": "Leer más",
     "backToHome": "Volver al Inicio",
-    "backToPosts": "Volver a Posts",
-    "noPosts": "Aún no hay posts",
+    "backToPosts": "Volver a Publicaciones",
+    "noPosts": "Aún no hay publicaciones",
     "noPostsDescription": "Vuelve pronto para ver nuevo contenido.",
-
     "publicFeed": {
       "title": "Últimas Historias",
       "subtitle": "Pensamientos, historias e ideas de nuestra comunidad de escritores",
-      "recentPosts": "Posts Recientes",
+      "recentPosts": "Publicaciones Recientes",
       "loadMore": "Cargar Más",
-      "noResults": "No se encontraron posts",
-      "filterByCategory": "Filtrar por Categoría"
+      "noResults": "No se encontraron publicaciones",
+      "filterByCategory": "Filtrar por Categoría",
+      "pagination": "Páginas de publicaciones",
+      "newer": "Publicaciones más nuevas",
+      "older": "Publicaciones más antiguas",
+      "pageOf": "Página {page} de {last}",
+      "page": "Página {page}"
     },
-
     "newsletter": {
       "title": "Mantente informado",
       "description": "Suscríbete para recibir notificaciones cuando se publiquen nuevos artículos. Sin spam, cancela cuando quieras.",
       "placeholder": "tu@email.com",
       "subscribe": "Suscribirse"
     },
-
+    "footer": {
+      "description": "Pensamientos, historias e ideas sobre tecnología, la vida y todo lo que hay en medio.",
+      "quickLinks": "Enlaces rápidos",
+      "home": "Inicio",
+      "allPosts": "Todas las publicaciones",
+      "dashboard": "Panel",
+      "connect": "Conecta",
+      "rights": "Todos los derechos reservados.",
+      "madeWith": "Hecho con",
+      "by": "por"
+    },
+    "authors": {
+      "loading": "Cargando autores...",
+      "title": "Nuestros Autores",
+      "subtitle": "Conoce a las personas que comparten sus historias, ideas y experiencia en nuestra plataforma.",
+      "empty": "No se encontraron autores.",
+      "post": "publicación",
+      "posts": "publicaciones"
+    },
     "author": {
+      "loading": "Cargando perfil del autor...",
       "profileTitle": "Perfil de {name}",
-      "postsCount": "{count} posts publicados",
-      "postsCountSingular": "{count} post publicado",
-      "viewAllPosts": "Ver todos los posts",
+      "postsCount": "{count} publicaciones",
+      "postsCountSingular": "{count} publicación",
+      "viewAllPosts": "Ver todas las publicaciones",
       "followOn": "Seguir en {platform}",
       "visitWebsite": "Visitar sitio web",
       "moreFrom": "Más de {name}",
       "notFound": "Autor no encontrado",
-      "notFoundDescription": "El autor que buscas no existe."
+      "notFoundDescription": "El autor que buscas no existe.",
+      "postsBy": "Publicaciones de {name}",
+      "noPosts": "Aún no hay publicaciones."
     },
-
+    "post": {
+      "backToBlog": "Volver al Blog",
+      "backToAll": "Volver a todas las publicaciones",
+      "share": "Compartir",
+      "save": "Guardar",
+      "moreArticles": "Más artículos",
+      "related": "También te puede interesar"
+    },
     "category": {
-      "title": "Posts en {category}",
-      "noResults": "Aún no hay posts en esta categoría"
+      "title": "Publicaciones en {category}",
+      "noResults": "Aún no hay publicaciones en esta categoría",
+      "notFound": "Categoría no encontrada"
     },
-
+    "tag": {
+      "title": "Publicaciones con la etiqueta {tag}",
+      "notFound": "Etiqueta no encontrada"
+    },
     "dashboard": {
-      "myPosts": "Mis Posts",
-      "newPost": "Nuevo Post",
+      "myPosts": "Mis Publicaciones",
+      "newPost": "Nueva Publicación",
       "editProfile": "Editar Perfil",
       "publishPost": "Publicar",
       "unpublishPost": "Despublicar",
-      "confirmPublish": "¿Estás seguro de que quieres publicar este post?",
-      "confirmUnpublish": "¿Estás seguro de que quieres despublicar este post?",
+      "confirmPublish": "¿Estás seguro de que quieres publicarla?",
+      "confirmUnpublish": "¿Estás seguro de que quieres despublicarla?",
       "statusDraft": "Borrador",
       "statusPublished": "Publicado"
     },
-
     "profile": {
       "username": "Nombre de usuario",
       "usernameHint": "Esta será tu URL de perfil público: /author/{username}",
@@ -73,31 +107,26 @@
       "saveProfile": "Guardar Perfil",
       "profileUpdated": "Perfil actualizado exitosamente"
     },
-
-
     "quickActions": {
-      "writePost": "Escribir un nuevo post"
+      "writePost": "Escribir una nueva publicación"
     },
-
     "categories": {
       "all": "Todas las Categorías",
       "uncategorized": "Sin categoría"
     },
-
     "search": {
-      "placeholder": "Buscar posts...",
-      "noResults": "No se encontraron posts",
+      "placeholder": "Buscar publicaciones...",
+      "noResults": "No se encontraron publicaciones",
       "resultsFor": "Resultados para"
     },
-
     "pagination": {
       "previous": "Anterior",
       "next": "Siguiente",
       "page": "Página"
     },
-
     "meta": {
       "minRead": "min de lectura",
+      "anonymous": "Anónimo",
       "draft": "Borrador",
       "scheduled": "Programado para"
     }

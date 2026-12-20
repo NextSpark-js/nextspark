@@ -26,6 +26,35 @@
 
 import { AuthPOM } from '../../../src/core/AuthPOM'
 
+/**
+ * What the auth screens render depends on the project's sign-in methods and on the environment. The expectation comes
+ * from the server's own answer about them (`/api/auth/readiness`: the methods it validated, whether it can recover a
+ * password, whether this is a demo) and from the kind of build, never from the element under test: a test whose
+ * screen the configuration does not give is skipped, and one the configuration does give fails if its element is
+ * missing (#662).
+ *
+ * Demo mode shows the email and password form with the sample accounts: no sign-up link, no password reset. DevKeyring
+ * is a development-only panel; against a production build run with `CYPRESS_PRODUCTION_BUILD=true` (`pnpm
+ * cy:run:prod` sets it). The registration mode is the starter's `open`.
+ */
+type Readiness = { availableMethods: string[]; capabilities: { passwordRecovery: boolean }; demoAccounts?: unknown[] }
+const production = String(Cypress.env('PRODUCTION_BUILD')) === 'true'
+const rules = {
+  google: (r: Readiness) => r.availableMethods.includes('google'),
+  // the DevKeyring autofills a password, so a development build has the password form under any method
+  passwordForm: (r: Readiness) => r.availableMethods.includes('email-password') || !production,
+  signup: (r: Readiness) => !r.demoAccounts && r.availableMethods.includes('email-password'),
+  forgotPasswordLink: (r: Readiness) => !r.demoAccounts && (r.availableMethods.includes('email-password') || !production),
+  passwordRecovery: (r: Readiness) => r.capabilities.passwordRecovery,
+  devKeyring: () => !production,
+}
+const settled = (readiness: string) => cy.get(`[data-cy="${readiness}"]`, { timeout: 15000 }).should('not.exist')
+const requires = (test: Mocha.Context, applies: (readiness: Readiness) => boolean) => {
+  cy.request('/api/auth/readiness').its('body').then((readiness: Readiness) => {
+    if (!applies(readiness)) test.skip()
+  })
+}
+
 describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () => {
   const auth = AuthPOM.create()
 
@@ -36,6 +65,7 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
     beforeEach(() => {
       auth.visitLogin()
       cy.get(auth.selectors.loginCard, { timeout: 10000 }).should('be.visible')
+      settled('login-readiness-loading')
     })
 
     it('should find login card', () => {
@@ -46,19 +76,23 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
       cy.get(auth.selectors.loginHeader).should('exist')
     })
 
-    it('should find login footer', () => {
+    it('should find login footer', function () {
+      requires(this, rules.signup)
       cy.get(auth.selectors.loginFooter).should('exist')
     })
 
-    it('should find signup link', () => {
+    it('should find signup link', function () {
+      requires(this, rules.signup)
       cy.get(auth.selectors.loginSignupLink).should('exist')
     })
 
-    it('should find Google signin button', () => {
+    it('should find Google signin button', function () {
+      requires(this, rules.google)
       cy.get(auth.selectors.loginGoogle).should('exist')
     })
 
-    it('should find show email button', () => {
+    it('should find show email button', function () {
+      requires(this, rules.google)
       cy.get(auth.selectors.loginShowEmail).should('exist')
     })
 
@@ -74,7 +108,11 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
     beforeEach(() => {
       auth.visitLogin()
       cy.get(auth.selectors.loginCard, { timeout: 10000 }).should('be.visible')
-      cy.get(auth.selectors.loginShowEmail).click()
+      settled('login-readiness-loading')
+      // the email form sits behind a button where Google is offered, and is shown at once where it is not
+      cy.get('body').then(($body) => {
+        if ($body.find(auth.selectors.loginShowEmail).length > 0) cy.get(auth.selectors.loginShowEmail).click()
+      })
       cy.get(auth.selectors.loginForm, { timeout: 5000 }).should('be.visible')
     })
 
@@ -90,7 +128,8 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
       cy.get(auth.selectors.loginEmail).should('exist')
     })
 
-    it('should find password input', () => {
+    it('should find password input', function () {
+      requires(this, rules.passwordForm)
       cy.get(auth.selectors.loginPassword).should('exist')
     })
 
@@ -98,15 +137,18 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
       cy.get(auth.selectors.loginSubmit).should('exist')
     })
 
-    it('should find forgot password link', () => {
+    it('should find forgot password link', function () {
+      requires(this, rules.forgotPasswordLink)
       cy.get(auth.selectors.loginForgotPassword).should('exist')
     })
 
-    it('should find hide email button', () => {
+    it('should find hide email button', function () {
+      requires(this, rules.google)
       cy.get(auth.selectors.loginHideEmail).should('exist')
     })
 
-    it('should find remember checkbox', () => {
+    it('should find remember checkbox', function () {
+      requires(this, rules.passwordForm)
       cy.get(auth.selectors.loginRememberCheckbox).should('exist')
     })
 
@@ -115,13 +157,15 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
       cy.get(auth.selectors.loginEmailError).should('exist')
     })
 
-    it('should find password error when validation fails', () => {
+    it('should find password error when validation fails', function () {
+      requires(this, rules.passwordForm)
       cy.get(auth.selectors.loginEmail).type('test@example.com')
       cy.get(auth.selectors.loginSubmit).click()
       cy.get(auth.selectors.loginPasswordError).should('exist')
     })
 
-    it('should find error alert after failed login', () => {
+    it('should find error alert after failed login', function () {
+      requires(this, rules.passwordForm)
       cy.get(auth.selectors.loginEmail).type('nonexistent@example.com')
       cy.get(auth.selectors.loginPassword).type('wrongpassword')
       cy.get(auth.selectors.loginSubmit).click()
@@ -133,9 +177,11 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
   // SEL_AUTH_003: SIGNUP FORM
   // ============================================
   describe('SEL_AUTH_003: Signup Form', { tags: '@SEL_AUTH_003' }, () => {
-    beforeEach(() => {
+    beforeEach(function () {
       auth.visitSignup()
-      auth.waitForSignupForm()
+      settled('signup-readiness-loading')
+      // demo mode and a project without password sign-in have no sign-up page
+      requires(this, rules.signup)
     })
 
     it('should find signup form', () => {
@@ -166,7 +212,8 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
       cy.get(auth.selectors.signupSubmit).should('exist')
     })
 
-    it('should find Google signup button', () => {
+    it('should find Google signup button', function () {
+      requires(this, rules.google)
       cy.get(auth.selectors.signupGoogle).should('exist')
     })
 
@@ -178,12 +225,13 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
       cy.get(auth.selectors.signupInviteBanner).should('exist')
     })
 
-    it('should find error message when email already exists', () => {
-      const existingEmail = Cypress.env('DEVELOPER_EMAIL') || 'developer@nextspark.dev'
-
+    // A sign-up for an email that has an account answers like a new one ("check your email"), so no real input gives
+    // this error without depending on the server's state: the server's refusal is stubbed
+    it('should find error message when the sign-up is refused', () => {
+      cy.intercept('POST', '/api/auth/sign-up/email', { statusCode: 400, body: { message: 'Sign-up refused' } })
       cy.get(auth.selectors.signupFirstName).type('Test')
       cy.get(auth.selectors.signupLastName).type('User')
-      cy.get(auth.selectors.signupEmail).type(existingEmail)
+      cy.get(auth.selectors.signupEmail).type('sign-up-refused@example.com')
       cy.get(auth.selectors.signupPassword).type('Test1234!')
       cy.get(auth.selectors.signupConfirmPassword).type('Test1234!')
       cy.get('[data-cy="signup-terms-checkbox"]').click()
@@ -196,9 +244,11 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
   // SEL_AUTH_004: FORGOT PASSWORD
   // ============================================
   describe('SEL_AUTH_004: Forgot Password', { tags: '@SEL_AUTH_004' }, () => {
-    beforeEach(() => {
+    beforeEach(function () {
       auth.visitForgotPassword()
-      cy.get(auth.selectors.forgotPasswordForm, { timeout: 10000 }).should('be.visible')
+      settled('forgot-password-readiness-loading')
+      // without an email provider the screen only says that reset is unavailable
+      requires(this, rules.passwordRecovery)
     })
 
     it('should find forgot password form', () => {
@@ -238,9 +288,12 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
   // SEL_AUTH_005: DEVKEYRING
   // ============================================
   describe('SEL_AUTH_005: DevKeyring', { tags: '@SEL_AUTH_005' }, () => {
-    beforeEach(() => {
+    beforeEach(function () {
       auth.visitLogin()
       cy.get(auth.selectors.loginCard, { timeout: 10000 }).should('be.visible')
+      settled('login-readiness-loading')
+      // a production build has no DevKeyring
+      requires(this, rules.devKeyring)
     })
 
     it('should find devkeyring container', () => {

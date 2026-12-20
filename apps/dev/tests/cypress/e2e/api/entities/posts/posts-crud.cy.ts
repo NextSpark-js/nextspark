@@ -109,13 +109,13 @@ describe('Posts API - CRUD Operations', {
     })
 
     it('POST_API_004: Should filter posts by published status', () => {
-      postsAPI.getPosts({ published: true }).then((response: any) => {
+      postsAPI.getPosts({ status: 'published' }).then((response: any) => {
         postsAPI.validateSuccessResponse(response, 200)
         expect(response.body.data).to.be.an('array')
 
         // All returned posts should be published
         response.body.data.forEach((post: any) => {
-          expect(post.published).to.be.true
+          expect(post.status).to.eq('published')
         })
 
         cy.log(`Found ${response.body.data.length} published posts`)
@@ -544,13 +544,13 @@ describe('Posts API - CRUD Operations', {
 
     it('POST_API_034: Should publish post', () => {
       const updateData = {
-        published: true
+        status: 'published'
       }
 
       cy.then(() => {
         postsAPI.updatePost(testPostId, updateData).then((response: any) => {
           postsAPI.validateSuccessResponse(response, 200)
-          expect(response.body.data.published).to.be.true
+          expect(response.body.data.status).to.eq('published')
 
           cy.log('Post published successfully')
         })
@@ -679,13 +679,13 @@ describe('Posts API - CRUD Operations', {
           // 3. UPDATE
           const updateData = {
             title: 'Updated Lifecycle Post',
-            published: true,
+            status: 'published',
             excerpt: 'Updated excerpt'
           }
           postsAPI.updatePost(createdPost.id, updateData).then((updateResponse: any) => {
             postsAPI.validateSuccessResponse(updateResponse, 200)
             expect(updateResponse.body.data.title).to.eq(updateData.title)
-            expect(updateResponse.body.data.published).to.be.true
+            expect(updateResponse.body.data.status).to.eq('published')
             expect(updateResponse.body.data.excerpt).to.eq(updateData.excerpt)
             cy.log(`3. Updated post: ${updateData.title}`)
 

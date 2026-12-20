@@ -46,6 +46,12 @@ function renderedGroups(file: string): TranslationGroup[] {
   if (relative.includes('/components/auth/')) return ['auth']
   // the layout of the superadmin area (its mobile header reads the namespace on the server)
   if (relative.endsWith('/_internal/superadmin-layout.tsx')) return ['superadmin']
+  // the Team Roles screen, which its route page renders after resolving the permission texts on the server (#553)
+  if (relative.endsWith('/_internal/team-roles-view.tsx')) return ['superadmin']
+  // the invitation view, which its route page renders in the auth group with the texts of `auth.acceptInvite`
+  if (relative.endsWith('/_internal/accept-invite-view.tsx')) return ['auth']
+  // the pattern editor views, which the pattern pages render inside the block texts scope (#696)
+  if (/\/_internal\/pattern-(edit|create)-view\.tsx$/.test(relative)) return ['dashboard']
   if (relative.includes('/components/devtools/')) return ['devtools']
   // the style galleries are rendered by the devtools style page, the rest of components/superadmin by the superadmin area
   if (/\/components\/superadmin\/misc\/(ComponentGallery|FieldTypesGallery|ThemePreview)/.test(relative)) return ['devtools']
@@ -62,7 +68,7 @@ function renderedGroups(file: string): TranslationGroup[] {
       relative.includes('/components/settings/') || relative.includes('/components/api/keys/') || relative.includes('/components/teams/') || relative.includes('/components/ui/simple-relation-select') ||
       relative.includes('/components/ui/upload-status') || relative.includes('/components/ui/image-upload') || relative.includes('/components/ui/file-upload') || relative.includes('/components/ui/audio-upload') || relative.includes('/components/ui/video-upload') || relative.includes('/hooks/useFieldUpload') || relative.includes('/hooks/useMediaUpload') ||
       relative.includes('/utils/dev/TranslationDebugger') || relative.includes('/hooks/useContentTranslation') ||
-      relative.includes('/hooks/useEntitySearch') || relative.includes('/hooks/useSearch.')) return ['dashboard']
+      relative.includes('/hooks/useEntitySearch') || relative.includes('/hooks/useLocale.')) return ['dashboard']
   if (relative.includes('/hooks/useValidationSchemas')) return ['auth', 'dashboard']
   if (relative.startsWith('plugins/langchain/components/observability/')) return ['superadmin']
   return []
@@ -129,6 +135,11 @@ const DYNAMIC_TRANSLATION_ALLOWLIST: Record<string, { groups: TranslationGroup[]
     namespaces: 'the top-level keys of the plugin\'s own messages/ catalogs',
     reason: 'the bare call reads the catalog of the plugin\'s own NextIntlClientProvider (MarketplaceMessages), not the route group\'s messages.',
   },
+  'packages/core/src/hooks/useValidationSchemas.ts:19': {
+    groups: ['auth', 'dashboard'],
+    namespaces: 'validation',
+    reason: 'the schemas of lib/validation-schemas read validation.<key> themselves, so the hook gives them the whole catalog; auth and dashboard provide validation.',
+  },
   'packages/core/src/hooks/useContentTranslation.ts:18': {
     groups: ['dashboard'],
     namespaces: 'every ENTITY_REGISTRY key',
@@ -154,7 +165,7 @@ const DYNAMIC_TRANSLATION_ALLOWLIST: Record<string, { groups: TranslationGroup[]
     namespaces: 'common',
     reason: 'the guard only reads common.* and devtools provides common.',
   },
-  'packages/core/src/components/app/guards/SuperAdminGuard.tsx:38': {
+  'packages/core/src/components/app/guards/SuperAdminGuard.tsx:40': {
     groups: ['superadmin'],
     namespaces: 'common',
     reason: 'the guard only reads common.* and superadmin provides common.',
@@ -169,7 +180,7 @@ const DYNAMIC_TRANSLATION_ALLOWLIST: Record<string, { groups: TranslationGroup[]
     namespaces: 'each entity slug (getConfiguredClientNamespaces adds every registry entity to dashboard)',
     reason: 'entity names and field texts resolve from <slug>.entity.* and <slug>.fields.*; a group without them falls back to the config.',
   },
-  'packages/core/src/components/dashboard/mobile/MobileMoreSheet.tsx:83': {
+  'packages/core/src/components/dashboard/mobile/MobileMoreSheet.tsx:82': {
     groups: ['dashboard'],
     namespaces: 'top-level APP_CONFIG_MERGED.mobileNav.moreSheetItems label keys',
     reason: 'mobile navigation label keys resolve from APP_CONFIG_MERGED.mobileNav.moreSheetItems.',

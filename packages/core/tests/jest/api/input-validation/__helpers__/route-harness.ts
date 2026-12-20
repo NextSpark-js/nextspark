@@ -71,7 +71,7 @@ jest.mock('@/core/lib/api/auth', () => ({
   validateScopesForUser: (...args: unknown[]) => mockValidateScopesForUser(...args),
 }))
 jest.mock('@/core/lib/auth', () => ({ auth: { api: { getSession: (...args: unknown[]) => mockGetSession(...args) } } }))
-jest.mock('@/core/lib/config', () => ({ getApplicationConfig: jest.fn(() => ({})) }))
+jest.mock('@/core/lib/config', () => ({ getApplicationConfig: jest.fn(() => ({})), I18N_CONFIG: { defaultLocale: 'en' } }))
 jest.mock('@/core/lib/services/meta.service', () => ({ MetaService: {} }))
 jest.mock('@/core/lib/services/scope.service', () => ({
   ScopeService: { getAllowedFilters: () => ['role'], getBaseScopes: () => [], getRoleScopes: (role: string) => (role === 'superadmin' ? ['*'] : []), getFlagScopes: () => [], getRestrictionRules: () => ({}) },

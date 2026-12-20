@@ -42,9 +42,20 @@ test('doctor warns NS_APP_ROLE_NOT_AUTHENTICATED with the GRANT for a superuser,
     { name: 'App role', status: 'pass', message: 'nextspark_app inherits the policies of authenticated' })
 })
 
+test('doctor reports missing roles or policies as a warning with what to do, never as a failure (exit 4)', async () => {
+  const fix = 'As a superuser, create the roles (CREATE ROLE anon;) and restore the dump again'
+  const warned = await doctor(4, ['Missing roles: anon. A dump restored into a cluster without the roles loses the policies that name them', fix])
+  assert.equal(warned.status, 'warn')
+  assert.equal(warned.code, 'NS_APP_ROLE_MISSING')
+  assert.equal(warned.message, 'NS_APP_ROLE_MISSING: Missing roles: anon. A dump restored into a cluster without the roles loses the policies that name them')
+  assert.equal(warned.fix, fix)
+  // no statement, no verdict; and an exit code this check no longer uses is not a verdict either
+  assert.equal((await doctor(4, ['Something broke'])).status, 'pass')
+  assert.equal((await doctor(5, ['Missing roles: authenticated', fix])).status, 'pass')
+})
+
 test('doctor says nothing false when there is no database, no role to check, or the database cannot be read (#393)', async () => {
   assert.equal((await doctor(0, ['x'], '# nothing\n')).status, 'pass')
-  assert.equal((await doctor(0, ['No nextspark_app role: nothing to check'])).status, 'pass')
   const unreadable = await doctor(2, ['Could not read the roles: connection refused'])
   assert.equal(unreadable.status, 'pass')
   assert.equal(unreadable.message, 'Not checked: Could not read the roles: connection refused')
@@ -92,8 +103,12 @@ test('doctor, with the real core script on a real cluster, warns with a statemen
     }
   }
 
-  assert.equal((await run()).status, 'pass', 'no nextspark_app yet: nothing to report')
-  sql('CREATE ROLE authenticated; CREATE ROLE nextspark_app NOLOGIN NOINHERIT')
+  const empty = await run()
+  assert.equal(empty.status, 'warn', 'no roles yet: it says so')
+  assert.equal(empty.code, 'NS_APP_ROLE_MISSING')
+  assert.match(empty.message, /Missing roles: authenticated, anon, service_role, nextspark_app/)
+  assert.match(empty.fix ?? '', /pnpm db:migrate/)
+  sql('CREATE ROLE authenticated; CREATE ROLE anon; CREATE ROLE service_role; CREATE ROLE nextspark_app NOLOGIN NOINHERIT')
   const missing = await run()
   assert.equal(missing.status, 'warn')
   assert.equal(missing.code, 'NS_APP_ROLE_NOT_AUTHENTICATED')

@@ -1,4 +1,5 @@
 import createNextIntlPlugin from 'next-intl/plugin';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -79,6 +80,29 @@ const consentCspOrigins = (env = process.env) => {
   return origins
 }
 
+/**
+ * Next.js reads and keeps up to `experimental.proxyClientMaxBodySize` of every request body that goes through the proxy
+ * (src/proxy.ts), 10 MB unless it is raised, and a larger body reaches the route cut, so it does not parse. A file the media
+ * library allows above 10 MB (`media.maxSizeMB`, `maxSizeImageMB` or `maxSizeVideoMB` in config/app.config.ts) would be
+ * refused at the server upload, so the limit is the biggest of them plus 1 MB for the rest of the multipart body (#660). It
+ * stays 11 MB when none is above 10, or when the file cannot be read (a project without `jiti`, a config that does not load).
+ */
+const proxyBodyLimitMB = async () => {
+  const fallback = 11
+  try {
+    const file = path.join(__dirname, 'config', 'app.config.ts')
+    if (!fs.existsSync(file)) return fallback
+    const { createJiti } = await import('jiti')
+    const mod = await createJiti(import.meta.url, { fsCache: false, moduleCache: false, interopDefault: true }).import(file)
+    const media = (mod?.APP_CONFIG_OVERRIDES ?? mod?.default ?? mod)?.media ?? {}
+    const sizes = [media.maxSizeMB, media.maxSizeImageMB, media.maxSizeVideoMB].filter((size) => Number.isFinite(size) && size > 0)
+    return Math.ceil(Math.max(10, ...sizes)) + 1
+  } catch {
+    return fallback
+  }
+}
+const proxyClientMaxBodySize = `${await proxyBodyLimitMB()}mb`
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   basePath,
@@ -87,6 +111,7 @@ const nextConfig = {
   transpilePackages: ['@nextsparkjs/core', '@nextsparkjs/plugin-langchain'],
   experimental: {
     externalDir: true,
+    proxyClientMaxBodySize,
   },
   // Optimize imports from @nextsparkjs/core to reduce bundle size and improve tree-shaking
   modularizeImports: {

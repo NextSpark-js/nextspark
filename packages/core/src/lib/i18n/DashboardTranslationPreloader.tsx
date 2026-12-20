@@ -1,16 +1,7 @@
-'use client'
-
-import { useTranslationPreload } from '../../hooks/useTranslationPreload';
-
 /**
- * Componente para precargar traducciones del dashboard
- * Se ejecuta cuando el usuario accede a cualquier página del dashboard
- * para garantizar que todas las traducciones estén disponibles durante la navegación
+ * @deprecated Renders nothing: translations are not fetched ahead of navigation. Kept so that code which still renders
+ * it compiles; remove the element.
  */
 export function DashboardTranslationPreloader() {
-  // Este hook se encarga de precargar automáticamente todos los namespaces del dashboard
-  useTranslationPreload('dashboard');
-
-  // Este componente no renderiza nada, solo ejecuta la lógica de precarga
-  return null;
+  return null
 }

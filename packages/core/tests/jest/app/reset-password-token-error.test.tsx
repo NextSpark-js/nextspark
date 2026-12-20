@@ -49,7 +49,18 @@ describe('reset-password: the link to request a new reset', () => {
     updatePassword.mockResolvedValue({ success: false, error: 'Password is too common' })
     render(<ResetPasswordPage />)
     await submit()
-    await waitFor(() => expect(screen.getByText('Password is too common')).toBeTruthy())
+    // the server's English text is not shown (#722): the page says it in its own language
+    await waitFor(() => expect(screen.getByText('errors.failed')).toBeTruthy())
+    expect(screen.queryByText('Password is too common')).toBeNull()
     expect(screen.queryByText('requestNew')).toBeNull()
+  })
+
+  test('shows the own text of the page for an invalid link', async () => {
+    token = 'abc'
+    updatePassword.mockResolvedValue({ success: false, error: 'Invalid token' })
+    render(<ResetPasswordPage />)
+    await submit()
+    await waitFor(() => expect(screen.getByText('errors.invalidToken')).toBeTruthy())
+    expect(screen.queryByText('Invalid token')).toBeNull()
   })
 })

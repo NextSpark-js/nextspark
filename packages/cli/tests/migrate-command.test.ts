@@ -16,7 +16,7 @@ import { buildCli } from './built-cli.js'
 import { assertWritable, canonicalAliasSpecifier, pnpmViewCommand, projectPnpmPackageManager, simulationEnvironment, simulationSignals } from '../src/commands/migrate.js'
 import { linkDirectory, loadCoreHost } from '../src/utils/app-tree.js'
 import { ROOT_LAYOUT_FROM_METADATA } from '../src/utils/migrate-route-metadata.js'
-import { BUILD_ALLOWLIST, addBuildAllowlist, addCompatRewrites, addWorkspaceGlob, dropLegacyBuildList, catalogVersion, checkNextRange, countBlockThumbnails, planContractsPackage, hostFrameworkFixes, rangeAccepts, rangeAllBelow, removeBlockThumbnails, workspaceGlobs } from '../src/utils/migrate-extras.js'
+import { BUILD_ALLOWLIST, addBuildAllowlist, addCompatRewrites, addWorkspaceGlob, dropLegacyBuildList, importComponentsStylesheet, catalogVersion, checkNextRange, countBlockThumbnails, planContractsPackage, hostFrameworkFixes, rangeAccepts, rangeAllBelow, removeBlockThumbnails, workspaceGlobs } from '../src/utils/migrate-extras.js'
 import { POSIX_REASONS, posixOnly, slashes } from './platform.js'
 
 let cliEntry: string
@@ -6268,4 +6268,63 @@ test("a directory is linked as a junction on Windows, which asks no privilege, a
   linkDirectory("/a", "/b", fake, "win32")
   linkDirectory("/a", "/b", fake, "linux")
   assert.deepEqual(calls, [["/a", "/b", "junction"], ["/a", "/b", "dir"]])
+})
+
+test('importComponentsStylesheet adds the import after the last @import and keeps the order of the others', () => {
+  const css = '/* @import "./components.css"; */\n@import "tailwindcss";\n@import "../components/Button.css";\n\n:root { --a: 1 }\n'
+  assert.equal(
+    importComponentsStylesheet(css),
+    '/* @import "./components.css"; */\n@import "tailwindcss";\n@import "../components/Button.css";\n@import "./components.css";\n\n:root { --a: 1 }\n',
+  )
+  assert.equal(importComponentsStylesheet(':root { --a: 1 }\n'), '@import "./components.css";\n:root { --a: 1 }\n')
+})
+
+test('importComponentsStylesheet does not add a second import', () => {
+  for (const css of ['@import "tailwindcss";\n@import "./components.css";\n', "@import 'components.css';\n", '@import url("./components.css") layer(base);\n'])
+    assert.equal(importComponentsStylesheet(css), null, css)
+})
+
+test('migrate imports a moved components.css from styles/globals.css, once', async () => {
+  const { root, host } = await moveFixture()
+  try {
+    await write(root, 'contents/themes/acme/styles/components.css', '.card { color: red }\n')
+    await commitFixture(root)
+    const result = run(host, ['--yes'])
+    assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`)
+    assert.equal(await readFile(join(host, 'styles/globals.css'), 'utf8'), '@import "../components/Button.css";\n@import "./components.css";\n')
+    assert.equal(await readFile(join(host, 'styles/components.css'), 'utf8'), '.card { color: red }\n')
+    assert.match(result.stdout, /styles\/globals\.css: added @import "\.\/components\.css"/)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+const FONT = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap'
+
+for (const [name, statement] of [
+  ['single quotes', `@import url('${FONT}');`],
+  ['double quotes', `@import url("${FONT}");`],
+  ['no quotes', `@import url(${FONT});`],
+  ['a string', `@import "${FONT}";`],
+] as const) {
+  test(`importComponentsStylesheet keeps a Google Fonts @import whole (${name}) and the result compiles`, async () => {
+    const css = `@import "tailwindcss";\n${statement}\n:root { --brand: red }\n.x { color: var(--brand) }\n`
+    const next = importComponentsStylesheet(css)
+    assert.equal(next, `@import "tailwindcss";\n${statement}\n@import "./components.css";\n:root { --brand: red }\n.x { color: var(--brand) }\n`)
+    const { compile } = await import('tailwindcss')
+    const load = async (id: string, base: string) => ({ path: id, base, content: id === 'tailwindcss' ? '@tailwind utilities;' : id === './components.css' ? '.card { color: blue }' : '' })
+    // Tailwind's own parser ends an unquoted url( at the ';' of the font URL: when it cannot read the file as migrate found it, there is nothing to compile
+    if (await compile(css, { base: tmpdir(), loadStylesheet: load }).then(() => false, () => true)) return
+    const compiled = await compile(next as string, { base: tmpdir(), loadStylesheet: load })
+    const out = compiled.build(['x'])
+    assert.match(out, /\.card \{\s*color: blue;/)
+    assert.match(out, /--brand: red/)
+    assert.ok(out.includes(statement.replace(/^@import /, '').replace(/;$/, '')) || out.includes(FONT), 'the font import is in the output')
+  })
+}
+
+test('importComponentsStylesheet goes after an @charset when the file has no @import, and is not fooled by another components.css', () => {
+  assert.equal(importComponentsStylesheet('@charset "utf-8";\n:root { --a: 1 }\n'), '@charset "utf-8";\n@import "./components.css";\n:root { --a: 1 }\n')
+  assert.equal(importComponentsStylesheet('@import "./ui-components.css";\n'), '@import "./ui-components.css";\n@import "./components.css";\n')
+  assert.equal(importComponentsStylesheet('@import "./ui/components.css";\n:root {}\n'), null, 'a path ending in /components.css counts as the file')
 })

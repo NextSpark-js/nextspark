@@ -1,4 +1,4 @@
-import { existsSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export type OnboardingFileState = 'created' | 'preserved'
@@ -6,6 +6,9 @@ export interface AiOnboardingResult {
   agents: OnboardingFileState
   claude: OnboardingFileState
 }
+
+const NOT_INSTALLED = 'The legacy Claude workflow pack is optional: install it explicitly with `pnpm nextspark setup:ai`; it is not installed by project creation.'
+const INSTALLED = 'The legacy Claude workflow pack was installed with this project, in `.claude/`; `pnpm nextspark setup:ai` installs it again.'
 
 const AGENTS = `# NextSpark project guidance
 
@@ -15,9 +18,24 @@ Use the project-local CLI so guidance matches this project: \`pnpm nextspark ski
 - Auth and permissions: \`pnpm nextspark skills get nextspark-auth\`
 - CLI, registries, and diagnostics: \`pnpm nextspark skills get nextspark-cli\`
 
-Edit project source and configuration, not generated/framework output such as \`.nextspark/\` registries. Regenerate derived output through the documented CLI workflow.
+## Add an entity
 
-The legacy Claude workflow pack is optional: install it explicitly with \`pnpm nextspark setup:ai\`; it is not installed by project creation.
+Follow the tutorial, as raw markdown (the github.com page is HTML): https://raw.githubusercontent.com/NextSpark-js/nextspark/main/packages/core/docs/02-getting-started/04-first-project.md
+
+You write no route and no page: the API and the dashboard screens come from \`entities/<slug>/\`. \`access.shared: true\` lets every member of a team see all its records; \`false\` only the creator's.
+
+## Where to edit
+
+Edit \`entities/\`, \`config/\` (including \`permissions.config.ts\` and \`dev.config.ts\`), \`messages/\`, \`templates/\`, \`components/\`, \`styles/\`, \`public/\`, \`blocks/\`, \`lib/\`, \`emails/\`, \`migrations/\` and \`plugins/\` (the project's own code; the list may not be complete). Never edit \`src/app/\` or \`.nextspark/\` (generated, git-ignored) nor \`tests/cypress/fixtures/entities.json\` (generated: commit it).
+
+## Check your work
+
+- \`pnpm exec nextspark doctor\`: RLS and client-address warnings are expected in development.
+- \`pnpm build:registries\` after changing entities or config when \`pnpm dev\` is not running.
+- \`pnpm exec tsc --noEmit\`, \`pnpm lint\` and \`pnpm test\`.
+- \`pnpm db:migrate\`, then \`pnpm db:seed\` (development users and sample data; passwords in \`config/dev.config.ts\`).
+
+${NOT_INSTALLED}
 `
 
 const CLAUDE = `# Claude Code
@@ -39,4 +57,12 @@ export function writeAiOnboarding(projectRoot: string): AiOnboardingResult {
     agents: writeIfAbsent(join(projectRoot, 'AGENTS.md'), AGENTS),
     claude: writeIfAbsent(join(projectRoot, 'CLAUDE.md'), CLAUDE),
   }
+}
+
+/** The wizard installed the legacy pack after writing AGENTS.md: the note there says so, when the file is the one the wizard wrote. */
+export function noteLegacyPackInstalled(projectRoot: string): void {
+  const file = join(projectRoot, 'AGENTS.md')
+  if (!existsSync(file)) return
+  const text = readFileSync(file, 'utf8')
+  if (text.includes(NOT_INSTALLED)) writeFileSync(file, text.replace(NOT_INSTALLED, INSTALLED), 'utf8')
 }

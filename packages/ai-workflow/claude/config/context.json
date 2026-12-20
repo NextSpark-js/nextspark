@@ -37,7 +37,7 @@
   },
   "notes": {
     "gettingStarted": "The directory containing nextspark.config.ts is the project and source root.",
-    "creatingPlugins": "Use /create:plugin to scaffold a local plugin under plugins/.",
+    "creatingPlugins": "Run node node_modules/@nextsparkjs/core/scripts/create-plugin.mjs <name> to scaffold a local plugin under plugins/.",
     "needCoreChanges": "If you need functionality not available in core, create a plugin or request the feature in NextSpark repository."
   }
 }

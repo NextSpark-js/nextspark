@@ -67,7 +67,6 @@ export const VARIANT_FILES = Object.freeze({
     'devtools/layout.cc.tsx': 'devtools/layout.tsx',
     'dashboard/layout.cc.tsx': 'dashboard/layout.tsx',
     'dashboard/(main)/layout.cc.tsx': 'dashboard/(main)/layout.tsx',
-    '(public)/page.cc.tsx': '(public)/page.tsx',
     '(auth)/login/page.cc.tsx': '(auth)/login/page.tsx',
     '(auth)/signup/page.cc.tsx': '(auth)/signup/page.tsx',
     '(auth)/oauth/consent/page.cc.tsx': '(auth)/oauth/consent/page.tsx',
@@ -104,7 +103,7 @@ export const ACCESS_ROUTES = Object.freeze({
  * Pages and Route Handlers that give way to a project's or plugin's route at the same URL in any route group
  * (`yieldsToUrl`, see registry/host/plan.mjs): the generated host leaves them out instead of reporting two routes for one URL (#452).
  */
-export const YIELDING_ROUTES = new Set(['dashboard/profile/route.ts'])
+export const YIELDING_ROUTES = new Set(['dashboard/profile/route.ts', '(public)/route.ts'])
 
 /** The composition of a variant, when it differs from its base route's. */
 export const VARIANT_COMPOSE = Object.freeze({

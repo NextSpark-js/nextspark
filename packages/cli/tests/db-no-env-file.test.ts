@@ -45,6 +45,12 @@ for (const command of [['db:migrate'], ['db:seed'], ['db', 'migrate'], ['db', 's
     const output = await run([...command, '--no-env-file'], {})
     assert.match(output, /DATABASE_URL not found/)
     assert.doesNotMatch(output, /from_env_file/)
+    // the message says which variables are read, in which order, when both are needed and where to put them
+    assert.match(output, /MIGRATE_DATABASE_URL: the connection of the role that owns the tables/)
+    assert.match(output, /DATABASE_URL: required\..*when MIGRATE_DATABASE_URL is not set/)
+    assert.match(output, /Set both once the app connects as the restricted role nextspark_app/)
+    assert.match(output, /Put them in the \.env of the project/)
+    assert.doesNotMatch(output, /postgres(ql)?:\/\//)
   })
 
   test(`${command.join(' ')} --legacy-theme reaches the runner (#424)`, async () => {
@@ -89,4 +95,18 @@ test('without --no-env-file the .env still supplies the database, and an exporte
   const output = await run(['db:seed'], { DATABASE_URL: EXPORTED_URL })
   assert.match(output, /from_exported/)
   assert.doesNotMatch(output, /from_env_file/)
+})
+
+test('the no-URL explanation is the same text in the CLI and in the runner', async () => {
+  const { readFile } = await import('node:fs/promises')
+  // the lines of the array that follows the "Same lines as" comment, without the runner's indent
+  const lines = async (file: string) => {
+    const source = await readFile(join(CORE_ROOT, file), 'utf8')
+    const block = source.slice(source.indexOf('Same lines as'))
+    return [...block.slice(0, block.indexOf(']')).matchAll(/^\s+'\s*(db:migrate reads[^\n]*|- [^\n]*|Set both[^\n]*|Put them[^\n]*)',$/gm)].map(match => match[1].trim())
+  }
+  const cli = await lines('../cli/src/commands/db.ts')
+  const runner = await lines('scripts/db/run-migrations.mjs')
+  assert.equal(cli.length, 5)
+  assert.deepEqual(cli, runner)
 })

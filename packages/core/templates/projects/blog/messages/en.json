@@ -15,24 +15,46 @@
     "backToPosts": "Back to Posts",
     "noPosts": "No posts yet",
     "noPostsDescription": "Check back soon for new content.",
-
     "publicFeed": {
       "title": "Latest Stories",
       "subtitle": "Thoughts, stories, and ideas from our community of writers",
       "recentPosts": "Recent Posts",
       "loadMore": "Load More",
       "noResults": "No posts found",
-      "filterByCategory": "Filter by Category"
+      "filterByCategory": "Filter by Category",
+      "pagination": "Pages of posts",
+      "newer": "Newer posts",
+      "older": "Older posts",
+      "pageOf": "Page {page} of {last}",
+      "page": "Page {page}"
     },
-
     "newsletter": {
       "title": "Stay in the loop",
       "description": "Subscribe to get notified when new articles are published. No spam, unsubscribe anytime.",
       "placeholder": "your@email.com",
       "subscribe": "Subscribe"
     },
-
+    "footer": {
+      "description": "Thoughts, stories, and ideas about technology, life, and everything in between.",
+      "quickLinks": "Quick Links",
+      "home": "Home",
+      "allPosts": "All Posts",
+      "dashboard": "Dashboard",
+      "connect": "Connect",
+      "rights": "All rights reserved.",
+      "madeWith": "Made with",
+      "by": "by"
+    },
+    "authors": {
+      "loading": "Loading authors...",
+      "title": "Our Authors",
+      "subtitle": "Meet the writers who share their stories, ideas, and expertise on our platform.",
+      "empty": "No authors found.",
+      "post": "post",
+      "posts": "posts"
+    },
     "author": {
+      "loading": "Loading author profile...",
       "profileTitle": "{name}'s Profile",
       "postsCount": "{count} published posts",
       "postsCountSingular": "{count} published post",
@@ -41,14 +63,27 @@
       "visitWebsite": "Visit website",
       "moreFrom": "More from {name}",
       "notFound": "Author not found",
-      "notFoundDescription": "The author you are looking for does not exist."
+      "notFoundDescription": "The author you are looking for does not exist.",
+      "postsBy": "Posts by {name}",
+      "noPosts": "No published posts yet."
     },
-
+    "post": {
+      "backToBlog": "Back to Blog",
+      "backToAll": "Back to all posts",
+      "share": "Share",
+      "save": "Save",
+      "moreArticles": "More articles",
+      "related": "You might also like"
+    },
     "category": {
       "title": "Posts in {category}",
-      "noResults": "No posts in this category yet"
+      "noResults": "No posts in this category yet",
+      "notFound": "Category not found"
     },
-
+    "tag": {
+      "title": "Posts tagged {tag}",
+      "notFound": "Tag not found"
+    },
     "dashboard": {
       "myPosts": "My Posts",
       "newPost": "New Post",
@@ -60,7 +95,6 @@
       "statusDraft": "Draft",
       "statusPublished": "Published"
     },
-
     "profile": {
       "username": "Username",
       "usernameHint": "This will be your public profile URL: /author/{username}",
@@ -73,31 +107,26 @@
       "saveProfile": "Save Profile",
       "profileUpdated": "Profile updated successfully"
     },
-
-
     "quickActions": {
       "writePost": "Write a new post"
     },
-
     "categories": {
       "all": "All Categories",
       "uncategorized": "Uncategorized"
     },
-
     "search": {
       "placeholder": "Search posts...",
       "noResults": "No posts found",
       "resultsFor": "Results for"
     },
-
     "pagination": {
       "previous": "Previous",
       "next": "Next",
       "page": "Page"
     },
-
     "meta": {
       "minRead": "min read",
+      "anonymous": "Anonymous",
       "draft": "Draft",
       "scheduled": "Scheduled for"
     }

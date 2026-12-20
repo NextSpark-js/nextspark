@@ -8,7 +8,7 @@
     "name": {
       "label": "Nombre",
       "description": "Nombre de la oportunidad",
-      "placeholder": "Ingrese nombre..."
+      "placeholder": "Ingresa nombre..."
     },
     "companyId": {
       "label": "Empresa",
@@ -112,12 +112,12 @@
     },
     "competitor": {
       "label": "Competidor principal",
-      "placeholder": "Ingrese competidor...",
+      "placeholder": "Ingresa competidor...",
       "description": "Competidor principal en este trato"
     },
     "lostReason": {
       "label": "Motivo de pérdida",
-      "placeholder": "Ingrese motivo...",
+      "placeholder": "Ingresa motivo...",
       "description": "Motivo si la oportunidad se perdió"
     },
     "createdAt": {

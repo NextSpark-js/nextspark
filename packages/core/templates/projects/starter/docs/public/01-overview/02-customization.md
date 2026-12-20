@@ -7,7 +7,7 @@ This guide explains how to customize the starter theme for your needs.
 
 ## Renaming the Theme
 
-When you run `npx nextspark init`, the theme is automatically renamed based on your project name.
+When you create a project with `create-nextspark-app`, the theme takes the name of your project.
 
 ## Adding New Entities
 
@@ -31,7 +31,7 @@ When you run `npx nextspark init`, the theme is automatically renamed based on y
 
 ## Adding Dashboard Pages
 
-1. Create a new folder in `templates/(dashboard)/`
+1. Create a new folder in `templates/dashboard/(main)/`
 2. Add `page.tsx` and any components
 3. Update `config/dashboard.config.ts` to add navigation
 
@@ -39,7 +39,7 @@ When you run `npx nextspark init`, the theme is automatically renamed based on y
 
 Edit the CSS files in `styles/`:
 - `globals.css` - Global styles and CSS variables
-- `components.css` - Component-specific styles
+- Other CSS files: `@import` them from `globals.css` (it is the only stylesheet the app loads)
 
 ## Adding Languages
 

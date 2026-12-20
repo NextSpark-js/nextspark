@@ -138,48 +138,26 @@ A top-level `og` segment is a route of its own: a page-builder page with the slu
 
 ## JSON-LD
 
-Structured data goes in a `<script type="application/ld+json">` in the page. Escape `<` so a title cannot close the tag:
+Structured data goes in a `<script type="application/ld+json">` in the page. Core ships the element, `JsonLd` from `@nextsparkjs/core/lib/seo/json-ld`, which writes `<`, `>`, `&` and the line separators as `\uXXXX` escapes, so a title or a bio cannot close the tag:
 
 ```tsx
-// lib/seo/json-ld.tsx
-export function JsonLd({ data }: { data: Record<string, unknown> }) {
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />
-}
+import { JsonLd } from '@nextsparkjs/core/lib/seo/json-ld'
+
+<JsonLd data={{ '@context': 'https://schema.org', '@type': 'Person', name: 'Ada' }} />
 ```
 
-A post (`BlogPosting`) in the blog template, next to the content:
+The blog template does this for every post (`BlogPosting`: `headline`, `description`, `image`, `datePublished`, `dateModified`, `author` and `mainEntityOfPage`) and for every author page (`Person`), with the data built in its `lib/json-ld.ts`. The post page in short:
 
 ```tsx
-// templates/(public)/blog/[slug]/page.tsx (excerpt)
-import { notFound } from 'next/navigation'
-import { withBasePath } from '@nextsparkjs/core/lib/base-path'
-import { PostsService } from '@/entities/posts/posts.service'
-import { JsonLd } from '@/lib/seo/json-ld'
+// templates/(public)/posts/[slug]/page.tsx (excerpt)
+import { JsonLd } from '@nextsparkjs/core/lib/seo/json-ld'
+import { postJsonLd } from '@/lib/json-ld'
 
-export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params
-  const post = await PostsService.getPublishedBySlug(slug)
-  if (!post) notFound()
-
-  const origin = (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/+$/, '')
-  return (
-    <>
-      <JsonLd
-        data={{
-          '@context': 'https://schema.org',
-          '@type': 'BlogPosting',
-          headline: post.title,
-          description: post.excerpt,
-          image: post.featuredImage,
-          datePublished: post.createdAt,
-          mainEntityOfPage: `${origin}${withBasePath(`/blog/${post.slug}`)}`,
-        }}
-      />
-      {/* the post's content */}
-    </>
-  )
-}
+// inside the post component, once `post` and `author` are read
+<JsonLd data={postJsonLd({ post, author, origin: resolveAppUrl(), basePath })} />
 ```
+
+The same page passes `type: 'article'`, `image`, `publishedTime` and `modifiedTime` to `pageMetadata` for `og:image`, `og:type` and the large Twitter card.
 
 A page-builder page uses `@type: 'WebPage'` with `name` and `url`. Describe the organization once, in the home page. Check the result with Google's Rich Results Test; the markup must match what a visitor sees on the page.
 
@@ -251,6 +229,10 @@ Each area is listed three times, `/api$` for the path itself, `/api/` for its su
 The sitemap is built at most once an hour per server process; requests in that hour, and requests that arrive while it is being built, share the result (no database query per request). If a refresh fails the last good document keeps being served, and an entity that cannot be read is left out and tried again after a minute. A new post therefore shows up in the sitemap within the hour. It works the same with Cache Components and with legacy ISR, and answers `application/xml`.
 
 One sitemap file holds 50,000 URLs, the protocol's limit. Past that the list is cut (entries ordered by slug) and a warning is logged. Past 50,000 published entries, use `templates/sitemap.ts` with Next's [`generateSitemaps`](https://nextjs.org/docs/app/api-reference/functions/generate-sitemaps) to split it into several files.
+
+### RSS feed (blog template)
+
+The blog template adds `/feed.xml`, an RSS 2.0 feed of the latest 50 published posts, in `templates/feed.xml/route.ts`. It applies the sitemap's rule (`status = 'published'` and a `publishedAt` that has come or is empty), is rendered on the server with no client JavaScript, and is announced to readers by a `<link rel="alternate" type="application/rss+xml">` in the public layout. Like the sitemap it reads at request time (nothing at build); the read is cached under the `entity:posts` tag, so a published or edited post shows up in it at once, and the response may be cached by a CDN for an hour.
 
 ## Core Web Vitals in the starter
 

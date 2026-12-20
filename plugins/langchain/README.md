@@ -2,7 +2,7 @@
 
 AI agent infrastructure for NextSpark, built on [LangChain](https://langchain.com/) and [LangGraph](https://langchain-ai.github.io/langgraph/): agents with tools, conversation memory stored in PostgreSQL, several LLM providers, a graph orchestrator, token tracking, guardrails, streaming and an observability dashboard.
 
-> **Stability: experimental.** The first-party plugins are not part of the stable 1.0 surface and may change in a minor release without a deprecation period; `definePlugin` itself is stable. See [Stability](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/22-stability-and-support/01-stability.md).
+> **Stability: experimental.** The first-party plugins are not part of the stable 1.0 surface and may change in a minor release without a deprecation period; `definePlugin` is experimental too. See [Stability](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/22-stability-and-support/01-stability.md).
 
 ## What it provides
 
@@ -20,18 +20,13 @@ The plugin knows nothing about your entities: your project defines the agents, t
 
 ## Installation
 
-1. Add the package, enable it and tell Next.js to compile it:
+1. Add it to your project as a local plugin:
 
    ```bash
-   pnpm add @nextsparkjs/plugin-langchain
+   pnpm exec nextspark add:plugin @nextsparkjs/plugin-langchain
    ```
 
-   ```ts
-   // nextspark.config.ts
-   export default defineConfig({ plugins: ['@nextsparkjs/plugin-langchain'] })
-   ```
-
-   Add `'@nextsparkjs/plugin-langchain'` to `transpilePackages` in your Next config, next to `@nextsparkjs/core`: the plugin ships TypeScript source, and `nextspark prepare` stops and tells you if it is missing. `pnpm exec nextspark add:plugin @nextsparkjs/plugin-langchain` is an experimental helper that adds a plugin to a project.
+   The command copies the plugin into `plugins/langchain/` (it is part of your project and your Git history), lists `'langchain'` in `plugins` in `nextspark.config.ts`, and adds the plugin's dependencies to your `package.json`; run `pnpm install` afterwards. Do not install it with `pnpm add`: a plugin installed as a package does not get its migrations run, and `nextspark prepare` and `pnpm db:migrate` stop with an error if it ships them. `add:plugin` is experimental, like the plugins.
 
 2. Run the migrations: `pnpm db:migrate`. They create `langchain_sessions`, `langchain_token_usage`, `langchain_traces` and `langchain_spans`.
 

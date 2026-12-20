@@ -19,18 +19,13 @@ Routes accept a session or an API key with the `social:read` or `social:write` s
 
 ## Installation
 
-1. Add the package, enable it and tell Next.js to compile it:
+1. Add it to your project as a local plugin:
 
    ```bash
-   pnpm add @nextsparkjs/plugin-social-media-publisher
+   pnpm exec nextspark add:plugin @nextsparkjs/plugin-social-media-publisher
    ```
 
-   ```ts
-   // nextspark.config.ts
-   export default defineConfig({ plugins: ['@nextsparkjs/plugin-social-media-publisher'] })
-   ```
-
-   Add `'@nextsparkjs/plugin-social-media-publisher'` to `transpilePackages` in your Next config, next to `@nextsparkjs/core`: the plugin ships TypeScript source, and `nextspark prepare` stops and tells you if it is missing. `pnpm exec nextspark add:plugin @nextsparkjs/plugin-social-media-publisher` is an experimental helper that adds a plugin to a project.
+   The command copies the plugin into `plugins/social-media-publisher/` (it is part of your project and your Git history), lists `'social-media-publisher'` in `plugins` in `nextspark.config.ts`, and adds the plugin's dependencies to your `package.json`; run `pnpm install` afterwards. Do not install it with `pnpm add`: a plugin installed as a package does not get its migrations run, and `nextspark prepare` and `pnpm db:migrate` stop with an error if it ships them. `add:plugin` is experimental, like the plugins.
 
 2. Create a Facebook app and set its variables in your project's `.env` (the package's `.env.example` is the template):
 

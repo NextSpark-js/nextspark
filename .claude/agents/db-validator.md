@@ -110,10 +110,7 @@ pnpm db:migrate
 ### 3. Verify Tables Exist
 
 ```bash
-# Use db:verify command
-pnpm db:verify
-
-# Or query directly
+# Query directly
 psql $DATABASE_URL -c "\dt"
 
 # Check specific tables from plan.md
@@ -353,7 +350,7 @@ pnpm db:migrate
 node _tmp/scripts/drop-all-tables.mjs && pnpm db:migrate
 
 # Verify tables
-pnpm db:verify
+psql $DATABASE_URL -c "\dt"
 
 # Check table structure
 psql $DATABASE_URL -c "\d \"tableName\""

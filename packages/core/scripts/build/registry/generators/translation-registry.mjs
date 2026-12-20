@@ -464,6 +464,12 @@ ${(() => {
     throw new Error(`i18n.defaultLocale in config/app.config.ts is "${defaultLocale}" but the project has no messages/${defaultLocale} folder (or messages/${defaultLocale}.json): a Cache Components host needs the catalog of the default locale to render its static shell. Add messages/${defaultLocale}/, or point defaultLocale at a locale that has one`)
   }
 
+  // A default locale other than English also reads English for the keys its catalogs lack
+  const englishThemeTranslation = defaultLocale === 'en' ? null : themeTranslations.find(
+    t => t.themeName === config.projectName && t.locale === 'en'
+  )
+  const englishFallback = Boolean(englishThemeTranslation)
+
   console.log(`[TranslationRegistry] PPR enabled — generating static exports for locale '${defaultLocale}'`)
 
   // NOTE: Entity/plugin translations are NOT included in STATIC_MESSAGES.
@@ -490,13 +496,20 @@ ${(() => {
 import { deepMergeMessages as _deepMerge } from '@nextsparkjs/core/lib/translations/registry'
 import _coreMessages from '@nextsparkjs/core/messages/${defaultLocale}/index.js'
 import _themeMessages from '${defaultThemeTranslation.filePath}'
-
+${englishFallback ? `import _enCoreMessages from '@nextsparkjs/core/messages/en/index.js'
+import _enThemeMessages from '${englishThemeTranslation.filePath}'
+` : ''}
 export const DEFAULT_LOCALE = '${defaultLocale}' as const
 export const DEFAULT_THEME_MODE = '${defaultThemeMode}' as const
-export const STATIC_MESSAGES: Record<string, unknown> = _deepMerge(
+const _own: Record<string, unknown> = _deepMerge(
   _coreMessages as unknown as Record<string, unknown>,
   (_themeMessages as { default?: Record<string, unknown> }).default ?? _themeMessages as unknown as Record<string, unknown>
-)`
+)
+${englishFallback ? `// A key the default locale lacks reads English, as the request config does (#637)
+export const STATIC_MESSAGES: Record<string, unknown> = _deepMerge(_deepMerge(
+  _enCoreMessages as unknown as Record<string, unknown>,
+  (_enThemeMessages as { default?: Record<string, unknown> }).default ?? _enThemeMessages as unknown as Record<string, unknown>
+), _own)` : 'export const STATIC_MESSAGES: Record<string, unknown> = _own'}`
 })()}
 `
 }

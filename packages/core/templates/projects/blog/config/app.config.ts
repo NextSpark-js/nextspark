@@ -12,8 +12,11 @@ export const APP_CONFIG_OVERRIDES = {
   // =============================================================================
   // APPLICATION METADATA
   // =============================================================================
+  // The blog's name: the navbar, footer, titles, og:site_name, feed and llms.txt read it. The description of the home and
+  // llms.txt is the translated `blog.publicFeed.subtitle`; set `description` here to replace it (it is part of the client
+  // config, so it adds its few bytes to every page)
   app: {
-    name: 'Blog Platform',
+    name: 'My Blog',
     version: '2.0.0',
   },
 
@@ -38,13 +41,34 @@ export const APP_CONFIG_OVERRIDES = {
   },
 
   // =============================================================================
+  // REGISTRATION
+  // =============================================================================
+  /**
+   * Who can publish on this blog: every account has its own team and can publish on the public site, so registration
+   * is closed by default (#721).
+   *
+   * - The first account needs no invitation: while no team exists (a production database has no sample data), the first
+   *   sign-up creates the owner and their team. After that registration is closed: this template uses the 'single-user'
+   *   teams mode, which has no invitations. Existing accounts sign in as usual.
+   * - Local development: the sample authors come with the sample-data migrations; sign in with the dev keyring
+   *   (config/dev.config.ts).
+   * - To add authors, set mode to 'open' while they sign up (the value is in the client build, so rebuild) and set it back
+   *   afterwards; or create the project with --teams single-tenant, which has invitations. See
+   *   docs/06-authentication/11-registration-modes.md.
+   */
+  auth: {
+    registration: {
+      mode: 'invitation-only' as const,
+    },
+  },
+
+  // =============================================================================
   // TOPBAR CONFIGURATION
   // =============================================================================
   topbar: {
     features: {
       quickCreate: true,
       search: false, // No search in MVP
-      notifications: false,
       help: false,
       theme: true,
       superadmin: false,
@@ -103,7 +127,8 @@ export const APP_CONFIG_OVERRIDES = {
   // =============================================================================
   docs: {
     enabled: true,
-    publicAccess: true,
+    // Off: a blog has no public documentation, and an empty /docs page is thin content for search engines (/docs asks for a session)
+    publicAccess: false,
     searchEnabled: true,
     breadcrumbs: true,
     public: {

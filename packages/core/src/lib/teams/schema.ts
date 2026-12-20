@@ -114,7 +114,8 @@ export const adminUpdateTeamSchema = z.object({
 export const updateTeamSchema = ownerUpdateTeamSchema.extend(adminUpdateTeamSchema.shape)
 
 export const inviteMemberSchema = z.object({
-  email: z.string().email('Invalid email address').max(254, 'Email address is too long'),
+  // Lower case and without surrounding spaces: the address is stored, compared and looked up that way
+  email: z.string().trim().toLowerCase().email('Invalid email address').max(254, 'Email address is too long'),
   role: z.string().refine(
     (role) => getInvitableRoles().includes(role),
     // @ts-expect-error — pre-existing type error, tracked in https://github.com/NextSpark-js/nextspark/issues/131

@@ -14,7 +14,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { spawnSync } from 'node:child_process'
 import { generateProject } from '../src/wizard/generators/index.js'
-import { applyPreset } from '../src/wizard/presets.js'
+import { buildConfig } from '../src/wizard/defaults.js'
 import { MOBILE_SAMPLE_FALLBACK_TYPES } from '../src/wizard/generators/mobile-sample-fallbacks.js'
 import { hostPreparationArgs } from '../src/utils/preparation.js'
 import type { ProjectType } from '../src/wizard/types.js'
@@ -25,7 +25,7 @@ const PREPARE_SCRIPT = path.join(REPO, 'packages/core/scripts/build/registry/hos
 const require = createRequire(path.join(REPO, 'package.json'))
 
 /** The project type's generated directory; the mobile template is the committed one (its gitignored app/ stood in). */
-async function generate(type: ProjectType): Promise<string> {
+async function generate(type: ProjectType, contentFeatures = { pages: false, blog: false }): Promise<string> {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nextspark-web-mobile-contracts-')))
   const templates = path.join(root, 'node_modules/@nextsparkjs/mobile/templates')
   fs.mkdirSync(path.dirname(templates), { recursive: true })
@@ -35,7 +35,7 @@ async function generate(type: ProjectType): Promise<string> {
   fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'acme', private: true }))
   fs.writeFileSync(path.join(root, 'pnpm-workspace.yaml'), "packages:\n  - 'packages/widgets/*'\n")
 
-  const config = applyPreset({ projectName: 'Acme', projectSlug: 'acme', projectDescription: 'Acme' }, 'saas', type)
+  const config = { ...buildConfig({ projectName: 'Acme', projectSlug: 'acme', projectDescription: 'Acme' }, { projectType: type }), contentFeatures }
   const previous = process.cwd()
   process.chdir(root)
   try {
@@ -66,11 +66,11 @@ test('web-mobile: web/ is the web-only project, and packages/contracts is the on
   const flat = await generate('web')
   const monorepo = await generate('web-mobile')
   try {
-    // The same root source contract: everything of a web-only project is in web/, except the two files that
-    // belong to the repository root of a monorepo (its .gitignore and its pnpm-workspace.yaml)
+    // The same root source contract: everything of a web-only project is in web/, except the three files that
+    // belong to the repository root of a monorepo (its .gitignore, its README.md and its pnpm-workspace.yaml)
     const flatFiles = files(flat)
     const webFiles = files(path.join(monorepo, 'web'))
-    assert.deepEqual(flatFiles.filter(file => !webFiles.includes(file)), ['.gitignore', 'pnpm-workspace.yaml'])
+    assert.deepEqual(flatFiles.filter(file => !webFiles.includes(file)), ['.gitignore', 'README.md', 'pnpm-workspace.yaml'])
     assert.deepEqual(webFiles.filter(file => !flatFiles.includes(file)), [])
     assert.ok(webFiles.includes('nextspark.config.ts') && webFiles.includes('entities/tasks/tasks.config.ts'))
     for (const shared of ['nextspark.config.ts', 'entities/tasks/tasks.config.ts', 'entities/tasks/tasks.fields.ts', 'config/app.config.ts']) {
@@ -107,7 +107,8 @@ test('web-mobile: web/ is the web-only project, and packages/contracts is the on
 })
 
 test('web-mobile: nextspark prepare generates the contracts of web/ into packages/contracts, and --check covers them', async () => {
-  const monorepo = await generate('web-mobile')
+  // pages and posts only exist when the content answer chooses them (#646), so this project chooses both
+  const monorepo = await generate('web-mobile', { pages: true, blog: true })
   try {
     const web = path.join(monorepo, 'web')
     const run = (...args: string[]) => spawnSync(process.execPath, [PREPARE_SCRIPT, '--contracts-only', ...args], { cwd: web, encoding: 'utf8' })

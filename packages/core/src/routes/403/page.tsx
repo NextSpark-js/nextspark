@@ -19,24 +19,24 @@ function ForbiddenContent() {
   const upgrade = searchParams.get('upgrade') === 'true'
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+    <main className="min-h-screen flex items-center justify-center bg-background px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-4 p-4 rounded-full bg-yellow-100">
-            <AlertTriangle className="h-8 w-8 text-yellow-600" />
+          <div className="mx-auto mb-4 p-4 rounded-full bg-yellow-100 dark:bg-yellow-500/20">
+            <AlertTriangle className="h-8 w-8 text-yellow-600 dark:text-yellow-400" />
           </div>
           <CardTitle className="text-2xl">
             {text('title')}
           </CardTitle>
-          <CardDescription className="text-gray-600">
+          <CardDescription className="text-muted-foreground">
             {reason}
           </CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-4">
           {upgrade && (
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <p className="text-sm text-blue-800">
+            <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg p-4">
+              <p className="text-sm text-blue-800 dark:text-blue-200">
                 {text('upgradeRequired')}
               </p>
               <UpgradePlansLink />
@@ -70,11 +70,11 @@ function ForbiddenPage() {
   const text = useTranslations('permissions.forbidden')
   return (
     <Suspense fallback={
-      <main className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+      <main className="min-h-screen flex items-center justify-center bg-background px-4">
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
-            <div className="mx-auto mb-4 p-4 rounded-full bg-yellow-100">
-              <AlertTriangle className="h-8 w-8 text-yellow-600" />
+            <div className="mx-auto mb-4 p-4 rounded-full bg-yellow-100 dark:bg-yellow-500/20">
+              <AlertTriangle className="h-8 w-8 text-yellow-600 dark:text-yellow-400" />
             </div>
             <CardTitle className="text-2xl">
               {text('title')}

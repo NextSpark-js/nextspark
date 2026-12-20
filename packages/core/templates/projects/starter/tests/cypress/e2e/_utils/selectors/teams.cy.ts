@@ -135,20 +135,28 @@ describe('Teams Selectors - Multi-Team User', { tags: ['@ui-selectors', '@teams'
 
   // ============================================
   // SEL_TEAM_007: TEAM SWITCH MODAL (Multi-Team)
-  // Carlos Mendoza has multiple teams to test switching
+  // needs a user with several teams
   // ============================================
   describe('SEL_TEAM_007: Team Switch Modal', { tags: '@SEL_TEAM_007' }, () => {
     beforeEach(() => {
       teamSwitcher.ensureSidebarExpanded()
     })
 
-    it('should find multiple team options in dropdown', () => {
+    // The starter seeds one team: these two need a user that belongs to at least two
+    function skipUnlessMultiTeam(this: Mocha.Context) {
       teamSwitcher.open()
+      cy.get(teamSwitcher.selectors.teamOption).then(($options) => {
+        if ($options.length < 2) this.skip()
+      })
+    }
+
+    it('should find multiple team options in dropdown', function () {
+      skipUnlessMultiTeam.call(this)
       cy.get(teamSwitcher.selectors.teamOption).should('have.length.at.least', 2)
     })
 
-    it('should find switch modal when changing teams', () => {
-      teamSwitcher.open()
+    it('should find switch modal when changing teams', function () {
+      skipUnlessMultiTeam.call(this)
       // Get the second team option (different from current)
       cy.get(teamSwitcher.selectors.teamOption).eq(1).click()
       // Switch modal should appear during team change

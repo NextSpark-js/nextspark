@@ -258,10 +258,10 @@ describe('POST /api/v1/media/upload', () => {
     writesNothing()
   })
 
-  test('a file over the size limit is answered 400 and stores nothing', async () => {
+  test('a file over the size limit is answered 413 and stores nothing (#656)', async () => {
     const big = Object.assign(new File([PNG], 'big.png', { type: 'image/png' }), { arrayBuffer: async () => PNG.buffer })
     Object.defineProperty(big, 'size', { value: 50 * 1024 * 1024 })
-    await expectCleanRejection(await send([big]), { status: 400 })
+    await expectCleanRejection(await send([big]), { status: 413 })
     writesNothing()
   })
 

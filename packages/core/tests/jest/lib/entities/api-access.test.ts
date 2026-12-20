@@ -1,20 +1,13 @@
 /**
  * #376: the one decision point for per-operation `access.api`, and what builds on it that needs no handler:
- * validation, the OpenAPI document and the MCP tools.
+ * validation and the MCP tools.
  */
 
 import { isApiOperationEnabled, allowedMethods, apiAccessErrors } from '@/core/lib/entities/api-access'
-import { generateOpenAPISpec } from '@/core/lib/entities/external-api-generator'
 import { createMcpEngine } from '@/core/lib/mcp/engine'
 import type { EntityConfig } from '@/core/lib/entities/types'
 
 jest.mock('server-only', () => ({}), { virtual: true })
-jest.mock('@/core/lib/entities/registry', () => ({ getEntityConfig: jest.fn() }))
-jest.mock('@/core/lib/entities/api-generator', () => ({ generateEntityAPI: jest.fn() }))
-jest.mock('@/core/lib/rate-limit', () => ({ rateLimit: jest.fn() }))
-jest.mock('@/core/lib/auth/api-keys', () => ({ validateAPIKey: jest.fn() }))
-
-import { getEntityConfig } from '@/core/lib/entities/registry'
 
 const entity = (api: unknown) => ({
   slug: 'pets', enabled: true, names: { singular: 'Pet', plural: 'Pets' },
@@ -61,29 +54,6 @@ describe('apiAccessErrors', () => {
     expect(apiAccessErrors('all')).toHaveLength(1)
     expect(apiAccessErrors(null)).toHaveLength(1)
     expect(apiAccessErrors([])).toHaveLength(1)
-  })
-})
-
-describe('OpenAPI document', () => {
-  const pathsFor = (api: unknown) => {
-    ;(getEntityConfig as jest.Mock).mockReturnValue(entity(api))
-    return generateOpenAPISpec('pets').paths as Record<string, Record<string, unknown>>
-  }
-
-  it('lists every operation for true', () => {
-    const paths = pathsFor(true)
-    expect(Object.keys(paths['/api/v1/pets']).sort()).toEqual(['get', 'post'])
-    expect(Object.keys(paths['/api/v1/pets/{id}']).sort()).toEqual(['delete', 'get', 'patch'])
-  })
-
-  it('a read-only entity has no write paths', () => {
-    const paths = pathsFor({ read: true })
-    expect(Object.keys(paths['/api/v1/pets'])).toEqual(['get'])
-    expect(Object.keys(paths['/api/v1/pets/{id}'])).toEqual(['get'])
-  })
-
-  it('an entity with nothing enabled has no paths', () => {
-    expect(pathsFor({})).toEqual({})
   })
 })
 

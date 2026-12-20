@@ -96,10 +96,6 @@ describe('Settings Layout Selectors Validation', { tags: ['@ui-selectors', '@set
       cy.get(settings.selectors.sidebarNavItem('password')).should('exist')
     })
 
-    it('should find notifications nav item', () => {
-      cy.get(settings.selectors.sidebarNavItem('notifications')).should('exist')
-    })
-
     it('should find api-keys nav item', () => {
       cy.get(settings.selectors.sidebarNavItem('api-keys')).should('exist')
     })

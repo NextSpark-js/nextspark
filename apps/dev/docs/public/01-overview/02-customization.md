@@ -180,17 +180,12 @@ spacing: {
 
 **Custom Spacing Variables:**
 
-```typescript
-// theme.config.ts
-styles: {
-  variables: {
-    '--spacing-xs': '0.125rem',
-    '--spacing-sm': '0.25rem',
-    '--spacing-md': '0.5rem',
-    '--spacing-lg': '1rem',
-    '--spacing-xl': '1.5rem',
-    '--spacing-2xl': '2rem'
-  }
+```css
+/* styles/globals.css */
+:root {
+  --spacing-xs: 0.125rem;
+  --spacing-sm: 0.25rem;
+  --spacing-md: 0.5rem;
 }
 ```
 

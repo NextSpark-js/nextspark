@@ -14,9 +14,6 @@ export const DASHBOARD_CONFIG = {
       placeholder: 'dashboard.search.placeholder',
       maxResults: 15,
     },
-    notifications: {
-      enabled: true,
-    },
     themeToggle: {
       enabled: true,
     },
@@ -41,9 +38,9 @@ export const DASHBOARD_CONFIG = {
       enabled: true,
     },
     /**
-     * Admin access button (Super Admin area)
+     * Superadmin access button (Super Admin area)
      */
-    adminAccess: {
+    superadminAccess: {
       enabled: true,
       showToDevelopers: true,
     },
@@ -128,10 +125,7 @@ export const DASHBOARD_CONFIG = {
         icon: 'shield',
         order: 2,
         features: {
-          twoFactorAuth: true,
           sessionManagement: true,
-          loginHistory: true,
-          securityQuestions: false,
         },
       },
       password: {
@@ -144,19 +138,6 @@ export const DASHBOARD_CONFIG = {
           passwordChange: true,
           passwordStrength: true,
           passwordHistory: false,
-        },
-      },
-      notifications: {
-        enabled: true,
-        label: 'settings.pages.notifications',
-        description: 'settings.pages.notificationsDescription',
-        icon: 'bell',
-        order: 4,
-        features: {
-          emailNotifications: true,
-          pushNotifications: true,
-          smsNotifications: false,
-          notificationCategories: true,
         },
       },
       'api-keys': {
@@ -352,19 +333,6 @@ export const DASHBOARD_CONFIG = {
   // ACCESSIBILITY
   // =============================================================================
   accessibility: {
-    keyboard: {
-      enabled: true,
-      showShortcuts: true,
-      customShortcuts: {
-        'Ctrl+K': 'openSearch',
-        'Ctrl+Shift+N': 'quickCreate',
-        'Ctrl+B': 'toggleSidebar',
-        'Esc': 'closeModals',
-        'L': 'newLead',
-        'O': 'newOpportunity',
-        'C': 'newContact',
-      },
-    },
     screenReader: {
       announceNavigation: true,
       announceActions: true,

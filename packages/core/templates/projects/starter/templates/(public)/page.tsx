@@ -4,11 +4,12 @@ import { Button } from '@nextsparkjs/core/components/ui/button'
 import { SkeletonLandingPage } from '@nextsparkjs/core/components/ui/skeleton-public'
 import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
+import { APP_NAME } from '@nextsparkjs/core/lib/config'
 import type { Metadata } from 'next'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getPublicTranslations('home')
-  return pageMetadata({ title: t('hero.title'), description: t('hero.subtitle'), path: '/' })
+  return pageMetadata({ title: t('hero.title', { appName: APP_NAME }), description: t('hero.subtitle'), path: '/' })
 }
 
 // The skeleton is scoped to the home page. A loading.tsx in this route group would wrap every public route, the
@@ -23,13 +24,18 @@ export default function HomePage() {
 
 async function HomeContent() {
   const t = await getPublicTranslations('home')
+  const features = [
+    { key: 'tasks', title: t('features.items.tasks.title'), description: t('features.items.tasks.description') },
+    { key: 'analytics', title: t('features.items.analytics.title'), description: t('features.items.analytics.description') },
+    { key: 'teams', title: t('features.items.teams.title'), description: t('features.items.teams.description') },
+  ]
 
   return (
     <div className="flex min-h-screen flex-col" data-cy="home-page">
       {/* Hero Section */}
       <section className="flex flex-col items-center justify-center px-4 py-24 text-center">
         <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">
-          {t('hero.title')}
+          {t('hero.title', { appName: APP_NAME })}
         </h1>
         <p className="mt-6 text-lg text-muted-foreground max-w-2xl">
           {t('hero.subtitle')}
@@ -48,7 +54,14 @@ async function HomeContent() {
           <p className="mt-4 text-center text-muted-foreground">
             {t('features.subtitle')}
           </p>
-          {/* Feature cards would go here */}
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {features.map((feature) => (
+              <div key={feature.key} className="rounded-lg border bg-background p-6">
+                <h3 className="font-semibold">{feature.title}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{feature.description}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
     </div>

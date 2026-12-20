@@ -20,24 +20,11 @@ export type TeamMode = 'multi-tenant' | 'single-tenant' | 'single-user'
 export type BillingModel = 'free' | 'freemium' | 'paid'
 
 /**
- * CLI execution modes
- */
-export type WizardMode = 'interactive' | 'quick' | 'expert'
-
-/**
- * Available presets
- */
-export type PresetName = 'saas' | 'blog' | 'crm'
-
-/**
- * Available feature flags
+ * Feature flags the generators act on. `billing` follows the billing model (free is off); analytics is always on.
  */
 export interface FeatureFlags {
   analytics: boolean
-  teams: boolean
   billing: boolean
-  api: boolean
-  docs: boolean
 }
 
 /**
@@ -55,6 +42,8 @@ export type RegistrationMode = 'open' | 'domain-restricted' | 'invitation-only'
  */
 export interface AuthConfig {
   registrationMode: RegistrationMode
+  /** Sign in with a one-time code sent by email (the passwordless default) */
+  emailOtp: boolean
   emailPassword: boolean
   googleOAuth: boolean
   emailVerification: boolean
@@ -66,7 +55,6 @@ export interface AuthConfig {
  */
 export interface DashboardConfig {
   search: boolean
-  notifications: boolean
   themeToggle: boolean
   support: boolean
   quickCreate: boolean
@@ -89,35 +77,35 @@ export interface ContentFeaturesConfig {
  */
 export interface DevConfig {
   devKeyring: boolean
-  debugMode: boolean
 }
 
 /**
  * Theme selection options for CLI
  */
-export type ThemeOption = 'starter' | 'blog' | 'crm' | 'productivity' | 'none'
+export type ThemeOption = 'starter' | 'blog' | 'crm' | 'productivity'
 
 /**
  * Plugin selection options for CLI
  */
-export type PluginOption = 'starter' | 'ai' | 'langchain' | 'social-media-publisher'
+export type PluginOption = 'ai' | 'langchain' | 'social-media-publisher'
 
 /**
  * CLI options parsed from command line arguments
  */
 export interface CLIOptions {
-  mode: WizardMode
-  preset?: PresetName
-  // Non-interactive options
+  // Answers to the three questions of the wizard (--teams, --billing, --locales): a given one is not asked
+  teams?: TeamMode
+  billing?: BillingModel
+  // Template and plugins: flags only, never asked
   theme?: ThemeOption
   plugins?: PluginOption[]
-  yes?: boolean // Skip confirmations for automation
+  yes?: boolean // Take the default for every question not answered by a flag, and skip the confirmation
   // Project info for non-interactive mode
   name?: string
   slug?: string
   description?: string
   type?: ProjectType // Project type override for non-interactive mode
-  // Languages from --locales/--default-locale (already validated); used when a preset is in effect
+  // Languages from --locales/--default-locale (already validated)
   locales?: Pick<WizardConfig, 'defaultLocale' | 'supportedLocales'>
 }
 

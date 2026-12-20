@@ -21,6 +21,9 @@ import {
 } from './teams/helpers';
 import { isDomainAllowed } from './auth/registration-helpers';
 import { registrationGuardPlugin } from './auth/registration-guard-plugin';
+import { profileInputPlugin } from './auth/profile-input-plugin';
+import { otpInputPlugin } from './auth/otp-input-plugin';
+import { encryptedOtpStorage, type OtpSecretKey } from './auth/otp-storage';
 import { accountThemePlugin, readAccountThemeFrom } from './auth/account-theme-plugin';
 import { registrationError } from './auth/registration-errors';
 import { resolveSessionConfig } from './auth/session-config';
@@ -35,10 +38,11 @@ import { nameParts, resolveSocialProviders, socialSignUpProvider } from './auth/
 import { getTrustedOrigins } from './utils/cors';
 import { withBasePath } from './base-path';
 import { resolveBaseUrl } from './utils/base-url';
-import { getBetterAuthIpHeaders } from './api/client-ip';
+import { AUTH_CLIENT_IP_HEADER } from './api/client-ip';
 import { isRateLimitingDisabled } from './api/rate-limit-disabled';
 import { runAfterResponse } from './auth/background-tasks';
 import { mcpOAuthPlugins } from './mcp/oauth/plugins';
+import { debugLog } from './utils/debug-log';
 
 /**
  * Does this email have a pending, unexpired team invitation waiting?
@@ -85,7 +89,6 @@ export interface UserWithEmail {
 }
 
 const isProd = process.env.NODE_ENV === 'production';
-const betterAuthIpHeaders = getBetterAuthIpHeaders();
 const baseUrl = resolveBaseUrl();
 
 // Providers are created only inside callbacks that actually send email. This
@@ -169,6 +172,25 @@ function resolveNonOwnerSignupRole(): string | null {
 }
 
 /**
+ * The user Better Auth answers a sign-up with when the email already has an account (nothing is created). It is the
+ * user a real sign-up of the same body would return: the name parts the user.create.before hook fills in, and `name`
+ * built from them the way the database does (sync_user_name, migration 001), so the answer does not tell the two apart.
+ */
+export function syntheticSignUpUser({ coreFields, additionalFields, id }: {
+  coreFields: Record<string, unknown>
+  additionalFields: Record<string, unknown>
+  id: string
+}): Record<string, unknown> {
+  const user: Record<string, unknown> = { ...coreFields, ...additionalFields, id }
+  const name = typeof user.name === 'string' ? user.name.trim() : ''
+  if (name && !user.firstName && !user.lastName) Object.assign(user, nameParts(undefined, undefined, name))
+  const first = typeof user.firstName === 'string' ? user.firstName : null
+  const last = typeof user.lastName === 'string' ? user.lastName : null
+  user.name = first !== null && last !== null ? `${first} ${last}` : first ?? last ?? ''
+  return user
+}
+
+/**
  * Records the resolved signup intent on the user's metadata so the application can
  * recognise a deliberately team-less account (vs a half-finished owner). Uses the
  * privileged pool — this hook runs with no user GUC. Not best-effort: without the
@@ -206,7 +228,7 @@ async function applySignupIntentRole(
       `UPDATE "team_members" SET role = $1, "updatedAt" = NOW() WHERE "teamId" = $2 AND "userId" = $3`,
       [mappedRole, teamId, user.id]
     );
-    console.log(`[Teams] Applied signup intent '${intent}' -> role '${mappedRole}' for user ${user.id} on team ${teamId}`);
+    debugLog(`[Teams] Applied signup intent '${intent}' -> role '${mappedRole}' for user ${user.id} on team ${teamId}`);
   } catch (error) {
     console.error(`[Teams] Failed to apply signup intent role for user ${user.id}:`, error);
   }
@@ -271,6 +293,10 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     maxPasswordLength: 128,
     resetPasswordTokenExpiresIn: 60 * 60, // 1 hour
+    // A reset (link or email code) signs out every session of the account
+    revokeSessionsOnPasswordReset: true,
+    // A sign-up for an email that has an account answers like a new one, name included
+    customSyntheticUser: syntheticSignUpUser,
     sendResetPassword: (params) => sendResetPasswordCallback(params, getEmailService()),
   },
   emailVerification: {
@@ -282,7 +308,12 @@ export const auth = betterAuth({
     // async: a synchronous EmailFactory.create() failure becomes a rejected
     // promise, which Better Auth's signup background send catches and logs,
     // instead of a throw that fails signup-with-invite.
-    sendVerificationEmail: async (params) => sendVerificationEmailCallback(params, getEmailService()),
+    sendVerificationEmail: async (params) => {
+      // The account was created verified (user.create.before). Asked of the context, not of params.user: a change of
+      // email sends this email for an account that is already verified.
+      if (getSignupContext()?.emailVerified) return;
+      await sendVerificationEmailCallback(params, getEmailService());
+    },
     // Better Auth defaults this to 1 hour; state the valid option explicitly so
     // the effective verification-link lifetime remains unchanged.
     expiresIn: 60 * 60, // 1 hour
@@ -318,6 +349,8 @@ export const auth = betterAuth({
   },
   plugins: [
     registrationGuardPlugin(), // Intercept OAuth signup attempts
+    profileInputPlugin(), // The name and avatar a request writes get the profile limits
+    otpInputPlugin(otpConfig.otpLength), // An email code that is not otpLength digits is refused before any comparison
     // Passwordless preset: one-time code by email (AUTH_CONFIG.methods
     // 'email-otp', on by default). Registered only when runtime readiness
     // confirms a usable provider; the route gate independently re-checks each
@@ -352,6 +385,8 @@ export const auth = betterAuth({
           },
           otpLength: otpConfig.otpLength,
           expiresIn: otpConfig.expiresIn,
+          // Codes are stored encrypted with the server secret, never in the clear (lib/auth/otp-storage)
+          storeOTP: encryptedOtpStorage(otpSecretKey),
           ...e2eFixedOtpOptions,
           sendVerificationOnSignUp: false,
           disableSignUp: false, // auto-create user on first OTP sign-in
@@ -441,7 +476,7 @@ export const auth = betterAuth({
           if (registrationMode === 'domain-restricted' || registrationMode === 'domain-open') {
             const allowedDomains = AUTH_CONFIG?.registration?.allowedDomains ?? [];
             if (allowedDomains.length > 0 && !isDomainAllowed(user.email, allowedDomains)) {
-              console.log(`[Auth] Blocked registration for a user at ${user.email.split('@').pop()}: domain not in allowedDomains`);
+              debugLog(`[Auth] Blocked registration for a user at ${user.email.split('@').pop()}: domain not in allowedDomains`);
               throw registrationError('DOMAIN_NOT_ALLOWED', ctx);
             }
           }
@@ -453,7 +488,7 @@ export const auth = betterAuth({
           // it signs in).
           const provider = socialSignUpProvider(ctx as Parameters<typeof socialSignUpProvider>[0]);
           if (provider && provider !== 'google' && user.emailVerified !== true) {
-            console.log(`[Auth] Refused a ${provider} sign-up: the provider has not verified the email address`);
+            debugLog(`[Auth] Refused a ${provider} sign-up: the provider has not verified the email address`);
             throw registrationError('SOCIAL_EMAIL_UNVERIFIED', ctx);
           }
 
@@ -461,11 +496,12 @@ export const auth = betterAuth({
           // name Better Auth read from a field no mapping knows (Discord's global_name)
           // has to reach them or it is lost. Only { data } changes what is inserted.
           const name = typeof user.name === 'string' ? user.name.trim() : '';
-          if (name && !user.firstName && !user.lastName) {
-            return { data: { ...user, ...nameParts(undefined, undefined, name) } };
-          }
-
-          return user;
+          const data = {
+            ...(name && !user.firstName && !user.lastName ? nameParts(undefined, undefined, name) : {}),
+            // Verified in the insert itself: a sign-up that fails afterwards leaves an account that can sign in
+            ...(getSignupContext()?.emailVerified ? { emailVerified: true } : {}),
+          };
+          return Object.keys(data).length > 0 ? { data: { ...user, ...data } } : user;
         },
         // Create team when a new user signs up (email/password or OAuth)
         // Team type depends on configured teams mode
@@ -475,7 +511,7 @@ export const auth = betterAuth({
             // invite, or this email already has a pending invitation from
             // any other signup path)
             if (await shouldSkipTeamCreationForUser(user.email as string)) {
-              console.log(`[Teams] Skipping team creation for user ${user.id} (invite flow or pending invitation)`);
+              debugLog(`[Teams] Skipping team creation for user ${user.id} (invite flow or pending invitation)`);
               return;
             }
 
@@ -496,12 +532,12 @@ export const auth = betterAuth({
                 if (nonOwnerRole && AUTH_CONFIG.signupIntent?.skipTeamForNonOwnerIntents) {
                   const intent = getSignupContext()?.signupIntent ?? nonOwnerRole;
                   await recordSignupIntentMeta(user.id, intent);
-                  console.log(`[Teams] Skipping auto-team for user ${user.id} (non-owner signup intent '${intent}')`);
+                  debugLog(`[Teams] Skipping auto-team for user ${user.id} (non-owner signup intent '${intent}')`);
                   break;
                 }
                 // Create team for the user
                 const createdTeam = await TeamService.create(user.id);
-                console.log(`[Teams] Team created for user ${user.id} (mode: ${teamsMode})`);
+                debugLog(`[Teams] Team created for user ${user.id} (mode: ${teamsMode})`);
                 // Apply the signup-intent → initial team role mapping (if configured).
                 await applySignupIntentRole(user, createdTeam.id);
                 break;
@@ -518,11 +554,11 @@ export const auth = betterAuth({
                   const ownerName = user.name?.trim();
                   const teamName = ownerName ? `${ownerName}'s Company` : 'Company';
                   await TeamService.create(user.id, teamName);
-                  console.log(`[Teams] Global team created for first user ${user.id}`);
+                  debugLog(`[Teams] Global team created for first user ${user.id}`);
                 } else {
                   // Subsequent users - auto-join the global team with the configured default role
                   await TeamMemberService.addToGlobal(user.id);
-                  console.log(`[Teams] User ${user.id} auto-joined global team (single-tenant mode)`);
+                  debugLog(`[Teams] User ${user.id} auto-joined global team (single-tenant mode)`);
                 }
                 break;
 
@@ -578,7 +614,7 @@ export const auth = betterAuth({
               );
               const email = result.rows[0]?.email;
               if (email && !isDomainAllowed(email, allowedDomains)) {
-                console.log(`[Auth] Blocked sign-in for a user at ${email.split('@').pop()}: domain not in allowedDomains`);
+                debugLog(`[Auth] Blocked sign-in for a user at ${email.split('@').pop()}: domain not in allowedDomains`);
                 throw registrationError('DOMAIN_NOT_ALLOWED');
               }
             }
@@ -644,9 +680,10 @@ export const auth = betterAuth({
   advanced: {
     // Emails and other deferred work run after the database transaction, not inside it (lib/auth/background-tasks)
     backgroundTasks: { handler: runAfterResponse },
-    // Better Auth's own rate limiter reads the client address from the header NEXTSPARK_CLIENT_IP_SOURCE
-    // names (lib/api/client-ip), Vercel's headers when unset on Vercel; unset elsewhere and 'xff' keep Better Auth's default.
-    ...(betterAuthIpHeaders ? { ipAddress: { ipAddressHeaders: betterAuthIpHeaders } } : {}),
+    // Better Auth's own rate limiter (and the address it records on a session) reads the client address core resolved
+    // from NEXTSPARK_CLIENT_IP_SOURCE: the auth route and the invitation sign-up set this header on every request
+    // they hand to Better Auth (withAuthClientIp in lib/api/client-ip), replacing the one a client sends.
+    ipAddress: { ipAddressHeaders: [AUTH_CLIENT_IP_HEADER] },
     // Cross-subdomain session cookies (opt-in via env).
     //
     // When an app serves tenants on subdomains (e.g. `<tenant>.example.com`)
@@ -721,4 +758,9 @@ export async function getTypedSession(
   // Cast to typed session - the data is there at runtime,
   // better-auth just doesn't infer the types correctly
   return session as unknown as TypedSession;
+}
+
+/** The secret Better Auth encrypts with, for the email codes. Its return type is written out: inferred, it would make `auth` reference itself. */
+async function otpSecretKey(): Promise<OtpSecretKey> {
+  return (await auth.$context).secretConfig as OtpSecretKey;
 }

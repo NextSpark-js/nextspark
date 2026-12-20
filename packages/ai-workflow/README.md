@@ -18,7 +18,7 @@ New projects do not need it: they get small `AGENTS.md` and `CLAUDE.md` pointers
 
 ```bash
 pnpm exec nextspark setup:ai                    # Claude Code, the default editor
-pnpm exec nextspark setup:ai --editor claude    # also: cursor, antigravity, all
+pnpm exec nextspark setup:ai --editor claude    # only claude is supported yet
 ```
 
 `pnpm exec nextspark init` offers the same step at the end of the interactive wizard; `--yes` skips it. Without the CLI:

@@ -107,7 +107,15 @@ export async function dbMigrateCommand(options: DbRunOptions & { sampleData?: bo
     // Validate required environment variables
     if (!DATABASE_URL) {
       spinner.fail('DATABASE_URL not found in environment');
-      console.error(chalk.red('Please configure DATABASE_URL in your environment or, unless --no-env-file is set, in your .env file'));
+      // Same lines as the runner prints (packages/core/scripts/db/run-migrations.mjs). Names variables only, never a value.
+      // One call per line: the output guard escapes a newline inside a value
+      for (const line of [
+        'db:migrate reads, from the environment first and then from the project .env.local and .env (not with --no-env-file):',
+        '- MIGRATE_DATABASE_URL: the connection of the role that owns the tables. Used for the migration when set.',
+        '- DATABASE_URL: required. It is the migration connection when MIGRATE_DATABASE_URL is not set, so one variable is enough while the app connects as the owner.',
+        'Set both once the app connects as the restricted role nextspark_app: DATABASE_URL for the app, MIGRATE_DATABASE_URL for the owner that migrates.',
+        'Put them in the .env of the project, or export them (CI: its secrets).',
+      ]) console.error(chalk.red(line));
       process.exit(1);
     }
 
@@ -194,6 +202,22 @@ export function mcpRevokeScopeCommand(scope: string, options: { yes?: boolean; e
     cwd: projectRoot,
     stdio: 'inherit',
     env: { ...projectEnv, NEXTSPARK_CORE_DIR: coreDir },
+  });
+  process.exit(run.status ?? 1);
+}
+
+/**
+ * Print the current email code of an address (`nextspark auth:otp <email>`), for testing the code flows without a
+ * mailbox. scripts/db/read-otp.mjs reads it and decrypts it with the project's secret; this only hands it the
+ * project's environment. It prints the code and nothing else.
+ */
+export function authOtpCommand(email: string, options: { envFile?: boolean } = {}): void {
+  const coreDir = getCoreDir();
+  const projectRoot = getProjectRoot();
+  const run = spawnSync('node', [join(coreDir, 'scripts', 'db', 'read-otp.mjs'), email], {
+    cwd: projectRoot,
+    stdio: 'inherit',
+    env: resolveDbEnv(projectRoot, process.env, options),
   });
   process.exit(run.status ?? 1);
 }

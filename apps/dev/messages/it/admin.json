@@ -110,7 +110,11 @@
         "metaKeywordsHint": "Parole chiave separate da virgola",
         "ogImage": "Immagine Social (OG Image)",
         "ogImagePlaceholder": "https://esempio.com/immagine.jpg",
-        "ogImageHint": "Immagine mostrata quando si condivide sui social media"
+        "ogImageHint": "Immagine mostrata quando si condivide sui social media",
+        "noindex": "Nascondi ai motori di ricerca",
+        "noindexHint": "Chiede ai motori di ricerca di non elencare questa pagina",
+        "nofollow": "Non seguire i link",
+        "nofollowHint": "Chiede ai motori di ricerca di non seguire i link di questa pagina"
       },
       "customFields": {
         "title": "Campi Personalizzati",

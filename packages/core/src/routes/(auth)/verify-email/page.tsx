@@ -41,8 +41,11 @@ function VerifyEmailContent() {
         });
         
         if (!response.ok) {
-          const errorText = await response.text();
-          setError(errorText || tRef.current("errors.verificationFailed"));
+          // The server's body is JSON with a `code`; its text is English and never shown.
+          // Anything else (not JSON, no code) gets the generic text
+          const code = await response.json().then((body) => body?.code, () => null);
+          const key = code === 'INVALID_TOKEN' ? 'invalidToken' : code === 'TOKEN_EXPIRED' ? 'tokenExpired' : 'verificationFailed';
+          setError(tRef.current(`errors.${key}`));
           setStatus('error');
         } else {
           setStatus('success');
@@ -71,29 +74,7 @@ function VerifyEmailContent() {
                         sidebarCollapsed: false
                       },
                       securityPreferences: {
-                        twoFactorEnabled: false,
                         loginAlertsEnabled: true
-                      },
-                      notificationsPreferences: {
-                        pushEnabled: true,
-                        loginAlertsEmail: true,
-                        loginAlertsPush: true,
-                        passwordChangesEmail: true,
-                        passwordChangesPush: true,
-                        suspiciousActivityEmail: true,
-                        suspiciousActivityPush: true,
-                        mentionsEmail: true,
-                        mentionsPush: true,
-                        projectUpdatesEmail: true,
-                        projectUpdatesPush: false,
-                        teamInvitesEmail: true,
-                        teamInvitesPush: true,
-                        newsletterEmail: false,
-                        newsletterPush: false,
-                        promotionsEmail: false,
-                        promotionsPush: false,
-                        featureAnnouncementsEmail: true,
-                        featureAnnouncementsPush: false
                       }
                     }
                   })
@@ -122,7 +103,7 @@ function VerifyEmailContent() {
 
   if (status === 'loading') {
     return (
-      <div className="space-y-4" data-cy={sel('auth.verifyEmail.loading')}>
+      <div className="space-y-4" data-cy={sel('auth.verifyEmail.container')}>
         <div className="text-center">
           <h2 className="text-xl font-semibold">{t("loading.title")}</h2>
           <p className="text-sm text-muted-foreground mt-2">{t("loading.description")}</p>
@@ -136,7 +117,7 @@ function VerifyEmailContent() {
 
   if (status === 'success') {
     return (
-      <div className="space-y-4" data-cy={sel('auth.verifyEmail.success')}>
+      <div className="space-y-4" data-cy={sel('auth.verifyEmail.successMessage')}>
         <div className="text-center">
           <div className="flex justify-center mb-2">
             <CheckCircle className="h-12 w-12 text-primary" />
@@ -163,15 +144,15 @@ function VerifyEmailContent() {
         <p className="text-sm text-muted-foreground mt-2">{t("failed.description")}</p>
       </div>
       {error && (
-        <Alert variant="destructive" data-cy={sel('auth.verifyEmail.errorMessage')}>
+        <Alert variant="destructive" data-cy="verify-email-error-message">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
       <div className="flex gap-2">
-        <Button onClick={() => router.push('/signup')} variant="outline" className="flex-1" data-cy={sel('auth.verifyEmail.backSignup')}>
+        <Button onClick={() => router.push('/signup')} variant="outline" className="flex-1" data-cy="verify-email-signup">
           {t("backToSignup")}
         </Button>
-        <Button onClick={() => router.push('/login')} className="flex-1" data-cy={sel('auth.verifyEmail.goLogin')}>
+        <Button onClick={() => router.push('/login')} className="flex-1" data-cy="verify-email-login">
           {t("goToLogin")}
         </Button>
       </div>

@@ -230,7 +230,7 @@ if (feature.involves('testing')) {
   await Read('.rules/testing.md')         // Cypress, Jest, POM patterns
 }
 if (feature.involves('plugin')) {
-  await Read('.rules/plugins.md')         // Plugin architecture, registry
+  await Read('packages/core/docs/08-plugin-system/01-introduction.md')         // Plugin architecture, registry
 }
 ```
 
@@ -267,7 +267,7 @@ await Read('core/docs/18-page-builder/01-introduction.md')
 | UI-heavy feature | `core/docs/09-frontend/`, `.rules/components.md` |
 | Auth-related changes | `core/docs/06-authentication/`, `.rules/auth.md` |
 | Page builder blocks | `core/docs/18-page-builder/` |
-| Plugin development | `core/docs/13-plugins/`, `.rules/plugins.md` |
+| Plugin development | `core/docs/13-plugins/`, `packages/core/docs/08-plugin-system/` |
 | Performance concerns | `.rules/performance.md` |
 | Registry patterns | `.rules/dynamic-imports.md`, `core/docs/12-entities/03-entity-registry.md` |
 
@@ -948,8 +948,8 @@ CREATE INDEX idx_table_field ON table_name(field);
 2. Define complete schema with constraints
 3. Add necessary indexes
 4. Include updated_at triggers
-5. Execute: `npm run db:migrate`
-6. Verify: `npm run db:verify`
+5. Execute: `pnpm db:migrate`
+6. Verify: query the tables read-only (`psql $DATABASE_URL -c "\dt"`)
 
 ### 1.2 API Endpoints
 
@@ -1091,8 +1091,8 @@ cp .claude/templates/progress.md \
 - [ ] Define table schema with all fields
 - [ ] Add necessary indexes for performance
 - [ ] Include `updated_at` triggers
-- [ ] Run migration: `npm run db:migrate`
-- [ ] Verify tables: `npm run db:verify`
+- [ ] Run migration: `pnpm db:migrate`
+- [ ] Verify tables: `psql $DATABASE_URL -c "\dt"`
 
 ### 1.2 API Endpoints
 - [ ] Create route handler `api/[resource]/route.ts`

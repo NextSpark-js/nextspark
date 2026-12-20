@@ -4,20 +4,20 @@ import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import chalk from '../../utils/colors.js'
 import ora from 'ora'
-import type { ThemeChoice } from '../prompts/theme-selection.js'
-import type { PluginChoice } from '../prompts/plugins-selection.js'
 import { addPlugin } from '../../commands/add-plugin.js'
 
+export type ThemeChoice = 'starter' | 'blog' | 'crm' | 'productivity' | null
+export type PluginChoice = 'ai' | 'langchain' | 'social-media-publisher'
+
 export const PROJECT_TEMPLATE_NAMES = ['starter', 'blog', 'crm', 'productivity'] as const
-// `none` is a valid CLI value too and is handled specially by selectTheme.
 // Keep this alongside the validator so command help cannot advertise a different set.
-export const PROJECT_TEMPLATE_OPTIONS = [...PROJECT_TEMPLATE_NAMES, 'none'] as const
-const PLUGIN_PACKAGES: Record<Exclude<PluginChoice, 'starter'>, string> = {
+export const PROJECT_TEMPLATE_OPTIONS = PROJECT_TEMPLATE_NAMES
+export const PLUGIN_PACKAGES: Record<PluginChoice, string> = {
   ai: '@nextsparkjs/plugin-ai',
   langchain: '@nextsparkjs/plugin-langchain',
   'social-media-publisher': '@nextsparkjs/plugin-social-media-publisher',
 }
-const PLUGIN_OPTIONS = ['starter', ...Object.keys(PLUGIN_PACKAGES)]
+const PLUGIN_OPTIONS = Object.keys(PLUGIN_PACKAGES)
 
 /**
  * When create-nextspark-app runs with local tarballs (.packages/), it sets this to a JSON object of package name ->
@@ -51,12 +51,12 @@ function cliVersion(): string {
   throw new Error('Could not read the version of @nextsparkjs/cli.')
 }
 
-function choices(options: readonly string[], includeNone = false): string {
-  return [...options, ...(includeNone ? ['none'] : [])].join(', ')
+function choices(options: readonly string[]): string {
+  return options.join(', ')
 }
 
 export function selectTheme(theme: string | null | undefined): ThemeChoice {
-  if (theme === null || theme === 'none') return null
+  if (theme === null) return null
   if (typeof theme !== 'string' || theme.trim() === '') {
     throw new Error(`Project template is required. Valid options: ${choices(PROJECT_TEMPLATE_OPTIONS)}.`)
   }
@@ -129,7 +129,6 @@ export async function installPlugins(plugins: PluginChoice[]): Promise<boolean> 
   let allSuccess = true
 
   for (const plugin of plugins) {
-    if (plugin === 'starter') continue
     const spinner = ora({ text: `Installing plugin: ${plugin}...`, prefixText: '  ' }).start()
     try {
       const target = join(appDir(), 'plugins', plugin)
@@ -143,7 +142,7 @@ export async function installPlugins(plugins: PluginChoice[]): Promise<boolean> 
         spinner.succeed(chalk.green(`Plugin ${plugin} installed!`))
         continue
       }
-      const packageName = PLUGIN_PACKAGES[plugin as Exclude<PluginChoice, 'starter'>]
+      const packageName = PLUGIN_PACKAGES[plugin]
       // The plugin is the CLI's own version, which is core's (lockstep), not the registry's `latest` (#475)
       const tarball = localPluginTarballs()[packageName]
       const success = await installPluginViaCli(tarball ?? packageName, tarball ? undefined : cliVersion())
@@ -159,10 +158,6 @@ export async function installPlugins(plugins: PluginChoice[]): Promise<boolean> 
     }
   }
   return allSuccess
-}
-
-export function getRequiredPlugins(_theme: ThemeChoice): PluginChoice[] {
-  return []
 }
 
 export async function installThemeAndPlugins(_theme: ThemeChoice, plugins: PluginChoice[]): Promise<boolean> {

@@ -9,8 +9,9 @@ import { EntityFormWrapper } from '@nextsparkjs/core/components/entities/wrapper
 import { BuilderEditorView } from '@nextsparkjs/core/components/dashboard/block-editor/builder-editor-view'
 
 /**
- * The create form of one entity's dashboard. The generated host's per-entity routes pass
- * their entity's slug.
+ * The create form of one entity's dashboard, with the block editor for the entities that have a builder. The generated
+ * host's per-entity routes pass their entity's slug; those of an entity with no builder render entity-create-form-view,
+ * the same form without the editor (#586). Keep the two in step.
  */
 export function EntityCreateView({ entity }: { entity: string }) {
   const router = useRouter()

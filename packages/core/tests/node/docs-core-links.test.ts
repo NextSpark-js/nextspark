@@ -16,6 +16,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createHeadingSlugger, slugifyHeading } from '../../src/lib/docs/heading-ids'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 const ROOT_PACKAGE_JSON = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'))
@@ -153,6 +154,49 @@ test('registry build and watch commands name a runnable context', () => {
   }
 })
 
+test('every #anchor of a link in the core docs names a heading of the page it points to', () => {
+  const stripFences = (text: string) => text.replace(/```[\s\S]*?```/g, match => match.replace(/[^\n]/g, ''))
+  // The slug the docs pages give their headings (one algorithm); the heading text is first reduced to what it renders as
+  const slug = (heading: string) => slugifyHeading(heading.trim()
+    .replace(/`[^`]*`|<[^>]+>/g, match => (match[0] === '`' ? match : ''))
+    .replace(/[`*~]/g, ''))
+  const cache = new Map<string, Set<string>>()
+  const anchorsOf = (file: string) => {
+    if (!cache.has(file)) {
+      const next = createHeadingSlugger()
+      const set = new Set<string>()
+      const text = fs.readFileSync(file, 'utf8')
+      // a frontmatter title is the page's own <h1>, which takes its slug before any heading of the body (a page without one takes its first `#` heading, counted below)
+      const title = text.match(/^---\r?\n[\s\S]*?^title:\s*(.+?)\s*$[\s\S]*?^---/m)?.[1]
+      if (title) next(slug(title.replace(/^["']|["']$/g, '')))
+      for (const match of stripFences(text).matchAll(/^#{1,6}\s+(.+?)\s*#*$/gm)) set.add(next(slug(match[1])))
+      cache.set(file, set)
+    }
+    return cache.get(file)!
+  }
+  const broken: string[] = []
+  for (const rel of coreDocFiles()) {
+    const file = path.join(CORE_DOCS_ROOT, rel)
+    for (const match of stripFences(fs.readFileSync(file, 'utf8')).matchAll(/\]\(([^)\s]*?)#([^)\s]+)\)/g)) {
+      if (/^[a-z]+:/i.test(match[1])) continue
+      const target = match[1] ? path.resolve(path.dirname(file), match[1]) : file
+      if (!target.endsWith('.md') || !fs.existsSync(target)) continue
+      if (!anchorsOf(target).has(decodeURIComponent(match[2]).toLowerCase())) broken.push(`${rel} -> ${match[1]}#${match[2]}`)
+    }
+  }
+  assert.deepEqual(broken, [], `links whose #anchor is not a heading:\n${broken.join('\n')}`)
+})
+
+test('no link in the core docs is an absolute path of the site, which these files are not served from', () => {
+  const stripFences = (text: string) => text.replace(/```[\s\S]*?```/g, match => match.replace(/[^\n]/g, ''))
+  const absolute: string[] = []
+  for (const rel of coreDocFiles()) {
+    const text = stripFences(fs.readFileSync(path.join(CORE_DOCS_ROOT, rel), 'utf8'))
+    for (const match of text.matchAll(/(?<!!)\[[^\]]*\]\((\/[^)\s]*)\)/g)) absolute.push(`${rel} -> ${match[1]}`)
+  }
+  assert.deepEqual(absolute, [], `links to an absolute path:\n${absolute.join('\n')}`)
+})
+
 test('the documentation-system docs do not teach removed selector fallbacks or inert settings', () => {
   for (const file of docFiles(DOCUMENTATION_SYSTEM_DIR)) {
     const content = fs.readFileSync(path.join(CORE_DOCS_ROOT, file), 'utf8')
@@ -181,20 +225,23 @@ test('installation.md builds Core and the CLI before invoking prepare', () => {
   )
 })
 
-test("quick-start.md's Development Commands Reference names only real root scripts", () => {
+test("quick-start.md names only scripts a generated project has", () => {
   const file = '02-getting-started/00-quick-start.md'
   const content = fs.readFileSync(path.join(CORE_DOCS_ROOT, file), 'utf8')
-  const reference = content.slice(content.indexOf('## Development Commands Reference'))
-  const block = reference.match(/```bash\n([\s\S]*?)```/)
-  assert.ok(block, `${file} has no fenced command block under Development Commands Reference`)
+  // the scripts create-nextspark-app writes into a project's package.json
+  const generator = fs.readFileSync(path.join(REPO_ROOT, 'packages/cli/src/wizard/generators/index.ts'), 'utf8')
+  const block = generator.match(/const scriptsToAdd[^{]*\{([\s\S]*?)\n  \}/)
+  assert.ok(block, 'the generator no longer has a scriptsToAdd block: update this test')
+  const projectScripts = new Set([...block![1].matchAll(/^\s*'([\w:-]+)':/gm)].map(match => match[1]))
+  assert.ok(projectScripts.has('db:migrate') && projectScripts.has('dev'), 'the scripts of a generated project were not read')
+  const pnpmCommands = new Set(['-v', 'view', 'exec', 'dlx', 'install', 'add', 'create'])
 
-  const bareTest = block![1].match(/^\s*pnpm\s+test\s*($|\s)/m)
-  assert.equal(bareTest, null, `${file} recommends \`pnpm test\`, which has no script at the repository root`)
-
-  for (const match of block![1].matchAll(/^\s*pnpm\s+([\w:-]+)/gm)) {
-    const script = match[1]
-    assert.ok(script in ROOT_SCRIPTS, `${file} recommends \`pnpm ${script}\`, which is not a script in the root package.json`)
+  const commands = [...content.matchAll(/`?pnpm\s+(?:dlx\s+)?([\w:-]+)/g)].map(match => match[1])
+  assert.ok(commands.includes('db:migrate') && commands.includes('dev'), `${file} no longer names the commands this test reads`)
+  for (const script of commands.filter(word => !/^\d/.test(word))) {
+    assert.ok(projectScripts.has(script) || pnpmCommands.has(script) || script.startsWith('create-nextspark-app'), `${file} names \`pnpm ${script}\`, which a generated project does not have`)
   }
+  assert.doesNotMatch(content, /apps\/dev|packages\/cli\/dist|3010|\.env\.local/, `${file} is for a generated project, not the monorepo`)
 })
 
 test("troubleshooting-and-debugging.md's --trace-warnings command runs from apps/dev", () => {

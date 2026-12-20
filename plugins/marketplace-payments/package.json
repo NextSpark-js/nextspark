@@ -1,8 +1,9 @@
 {
   "name": "@nextsparkjs/plugin-marketplace-payments",
-  "version": "0.1.0-beta.205",
+  "version": "0.1.0-beta.211",
   "description": "Split payments between the platform and connected sellers with Stripe Connect and MercadoPago, for NextSpark",
   "license": "MIT",
+  "author": "NextSpark <hello@nextspark.dev>",
   "homepage": "https://www.nextspark.dev",
   "repository": {
     "type": "git",
@@ -11,6 +12,15 @@
   },
   "bugs": {
     "url": "https://github.com/NextSpark-js/nextspark/issues"
+  },
+  "keywords": [
+    "nextspark",
+    "plugin",
+    "marketplace",
+    "payments"
+  ],
+  "engines": {
+    "node": ">=22.14.0"
   },
   "files": [
     "plugin.config.ts",

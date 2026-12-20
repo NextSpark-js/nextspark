@@ -5,7 +5,7 @@
  * from a domain outside allowedDomains) shows its own translated message on
  * the login form and on the auth error page, not a generic error.
  */
-import { describe, test, expect, beforeEach, jest } from '@jest/globals'
+import { describe, test, expect, beforeEach, afterEach, jest } from '@jest/globals'
 import { render, fireEvent, waitFor } from '@testing-library/react'
 
 const mockSignIn = jest.fn<(...args: any[]) => Promise<any>>()
@@ -60,9 +60,6 @@ jest.mock('next-intl', () => ({
   },
 }))
 
-jest.mock('@/core/lib/i18n/AuthTranslationPreloader', () => ({
-  AuthTranslationPreloader: () => null,
-}))
 
 jest.mock('@/core/components/auth/DevKeyring', () => ({
   DevKeyring: ({ config }: { config: { enabled: boolean } }) =>
@@ -194,5 +191,93 @@ describe('AuthErrorPage — OAuth redirect with ?error=DOMAIN_NOT_ALLOWED', () =
     render(<AuthErrorPage />)
     expect(byCy('auth-error-title')).toHaveTextContent('generic.title')
     expect(byCy('auth-error-page')).toHaveTextContent('generic.description')
+  })
+})
+
+describe('LoginForm — a social sign-in error shows with any mix of methods', () => {
+  const methodsBefore = mockConfig.PUBLIC_AUTH_CONFIG.methods
+  beforeEach(() => { jest.clearAllMocks(); mockGoogleSignIn.mockRejectedValue(authError('SOCIAL_FAILED')) })
+  afterEach(() => { mockConfig.PUBLIC_AUTH_CONFIG.methods = methodsBefore })
+  const alerts = () => document.querySelectorAll('[data-cy="auth.login.errorAlert"]')
+
+  test('with Google as the only method (no email form), the failure shows once, as an alert', async () => {
+    mockConfig.PUBLIC_AUTH_CONFIG.methods = ['google']
+    render(<LoginForm />)
+    fireEvent.click(byCy('auth.login.googleSignin')!)
+
+    await waitFor(() => expect(byCy('auth.login.errorAlert')).toHaveAttribute('role', 'alert'))
+    expect(byCy('auth.login.errorAlert')).toHaveTextContent('login.messages.socialSignInFailed')
+    expect(alerts()).toHaveLength(1)
+  })
+
+  test('a refusal with no code the form knows says the same text as the sign-up page, not "server error" or "no account"', async () => {
+    mockConfig.PUBLIC_AUTH_CONFIG.methods = ['google']
+    for (const message of ['Internal Server Error', 'Provider not found']) {
+      mockGoogleSignIn.mockRejectedValueOnce(new Error(message))
+      const { unmount } = render(<LoginForm />)
+      fireEvent.click(byCy('auth.login.googleSignin')!)
+      await waitFor(() => expect(byCy('auth.login.errorAlert')).toHaveTextContent('login.messages.socialSignInFailed'))
+      unmount()
+    }
+  })
+
+  test('a 429 with no time to wait on a social sign-in says the rate limit, not the generic text', async () => {
+    mockConfig.PUBLIC_AUTH_CONFIG.methods = ['google']
+    mockGoogleSignIn.mockRejectedValueOnce(Object.assign(new Error('Too many requests'), { code: 'RATE_LIMITED' }))
+    render(<LoginForm />)
+    fireEvent.click(byCy('auth.login.googleSignin')!)
+
+    await waitFor(() => expect(byCy('auth.login.errorAlert')).toHaveTextContent('login.errors.rateLimited'))
+    expect(byCy('auth.login.errorAlert')).not.toHaveTextContent('socialSignInFailed')
+  })
+
+  test('with the email form open beside Google, the failure shows once too', async () => {
+    render(<LoginForm />)
+    fireEvent.click(byCy('auth.login.showEmail')!)
+    fireEvent.click(byCy('auth.login.googleSignin')!)
+
+    await waitFor(() => expect(alerts()).toHaveLength(1))
+    expect(byCy('auth.login.errorAlert')).toHaveAttribute('role', 'alert')
+  })
+
+  test('an error does not follow the user from the buttons to the email form, or back', async () => {
+    mockSendOtp.mockRejectedValue(authError('DOMAIN_NOT_ALLOWED'))
+    render(<LoginForm />)
+
+    // a Google failure, then the email form: the Google error is gone
+    fireEvent.click(byCy('auth.login.googleSignin')!)
+    await waitFor(() => expect(alerts()).toHaveLength(1))
+    fireEvent.click(byCy('auth.login.showEmail')!)
+    expect(alerts()).toHaveLength(0)
+
+    // a failure of the code request, then back to the buttons: the form error is gone
+    fireEvent.change(byCy('auth.login.otpEmailInput')!, { target: { value: 'someone@other.example' } })
+    fireEvent.click(byCy('auth.login.otpSend')!)
+    await waitFor(() => expect(alerts()).toHaveLength(1))
+    fireEvent.click(byCy('auth.login.hideEmail')!)
+    expect(alerts()).toHaveLength(0)
+  })
+
+  test('the password form: its error is gone after going back to the buttons', async () => {
+    mockConfig.PUBLIC_AUTH_CONFIG.methods = ['email-password', 'google']
+    mockSignIn.mockRejectedValue(new Error('Invalid email or password'))
+    render(<LoginForm />)
+    fireEvent.click(byCy('auth.login.showEmail')!)
+    fireEvent.change(byCy('auth.login.emailInput')!, { target: { value: 'ada@example.com' } })
+    fireEvent.change(byCy('auth.login.passwordInput')!, { target: { value: 'Secret123!' } })
+    fireEvent.click(byCy('auth.login.submit')!)
+    await waitFor(() => expect(alerts()).toHaveLength(1))
+
+    fireEvent.click(byCy('auth.login.hideEmail')!)
+    expect(alerts()).toHaveLength(0)
+  })
+
+  test('with no email form open, the alert has room above the first button', async () => {
+    mockConfig.PUBLIC_AUTH_CONFIG.methods = ['google']
+    render(<LoginForm />)
+    fireEvent.click(byCy('auth.login.googleSignin')!)
+
+    await waitFor(() => expect(alerts()).toHaveLength(1))
+    expect(alerts()[0].parentElement).toHaveClass('mb-4')
   })
 })

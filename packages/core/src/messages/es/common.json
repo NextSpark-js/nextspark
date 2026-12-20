@@ -94,16 +94,7 @@
     "changeToSystem": "Cambiar a tema del sistema"
   },
   "notifications": {
-    "title": "Notificaciones",
-    "unread": "sin leer",
-    "unreadStatus": "sin leer",
-    "new": "nueva",
-    "markAllAsRead": "Marcar todas las notificaciones como leídas",
-    "markAll": "Marcar todas",
-    "empty": "No tienes notificaciones",
-    "configure": "Configurar notificaciones",
-    "read": "leída",
-    "markAsRead": "Marcar leído"
+    "title": "Notificaciones"
   },
   "search": {
     "placeholder": "Buscar páginas, configuraciones...",
@@ -133,10 +124,9 @@
   },
   "a11y": {
     "accessDeveloperArea": "Acceder al área de desarrolladores",
-    "accessSuperAdminArea": "Acceder al área de Super Admin",
+    "accessSuperAdminArea": "Panel de Super Admin",
     "actions": "Acciones",
     "actionsAndSettings": "Acciones y configuración",
-    "allNotificationsMarkedRead": "Todas las notificaciones marcadas como leídas",
     "avatarForName": "Avatar de {name}",
     "breadcrumb": "Ruta de navegación",
     "clearFilter": "Borrar filtro {name}",
@@ -145,7 +135,6 @@
     "collapseSidebar": "Contraer barra lateral",
     "currentPageSuffix": " (página actual)",
     "dashboardNavigation": "Navegación principal del dashboard",
-    "deleteNotification": "Eliminar notificación: {title}",
     "developerArea": "Área de desarrolladores",
     "developerAreaTitle": "Área de desarrolladores",
     "expandSidebar": "Expandir barra lateral",
@@ -166,7 +155,6 @@
     "loadingUserInfo": "Cargando información del usuario",
     "logoOf": "Logo de {appName}",
     "mainNavigation": "Navegación principal",
-    "markNotificationAsRead": "Marcar como leída: {title}",
     "maximumValue": "Valor máximo",
     "menuClosedAnnouncement": "Menú cerrado",
     "minimumValue": "Valor mínimo",
@@ -202,8 +190,8 @@
     "signUp": "Registrarse",
     "signingOut": "Cerrando sesión...",
     "skipToMainContent": "Saltar al contenido principal",
-    "superAdminArea": "Área de Super Admin",
-    "superAdminAreaTitle": "Área de Super Admin",
+    "superAdminArea": "Panel de Super Admin",
+    "superAdminAreaTitle": "Panel de Super Admin",
     "taskSearch": "Búsqueda de tareas",
     "userInfo": "Información del usuario",
     "userMenuForName": "Menú de usuario para {name}"

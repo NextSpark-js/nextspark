@@ -11,20 +11,22 @@ import { Skeleton } from './skeleton'
  * Skeleton for the main entity detail header
  */
 export function SkeletonDetailHeader() {
+  // On a phone the actions go under the title and the title never exceeds the line (#681): the 256 px title beside
+  // the icon and the buttons was wider than a 375 px screen
   return (
-    <div className="flex items-center justify-between mb-8">
-      <div className="flex items-center space-x-4">
-        <Skeleton className="h-12 w-12 rounded-lg" />
-        <div className="space-y-2">
-          <Skeleton className="h-8 w-64" />
+    <div className="flex flex-col gap-4 mb-8 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-center space-x-4">
+        <Skeleton className="h-12 w-12 shrink-0 rounded-lg" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <Skeleton className="h-8 w-64 max-w-full" />
           <div className="flex items-center space-x-2">
             <Skeleton className="h-4 w-16" />
             <Skeleton className="h-4 w-4" />
-            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-4 w-32 max-w-full" />
           </div>
         </div>
       </div>
-      
+
       <div className="flex items-center gap-2">
         <Skeleton className="h-9 w-20" />
         <Skeleton className="h-9 w-24" />

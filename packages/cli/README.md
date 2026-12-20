@@ -2,7 +2,7 @@
 
 The `nextspark` command: generates the host and the registries, runs the development server and the build, and runs migrations and checks for a NextSpark project.
 
-> **Stability.** Stable: `dev`, `build`, `prepare`, `db:*`, `doctor` and `migrate`. Experimental: `add:plugin`, `add:mobile`, `setup:ai`, `sync:ai`, `skills`. `add:theme` is not supported. Commands not named here (`init`, `worker`, `db:demo-reset`, `mcp:revoke-scope`, `check:mobile`, the `registry` aliases) are not on the stable list. See [Stability](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/22-stability-and-support/01-stability.md).
+> **Stability.** Stable: `dev`, `build`, `prepare`, `db:*`, `doctor` and `migrate`. Experimental: `add:plugin`, `add:mobile`, `setup:ai`, `sync:ai`, `skills`. `add:theme` is not supported. Commands not named here (`init`, `worker`, `db:demo-reset`, `mcp:revoke-scope`, `auth:otp`, `check:mobile`, the `registry` aliases) are not on the stable list. See [Stability](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/22-stability-and-support/01-stability.md).
 
 ## Installation
 
@@ -19,13 +19,14 @@ To use it in another project: `pnpm add -D @nextsparkjs/cli`.
 ### Initialize Project
 
 ```bash
-pnpm exec nextspark init              # Interactive wizard
-pnpm exec nextspark init --preset saas    # Use SaaS preset
-pnpm exec nextspark init --preset blog    # Use Blog preset
-pnpm exec nextspark init --preset crm     # Use CRM preset (configuration only; the template is --theme)
-pnpm exec nextspark init --yes --locales en,es   # Languages without prompts (--default-locale picks the default)
-pnpm exec nextspark init --theme blog     # Pre-select a template: starter (stable); blog, crm, productivity (experimental)
+pnpm exec nextspark init              # The wizard: asks languages, team mode and billing
+pnpm exec nextspark init --teams single-user --billing free --locales en,es   # A flag answers its question
+pnpm exec nextspark init --yes        # Nothing asked: English, the template's team mode (multi-tenant; blog single-user, crm single-tenant), free (--yes with flags answers only the rest)
+pnpm exec nextspark init --yes --teams single-tenant --locales en,es --default-locale es
+pnpm exec nextspark init --theme blog # Template (flag only): starter (stable); blog, crm, productivity (experimental)
 ```
+
+`--teams` is `multi-tenant`, `single-tenant` or `single-user` (when absent, the template's own: `--theme blog` is single-user, `--theme crm` single-tenant, the others multi-tenant); `--billing` is `free`, `freemium` or `paid` (the last two are experimental and turn the billing routes on). The project name is the directory's (`--name`, `--slug` and `--description` override it), `--type web-mobile` makes a web and mobile monorepo, and an unknown value of any flag is an error that lists the valid ones. `--preset`, `--quick` and `--expert` no longer exist. See the [project wizard](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/02-getting-started/03-project-wizard.md).
 
 > **Experimental:** the blog, crm and productivity templates, the first-party plugins (`--plugins`), and billing are not part of the stable 1.0 surface and may change without a deprecation period.
 
@@ -84,6 +85,7 @@ nextspark build --debug --profile
 ```bash
 nextspark db:migrate   # Run database migrations (--dry-run lists what is pending and writes nothing)
 nextspark db:seed      # Run migrations with the sample data, development only
+nextspark auth:otp <email>  # Print the current email code of an address, for testing (needs the project secret)
 ```
 
 ### Health check

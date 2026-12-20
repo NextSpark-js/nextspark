@@ -110,7 +110,11 @@
         "metaKeywordsHint": "Comma-separated keywords",
         "ogImage": "Social Image (OG Image)",
         "ogImagePlaceholder": "https://example.com/image.jpg",
-        "ogImageHint": "Image shown when sharing on social media"
+        "ogImageHint": "Image shown when sharing on social media",
+        "noindex": "Hide from search engines",
+        "noindexHint": "Asks search engines not to list this page",
+        "nofollow": "Do not follow links",
+        "nofollowHint": "Asks search engines not to follow the links on this page"
       },
       "customFields": {
         "title": "Custom Fields",

@@ -36,6 +36,12 @@ export const pageSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   blocks: z.array(builderBlockSchema).nullish(),
+  seoTitle: z.string().nullish(),
+  seoDescription: z.string().nullish(),
+  seoKeywords: z.string().nullish(),
+  ogImage: z.string().nullish(),
+  noindex: z.boolean().nullish(),
+  nofollow: z.boolean().nullish(),
   title: z.string(),
   slug: z.string(),
   status: pageStatusSchema,
@@ -54,6 +60,12 @@ const pageCreateShape = z.object({
   locale: pageLocaleSchema.nullish(),
   blocks: z.unknown().optional(),
   settings: z.unknown().optional(),
+  seoTitle: z.string().nullish(),
+  seoDescription: z.string().nullish(),
+  seoKeywords: z.string().nullish(),
+  ogImage: z.string().nullish(),
+  noindex: z.boolean().nullish(),
+  nofollow: z.boolean().nullish(),
 })
 const pageUpdateShape = z.object({
   title: z.string().optional(),
@@ -62,6 +74,12 @@ const pageUpdateShape = z.object({
   locale: pageLocaleSchema.optional(),
   blocks: z.unknown().optional(),
   settings: z.unknown().optional(),
+  seoTitle: z.string().nullish(),
+  seoDescription: z.string().nullish(),
+  seoKeywords: z.string().nullish(),
+  ogImage: z.string().nullish(),
+  noindex: z.boolean().nullish(),
+  nofollow: z.boolean().nullish(),
 })
 
 export type CreatePageInput = z.input<typeof pageCreateShape>

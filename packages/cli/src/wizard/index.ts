@@ -7,7 +7,7 @@
 
 import chalk from '../utils/colors.js'
 import ora from 'ora'
-import { confirm, select } from '@inquirer/prompts'
+import { confirm } from '@inquirer/prompts'
 import { execSync } from 'child_process'
 import { existsSync, readdirSync, readFileSync } from 'fs'
 import { basename, join, resolve } from 'path'
@@ -27,21 +27,19 @@ function getCliVersion(): string {
   }
 }
 import { showBanner, showSection, showError, showInfo, showWarning } from './banner.js'
-import { runAllPrompts, runQuickPrompts, runExpertPrompts } from './prompts/index.js'
+import { collectAnswers } from './prompts/index.js'
 import { generateProject, isMonorepoProject, getWebDir, type ProjectGenerationResult } from './generators/index.js'
-import { getPreset, applyPreset, presetTemplateNotice, PRESET_DESCRIPTIONS, DEFAULT_PRESET } from './presets.js'
+import { buildConfig } from './defaults.js'
 import type { WizardConfig, CLIOptions } from './types.js'
-import { promptProjectInfo } from './prompts/project-info.js'
-// Theme & Plugin Selection
-import { promptThemeSelection, promptPluginsSelection, getRequiredPlugins, type ThemeChoice, type PluginChoice } from './prompts/index.js'
-import { installThemeAndPlugins, selectPlugins, selectTheme } from './generators/theme-plugins-installer.js'
-import { installProjectDependencies, setupAIWorkflow } from './install-dependencies.js'
+import { installThemeAndPlugins, selectPlugins, selectTheme, type ThemeChoice, type PluginChoice } from './generators/theme-plugins-installer.js'
+import { installProjectDependencies } from './install-dependencies.js'
 import { showConfigPreview } from './preview.js'
 import { errorLines } from '../utils/shown-path.js'
 import { EXPERIMENTAL_TEMPLATES, experimentalNotice } from '../utils/experimental.js'
 import { writeAiOnboarding } from './generators/ai-onboarding.js'
+import { authMethods } from './auth-methods.js'
+import { toSlug } from '../utils/slug.js'
 import {
-  promptProductionSignIn,
   getDefaultProductionSignIn,
   describeProductionSignInReadiness,
   type ProductionSignInResult,
@@ -92,27 +90,10 @@ function generateContracts(webDir: string): void {
 }
 
 /**
- * Get project info from CLI options for non-interactive mode
- *
- * With --yes the missing fields are derived rather than prompted for: there is
- * nobody to answer, and requiring all three (the old behaviour) sent
- * `init --preset saas --yes` to a prompt that could only fail.
- *
- * Returns null only when the run is interactive and the flags are incomplete.
+ * The project's name, slug and description. The wizard never asks for them: they come from the flags, and what is
+ * missing is derived from the directory the project is created in (create-nextspark-app makes one named after it).
  */
-function getProjectInfoFromOptions(options: CLIOptions): ProjectInfo | null {
-  if (options.name && options.slug && options.description) {
-    return {
-      projectName: options.name,
-      projectSlug: options.slug,
-      projectDescription: options.description,
-    }
-  }
-
-  if (!options.yes) {
-    return null
-  }
-
+function getProjectInfoFromOptions(options: CLIOptions): ProjectInfo {
   const projectName = options.name || basename(process.cwd())
   const projectSlug = options.slug || slugify(projectName)
 
@@ -125,106 +106,51 @@ function getProjectInfoFromOptions(options: CLIOptions): ProjectInfo | null {
 
 /** Directory names are the fallback source for a project name, so normalise them. */
 function slugify(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'nextspark-app'
+  return toSlug(value) || 'nextspark-app'
 }
 
 /**
  * Run the complete wizard with mode support
  */
 export async function runWizard(
-  options: CLIOptions = { mode: 'interactive' },
+  options: CLIOptions = {},
   runtime: WizardRuntime = defaultWizardRuntime
 ): Promise<void> {
   // Show welcome banner
   showBanner()
-
-  // Show mode indicator
-  showModeIndicator(options)
 
   try {
     let selectedTheme: ThemeChoice = null
     let selectedPlugins: PluginChoice[] = []
     let config: WizardConfig
 
-    // `--yes` means "use defaults", so it cannot fall through to prompts that
-    // have no TTY to answer them. The default preset is what those defaults
-    // are; an explicit --preset still wins, and --type/--theme/--plugins keep
-    // overriding individual choices.
-    const preset = options.preset ?? (options.yes ? DEFAULT_PRESET : undefined)
-
-    if (options.locales && !preset) {
-      showWarning('--locales applies to --yes and --preset runs; choose the languages in the prompts instead. Ignoring it.')
-    }
-    const presetNotice = presetTemplateNotice(options.preset, options.theme)
-    if (presetNotice) showInfo(presetNotice)
-
-    if (preset) {
-      // Preset mode: get project info then apply preset
-      if (!options.preset) {
-        showInfo(`No preset given with --yes; using the default preset: ${preset}`)
-      }
-      config = await runPresetMode(preset, options)
-    } else {
-      // Run prompts based on mode
-      // Order: 1. Type, 2. Info, 3-10. Config options
-      switch (options.mode) {
-        case 'quick':
-          config = await runQuickPrompts()
-          break
-        case 'expert':
-          config = await runExpertPrompts()
-          break
-        case 'interactive':
-        default:
-          config = await runAllPrompts()
-          break
-      }
-    }
-
-    // Theme & Plugin Selection (AFTER project type and info)
-    // This ensures we know the project structure before asking about themes
+    // The three questions (languages, team mode, billing): a flag answers its question, --yes answers the rest
+    // with the defaults, and nothing else is asked. Name, slug and description come from the flags or the directory.
+    const projectInfo = getProjectInfoFromOptions(options)
+    showInfo(`Project: ${projectInfo.projectName} (${projectInfo.projectSlug})`)
+    // Template and plugins are flags only: the starter, and no plugins, unless asked for
     if (options.theme !== undefined) {
-      // Non-interactive mode: use CLI flags
       selectedTheme = selectTheme(options.theme)
       showInfo(`Reference theme: ${selectedTheme || 'None'}`)
-    } else if (!preset && options.mode !== 'quick') {
-      // Interactive mode: prompt user (only if not using preset)
-      selectedTheme = selectTheme(await promptThemeSelection())
     }
-
-    // Plugins selection
     if (options.plugins !== undefined) {
       selectedPlugins = selectPlugins(options.plugins)
       if (selectedPlugins.length > 0) {
         showInfo(`Selected plugins: ${selectedPlugins.join(', ')}`)
       }
-    } else if (!preset && options.mode !== 'quick' && !options.yes) {
-      // Interactive mode: prompt user (skip in --yes mode or preset mode)
-      selectedPlugins = selectPlugins(await promptPluginsSelection(selectedTheme))
-    } else if (selectedTheme) {
-      // In quick/yes/preset mode, auto-include required plugins for theme
-      selectedPlugins = getRequiredPlugins(selectedTheme)
     }
+    const answers = await collectAnswers({ teams: options.teams, billing: options.billing, locales: options.locales, theme: selectedTheme, yes: options.yes })
+    config = buildConfig(projectInfo, { ...answers, projectType: options.type, theme: selectedTheme })
 
-    // Production sign-in provider (#202): only asked in a genuinely
-    // interactive run (not --yes, not quick mode, not a preset run — those
-    // already promise "no more prompts than project info"). Every skipped
-    // path defaults to postponed/local-only; nothing is ever assumed ready.
-    const signInProvider: ProductionSignInResult =
-      !preset && options.mode !== 'quick' && !options.yes
-        ? await promptProductionSignIn(config.auth)
-        : getDefaultProductionSignIn()
+    // Production sign-in is never configured here: the next steps say what to set
+    const signInProvider: ProductionSignInResult = getDefaultProductionSignIn()
 
     // Experimental surfaces the choices above select: one line each, before the summary.
     if (selectedTheme && EXPERIMENTAL_TEMPLATES.includes(selectedTheme)) {
       showWarning(experimentalNotice(`The ${selectedTheme} template`))
     }
-    if (selectedPlugins.some(plugin => plugin !== 'starter')) {
-      showWarning(experimentalNotice('The first-party plugins (ai, langchain, social-media-publisher)'))
+    if (selectedPlugins.length > 0) {
+      showWarning(experimentalNotice('The first-party plugins (ai, langchain, social-media-publisher; --plugins)'))
     }
     if (config.billingModel !== 'free') {
       showWarning(experimentalNotice('Billing (Stripe, Polar)'))
@@ -234,7 +160,7 @@ export async function runWizard(
     showConfigSummary(config)
 
     // Show interactive preview of files to be created
-    showConfigPreview(config)
+    showConfigPreview(config, selectedTheme ?? 'starter')
 
     // Ask for confirmation before proceeding (skip with --yes flag)
     if (!options.yes) {
@@ -353,14 +279,8 @@ export async function runWizard(
       }
     }
 
-    // AI Workflow setup (optional)
-    // Skip the interactive prompt in non-interactive mode (--yes): it would
-    // otherwise throw on a missing TTY and abort the wizard after the project
-    // has already been generated.
-    const aiChoice = options.yes ? 'skip' : await promptAIWorkflowSetup(config)
-
     // Show next steps
-    showNextSteps(config, selectedTheme, aiChoice, signInProvider)
+    showNextSteps(config, selectedTheme, signInProvider)
   } catch (error) {
     if (error instanceof Error) {
       if (error.message.includes('User force closed')) {
@@ -370,8 +290,8 @@ export async function runWizard(
         if (!process.stdin.isTTY) {
           showError(
             'This run is not interactive, and the wizard still needed input. ' +
-            'Pass --yes to take the defaults (optionally with --name/--slug/--description, ' +
-            '--preset, --type, --theme, --plugins), or run it in a terminal.'
+            'Pass --yes to take the defaults (optionally with --teams, --billing, --locales, ' +
+            '--name, --slug, --description, --type, --theme), or run it in a terminal.'
           )
           process.exit(1)
         }
@@ -384,56 +304,6 @@ export async function runWizard(
     }
     process.exit(1)
   }
-}
-
-/**
- * Show mode indicator at the start
- */
-function showModeIndicator(options: CLIOptions): void {
-  if (options.preset) {
-    showInfo(`Using preset: ${chalk.cyan(options.preset)} - ${PRESET_DESCRIPTIONS[options.preset]}`)
-    console.log('')
-  } else if (options.mode === 'quick') {
-    showInfo('Quick mode: Running essential prompts only (steps 1-5)')
-    console.log('')
-  } else if (options.mode === 'expert') {
-    showInfo('Expert mode: Running all prompts with advanced options')
-    console.log('')
-  }
-}
-
-/**
- * Run preset mode: only project info, then apply preset defaults
- * Supports non-interactive mode when CLI options provide all project info
- */
-async function runPresetMode(presetName: CLIOptions['preset'], options: CLIOptions): Promise<WizardConfig> {
-  if (!presetName) {
-    throw new Error('Preset name is required for preset mode')
-  }
-
-  // Check for non-interactive mode
-  const projectInfoFromOptions = getProjectInfoFromOptions(options)
-
-  let projectInfo: ProjectInfo
-
-  if (projectInfoFromOptions) {
-    // Non-interactive mode: use CLI options
-    projectInfo = projectInfoFromOptions
-    showInfo(`Project: ${projectInfo.projectName} (${projectInfo.projectSlug})`)
-  } else {
-    // Interactive mode: prompt for project info
-    showSection('Project Information', 1, 1)
-    showInfo('Using preset defaults. Only project information is required.')
-    console.log('')
-
-    // Get project info from user
-    projectInfo = await promptProjectInfo()
-  }
-
-  // Apply preset to project info (with optional type override from CLI)
-  const config = applyPreset(projectInfo, presetName, options.type, options.locales)
-
-  return config
 }
 
 /**
@@ -477,9 +347,7 @@ function showConfigSummary(config: WizardConfig): void {
 
   console.log(chalk.white('  Authentication:'))
   console.log(chalk.gray(`    Registration: ${chalk.white(formatRegistrationMode(config.auth.registrationMode))}`))
-  const enabledAuth = Object.entries(config.auth)
-    .filter(([key, enabled]) => key !== 'registrationMode' && enabled)
-    .map(([method]) => formatAuthMethod(method))
+  const enabledAuth = [...authMethods(config.auth).map(formatAuthMethod), ...(config.auth.emailVerification ? ['Email Verification'] : [])]
   console.log(chalk.gray(`    Methods: ${chalk.white(enabledAuth.join(', ') || 'None')}`))
   console.log('')
 
@@ -514,9 +382,9 @@ function formatRegistrationMode(mode: string): string {
  */
 function formatAuthMethod(method: string): string {
   const mapping: Record<string, string> = {
-    emailPassword: 'Email/Password',
-    googleOAuth: 'Google',
-    emailVerification: 'Email Verification',
+    'email-otp': 'Email code',
+    'email-password': 'Email/Password',
+    google: 'Google',
   }
   return mapping[method] || method
 }
@@ -527,7 +395,6 @@ function formatAuthMethod(method: string): string {
 function formatDashboardFeature(feature: string): string {
   const mapping: Record<string, string> = {
     search: 'Search',
-    notifications: 'Notifications',
     themeToggle: 'Theme Toggle',
     sidebarCollapsed: 'Sidebar Collapsed',
   }
@@ -540,7 +407,6 @@ function formatDashboardFeature(feature: string): string {
 function formatDevTool(tool: string): string {
   const mapping: Record<string, string> = {
     devKeyring: 'Dev Keyring',
-    debugMode: 'Debug Mode',
   }
   return mapping[tool] || tool
 }
@@ -551,11 +417,9 @@ function formatDevTool(tool: string): string {
 function showNextSteps(
   config: WizardConfig,
   referenceTheme: ThemeChoice = null,
-  aiChoice: string = 'skip',
   signInProvider: ProductionSignInResult = getDefaultProductionSignIn()
 ): void {
   const isMonorepo = config.projectType === 'web-mobile'
-  const aiSetupDone = aiChoice === 'claude'
 
   console.log('')
   console.log(chalk.cyan('  ' + '='.repeat(60)))
@@ -611,17 +475,9 @@ function showNextSteps(
     nextStep++
   }
 
-  // AI step — conditional on what the user chose
-  if (aiSetupDone) {
-    console.log(chalk.white(`  ${nextStep}. Start building with AI:`))
-    console.log(chalk.gray('     Open Claude Code in your project and run:'))
-    console.log(chalk.cyan('     /how-to:start'))
-    console.log('')
-  } else {
-    console.log(chalk.white(`  ${nextStep}. (Optional) Install the legacy AI workflow pack:`))
-    console.log(chalk.cyan('     nextspark setup:ai'))
-    console.log('')
-  }
+  console.log(chalk.white(`  ${nextStep}. (Optional) Install the legacy AI workflow pack:`))
+  console.log(chalk.cyan('     nextspark setup:ai'))
+  console.log('')
 
   // Footer info
   console.log(chalk.gray('  ' + '-'.repeat(60)))
@@ -640,40 +496,6 @@ function showNextSteps(
 
   console.log(chalk.gray(`  Docs: ${chalk.cyan('https://nextspark.dev/docs')}`))
   console.log('')
-}
-
-/**
- * Prompt user for AI workflow setup (optional step at end of wizard)
- * Returns the choice made ('claude', 'cursor', 'antigravity', or 'skip')
- */
-async function promptAIWorkflowSetup(config: WizardConfig): Promise<string> {
-  console.log('')
-
-  const choice = await select({
-    message: 'Install the legacy AI-assisted development workflow pack?',
-    choices: [
-      { name: 'Legacy Claude Code workflow pack (optional)', value: 'claude' },
-      { name: 'Cursor (Coming soon)', value: 'cursor' },
-      { name: 'Antigravity (Coming soon)', value: 'antigravity' },
-      { name: 'Skip for now', value: 'skip' },
-    ],
-  })
-
-  if (choice === 'skip') {
-    return 'skip'
-  }
-
-  if (choice === 'cursor' || choice === 'antigravity') {
-    showInfo(`${choice} support is coming soon. For now, use Claude Code.`)
-    return 'skip'
-  }
-
-  return setupAIWorkflow({
-    projectRoot: process.cwd(),
-    choice,
-    isMonorepo: isMonorepoProject(config),
-    version: getCliVersion(),
-  })
 }
 
 /**

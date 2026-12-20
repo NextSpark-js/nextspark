@@ -94,16 +94,7 @@
     "changeToSystem": "Change to system theme"
   },
   "notifications": {
-    "title": "Notifications",
-    "unread": "unread",
-    "unreadStatus": "unread",
-    "new": "new",
-    "markAllAsRead": "Mark all notifications as read",
-    "markAll": "Mark all",
-    "empty": "You have no notifications",
-    "configure": "Configure notifications",
-    "read": "read",
-    "markAsRead": "Mark as read"
+    "title": "Notifications"
   },
   "search": {
     "placeholder": "Search pages, settings...",
@@ -133,10 +124,9 @@
   },
   "a11y": {
     "accessDeveloperArea": "Access Developer area",
-    "accessSuperAdminArea": "Access Super Admin area",
+    "accessSuperAdminArea": "Super Admin Panel",
     "actions": "Actions",
     "actionsAndSettings": "Actions and settings",
-    "allNotificationsMarkedRead": "All notifications marked as read",
     "avatarForName": "Avatar for {name}",
     "breadcrumb": "Breadcrumb",
     "clearFilter": "Clear {name} filter",
@@ -145,7 +135,6 @@
     "collapseSidebar": "Collapse sidebar",
     "currentPageSuffix": " (current page)",
     "dashboardNavigation": "Dashboard main navigation",
-    "deleteNotification": "Delete notification: {title}",
     "developerArea": "Developer area",
     "developerAreaTitle": "Developer area",
     "expandSidebar": "Expand sidebar",
@@ -166,7 +155,6 @@
     "loadingUserInfo": "Loading user information",
     "logoOf": "Logo of {appName}",
     "mainNavigation": "Main navigation",
-    "markNotificationAsRead": "Mark as read: {title}",
     "maximumValue": "Maximum value",
     "menuClosedAnnouncement": "Menu closed",
     "minimumValue": "Minimum value",
@@ -202,8 +190,8 @@
     "signUp": "Sign up",
     "signingOut": "Signing out...",
     "skipToMainContent": "Skip to main content",
-    "superAdminArea": "Super Admin area",
-    "superAdminAreaTitle": "Super Admin area",
+    "superAdminArea": "Super Admin Panel",
+    "superAdminAreaTitle": "Super Admin Panel",
     "taskSearch": "Task search",
     "userInfo": "User information",
     "userMenuForName": "User menu for {name}"

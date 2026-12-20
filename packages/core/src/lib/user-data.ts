@@ -9,6 +9,7 @@ import type { PoolClient } from 'pg'
 import { getPool, isPoolHealthy } from './db'
 import type { PlanType, UserFlag } from './entities/types'
 import type { SessionUser } from './auth'
+import { debugLog } from './utils/debug-log'
 
 // Default values for fallbacks
 const DEFAULT_PLAN: PlanType = 'free'
@@ -50,7 +51,7 @@ function evictOldestCacheEntries(): void {
     userDataCache.delete(entries[i][0])
   }
 
-  console.log(`[UserData] Cache eviction: removed ${entriesToRemove} oldest entries, size now ${userDataCache.size}`)
+  debugLog(`[UserData] Cache eviction: removed ${entriesToRemove} oldest entries, size now ${userDataCache.size}`)
 }
 
 /**

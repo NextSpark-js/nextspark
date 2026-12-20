@@ -110,7 +110,11 @@
         "metaKeywordsHint": "Comma-separated keywords",
         "ogImage": "Social Image (OG Image)",
         "ogImagePlaceholder": "https://example.com/image.jpg",
-        "ogImageHint": "Image shown when sharing on social media"
+        "ogImageHint": "Image shown when sharing on social media",
+        "noindex": "Hide from search engines",
+        "noindexHint": "Asks search engines not to list this page",
+        "nofollow": "Do not follow links",
+        "nofollowHint": "Asks search engines not to follow the links on this page"
       },
       "customFields": {
         "title": "Custom Fields",
@@ -316,12 +320,16 @@
       "saved": "Saved successfully",
       "created": "Created successfully",
       "saveBlocked": "The page was not saved",
+      "customFieldsUnsupported": "This kind of content cannot keep custom fields. Remove them to save.",
+      "customFieldsInvalid": "The custom fields are not valid. Check their keys and values.",
       "hookFailed": "The page was not saved: {message}",
       "blockCopied": "Block copied to clipboard",
       "blockPasted": "Block pasted",
       "fetchPatternsFailed": "Failed to fetch patterns",
       "fetchFailed": "Failed to fetch {entity}",
-      "saveFailed": "Failed to save {entity}"
+      "saveFailed": "Failed to save {entity}",
+      "fieldDenied": "You are not allowed to change: {fields}",
+      "invalidOgImage": "Social image: must be an http(s) URL or a path of this app"
     },
     "multiSelect": {
       "selected": "{count, plural, one {# block selected} other {# blocks selected}}",

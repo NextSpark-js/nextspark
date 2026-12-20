@@ -18,7 +18,6 @@ config/theme.config.ts
 config/app.config.ts
 config/dashboard.config.ts
 styles/globals.css
-styles/components.css
 components/
 blocks/
 entities/

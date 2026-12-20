@@ -19,5 +19,6 @@ export { TeamSwitchModal } from './TeamSwitchModal'
 // Members
 export { TeamMembersList } from './TeamMembersList'
 export { TeamPendingInvitations } from './TeamPendingInvitations'
+export { TeamInvitationsForYou } from './TeamInvitationsForYou'
 export { InviteMemberButton } from './InviteMemberButton'
 export { InviteMemberDialog } from './InviteMemberDialog'

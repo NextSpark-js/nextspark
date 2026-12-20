@@ -42,7 +42,7 @@ there is no separate theme-build command.
 
 ```bash
 pnpm db:migrate
-pnpm db:verify-theme <template-name>
+pnpm db:verify-theme <template-name>   # monorepo checkout only
 ```
 
 Project migrations resolve directly from the current project root. The

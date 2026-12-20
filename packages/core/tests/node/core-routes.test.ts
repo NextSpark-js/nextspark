@@ -240,7 +240,7 @@ test('the Cache Components variants are the routes whose segment config Next.js 
   assert.deepEqual(
     Object.keys(VARIANT_FILES.cacheComponents).sort(),
     [
-      '(auth)/layout.cc.tsx', '(auth)/login/page.cc.tsx', '(auth)/oauth/consent/page.cc.tsx', '(auth)/oauth/select-team/page.cc.tsx', '(auth)/signup/page.cc.tsx', '(public)/docs/[section]/[page]/page.cc.tsx', '(public)/layout.cc.tsx', '(public)/page.cc.tsx',
+      '(auth)/layout.cc.tsx', '(auth)/login/page.cc.tsx', '(auth)/oauth/consent/page.cc.tsx', '(auth)/oauth/select-team/page.cc.tsx', '(auth)/signup/page.cc.tsx', '(public)/docs/[section]/[page]/page.cc.tsx', '(public)/layout.cc.tsx',
       'dashboard/(main)/layout.cc.tsx', 'dashboard/layout.cc.tsx', 'devtools/layout.cc.tsx', 'layout.ppr.tsx', 'superadmin/docs/[section]/[page]/page.cc.tsx', 'superadmin/layout.cc.tsx',
     ]
   )
@@ -272,12 +272,17 @@ test('a layout that awaits getMessages() has a Cache Components variant that doe
   }
 })
 
-test('the Cache Components root layout puts the page behind Suspense and the group wrappers keep their shells', () => {
+test('the Cache Components root layout puts the page behind Suspense and the group wrappers keep their shells, unless the page renders in place (#724)', () => {
   const ppr = fs.readFileSync(path.join(ROUTES, 'layout.ppr.tsx'), 'utf8')
-  assert.match(ppr, /<Suspense fallback=\{null\}>\{children\}<\/Suspense>/)
+  assert.match(ppr, /<PageBoundary>\{children\}<\/PageBoundary>/)
+  assert.doesNotMatch(ppr, /<Suspense fallback=\{null\}>\{children\}<\/Suspense>/, 'the boundary is PageBoundary, which a page registered with renderInPlace skips')
   assert.doesNotMatch(ppr, /<main/, 'each area of the app renders its own <main>')
   const groups = fs.readFileSync(path.join(ROUTES, '_internal/group-layouts.cc.tsx'), 'utf8')
-  assert.match(groups, /<Suspense fallback=\{null\}>\{(?:props\.)?children\}<\/Suspense>/, 'the static wrappers put the group pages behind Suspense')
+  assert.match(groups, /<PageBoundary>\{props\.children\}<\/PageBoundary>/, 'the static wrappers put the group pages behind the same boundary')
+  const boundary = fs.readFileSync(path.join(ROUTES, '_internal/page-boundary.tsx'), 'utf8')
+  assert.match(boundary, /<PageBoundaryGate inPlace=\{isRenderedInPlace\(\)\}>\{children\}<\/PageBoundaryGate>/, 'the route decides the first render only')
+  const gate = fs.readFileSync(path.join(CORE, 'src/providers/static-intl-provider.tsx'), 'utf8')
+  assert.match(gate, /const \[first\] = useState\(inPlace\)\n  return first \? children : <Suspense fallback=\{null\}>\{children\}<\/Suspense>/, 'a page not registered keeps its Suspense boundary, and the shape is kept while the layout is mounted')
   assert.match(groups, /DynamicMarker/, 'the request-messages wrappers declare their area request-time')
 })
 
@@ -346,10 +351,10 @@ test('the composition modules of the public and auth layouts reach no client com
  */
 test('the per-entity route modules import no entity registry and look no entity or template up by a key', () => {
   const modules = walk(path.join(ROUTES, '_internal')).filter(file =>
-    /^(entity-(layout|list|detail|create|edit)-route|entity-dashboard|public-(item|archive)-route|public-entity-shared)\.tsx?$/.test(file)
+    /^(entity-(layout|list|detail|create|edit)(-form)?-route|entity-dashboard|public-(item|archive)-route|public-entity-shared)\.tsx?$/.test(file)
   )
   assert.deepEqual(modules.sort(), [
-    'entity-create-route.tsx', 'entity-dashboard.ts', 'entity-detail-route.tsx', 'entity-edit-route.tsx', 'entity-layout-route.tsx',
+    'entity-create-form-route.tsx', 'entity-create-route.tsx', 'entity-dashboard.ts', 'entity-detail-route.tsx', 'entity-edit-form-route.tsx', 'entity-edit-route.tsx', 'entity-layout-route.tsx',
     'entity-list-route.tsx', 'public-archive-route.tsx', 'public-entity-shared.tsx', 'public-item-route.tsx',
   ])
   const lookup = /registries\/entity-registry|\b(getEntity|getEntityRegistry|getChildEntities|setEntityRegistry|getRegisteredEntities|matchPathToEntity|resolvePublicEntityFromUrl)\s*\(|\b(getTemplateOrDefault|hasTemplateOverride|getTemplateComponent)\b/
@@ -358,11 +363,13 @@ test('the per-entity route modules import no entity registry and look no entity 
 })
 
 test('each per-entity route kind has a module of its own, so a route imports only the client components it renders', () => {
-  const clientWrappers = (file: string) => [...fs.readFileSync(path.join(ROUTES, '_internal', file), 'utf8').matchAll(/from '(@nextsparkjs\/core\/components\/[^']+|\.\/entity-(?:create|edit)-view)'/g)].map(match => match[1])
+  const clientWrappers = (file: string) => [...fs.readFileSync(path.join(ROUTES, '_internal', file), 'utf8').matchAll(/from '(@nextsparkjs\/core\/components\/[^']+|\.\/entity-(?:create|edit)(?:-form)?-view)'/g)].map(match => match[1])
   assert.deepEqual(clientWrappers('entity-list-route.tsx'), ['@nextsparkjs/core/components/entities/wrappers/EntityListWrapper'])
   assert.deepEqual(clientWrappers('entity-detail-route.tsx'), ['@nextsparkjs/core/components/entities/wrappers/EntityDetailWrapper'])
   assert.deepEqual(clientWrappers('entity-create-route.tsx'), ['./entity-create-view'])
   assert.deepEqual(clientWrappers('entity-edit-route.tsx'), ['./entity-edit-view'])
+  assert.deepEqual(clientWrappers('entity-create-form-route.tsx'), ['./entity-create-form-view'])
+  assert.deepEqual(clientWrappers('entity-edit-form-route.tsx'), ['./entity-edit-form-view'])
   assert.deepEqual(clientWrappers('entity-layout-route.tsx'), [])
   assert.deepEqual(clientWrappers('public-archive-route.tsx'), ['@nextsparkjs/core/components/public/entities/PublicEntityGrid'])
   assert.deepEqual(clientWrappers('public-item-route.tsx'), ['@nextsparkjs/core/components/public/pageBuilder'])
@@ -522,7 +529,7 @@ test('a per-entity route\'s core module graph never imports the generated client
     return found
   }
   const offenders: string[] = []
-  const roots = ['entity-layout-route', 'entity-list-route', 'entity-detail-route', 'entity-create-route', 'entity-edit-route', 'public-item-route', 'public-archive-route']
+  const roots = ['entity-layout-route', 'entity-list-route', 'entity-detail-route', 'entity-create-route', 'entity-edit-route', 'entity-create-form-route', 'entity-edit-form-route', 'public-item-route', 'public-archive-route']
   for (const root of roots) {
     const start = ['.tsx', '.ts'].map(extension => path.join(ROUTES, '_internal', root + extension)).find(candidate => fs.existsSync(candidate))!
     const seen = new Set<string>()
@@ -543,6 +550,37 @@ test('a per-entity route\'s core module graph never imports the generated client
     }
   }
   assert.deepEqual(offenders, [])
+})
+
+/**
+ * An entity without a builder must not load the block editor's code (#586): the pages the host writes for it import the
+ * form routes, whose module graph holds no module of the editor (a runtime branch in one view would still bundle it).
+ */
+test('the form routes of an entity without a builder reach no block editor module; the builder-capable routes do', () => {
+  const importsOf = (file: string): string[] => {
+    const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true)
+    return source.statements.flatMap(statement =>
+      ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier) && !statement.importClause?.isTypeOnly ? [statement.moduleSpecifier.text] : []
+    )
+  }
+  const reaches = (root: string) => {
+    const seen = new Set<string>()
+    const queue = [path.join(ROUTES, '_internal', root)]
+    while (queue.length > 0) {
+      const file = queue.pop()!
+      if (seen.has(file)) continue
+      seen.add(file)
+      for (const specifier of importsOf(file)) {
+        if (specifier.startsWith('.')) {
+          const next = ['.tsx', '.ts'].map(extension => path.resolve(path.dirname(file), specifier) + extension).find(candidate => fs.existsSync(candidate))
+          if (next) queue.push(next)
+        } else seen.add(specifier)
+      }
+    }
+    return [...seen].filter(item => /block-editor/.test(item))
+  }
+  for (const root of ['entity-create-form-route.tsx', 'entity-edit-form-route.tsx', 'entity-edit-form-route.cc.tsx']) assert.deepEqual(reaches(root), [], root)
+  for (const root of ['entity-create-route.tsx', 'entity-edit-route.tsx', 'entity-edit-route.cc.tsx']) assert.ok(reaches(root).length > 0, `${root} renders the editor`)
 })
 
 test('the default /signup page redirects outside Suspense (a real 307); the Cache Components variant renders it behind its own boundary', () => {
@@ -587,8 +625,16 @@ test('the Cache Components main dashboard layout checks the entity permission be
 
 test('the public archive page reads the search parameters behind Suspense (request data outside it makes the route not instant)', () => {
   const archive = fs.readFileSync(path.join(ROUTES, '_internal/public-archive-route.tsx'), 'utf8')
-  assert.match(archive, /<Suspense fallback=\{null\}>\s*<ArchiveGrid config=\{config\} searchParams=\{searchParams\} \/>\s*<\/Suspense>/)
+  // only the variant (it reads request data) goes behind the boundary; the plain pages render their items in place
+  assert.match(archive, /\{streamed \? <Suspense fallback=\{null\}>\{children\}<\/Suspense> : children\}/)
+  assert.match(archive, /<ArchiveGrid config=\{config\} source=\{source\} searchParams=\{searchParams\} \/>, true\)/)
   assert.doesNotMatch(archive.replace(/async function ArchiveGrid[\s\S]*?\n}\n/, ''), /await searchParams/)
+})
+
+test('the team permissions page reads the catalog behind Suspense (#678: `pnpm dev` reports an async page that awaits outside one)', () => {
+  const page = fs.readFileSync(path.join(ROUTES, 'dashboard/settings/teams/permissions/page.tsx'), 'utf8')
+  assert.match(page, /<Suspense fallback=\{null\}>\s*<TeamPermissions \/>\s*<\/Suspense>/)
+  assert.doesNotMatch(page.replace(/async function TeamPermissions\(\)[\s\S]*?\n}\n/, ''), /await\s/, 'the page itself awaits nothing')
 })
 
 test('the dashboard auth gate renders the page while the session loads (a skeleton in its place drops the route segments from the server render)', () => {

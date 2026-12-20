@@ -51,7 +51,7 @@ function ForgotPasswordPage() {
       const result = await resetPassword(data.email);
 
       if (!result.success) {
-        const errorMsg = result.error || t('forgotPassword.errors.sendFailed');
+        const errorMsg = t('forgotPassword.errors.sendFailed');
         setError(errorMsg);
         setStatusMessage(t('forgotPassword.messages.errorPrefix', { error: errorMsg }));
       } else {

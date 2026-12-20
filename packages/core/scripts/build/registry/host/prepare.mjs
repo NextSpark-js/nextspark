@@ -42,11 +42,12 @@ import { loadTypeScriptFor } from '../shared/typescript-compiler.mjs'
 import { getConfig } from '../config.mjs'
 import { resolveNextPackage } from './facade-emitter.mjs'
 import { coreRouteManifestPath, coreRouteVariantsPath, hasCoreRouteManifest, loadCoreRouteManifest, resolveCoreRouteFile } from './core-routes.mjs'
+import { scan } from '../generators/request-locale.mjs'
 import { discoverAllEntities } from '../discovery/all-entities.mjs'
 import { PluginCapabilityError, withDeclaredCapabilities } from '../discovery/plugin-capabilities.mjs'
 import { ContractsPublishError, checkContractsPlan, preflightContractsPlan, projectContracts, publishContractsPlan } from '../contracts/index.mjs'
 import { CLIENT_DIR, planClient } from '../client/index.mjs'
-import { planEntityRoutes, readAllEntityFacts } from './entity-routes.mjs'
+import { collectionApiOverrides, planEntityRoutes, readAllEntityFacts } from './entity-routes.mjs'
 import { sitemapPlan } from './sitemap.mjs'
 import { webhookRoutes } from './webhooks.mjs'
 import { featureConfigDiagnostics } from './features.mjs'
@@ -116,6 +117,18 @@ function vercelApiDirNotice(config, routes) {
   }]
 }
 
+/** A warning when a Pages Router 404, 500 or _error sits next to the app root not-found: on Vercel the Pages Router one answers every unmatched URL, so the app not-found never shows (#563). */
+function pagesRouterErrorPageNotice(config, routes) {
+  if (!routes.some(route => route.kind === 'not-found' && !route.target.includes('/'))) return []
+  const root = config.project?.root ?? config.projectRoot
+  const found = ['pages', 'src/pages'].flatMap(dir => ['404', '500', '_error'].flatMap(name => ['tsx', 'ts', 'jsx', 'js'].map(ext => `${dir}/${name}.${ext}`))).filter(file => existsSync(join(root, file)))
+  if (found.length === 0) return []
+  return [{
+    code: PLAN_NOTICES.PAGES_ROUTER_ERROR_PAGE,
+    message: `${found.join(', ')} ${found.length === 1 ? 'is' : 'are'} next to the app not-found: on Vercel the Pages Router error page answers every unmatched URL, so the not-found page never shows. Delete ${found.length === 1 ? 'it' : 'them'} to use the not-found page.`,
+  }]
+}
+
 export async function renderHostFiles(config, { devStatus = false, cache } = {}) {
   const transpile = packagedPluginTranspile({ projectRoot: config.project?.root ?? config.projectRoot, plugins: config.plugins ?? [] })
   if (transpile.diagnostics.length > 0) throw Object.assign(new PrepareError(transpile.diagnostics), { notices: transpile.notices, stage: 'plan' })
@@ -146,7 +159,7 @@ export async function renderHostFiles(config, { devStatus = false, cache } = {})
   const { routes } = planned
   const queryNotice = queryHookNotice(findQueryHooksWithoutProvider({ projectRoot: config.project?.root ?? config.projectRoot, plugins: declared.plugins, routes }))
   const apiKeyNotices = apiKeyScopeNotices(await findApiKeyScopeProblems({ projectRoot: config.project?.root ?? config.projectRoot, routes, plugins: declared.plugins }))
-  const notices = [...transpile.notices, ...(entityPlan.notices ?? []), ...(planned.notices ?? []), ...proxyAreaNotices(config.projectRoot, config.features), ...projectEntryNotices(config.projectRoot), ...(queryNotice ? [queryNotice] : []), ...apiKeyNotices, ...vercelApiDirNotice(config, routes)]
+  const notices = [...transpile.notices, ...(entityPlan.notices ?? []), ...(planned.notices ?? []), ...proxyAreaNotices(config.projectRoot, config.features), ...projectEntryNotices(config.projectRoot), ...(queryNotice ? [queryNotice] : []), ...apiKeyNotices, ...vercelApiDirNotice(config, routes), ...pagesRouterErrorPageNotice(config, routes)]
   const diagnostics = [...declared.diagnostics, ...entityPlan.diagnostics, ...webhookPlan.diagnostics, ...planned.diagnostics, ...proxyPathDiagnostics(config.projectRoot)]
   if (diagnostics.length > 0) throw Object.assign(new PrepareError(diagnostics), { notices, stage: 'plan' })
   const rendered = await renderHost({
@@ -539,6 +552,54 @@ export function readCacheComponents(projectRoot) {
 }
 
 /**
+ * `publicArchivesInPlace` of the project's config/app.config.ts: the value of that key among the members of the exported
+ * `APP_CONFIG_OVERRIDES` object (a key in another object, a comment or a string is not it; the last of two wins, as in JS).
+ * Only the literal `true` or `false` is read (`as const` is accepted); any other value stops the generation with an error that
+ * names the file and the key, because a wrong guess would silently keep the archives behind their boundary. Absent, or the
+ * object is not a literal or the key is absent: false (development warns when the merged config says `true`, as with a spread before the key). A spread AFTER the key stops the generation: it could turn the key off.
+ */
+export function readArchivesInPlace(projectRoot) {
+  const path = join(projectRoot, 'config', 'app.config.ts')
+  if (!existsSync(path)) return false
+  const { code, inString } = scan(readFileSync(path, 'utf8'))
+  const start = code.match(/\bAPP_CONFIG_OVERRIDES\b[^=\n]*=\s*(?:\(?\s*)?\{/)
+  if (!start) return false
+  // the members of the object, split at its top-level commas (strings and nested brackets are skipped)
+  const members = []
+  let depth = 0
+  let from = start.index + start[0].length
+  for (let i = from; i < code.length && depth >= 0; i++) {
+    if (inString(i)) continue
+    const c = code[i]
+    if (c === '{' || c === '[' || c === '(') depth++
+    else if (c === '}' || c === ']' || c === ')') {
+      if (--depth < 0) members.push(code.slice(from, i))
+    } else if (c === ',' && depth === 0) {
+      members.push(code.slice(from, i))
+      from = i + 1
+    }
+  }
+  let value = false
+  let spread = false
+  for (const member of members) {
+    const text = member.trim()
+    if (text.startsWith('...')) { spread = true; continue }
+    const key = text.match(/^(?:(["'])publicArchivesInPlace\1|publicArchivesInPlace)\s*(?::([\s\S]*))?$/)
+    if (!key) continue
+    const literal = (key[2] ?? '').trim().replace(/\s+as\s+const$/, '')
+    if (literal !== 'true' && literal !== 'false') {
+      throw new Error(`publicArchivesInPlace in config/app.config.ts must be the literal true or false (found ${literal === '' ? 'a shorthand property' : literal}): it is read when the host is generated. Write \`publicArchivesInPlace: true\` or remove the key.`)
+    }
+    value = literal === 'true'
+    spread = false
+  }
+  if (spread && members.some(member => /^(?:(["'])publicArchivesInPlace\1|publicArchivesInPlace)\s*:/.test(member.trim()))) {
+    throw new Error('a spread after publicArchivesInPlace in config/app.config.ts can change it, and the host cannot read what it holds: put the key after the spread (it is read when the host is generated).')
+  }
+  return value
+}
+
+/**
  * The host config of a real root-first project: core routes from the installed core's
  * manifest, enabled plugins from nextspark.config.ts, project `templates/` and `api/` (or `apiDir`),
  * registries from the registry build.
@@ -592,9 +653,12 @@ export function projectHostConfig({ projectRoot = process.cwd(), env = process.e
       return planEntityRoutes({
         entities,
         facts,
+        // An entity whose collection API the project replaces keeps requesting its list from that API (#574)
+        apiOverrides: collectionApiOverrides(config.projectRoot, entities.map(entity => entity.name)),
         coreRoutes: manifest.routes,
         resolveFile: specifier => resolveCoreRouteFile(coreRoot, specifier),
         cacheComponents: readCacheComponents(config.projectRoot),
+        archivesInPlace: readArchivesInPlace(config.projectRoot),
       })
     },
     // The contracts are generated with the core that runs this script (its portable sources are what the server runs too)

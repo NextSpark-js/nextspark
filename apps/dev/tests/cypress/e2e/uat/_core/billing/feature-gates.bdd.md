@@ -279,8 +279,8 @@ Then deberia ser redirigido a la pagina de pricing
 ```
 
 ### Expected Results
-- URL changes to include `/pricing` or `/settings/pricing`
-- Pricing page loads
+- URL changes to `/dashboard/settings/billing` (#599)
+- Billing page loads
 
 ---
 

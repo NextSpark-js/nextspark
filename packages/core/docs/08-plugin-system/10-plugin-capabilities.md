@@ -25,7 +25,7 @@ The registry build reads `capabilities` from the source without running the conf
 | Capability | Contributes | Files it covers |
 | --- | --- | --- |
 | `server` | API routes (`/api/plugins/<name>/**`), entities, settings areas, server pages, the server registries | `api/**`, `entities/**`, `settings/**`, `plugin.pages.server.ts`, and Route Handlers (`route.ts`) under `templates/` |
-| `web` | Routes and layouts of the web host, components, messages, assets, the client registry | `templates/**` except Route Handlers, `components/**`, `hooks/**`, `providers/**`, `messages/**`, `assets/**`, `styles/**`, any file with a `'use client'` directive |
+| `web` | Routes and layouts of the web host, components, messages, assets, the client registry | `templates/**` except Route Handlers, `components/**`, `hooks/**`, `providers/**`, `assets/**`, `styles/**`, any file with a `'use client'` directive |
 | `mobile` | The mobile entry | `mobile/**` |
 | `build` | Build-time code (codemods, generators) | `build/**` |
 

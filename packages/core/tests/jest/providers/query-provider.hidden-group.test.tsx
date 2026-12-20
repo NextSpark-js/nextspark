@@ -43,6 +43,7 @@ const page = (mode: 'visible' | 'hidden', n: number) => (
 
 beforeEach(() => {
   client = undefined
+  clearQueryCaches() // the page client is shared by the tests of this file: each starts from an empty one
 })
 
 describe('QueryProvider inside a hidden Activity', () => {

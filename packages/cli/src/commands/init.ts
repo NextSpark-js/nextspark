@@ -3,14 +3,16 @@ import { join } from 'node:path';
 import chalk from '../utils/colors.js';
 import ora from 'ora';
 import { runWizard } from '../wizard/index.js';
-import { parseLocales } from '../wizard/presets.js';
-import type { CLIOptions, WizardMode, PresetName, ThemeOption, PluginOption, ProjectType } from '../wizard/types.js';
+import { selectTheme, selectPlugins } from '../wizard/generators/theme-plugins-installer.js';
+import { parseLocales, parseTeamMode, parseBillingModel, parseProjectType } from '../wizard/defaults.js';
+import type { CLIOptions, ThemeOption, PluginOption } from '../wizard/types.js';
 
 export interface InitOptions {
   force?: boolean;
   wizard?: boolean;
-  quick?: boolean;
-  expert?: boolean;
+  teams?: string;
+  billing?: string;
+  /** Removed: replaced by --teams and --billing; kept in the type to answer it with a clear error. */
   preset?: string;
   theme?: string;
   plugins?: string;
@@ -22,15 +24,6 @@ export interface InitOptions {
   type?: string;
   locales?: string;
   defaultLocale?: string;
-}
-
-/**
- * Determine wizard mode from options
- */
-function getWizardMode(options: InitOptions): WizardMode {
-  if (options.quick) return 'quick';
-  if (options.expert) return 'expert';
-  return 'interactive';
 }
 
 /**
@@ -221,16 +214,19 @@ export function wizardOptionsFrom(options: InitOptions): CLIOptions {
   if (options.defaultLocale !== undefined && options.locales === undefined) {
     throw new Error('--default-locale needs --locales.');
   }
+  if (options.preset !== undefined) {
+    throw new Error('--preset was replaced by --teams <multi-tenant|single-tenant|single-user> and --billing <free|freemium|paid>.');
+  }
   return {
-    mode: getWizardMode(options),
-    preset: options.preset as PresetName | undefined,
-    theme: options.theme as ThemeOption | undefined,
-    plugins: parsePlugins(options.plugins),
+    teams: options.teams !== undefined ? parseTeamMode(options.teams) : undefined,
+    billing: options.billing !== undefined ? parseBillingModel(options.billing) : undefined,
+    theme: options.theme !== undefined ? (selectTheme(options.theme) ?? undefined) as ThemeOption | undefined : undefined,
+    plugins: options.plugins !== undefined ? selectPlugins(parsePlugins(options.plugins) ?? []) as PluginOption[] : undefined,
     yes: options.yes,
     name: options.name,
     slug: options.slug,
     description: options.description,
-    type: options.type as ProjectType | undefined,
+    type: options.type !== undefined ? parseProjectType(options.type) : undefined,
     locales: options.locales !== undefined ? parseLocales(options.locales, options.defaultLocale) : undefined,
   };
 }
@@ -246,7 +242,7 @@ export async function initCommand(options: InitOptions): Promise<void> {
   }
 
   // If existing project and not explicitly requesting wizard
-  if (hasExistingProject() && !options.wizard && !options.preset && !options.theme) {
+  if (hasExistingProject() && !options.wizard && !options.teams && !options.billing && !options.theme) {
     console.log(chalk.yellow('Existing NextSpark project detected.'));
     console.log(chalk.gray('Use --wizard to run the full wizard, or --registries-only for just registries.'));
     await simpleInit(options);

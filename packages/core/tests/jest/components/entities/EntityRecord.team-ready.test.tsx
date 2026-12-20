@@ -63,9 +63,10 @@ import { EntityDetailWrapper } from '@/core/components/entities/wrappers/EntityD
 import { EntityFormWrapper } from '@/core/components/entities/wrappers/EntityFormWrapper'
 import PatternEditPage from '@/core/components/patterns/pages/PatternEditPage'
 import PatternReportsPage from '@/core/components/patterns/pages/PatternReportsPage'
-import PatternEditRoute from '../../../../src/routes/dashboard/(main)/patterns/[id]/edit/page'
+import { PatternEditView } from '../../../../src/routes/_internal/pattern-edit-view'
 import PatternReportsRoute from '../../../../src/routes/dashboard/(main)/patterns/[id]/reports/page'
 import { EntityEditView } from '../../../../src/routes/_internal/entity-edit-view'
+import { EntityEditFormView } from '../../../../src/routes/_internal/entity-edit-form-view'
 import { useEntityQuery, useEntityOne } from '@/core/hooks/useEntityQuery'
 
 const requests = () => mockGetEntityData.mock.calls.length + mockFetchWithTeam.mock.calls.length
@@ -76,9 +77,10 @@ const pages: Array<[string, () => React.ReactElement, number]> = [
   ['EntityFormWrapper (edit)', () => <EntityFormWrapper entityType="tasks" mode="edit" id="r1" />, 1],
   ['PatternEditPage', () => <PatternEditPage />, 2],
   ['PatternReportsPage', () => <PatternReportsPage />, 1],
-  ['patterns/[id]/edit route page', () => <PatternEditRoute />, 2],
+  ['patterns/[id]/edit route page', () => <PatternEditView />, 2],
   ['patterns/[id]/reports route page', () => <PatternReportsRoute />, 1],
   ['EntityEditView', () => <EntityEditView entity="tasks" id="r1" />, 2],
+  ['EntityEditFormView', () => <EntityEditFormView entity="tasks" id="r1" />, 2],
 ]
 
 beforeEach(() => {

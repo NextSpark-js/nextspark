@@ -43,7 +43,7 @@ describe('Dashboard Mobile Selectors Validation', { tags: ['@ui-selectors', '@da
       cy.log('')
       cy.log('Mobile Topbar (lg:hidden):')
       cy.log('- mobile-topbar-header, mobile-topbar-user-profile')
-      cy.log('- mobile-topbar-notifications, mobile-topbar-theme-toggle')
+      cy.log('- mobile-topbar-theme-toggle')
       cy.log('')
       cy.log('Mobile Bottom Nav:')
       cy.log('- mobile-bottom-nav, mobile-bottom-nav-item-{slug}')
@@ -71,10 +71,6 @@ describe('Dashboard Mobile Selectors Validation', { tags: ['@ui-selectors', '@da
 
     it.skip('should find mobile user profile button (requires mobile viewport)', () => {
       cy.get(dashboard.selectors.mobileTopbarUserProfile).should('exist')
-    })
-
-    it.skip('should find mobile notifications button (requires mobile viewport)', () => {
-      cy.get(dashboard.selectors.mobileTopbarNotifications).should('exist')
     })
 
     it.skip('should find mobile theme toggle (requires mobile viewport)', () => {

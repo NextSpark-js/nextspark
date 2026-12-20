@@ -67,17 +67,17 @@ git push origin feature/new-feature
 
 ## Manual Deployment Workflow
 
-### Using Automated Script
+### Using the Vercel CLI
 
 ```bash
 # Deploy to staging
-pnpm vercel:deploy --staging
+vercel deploy --target=staging
 
 # Test staging environment
 # Visit https://stg-app.yourdomain.com
 
 # If successful, deploy to production
-pnpm vercel:deploy --prod
+vercel --prod
 ```
 
 ---
@@ -109,7 +109,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
-      - run: pnpm vercel:deploy --prod  # Deploy if tests pass
+      - run: vercel --prod  # Deploy if tests pass
 ```
 
 ### Planned Features
@@ -207,8 +207,8 @@ git push origin main      # → Production
 git push origin staging   # → Staging
 
 # Manual deployment
-pnpm vercel:deploy --prod     # Production
-pnpm vercel:deploy --staging  # Staging
+vercel --prod     # Production
+vercel deploy --target=staging  # Staging
 ```
 
 ### Future CI/CD

@@ -67,8 +67,8 @@ export function migrationProjects(prefix: string) {
     const client = new pg.Client({ connectionString: url })
     client.on('error', () => {})
     await client.connect()
-    const run = (script: string, args: string[]) => {
-      const result = spawnSync(process.execPath, [script, ...args], { cwd: root, env, encoding: 'utf8', timeout: 60000 })
+    const run = (script: string, args: string[], extraEnv: Record<string, string> = {}) => {
+      const result = spawnSync(process.execPath, [script, ...args], { cwd: root, env: { ...env, ...extraEnv }, encoding: 'utf8', timeout: 60000 })
       return { status: result.status, out: `${result.stdout}${result.stderr}` }
     }
     return {
@@ -79,6 +79,8 @@ export function migrationProjects(prefix: string) {
       write,
       client,
       migrate: (...args: string[]) => run(RUNNER, ['--no-env-file', ...args]),
+      /** Like migrate, with these variables added to the environment of the run. */
+      migrateWith: (extraEnv: Record<string, string>, ...args: string[]) => run(RUNNER, ['--no-env-file', ...args], extraEnv),
       check: () => run(CHECK_LEDGER, []),
       rows: async (sql: string) => (await client.query(sql)).rows,
       log: async (table: string) => (await client.query(`SELECT file FROM ${table} ORDER BY file`)).rows.map(row => row.file),

@@ -4,6 +4,7 @@ import { processTemplates } from './templates.js'
 import { processEnvVars } from './env-vars.js'
 import { registerMigrations } from './migrations.js'
 import { runCustomScript } from './script-runner.js'
+import { packageText } from '../../utils/shown-path.js'
 import { existsSync } from 'fs'
 import { join } from 'path'
 
@@ -24,13 +25,13 @@ export async function runPostinstall(
     for (const plugin of postinstall.requiredPlugins) {
       // Evitar recursion infinita
       if (context.installingPlugins.has(plugin)) {
-        console.log(chalk.yellow(`  Skipping ${plugin} (already being installed)`))
+        console.log(chalk.yellow(`  Skipping ${packageText(plugin)} (already being installed)`))
         continue
       }
 
       const pluginExists = await checkPluginExists(plugin)
       if (!pluginExists) {
-        console.log(`  Installing required plugin: ${plugin}`)
+        console.log(`  Installing required plugin: ${packageText(plugin)}`)
         context.installingPlugins.add(plugin)
 
         // Importar dinamicamente para evitar dependencia circular
@@ -69,15 +70,15 @@ export async function runPostinstall(
   if (postinstall.messages) {
     console.log('')
     if (postinstall.messages.success) {
-      console.log(chalk.green(`  ${postinstall.messages.success}`))
+      console.log(chalk.green(`  ${packageText(postinstall.messages.success)}`))
     }
     if (postinstall.messages.docs) {
-      console.log(chalk.gray(`  Docs: ${postinstall.messages.docs}`))
+      console.log(chalk.gray(`  Docs: ${packageText(postinstall.messages.docs)}`))
     }
     if (postinstall.messages.nextSteps?.length) {
       console.log(chalk.blue('\n  Next steps:'))
       postinstall.messages.nextSteps.forEach((step, i) => {
-        console.log(chalk.gray(`    ${i + 1}. ${step}`))
+        console.log(chalk.gray(`    ${i + 1}. ${packageText(step)}`))
       })
     }
   }

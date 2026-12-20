@@ -49,8 +49,12 @@ import { SuperadminDocsSidebar } from '@/core/components/docs/superadmin-docs-si
 import { TeamsTable } from '@/core/components/superadmin/tables/TeamsTable'
 import { RolesPermissionsMatrix } from '@/core/components/superadmin/tables/RolesPermissionsMatrix'
 import { UsersTable } from '@/core/components/users/tables/UsersTable'
+import { preloadUserActionsMenu, preloadUserActionsDialog } from '@/core/components/users/tables/UserActions'
+// the menu and its dialog load on demand (#589); the tests start with them loaded
+beforeAll(async () => { await preloadUserActionsMenu(); await preloadUserActionsDialog() })
 import { useUserActions } from '@/core/components/users/tables/UserActions'
-import { SuperAdminsTable } from '@/core/components/users/tables/SuperAdminsTable'
+import { SuperAdminsTable, preloadSuperAdminMenu } from '@/core/components/users/tables/SuperAdminsTable'
+beforeAll(() => preloadSuperAdminMenu())
 import { PaginationControls } from '@/core/components/superadmin/filters/PaginationControls'
 import { SearchInput } from '@/core/components/superadmin/filters/SearchInput'
 import { formatLocaleDate, formatLocaleNumber } from '@/core/lib/i18n/format'
@@ -78,12 +82,11 @@ describe('SuperadminSidebar', () => {
     expect(screen.queryByLabelText('Collapse sidebar')).toBeNull()
   })
 
-  test('the collapsed sidebar names the toggle for expanding and the disabled sections for what they are', () => {
+  test('the collapsed sidebar names the toggle for expanding and has no disabled sections (#712)', () => {
     render(<SuperadminSidebar pluginItems={[]} />)
     fireEvent.click(screen.getByLabelText(es.superadmin.sidebar.collapse))
     expect(screen.getByLabelText(es.superadmin.sidebar.expand)).toBeInTheDocument()
-    const disabled = document.querySelector(`[title="${es.superadmin.sidebar.comingSoonTitle.replace('{title}', es.superadmin.sidebar.items.analytics.title)}"]`)
-    expect(disabled).not.toBeNull()
+    expect(document.querySelector('[title*="Soon"], [title*="pronto"]')).toBeNull()
   })
 
   test('follows the locale: German', () => {

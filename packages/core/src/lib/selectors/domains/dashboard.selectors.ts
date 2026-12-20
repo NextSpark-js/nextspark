@@ -30,7 +30,7 @@
  * Desktop Components:
  * 1. container      - Main wrapper (wraps sidebar + topnav + content)
  * 2. sidebar        - Left column, collapsible (w-64 expanded, w-16 collapsed)
- * 3. topnav         - Top bar with actions, search, notifications, user menu
+ * 3. topnav         - Top bar with actions, search, user menu
  * 4. navigation     - Nav items inside sidebar (DynamicNavigation)
  *
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -71,7 +71,7 @@
  *         └─────────────────────────────────────────┘
  *
  * Mobile Components:
- * 5. mobile.topbar         - Top bar (user profile, notifications, theme)
+ * 5. mobile.topbar         - Top bar (user profile, theme)
  * 6. mobile.bottomNav      - Bottom navigation with 5 items + central create
  * 7. mobile.moreSheet      - Bottom sheet for settings, team, signout
  * 8. mobile.quickCreateSheet - Bottom sheet for entity creation
@@ -88,18 +88,6 @@
  * │      • New Post                         │
  * │      • New Product                      │
  * │      • New Category                     │
- * └─────────────────────────────────────────┘
- *
- * ┌─────────────────────────────────────────┐
- * │      NOTIFICATIONS DROPDOWN             │
- * │      ─────────────────────              │
- * │      [🔔 3]                             │
- * │      ───────────────────────────────    │
- * │      • New comment on post              │
- * │      • Order received                   │
- * │      • User registered                  │
- * │      ───────────────────────────────    │
- * │      [Mark all as read]                 │
  * └─────────────────────────────────────────┘
  *
  * ┌─────────────────────────────────────────┐
@@ -146,12 +134,6 @@ export const DASHBOARD_SELECTORS = {
     // Search section (the Cmd+K modal is in globalSearch selectors)
     search: {
       container: 'topnav-search-section',
-    },
-
-    // Notifications Dropdown
-    notifications: {
-      trigger: 'topnav-notifications',
-      // Future: content, badge, list, item, markAllRead, empty
     },
 
     // Quick Create Dropdown
@@ -224,7 +206,6 @@ export const DASHBOARD_SELECTORS = {
     topbar: {
       container: 'mobile-topbar-header',
       userProfile: 'mobile-topbar-user-profile',
-      notifications: 'mobile-topbar-notifications',
       themeToggle: 'mobile-topbar-theme-toggle',
     },
 

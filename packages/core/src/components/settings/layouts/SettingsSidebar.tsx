@@ -11,7 +11,6 @@ import {
   Users,
   Lock,
   Shield,
-  Bell,
   CreditCard,
   Settings,
   Key,
@@ -28,7 +27,6 @@ const settingsIcons = {
   profile: User,
   password: Lock,
   security: Shield,
-  notifications: Bell,
   'api-keys': Key,
   billing: CreditCard,
   'social-media': Share2,
@@ -43,7 +41,7 @@ interface SettingsSidebarProps {
 export function SettingsSidebar({ className }: SettingsSidebarProps) {
   const pathname = usePathname()
   const [statusMessage, setStatusMessage] = useState('')
-  const { hasPassword } = useUserProfile()
+  const { hasPassword, canSetPassword } = useUserProfile()
   const canAccessBilling = usePermission('settings.billing' as Permission)
   const { prefetchProfile, prefetchTeams } = usePrefetchSettings()
   const t = useTranslations('common')
@@ -66,8 +64,8 @@ export function SettingsSidebar({ className }: SettingsSidebarProps) {
     const enabledPages = getEnabledSettingsPages()
 
     return enabledPages.filter((page) => {
-      // Hide password page for Google users (they can't change password)
-      if (page.key === 'password' && !hasPassword) {
+      // The password page is for an account with a password, and for one that can set its first (#644)
+      if (page.key === 'password' && !hasPassword && !canSetPassword) {
         return false
       }
       // The billing page is for roles with settings.billing; for the rest it only redirects back
@@ -78,12 +76,12 @@ export function SettingsSidebar({ className }: SettingsSidebarProps) {
     }).map((page) => ({
       name: page.key,
       href: `/dashboard/settings/${page.key}`,
-      icon: settingsIcons[page.key as keyof typeof settingsIcons],
+      icon: settingsIcons[page.key as keyof typeof settingsIcons] ?? Settings,
       label: tSettings(`navigation.${page.key}`),
       description: tSettings(`overview.${page.key}Description`),
       order: page.order
     }))
-  }, [hasPassword, canAccessBilling])
+  }, [hasPassword, canSetPassword, canAccessBilling])
 
   // Enhanced navigation handler with accessibility feedback
   const handleNavigation = useCallback((itemName: string, itemDescription: string) => {

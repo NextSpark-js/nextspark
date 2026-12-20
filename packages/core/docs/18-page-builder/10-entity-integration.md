@@ -73,7 +73,7 @@ export const postsConfig: EntityConfig = {
 |--------|------|-------------|
 | `enabled` | `boolean` | Activates builder for this entity |
 | `sidebarFields` | `string[]` | Entity fields shown in builder sidebar |
-| `seo` | `boolean` | Enable SEO fields panel in editor |
+| `seo` | `boolean` | SEO panel in the editor, on unless `false`. The entity's table needs the columns `"seoTitle"`, `"seoDescription"`, `"seoKeywords"`, `"ogImage"`, `noindex` and `nofollow` (see the migration below); the API reads and writes them. Set `false` for a table without them. |
 
 ### Public URL Configuration
 
@@ -321,6 +321,16 @@ async function BlogPost({ params }: { params: Promise<{ slug: string }> }) {
 }
 ```
 
+### Custom Fields
+
+The editor's settings panel has a list of custom fields (`{ key, value }` text pairs). The API stores it as one entity meta, `customFields`, in the entity's `<table>_metas` table (pages and posts have one), and the editor reads it back with `?metas=customFields`. An entity without a metas table refuses custom fields with a 400 and saves as before without them; to give your builder entity custom fields, add the metas table (see the posts migration `006_posts_metas.sql`). The meta is public, so a template can read it without a session:
+
+```typescript
+import { MetaService } from '@nextsparkjs/core/lib/services'
+
+const { customFields = [] } = await MetaService.getEntityMetas('posts', post.id, '', false)
+```
+
 ## Database Schema
 
 Builder-enabled entities need a `blocks` column:
@@ -387,6 +397,13 @@ CREATE TABLE tutorials (
   difficulty VARCHAR(50) DEFAULT 'beginner',
   blocks JSONB DEFAULT '[]'::JSONB,
   status VARCHAR(50) DEFAULT 'draft',
+  -- SEO panel (omit with builder.seo: false)
+  "seoTitle"       VARCHAR(255),
+  "seoDescription" TEXT,
+  "seoKeywords"    TEXT,
+  "ogImage"        TEXT,
+  noindex          BOOLEAN DEFAULT FALSE,
+  nofollow         BOOLEAN DEFAULT FALSE,
   "userId" TEXT REFERENCES users(id),
   "teamId" TEXT REFERENCES teams(id),
   "createdAt" TIMESTAMPTZ DEFAULT NOW(),

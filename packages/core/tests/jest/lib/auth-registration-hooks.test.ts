@@ -58,6 +58,8 @@ async function rejection(promise: Promise<unknown>) {
 const domainOpen = { mode: 'domain-open', allowedDomains: ['nextspark.dev'] }
 
 describe('lib/auth.ts registration hooks', () => {
+  beforeAll(() => { process.env.NEXTSPARK_DEBUG = 'true' })
+  afterAll(() => { delete process.env.NEXTSPARK_DEBUG })
   beforeEach(() => {
     jest.spyOn(console, 'log').mockImplementation(() => {})
     jest.spyOn(console, 'warn').mockImplementation(() => {})

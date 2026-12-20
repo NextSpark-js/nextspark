@@ -110,7 +110,11 @@
         "metaKeywordsHint": "Palavras-chave separadas por vírgula",
         "ogImage": "Imagem Social (OG Image)",
         "ogImagePlaceholder": "https://exemplo.com/imagem.jpg",
-        "ogImageHint": "Imagem exibida ao compartilhar em redes sociais"
+        "ogImageHint": "Imagem exibida ao compartilhar em redes sociais",
+        "noindex": "Ocultar dos mecanismos de busca",
+        "noindexHint": "Pede aos mecanismos de busca que não listem esta página",
+        "nofollow": "Não seguir os links",
+        "nofollowHint": "Pede aos mecanismos de busca que não sigam os links desta página"
       },
       "customFields": {
         "title": "Campos Personalizados",
@@ -242,12 +246,16 @@
       "saved": "Salvo com sucesso",
       "created": "Criado com sucesso",
       "saveBlocked": "A página não foi salva",
+      "customFieldsUnsupported": "Este tipo de conteúdo não aceita campos personalizados. Remova-os para salvar.",
+      "customFieldsInvalid": "Os campos personalizados não são válidos. Verifique suas chaves e valores.",
       "hookFailed": "A página não foi salva: {message}",
       "blockCopied": "Bloco copiado para a área de transferência",
       "blockPasted": "Bloco colado",
       "fetchPatternsFailed": "Não foi possível obter os padrões",
       "fetchFailed": "Não foi possível obter {entity}",
-      "saveFailed": "Não foi possível salvar {entity}"
+      "saveFailed": "Não foi possível salvar {entity}",
+      "fieldDenied": "Você não tem permissão para alterar: {fields}",
+      "invalidOgImage": "Imagem social: deve ser uma URL http(s) ou um caminho desta aplicação"
     },
     "canvas": {
       "editingBadge": "Editando",

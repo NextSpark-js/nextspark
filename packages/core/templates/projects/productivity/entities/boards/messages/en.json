@@ -74,5 +74,12 @@
   "entity": {
     "singular": "board",
     "plural": "Boards"
+  },
+  "dashboard": {
+    "home": {
+      "greetingMorning": "{name, select, none {Good morning!} other {Good morning, {name}!}}",
+      "greetingAfternoon": "{name, select, none {Good afternoon!} other {Good afternoon, {name}!}}",
+      "greetingEvening": "{name, select, none {Good evening!} other {Good evening, {name}!}}"
+    }
   }
 }

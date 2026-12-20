@@ -28,7 +28,7 @@ export function toClientEntityConfig(config: EntityConfig): ClientEntityConfig {
     themeContext: null,
     isCore: false,
     source: 'project',
-    access: config.access?.basePath ? { basePath: config.access.basePath } : undefined,
+    access: config.access ? { basePath: config.access.basePath, fieldVisibility: config.access.fieldVisibility } : undefined,
     features: {
       enabled: config.enabled !== false,
       canCreate: true,

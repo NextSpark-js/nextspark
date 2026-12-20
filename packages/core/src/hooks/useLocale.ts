@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback } from 'react'
+import { useTranslations } from 'next-intl'
 
 import { useUserProfile } from './useUserProfile'
 import { setUserLocaleClient } from '../lib/locale-client'
@@ -9,6 +10,7 @@ type SupportedLocale = typeof I18N_CONFIG.supportedLocales[number]
 
 export function useLocale() {
   const { profile, updateProfile } = useUserProfile()
+  const t = useTranslations('settings')
 
   const [isChanging, setIsChanging] = useState(false)
 
@@ -34,7 +36,7 @@ export function useLocale() {
       if (typeof window !== 'undefined') {
         // Only import toast on client side
         const { toast } = await import('sonner')
-        toast.error('Failed to change language. Please try again.')
+        toast.error(t('profile.form.languageChangeFailed'))
       }
       
       // Reset loading state on error
@@ -42,7 +44,7 @@ export function useLocale() {
     } finally {
       setIsChanging(false)
     }
-  }, [currentLocale, updateProfile])
+  }, [currentLocale, updateProfile, t])
 
   return {
     locale: currentLocale,

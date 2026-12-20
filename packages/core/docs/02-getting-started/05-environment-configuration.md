@@ -4,7 +4,7 @@
 
 Complete reference for all environment variables used in NextSpark. This guide covers required and optional variables, configuration for different environments, and plugin-specific settings.
 
-**Quick Start:** See [Quick Start → Minimal Environment](./00-quick-start.md#step-2-minimal-environment-setup)
+**Quick Start:** See [Quick Start → Connect the database](./00-quick-start.md#2-connect-the-database)
 
 ---
 
@@ -14,11 +14,11 @@ Complete reference for all environment variables used in NextSpark. This guide c
 |----------|----------|---------|-------------|
 | `DATABASE_URL` | ✅ | `postgresql://user:pass@host:6543/db` | PostgreSQL connection (pooler) |
 | `BETTER_AUTH_SECRET` | ✅ | `Zx8Kp2...` (32 chars) | Session encryption key |
-| `BETTER_AUTH_URL` | ⬜ | `http://localhost:3010` | App URL for auth; defaults to `NEXT_PUBLIC_APP_URL`, and a generated project's `.env` does not set it |
-| `NEXT_PUBLIC_APP_URL` | ✅ | `http://localhost:3010` | Public app URL |
-| `RESEND_API_KEY` | ✅ | `re_xxxxx` | Email service key |
-| `EMAIL_FROM` | ✅ | `noreply@domain.com` | Sender email, for every email provider (`RESEND_FROM_EMAIL` is read when unset) |
-| `EMAIL_FROM_NAME` | ✅ | `App Name` | Sender display name (`RESEND_FROM_NAME` is read when unset) |
+| `BETTER_AUTH_URL` | ⬜ | `http://localhost:3000` | App URL for auth; defaults to `NEXT_PUBLIC_APP_URL`, and a generated project's `.env` does not set it |
+| `NEXT_PUBLIC_APP_URL` | ✅ | `http://localhost:3000` | Public app URL |
+| `RESEND_API_KEY` | ⬜ | `re_xxxxx` | Email service key |
+| `EMAIL_FROM` | ⬜ | `noreply@domain.com` | Sender email, for every email provider (`RESEND_FROM_EMAIL` is read when unset) |
+| `EMAIL_FROM_NAME` | ⬜ | `App Name` | Sender display name (`RESEND_FROM_NAME` is read when unset) |
 | `GOOGLE_CLIENT_ID` | ⬜ | `xxxx.apps.googleusercontent.com` | Google OAuth |
 | `GOOGLE_CLIENT_SECRET` | ⬜ | `GOCSPX-xxxxx` | Google OAuth secret |
 
@@ -27,7 +27,7 @@ Complete reference for all environment variables used in NextSpark. This guide c
 ## Minimal Configuration
 
 ```bash
-# Copy to .env.local and fill in your values
+# Copy to .env and fill in your values
 
 # === DATABASE (REQUIRED) ===
 DATABASE_URL="postgresql://postgres.xxxxx:password@aws-0-region.pooler.supabase.com:6543/postgres"
@@ -35,10 +35,10 @@ DATABASE_URL="postgresql://postgres.xxxxx:password@aws-0-region.pooler.supabase.
 # === AUTHENTICATION (REQUIRED) ===
 # Generate: openssl rand -base64 32
 BETTER_AUTH_SECRET="your-generated-32-character-secret"
-BETTER_AUTH_URL="http://localhost:3010"
+BETTER_AUTH_URL="http://localhost:3000"
 
 # === APPLICATION (REQUIRED) ===
-NEXT_PUBLIC_APP_URL="http://localhost:3010"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
 
 # === EMAIL SERVICE (REQUIRED) ===
 RESEND_API_KEY="re_xxxxx"
@@ -68,6 +68,7 @@ DATABASE_URL="postgresql://postgres.xxxxx:password@aws-0-us-east-1.pooler.supaba
 - ✅ Use pooler connection (port `:6543`)
 - ❌ Don't use direct connection (port `:5432`)
 - URL-encode special characters in password
+- Do not add `pgbouncer=true` yourself: Better Auth appends it only when the URL is a transaction pooler (port `:6543` or `pooler` in the host)
 - Get from: Supabase Dashboard → Settings → Database → Connection pooling
 - After the **RLS cutover** (beta.167), this connects as the non-owner role
   `nextspark_app`. Before the cutover it stays the owner/admin connection, which skips RLS:
@@ -151,8 +152,8 @@ BETTER_AUTH_SECRET="Zx8Kp2Lm9Nq3Rs4Tu5Vw6Xy7Za8Bc9Cd0Ef1Gh="
 
 **Development:**
 ```bash
-BETTER_AUTH_URL="http://localhost:3010"
-NEXT_PUBLIC_APP_URL="http://localhost:3010"
+BETTER_AUTH_URL="http://localhost:3000"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
 ```
 
 **Production:**
@@ -166,6 +167,8 @@ NEXT_PUBLIC_APP_URL="https://yourdomain.com"
 Project selection is not configured through the environment. Commands discover the nearest `nextspark.config.ts`.
 
 ### RESEND Variables
+
+Optional in development: without a key, emails (the sign-in code included) are printed in the terminal of `pnpm dev`. For production, set these two, or Google credentials: a project without a production sign-in provider does not build (see [production sign-in provider](./03-project-wizard.md#production-sign-in-provider)).
 
 **RESEND_API_KEY:**
 ```bash
@@ -199,7 +202,7 @@ GOOGLE_CLIENT_SECRET="GOCSPX-xxxxx"
 ```
 
 **Setup:** [Google Cloud Console](https://console.cloud.google.com)
-**Redirect URI:** `http://localhost:3010/api/auth/callback/google`
+**Redirect URI:** `http://localhost:3000/api/auth/callback/google`
 
 ### Application Name
 
@@ -239,12 +242,12 @@ STRIPE_WEBHOOK_SECRET="whsec_xxxxx"
 
 ## Environment-Specific Configs
 
-### Development (.env.local)
+### Development (.env)
 
 ```bash
 DATABASE_URL="postgresql://localhost:5432/dev"
-BETTER_AUTH_URL="http://localhost:3010"
-NEXT_PUBLIC_APP_URL="http://localhost:3010"
+BETTER_AUTH_URL="http://localhost:3000"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
 EMAIL_FROM="onboarding@resend.dev"  # Test mode
 ```
 
@@ -277,7 +280,7 @@ console.log('App URL:', process.env.NEXT_PUBLIC_APP_URL);
 ## Troubleshooting
 
 **Variable not loaded:**
-1. Check `.env.local` exists
+1. Check `.env` exists
 2. Restart dev server
 3. No spaces around `=` sign
 4. Check variable name spelling
@@ -293,9 +296,9 @@ DATABASE_URL="postgresql://user:my%40pass%3Aword@host:port/db"
 
 ## Summary
 
-**8 Required Variables:**
-- DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL
-- RESEND_API_KEY, EMAIL_FROM, EMAIL_FROM_NAME
+**Required variables:**
+- DATABASE_URL, BETTER_AUTH_SECRET, NEXT_PUBLIC_APP_URL
+- RESEND_API_KEY, EMAIL_FROM, EMAIL_FROM_NAME (or Google credentials) for production sign-in
 
 **Best Practices:**
 - Never commit `.env` files

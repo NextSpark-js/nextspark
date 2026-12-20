@@ -78,9 +78,10 @@
     }
   },
   {
-    "kind": "page",
-    "target": "(public)/page.tsx",
-    "specifier": "@nextsparkjs/core/routes/(public)/page"
+    "kind": "route",
+    "target": "(public)/route.ts",
+    "specifier": "@nextsparkjs/core/routes/(public)/route",
+    "yieldsToUrl": true
   },
   {
     "kind": "route",
@@ -196,6 +197,11 @@
     "kind": "route",
     "target": "api/user/profile/route.ts",
     "specifier": "@nextsparkjs/core/routes/api/user/profile/route"
+  },
+  {
+    "kind": "route",
+    "target": "api/user/set-password/route.ts",
+    "specifier": "@nextsparkjs/core/routes/api/user/set-password/route"
   },
   {
     "kind": "route",
@@ -499,6 +505,16 @@
   },
   {
     "kind": "route",
+    "target": "api/v1/users/me/sessions/[id]/route.ts",
+    "specifier": "@nextsparkjs/core/routes/api/v1/users/me/sessions/[id]/route"
+  },
+  {
+    "kind": "route",
+    "target": "api/v1/users/me/sessions/route.ts",
+    "specifier": "@nextsparkjs/core/routes/api/v1/users/me/sessions/route"
+  },
+  {
+    "kind": "route",
     "target": "api/v1/users/route.ts",
     "specifier": "@nextsparkjs/core/routes/api/v1/users/route"
   },
@@ -546,31 +562,6 @@
     "kind": "page",
     "target": "dashboard/(main)/patterns/page.tsx",
     "specifier": "@nextsparkjs/core/routes/dashboard/(main)/patterns/page"
-  },
-  {
-    "kind": "page",
-    "target": "dashboard/features/analytics/page.tsx",
-    "specifier": "@nextsparkjs/core/routes/dashboard/features/analytics/page"
-  },
-  {
-    "kind": "page",
-    "target": "dashboard/features/automation/page.tsx",
-    "specifier": "@nextsparkjs/core/routes/dashboard/features/automation/page"
-  },
-  {
-    "kind": "layout",
-    "target": "dashboard/features/layout.tsx",
-    "specifier": "@nextsparkjs/core/routes/dashboard/features/layout"
-  },
-  {
-    "kind": "loading",
-    "target": "dashboard/features/loading.tsx",
-    "specifier": "@nextsparkjs/core/routes/dashboard/features/loading"
-  },
-  {
-    "kind": "page",
-    "target": "dashboard/features/webhooks/page.tsx",
-    "specifier": "@nextsparkjs/core/routes/dashboard/features/webhooks/page"
   },
   {
     "kind": "layout",
@@ -632,16 +623,6 @@
     "kind": "loading",
     "target": "dashboard/settings/loading.tsx",
     "specifier": "@nextsparkjs/core/routes/dashboard/settings/loading"
-  },
-  {
-    "kind": "loading",
-    "target": "dashboard/settings/notifications/loading.tsx",
-    "specifier": "@nextsparkjs/core/routes/dashboard/settings/notifications/loading"
-  },
-  {
-    "kind": "page",
-    "target": "dashboard/settings/notifications/page.tsx",
-    "specifier": "@nextsparkjs/core/routes/dashboard/settings/notifications/page"
   },
   {
     "kind": "page",

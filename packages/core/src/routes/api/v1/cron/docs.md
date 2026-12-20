@@ -8,12 +8,14 @@ The Cron API provides an endpoint for processing scheduled actions. This endpoin
 
 ## Authentication
 
-The endpoint is protected by `CRON_SECRET` header validation. This prevents unauthorized access while allowing external cron services to trigger processing.
+The endpoint is protected by `CRON_SECRET` validation. This prevents unauthorized access while allowing external cron services to trigger processing. Send the secret in either header:
 
-**Required Header:**
 ```
+Authorization: Bearer your_cron_secret_value
 x-cron-secret: your_cron_secret_value
 ```
+
+Vercel Cron sends the `Authorization: Bearer` form by itself when `CRON_SECRET` is set in the project.
 
 ## Endpoints
 
@@ -87,7 +89,7 @@ x-cron-secret: {CRON_SECRET}
 ## Processing Details
 
 Each execution:
-1. Validates `CRON_SECRET` header
+1. Validates the `CRON_SECRET` (`Authorization: Bearer` or `x-cron-secret` header)
 2. Processes up to 10 pending actions
 3. Cleans up actions older than 7 days
 4. Returns processing results

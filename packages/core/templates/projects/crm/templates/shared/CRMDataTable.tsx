@@ -307,7 +307,7 @@ export function CRMDataTable<T extends { id: string }>({
             </div>
 
             {/* Table */}
-            <div className={cn('border rounded-xl overflow-hidden transition-opacity', server?.busy && 'opacity-60')}>
+            <div className={cn('border rounded-xl overflow-x-auto transition-opacity', server?.busy && 'opacity-60')}>
                 <table className="w-full" data-cy={dataCy('table')}>
                     <thead>
                         <tr className="bg-muted/50">

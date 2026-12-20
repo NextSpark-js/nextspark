@@ -159,9 +159,10 @@ export async function updateAppConfig(config: WizardConfig): Promise<void> {
 
   content = withAppIdentity(content, config)
 
-  // Update team mode
+  // Update team mode: every template names its own (starter and productivity multi-tenant, crm single-tenant, blog
+  // single-user), and the answer replaces whichever it has
   content = content.replace(
-    /mode:\s*['"]multi-tenant['"]\s*as\s*const/g,
+    /mode:\s*['"](?:multi-tenant|single-tenant|single-user)['"]\s*as\s*const/g,
     `mode: '${config.teamMode}' as const`
   )
 

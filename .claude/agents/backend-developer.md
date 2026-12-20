@@ -255,7 +255,7 @@ if (task.stepsCount >= 3) {
 - Create timestamped migration files in `/core/migrations/`
 - Follow existing patterns from `.rules/api.md`
 - Include `updatedAt` triggers and proper indexes
-- Test migrations with `npm run db:migrate`
+- Test migrations with `pnpm db:migrate`
 
 **API Endpoints:**
 - Follow dual authentication pattern (session + API key)
@@ -268,7 +268,7 @@ if (task.stepsCount >= 3) {
 ```typescript
 // ALWAYS implement dual authentication
 import { auth } from '@nextsparkjs/core/lib/auth'
-import { validateApiKey } from '@nextsparkjs/core/lib/auth/api-keys'
+import { validateApiKey } from '@nextsparkjs/core/lib/api/auth'
 
 export async function GET(request: Request) {
   // Check session OR API key

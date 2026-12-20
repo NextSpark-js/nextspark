@@ -194,6 +194,9 @@ export interface EntityConfig {
      * GET requests will only return these fields, stripping sensitive data like
      * userId, teamId, email, phone, commissionRate, etc.
      * Authenticated requests always receive all fields.
+     * An unauthenticated request can also filter, sort, search and project only by these fields
+     * (a field outside the list answers as one that does not exist); `id`, `createdAt` and
+     * `updatedAt` can still be used to sort and `status` to filter.
      * If not defined, all fields are returned (backwards compatible).
      */
     publicFields?: string[]
@@ -273,6 +276,8 @@ export interface EntityConfig {
       showInTopbar: boolean
       /** Filter configurations for list view (optional) */
       filters?: EntityFilterConfig[]
+      /** Rows per page in the list view (default 10, at most 100) */
+      pageSize?: number
     }
     public: {
       /** Has public archive/list page */

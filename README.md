@@ -36,8 +36,8 @@ NextSpark is a SaaS framework built on Next.js 16. It provides everything you ne
 
 > **Stability:** NextSpark is in beta (`0.1.0-beta`). The [stability page](./packages/core/docs/22-stability-and-support/01-stability.md) labels each surface; some stable labels there depend on review gates.
 >
-> - **Stable:** the generated host, entities and the `/api/v1` REST API, authentication (email one-time code, Google OAuth, API keys), teams, permissions and RLS, `definePlugin`, the `starter` template, the public rendering of the page builder, `next start`, and standalone output (a `standalone` job in CI builds and runs it on Linux).
-> - **Experimental** (no deprecation promise): billing (Stripe, Polar), the MCP server, the page builder dashboard editor, the media library, scheduled actions, mobile (Expo SDK 58, until a sign-in from a simulator is verified), the six first-party plugins, the `blog`, `crm` and `productivity` templates, Vercel deployment, `nextspark skills`, and the `add:plugin`, `add:mobile`, `setup:ai` and `sync:ai` helpers.
+> - **Stable:** the generated host, entities and the `/api/v1` REST API, authentication (email one-time code, Google OAuth, API keys), teams, permissions and RLS, the `starter` template, the public rendering of the page builder, `next start`, and standalone output (a `standalone` job in CI builds and runs it on Linux).
+> - **Experimental** (no deprecation promise): billing (Stripe, Polar), the MCP server, the page builder dashboard editor, the media library, scheduled actions, mobile (Expo SDK 58, until a sign-in from a simulator is verified), the plugin system (`definePlugin`) and the six first-party plugins, the `blog`, `crm` and `productivity` templates, Vercel deployment, `nextspark skills`, and the `add:plugin`, `add:mobile`, `setup:ai` and `sync:ai` helpers.
 >
 > See also the [support matrix](./packages/core/docs/22-stability-and-support/02-support-matrix.md) and the [versioning policy](./packages/core/docs/22-stability-and-support/03-versioning-policy.md).
 
@@ -50,7 +50,6 @@ NextSpark is a SaaS framework built on Next.js 16. It provides everything you ne
 - **Entities** — Dynamic CRUD with automatic API generation and validation
 - **MCP Server** *(experimental)* — Every API-exposed entity gets LLM tool-calling (Claude, etc.) for free via the Model Context Protocol
 - **Project templates** — Start from starter (stable), or blog, CRM or productivity *(experimental)*; after creation the source is yours
-- **Plugins** — `definePlugin` is stable; the six first-party plugins (ai, amplitude, langchain, marketplace-payments, social-media-publisher, walkme) are *(experimental)*
 - **i18n** — Full internationalization with [next-intl](https://next-intl-docs.vercel.app/)
 - **UI Components** — 50+ components based on [shadcn/ui](https://ui.shadcn.com/)
 - **Database** — PostgreSQL with SQL migrations and row-level security
@@ -61,7 +60,7 @@ NextSpark is a SaaS framework built on Next.js 16. It provides everything you ne
 
 ```bash
 # Create a new project (installs dependencies and generates .env)
-pnpm create nextspark-app my-saas
+pnpm dlx create-nextspark-app@latest my-saas
 
 # Navigate to project
 cd my-saas
@@ -95,12 +94,6 @@ This monorepo publishes 13 packages to npm.
 | [`@nextsparkjs/testing`](./packages/testing) *(experimental)* | [![npm](https://img.shields.io/npm/v/@nextsparkjs/testing.svg?style=flat&colorA=000000&colorB=000000)](https://www.npmjs.com/package/@nextsparkjs/testing) | Selectors, page objects and Cypress helpers |
 | [`@nextsparkjs/mobile`](./packages/mobile) *(experimental)* | [![npm](https://img.shields.io/npm/v/@nextsparkjs/mobile.svg?style=flat&colorA=000000&colorB=000000)](https://www.npmjs.com/package/@nextsparkjs/mobile) | API client, providers and utilities for Expo apps |
 | [`@nextsparkjs/ai-workflow`](./packages/ai-workflow) *(experimental)* | [![npm](https://img.shields.io/npm/v/@nextsparkjs/ai-workflow.svg?style=flat&colorA=000000&colorB=000000)](https://www.npmjs.com/package/@nextsparkjs/ai-workflow) | Claude Code and Cursor workflow templates |
-| [`@nextsparkjs/plugin-ai`](./plugins/ai) *(experimental)* | [![npm](https://img.shields.io/npm/v/@nextsparkjs/plugin-ai.svg?style=flat&colorA=000000&colorB=000000)](https://www.npmjs.com/package/@nextsparkjs/plugin-ai) | Text generation and embeddings endpoints for Anthropic, OpenAI and Ollama |
-| [`@nextsparkjs/plugin-amplitude`](./plugins/amplitude) *(experimental)* | [![npm](https://img.shields.io/npm/v/@nextsparkjs/plugin-amplitude.svg?style=flat&colorA=000000&colorB=000000)](https://www.npmjs.com/package/@nextsparkjs/plugin-amplitude) | Amplitude hooks, consent and experiments (the Amplitude client is simulated for now) |
-| [`@nextsparkjs/plugin-langchain`](./plugins/langchain) *(experimental)* | [![npm](https://img.shields.io/npm/v/@nextsparkjs/plugin-langchain.svg?style=flat&colorA=000000&colorB=000000)](https://www.npmjs.com/package/@nextsparkjs/plugin-langchain) | LangChain agents with memory, orchestration and observability |
-| [`@nextsparkjs/plugin-marketplace-payments`](./plugins/marketplace-payments) *(experimental)* | [![npm](https://img.shields.io/npm/v/@nextsparkjs/plugin-marketplace-payments.svg?style=flat&colorA=000000&colorB=000000)](https://www.npmjs.com/package/@nextsparkjs/plugin-marketplace-payments) | Split payments between the platform and connected sellers |
-| [`@nextsparkjs/plugin-social-media-publisher`](./plugins/social-media-publisher) *(experimental)* | [![npm](https://img.shields.io/npm/v/@nextsparkjs/plugin-social-media-publisher.svg?style=flat&colorA=000000&colorB=000000)](https://www.npmjs.com/package/@nextsparkjs/plugin-social-media-publisher) | Publish to Instagram Business and Facebook Pages |
-| [`@nextsparkjs/plugin-walkme`](./plugins/walkme) *(experimental)* | [![npm](https://img.shields.io/npm/v/@nextsparkjs/plugin-walkme.svg?style=flat&colorA=000000&colorB=000000)](https://www.npmjs.com/package/@nextsparkjs/plugin-walkme) | Guided tours and onboarding |
 
 ## Documentation
 

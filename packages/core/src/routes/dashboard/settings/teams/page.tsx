@@ -11,6 +11,7 @@ import { Separator } from '@nextsparkjs/core/components/ui/separator'
 import { useTeamContext } from '@nextsparkjs/core/contexts/TeamContext'
 import { useTeamsConfig } from '@nextsparkjs/core/hooks/useTeamsConfig'
 import { TeamMembersList } from '@nextsparkjs/core/components/teams/TeamMembersList'
+import { TeamInvitationsForYou } from '@nextsparkjs/core/components/teams/TeamInvitationsForYou'
 import { TeamPendingInvitations } from '@nextsparkjs/core/components/teams/TeamPendingInvitations'
 import { LeaveTeamButton } from '@nextsparkjs/core/components/teams/LeaveTeamButton'
 import { CreateTeamDialog } from '@nextsparkjs/core/components/teams/CreateTeamDialog'
@@ -44,7 +45,7 @@ function TeamsSettingsPage() {
   const t = useTranslations('settings')
   const tTeams = useTranslations('teams')
   const { userTeams, currentTeam, isLoading, appRole } = useTeamContext()
-  const { mode, canCreate, canSwitch } = useTeamsConfig()
+  const { mode, canCreate, canSwitch, canInvite } = useTeamsConfig()
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null)
   const [showCreateDialog, setShowCreateDialog] = useState(false)
 
@@ -59,21 +60,32 @@ function TeamsSettingsPage() {
   // Name and description: team.edit, the permission PATCH /api/v1/teams/:teamId checks, by the usePermission rule (#458)
   const canEditSelectedTeam = hasTeamPermission(appRole, selectedMembership?.role, 'team.edit' as Permission)
 
-  if (isLoading) {
-    return (
-      <div
-        className="flex flex-col items-center justify-center py-12 gap-3"
-        role="status"
-        aria-label={tTeams('messages.loading')}
-        data-cy={sel('settings.teams.loading')}
+  // Static text: it paints with the page, not once the teams have loaded
+  const header = (
+    <header data-cy={sel('settings.teams.header')}>
+      <h1
+        className="text-2xl font-bold"
       >
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        <div className="text-sm text-muted-foreground">
-          {tTeams('messages.loading')}
-        </div>
+        {t('teams.title')}
+      </h1>
+      <p className="text-muted-foreground mt-1">
+        {t('teams.description')}
+      </p>
+    </header>
+  )
+
+  const loading = (
+    <div
+      className="flex flex-col items-center justify-center py-12 gap-3"
+      role="status"
+      data-cy={sel('settings.teams.loading')}
+    >
+      <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="text-sm text-muted-foreground">
+        {tTeams('messages.loading')}
       </div>
-    )
-  }
+    </div>
+  )
 
   return (
     <>
@@ -81,18 +93,9 @@ function TeamsSettingsPage() {
         className="max-w-4xl space-y-6"
         data-cy={sel('settings.teams.container')}
       >
-        {/* Header */}
-        <header data-cy={sel('settings.teams.header')}>
-          <h1
-            className="text-2xl font-bold"
-            id="teams-settings-heading"
-          >
-            {t('teams.title')}
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            {t('teams.description')}
-          </p>
-        </header>
+        {header}
+
+        {isLoading && isSingleUserMode && loading}
 
         {/* Single-user mode: show simplified view */}
         {isSingleUserMode && currentTeam && (
@@ -114,14 +117,17 @@ function TeamsSettingsPage() {
                     {currentTeam.name.slice(0, 2).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
-                <div>
-                  <div className="font-medium">{currentTeam.name}</div>
-                  <div className="text-sm text-muted-foreground">{currentTeam.slug}</div>
+                <div className="min-w-0">
+                  <div className="font-medium [overflow-wrap:anywhere]">{currentTeam.name}</div>
+                  <div className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{currentTeam.slug}</div>
                 </div>
               </div>
             </CardContent>
           </Card>
         )}
+
+        {/* Invitations other people sent to this user: nothing renders when there are none, and single-user has no invitations */}
+        {canInvite && <TeamInvitationsForYou />}
 
         {/* Teams List Card - only show if not single-user mode */}
         {!isSingleUserMode && (
@@ -150,7 +156,7 @@ function TeamsSettingsPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              {userTeams.length === 0 ? (
+              {isLoading ? loading : userTeams.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
                   {t('teams.noTeams')}
                 </div>
@@ -165,28 +171,28 @@ function TeamsSettingsPage() {
                     <button
                       key={team.id}
                       onClick={() => setSelectedTeamId(isSelected ? null : team.id)}
-                      className={`w-full flex items-center justify-between p-4 rounded-lg border transition-colors hover:bg-accent/50 ${
+                      className={`w-full flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap p-4 rounded-lg border transition-colors hover:bg-accent/50 ${
                         isSelected ? 'bg-accent border-accent' : 'border-border'
                       }`}
                       data-cy={`team-item-${team.id}`}
                     >
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-10 w-10">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Avatar className="h-10 w-10 shrink-0">
                           <AvatarImage src={team.avatarUrl || undefined} alt={team.name} />
                           <AvatarFallback>
                             {team.name.slice(0, 2).toUpperCase()}
                           </AvatarFallback>
                         </Avatar>
-                        <div className="text-left">
+                        <div className="min-w-0 text-left">
                           <div className="flex items-center gap-2">
-                            <span className="font-medium">{team.name}</span>
+                            <span className="font-medium [overflow-wrap:anywhere]">{team.name}</span>
                           </div>
-                          <div className="text-sm text-muted-foreground">
+                          <div className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
                             {team.slug}
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3">
+                      <div className="flex shrink-0 items-center gap-3">
                         <Badge variant={getRoleColor(role)}>
                           {RoleIcon && <RoleIcon className="h-3 w-3 mr-1" aria-hidden="true" />}
                           {tTeams(`roles.${role}`)}
@@ -208,7 +214,7 @@ function TeamsSettingsPage() {
             <CardHeader>
               <div className="flex items-center gap-2">
                 <Settings className="h-5 w-5" aria-hidden="true" />
-                <CardTitle className="flex-1">
+                <CardTitle className="min-w-0 flex-1">
                   <InlineEditableField
                     value={selectedMembership.team.name}
                     fieldType="name"
@@ -236,7 +242,7 @@ function TeamsSettingsPage() {
                   <label className="text-sm font-medium text-muted-foreground">
                     {tTeams('fields.slug')}
                   </label>
-                  <p className="mt-1">{selectedMembership.team.slug}</p>
+                  <p className="mt-1 [overflow-wrap:anywhere]">{selectedMembership.team.slug}</p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">

@@ -74,5 +74,12 @@
   "entity": {
     "singular": "tablero",
     "plural": "Tableros"
+  },
+  "dashboard": {
+    "home": {
+      "greetingMorning": "{name, select, none {¡Buenos días!} other {¡Buenos días, {name}!}}",
+      "greetingAfternoon": "{name, select, none {¡Buenas tardes!} other {¡Buenas tardes, {name}!}}",
+      "greetingEvening": "{name, select, none {¡Buenas noches!} other {¡Buenas noches, {name}!}}"
+    }
   }
 }

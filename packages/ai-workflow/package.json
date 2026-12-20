@@ -1,7 +1,7 @@
 {
   "name": "@nextsparkjs/ai-workflow",
-  "version": "0.1.0-beta.205",
-  "description": "AI workflow templates for NextSpark - Claude Code agents, commands, skills, and multi-editor support",
+  "version": "0.1.0-beta.211",
+  "description": "AI workflow templates for NextSpark - Claude Code agents, commands, and skills",
   "license": "MIT",
   "author": "NextSpark <hello@nextspark.dev>",
   "homepage": "https://www.nextspark.dev",
@@ -18,12 +18,14 @@
     "ai",
     "workflow",
     "claude",
-    "cursor",
     "agents",
     "developer-tools"
   ],
   "type": "module",
   "main": "./scripts/setup.mjs",
+  "engines": {
+    "node": ">=22.14.0"
+  },
   "files": [
     "claude",
     "cursor",

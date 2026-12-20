@@ -1,6 +1,9 @@
 {
   "name": "@nextsparkjs/dev",
   "version": "0.1.1-beta.0",
+  "nextspark": {
+    "allowPackagedPluginMigrations": ["@nextsparkjs/plugin-langchain"]
+  },
   "private": true,
   "type": "module",
   "scripts": {
@@ -25,6 +28,7 @@
     "better-auth": "~1.7.27",
     "date-fns": "^4.1.0",
     "gray-matter": "^4.0.3",
+    "jiti": "^2.7.0",
     "lucide-react": "^0.539.0",
     "next": "16.4.5",
     "next-intl": "^4.3.4",

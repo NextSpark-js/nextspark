@@ -6,8 +6,6 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { headers } from "next/headers"
-import { GeistSans } from "geist/font/sans"
-import { GeistMono } from "geist/font/mono"
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages } from 'next-intl/server'
 import { OPTIONAL_ROOT_NAMESPACES, selectMessages } from '@nextsparkjs/core/lib/i18n/client-messages'
@@ -17,18 +15,19 @@ import { getBillingResourceHints } from "@nextsparkjs/core/lib/billing/gateways/
 import { ThemeProvider as NextThemeProvider } from "@nextsparkjs/core/providers/theme-provider"
 import { ThemeProvider as CustomThemeProvider } from "@nextsparkjs/core/lib/theme/ThemeProvider"
 import { RootQueryProvider, RootToaster } from "@nextsparkjs/registries/root-providers"
-import { CONSENT_CONFIG } from "@nextsparkjs/core/lib/config/public-config-client"
+import { APP_NAME, CONSENT_CONFIG } from "@nextsparkjs/core/lib/config/public-config-client"
 import { LazyConsentManager } from "@nextsparkjs/core/components/consent/LazyConsentManager"
 import { getUserLocale } from '@nextsparkjs/core/lib/locale'
 import { TranslationContextManager } from "@nextsparkjs/core/providers/TranslationContextManager"
 import { SessionCookieRefresher } from "@nextsparkjs/core/components/auth/SessionCookieRefresher"
 import { PluginService } from '@nextsparkjs/core/lib/services/plugin.service'
-import { APP_CONFIG_MERGED } from "@nextsparkjs/core/lib/config/config-client"
+// the server's whole config: `security` is not among the keys the client bundle carries (#723)
+import { APP_CONFIG_MERGED } from "@nextsparkjs/core/lib/config/config-sync"
 import { getThemeSettings, themeProviderProps } from '@nextsparkjs/core/lib/theme/get-default-theme-mode'
 
-// Geist ships as files (next/font/local): the build makes no request to Google Fonts (#419)
+// Geist ships as files: the build makes no request to Google Fonts (#419). Its @font-face rules are in styles/fonts.css, inside the project's main stylesheet; the files are not preloaded, so a page downloads one only if its CSS uses the face (#560, #575)
 const defaultMetadata: Metadata = {
-  title: "NextSpark App",
+  title: APP_NAME,
   description: "Built with NextSpark",
 }
 
@@ -86,7 +85,7 @@ export default async function RootLayout({
         ))}
       </head>
       <body
-        className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}
+        className="geist-fonts antialiased"
       >
         <NextIntlClientProvider locale={locale} messages={selectMessages(messages, 'root', CONSENT_CONFIG.enabled ? OPTIONAL_ROOT_NAMESPACES : [])}>
           <NextThemeProvider

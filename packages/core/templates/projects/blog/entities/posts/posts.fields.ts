@@ -141,6 +141,30 @@ export const postFields: EntityField[] = [
   },
 
   // ==========================================
+  // TAGS
+  // ==========================================
+  {
+    name: 'tags',
+    type: 'tags',
+    required: false,
+    defaultValue: [],
+    display: {
+      label: 'Tags',
+      description: 'Free-text tags',
+      showInList: false,
+      showInDetail: true,
+      showInForm: true,
+      order: 7,
+      columnWidth: 12,
+    },
+    api: {
+      readOnly: false,
+      searchable: false,
+      sortable: false,
+    },
+  },
+
+  // ==========================================
   // PUBLISHING
   // ==========================================
   {

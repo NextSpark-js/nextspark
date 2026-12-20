@@ -33,7 +33,7 @@ import {
   copyEnvExampleToEnv,
 } from './config-generator.js'
 import { processI18n } from './messages-generator.js'
-import { copyContentFeatures } from './content-features-generator.js'
+import { copyContentFeatures, pruneUnselectedContentFeatures } from './content-features-generator.js'
 import { getTemplatesDir } from './templates-dir.js'
 import { setPackageEntries } from './workspace-yaml.js'
 // Theme & Plugin installation
@@ -475,7 +475,9 @@ export async function updatePackageJson(
  */
 export function nextsparkConfigSource({ plugins, template, version, billing }: { plugins: readonly string[]; template: string; version: string; billing: boolean }): string {
   const features = billing ? '' : '  features: { billing: false },\n'
-  return `import { defineConfig } from '@nextsparkjs/core/lib/config'\n\nexport default defineConfig({\n  plugins: ${JSON.stringify(plugins)},\n${features}  template: { name: ${JSON.stringify(template)}, version: ${JSON.stringify(version)} },\n})\n`
+  // the blog's archive is its home (#725): `/posts` has its canonical there, so the sitemap does not list it, nor the `noindex` pages under `/posts/page/`
+  const sitemap = template === 'blog' ? "  sitemap: { exclude: ['/posts', '/posts/page/*'] },\n" : ''
+  return `import { defineConfig } from '@nextsparkjs/core/lib/config'\n\nexport default defineConfig({\n  plugins: ${JSON.stringify(plugins)},\n${features}${sitemap}  template: { name: ${JSON.stringify(template)}, version: ${JSON.stringify(version)} },\n})\n`
 }
 
 export interface ProjectGenerationResult {
@@ -531,8 +533,9 @@ export async function generateProject(
       'utf-8'
     )
 
-    // 3. Copy optional content features (pages entity, blog entity + block)
-    await copyContentFeatures(config, templatesDir)
+    // 3. Take out the bundled content features that were not chosen, and copy the chosen ones the template lacks
+    await pruneUnselectedContentFeatures(config, projectTemplate)
+    await copyContentFeatures(config, templatesDir, projectTemplate)
 
     // 3.1 The mobile samples whose entity this web project does not have keep hand-written types
     if (isMonorepoProject(config)) {

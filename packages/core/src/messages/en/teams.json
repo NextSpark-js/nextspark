@@ -105,7 +105,10 @@
     "you": "(You)",
     "joined": "Joined {date}",
     "sectionDescription": "Manage team members and invitations",
-    "unknown": "Unknown"
+    "actions": "Member actions",
+    "name": "Name",
+    "unknown": "Unknown",
+    "heading": "Members ({count})"
   },
 
   "invitations": {
@@ -125,7 +128,22 @@
     "cancelConfirm": "Yes, Cancel",
     "cancelSuccess": "Invitation cancelled",
     "cancelError": "Failed to cancel invitation",
-    "fetchError": "Failed to fetch invitations"
+    "fetchError": "Failed to fetch invitations",
+    "received": {
+      "title": "Invitations to join a team",
+      "description": "Accept to join the team, or decline.",
+      "from": "Invited by {name}",
+      "accept": "Accept",
+      "decline": "Decline",
+      "acceptLabel": "Accept the invitation to {team}",
+      "declineLabel": "Decline the invitation to {team}",
+      "declineTitle": "Decline the invitation to {team}?",
+      "declineDescription": "The invitation is closed. To join later, a team admin has to invite you again.",
+      "declineConfirm": "Yes, decline",
+      "expired": "Expired. Ask a team admin for a new invitation.",
+      "acceptSuccess": "You joined {team}",
+      "declineSuccess": "You declined the invitation to {team}"
+    }
   },
 
   "invite": {
@@ -168,7 +186,27 @@
     "cannotLeaveOwner": "Team owners cannot leave. Transfer ownership first.",
     "cannotLeaveSystemTeam": "Membership of the system admin team follows your role, so you cannot leave it.",
     "lastAdmin": "Cannot remove the last admin from the team",
-    "ownerOnlyEdit": "Only team owners can edit team name and description"
+    "ownerOnlyEdit": "Only team owners can edit team name and description",
+    "slugExists": "A team with this URL already exists. Choose another one.",
+    "TEAM_MEMBERS_FETCH_FAILED": "Could not load the team members",
+    "TEAM_MEMBER_INVITE_FAILED": "Could not invite the member",
+    "TEAM_MEMBER_ROLE_UPDATE_FAILED": "Could not change the member's role",
+    "TEAM_MEMBER_REMOVE_FAILED": "Could not remove the member",
+    "TEAM_OWNERSHIP_TRANSFER_FAILED": "Could not transfer ownership",
+    "TEAM_INVITATIONS_FETCH_FAILED": "Could not load the invitations",
+    "TEAM_INVITATION_ACCEPT_FAILED": "Could not accept the invitation",
+    "TEAM_INVITATION_DECLINE_FAILED": "Could not decline the invitation",
+    "ALREADY_MEMBER": "This person is already a member of the team",
+    "INVITATION_EXISTS": "There is already a pending invitation for this email",
+    "ROLE_HIERARCHY_VIOLATION": "You can only invite people to a role below your own",
+    "RATE_LIMIT_EXCEEDED": "Too many attempts. Try again in a few minutes.",
+    "EMAIL_SEND_FAILED": "The invitation email could not be sent. Try again later.",
+    "FORBIDDEN": "You don't have permission to perform this action",
+    "TEAM_NOT_FOUND": "Team not found",
+    "INVITATION_NOT_FOUND": "Invitation not found",
+    "INVITATION_EXPIRED": "This invitation has expired",
+    "INVITATION_NOT_PENDING": "This invitation is no longer pending",
+    "EMAIL_MISMATCH": "This invitation was sent to a different email address"
   },
 
   "empty": {

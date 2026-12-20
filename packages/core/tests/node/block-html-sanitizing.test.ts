@@ -11,6 +11,7 @@
  */
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 
 import { sanitizeBlockHtml } from '../../src/lib/blocks/sanitize-html'
 
@@ -192,5 +193,37 @@ describe('sanitizeBlockHtml — under a base path', () => {
     delete process.env.__NEXT_ROUTER_BASEPATH
     assert.equal(sanitizeBlockHtml('<a href="/docs">Docs</a>'), '<a href="/docs">Docs</a>')
     if (ORIGINAL !== undefined) process.env.__NEXT_ROUTER_BASEPATH = ORIGINAL
+  })
+})
+
+// The blog's post page adds `loading` and `decoding` to the images of the body after the sanitizer (#717): on its
+// normalized output the pattern cannot be cut short by a `>` inside an attribute value.
+describe('the blog post page lazy images, on the real sanitizer', async () => {
+  const { lazyImages } = await import('../../templates/projects/blog/lib/lazy-images.ts')
+
+  test('keeps an alt text with a > and the loading the author set', () => {
+    const html = lazyImages(sanitizeBlockHtml('<img src="/a.png" alt="a > b" loading="eager">'))
+    assert.match(html, /alt="a &gt; b"/)
+    assert.match(html, /loading="eager"/)
+    assert.doesNotMatch(html, /loading="lazy"/)
+    assert.match(html, /decoding="async"/)
+    assert.doesNotMatch(html, /b"&gt;|> b/)
+  })
+
+  test('adds both attributes to a plain image and to a self-closed one', () => {
+    assert.match(lazyImages(sanitizeBlockHtml('<img src="/a.png" alt="a > b">')), /alt="a &gt; b" loading="lazy" decoding="async" ?\/?>/)
+    assert.match(lazyImages(sanitizeBlockHtml('<p>x</p><img src="/a.png" alt="a"/>')), /loading="lazy"/)
+  })
+
+  test('the post page applies it to the sanitizer\'s output, not to the author\'s markup', () => {
+    const page = fs.readFileSync(new URL('../../templates/projects/blog/templates/(public)/posts/[slug]/page.tsx', import.meta.url), 'utf8')
+    assert.match(page, /lazyImages\(sanitizeBlockHtml\(bodyHtml\)\)/)
+  })
+
+  test('leaves the sanitizer\'s output otherwise as it was', () => {
+    const clean = sanitizeBlockHtml('<p>a &lt;img&gt; text</p><script>1</script><img src="/a.png" alt="x" onerror="1">')
+    const lazy = lazyImages(clean)
+    assert.equal(lazy.replace(/ (loading|decoding)="[a-z]+"/g, ''), clean)
+    assert.doesNotMatch(lazy, /onerror|<script/)
   })
 })

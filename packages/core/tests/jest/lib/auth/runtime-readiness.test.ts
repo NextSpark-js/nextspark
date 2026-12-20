@@ -426,6 +426,14 @@ describe('startup auth readiness log', () => {
     warn.mockRestore()
   })
 
+  test('warns once in production when the rate limits are counted in this process only (no Upstash)', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    delete (globalThis as Record<symbol, unknown>)[Symbol.for('nextspark.rateLimitStoreWarned')]
+    logAuthReadinessAtStartup({ authConfig: { methods: ['email-otp', 'google'] }, env: { ...production, ...validEmail } })
+    expect(warn.mock.calls.filter(([message]) => String(message).includes('UPSTASH_REDIS_REST_URL'))).toHaveLength(1)
+    warn.mockRestore()
+  })
+
   test('never throws, even when readiness cannot be evaluated', async () => {
     const authConfig = Object.defineProperty({}, 'methods', {
       get() { throw new Error('config exploded') },

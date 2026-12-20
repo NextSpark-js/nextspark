@@ -8,22 +8,22 @@
     "name": {
       "label": "Nombre del Producto",
       "description": "Nombre del producto o servicio",
-      "placeholder": "Ingrese nombre..."
+      "placeholder": "Ingresa nombre..."
     },
     "sku": {
       "label": "SKU",
       "description": "Código de producto",
-      "placeholder": "Ingrese SKU..."
+      "placeholder": "Ingresa SKU..."
     },
     "description": {
       "label": "Descripción",
       "description": "Descripción del producto",
-      "placeholder": "Ingrese descripción..."
+      "placeholder": "Ingresa descripción..."
     },
     "category": {
       "label": "Categoría",
       "description": "Categoría del producto",
-      "placeholder": "Ingrese categoría..."
+      "placeholder": "Ingresa categoría..."
     },
     "type": {
       "label": "Tipo",
@@ -108,11 +108,11 @@
     "vendor": {
       "label": "Proveedor",
       "description": "Proveedor del producto",
-      "placeholder": "Ingrese proveedor..."
+      "placeholder": "Ingresa proveedor..."
     },
     "code": {
       "label": "Código de producto",
-      "placeholder": "Ingrese código...",
+      "placeholder": "Ingresa código...",
       "description": "Código o SKU del producto"
     },
     "unit": {
@@ -136,7 +136,8 @@
     },
     "minimumQuantity": {
       "label": "Cantidad mínima",
-      "description": "Cantidad mínima por pedido"
+      "description": "Cantidad mínima por pedido",
+      "placeholder": "1"
     },
     "image": {
       "label": "Imagen",
@@ -150,7 +151,8 @@
     },
     "commissionRate": {
       "label": "Comisión (%)",
-      "description": "Porcentaje de comisión por venta"
+      "description": "Porcentaje de comisión por venta",
+      "placeholder": "0.00"
     },
     "createdAt": {
       "label": "Creado el",

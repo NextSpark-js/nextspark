@@ -15,6 +15,7 @@
 import { notFound } from 'next/navigation'
 import { DOCS_REGISTRY } from '@nextsparkjs/registries/docs-registry'
 import { parseMarkdownFile } from '@nextsparkjs/core/lib/docs/parser'
+import { titleHeadingId } from '@nextsparkjs/core/lib/docs/heading-ids'
 import { getTranslations } from 'next-intl/server'
 import { BookOpen } from 'lucide-react'
 import { AreaPageHeader } from '@nextsparkjs/core/components/area/AreaPageHeader'
@@ -99,7 +100,7 @@ export default async function SuperadminDocsDetailPage({ params }: SuperadminDoc
           />
 
           <article className="mt-8 prose prose-slate dark:prose-invert max-w-none">
-            <h2 className="text-4xl font-bold mb-2">{metadata.title}</h2>
+            <h2 id={titleHeadingId(metadata.title)} className="text-4xl font-bold mb-2">{metadata.title}</h2>
             {metadata.description && (
               <p className="text-xl text-muted-foreground mb-8">{metadata.description}</p>
             )}

@@ -6,8 +6,7 @@
  * Scaffolds a new plugin from the preset template.
  *
  * Usage:
- *   node scripts/create-plugin.mjs <plugin-name> [options]
- *   pnpm create:plugin <plugin-name> [options]
+ *   node node_modules/@nextsparkjs/core/scripts/create-plugin.mjs <plugin-name> [options]
  *
  * Options:
  *   --description, -d    Plugin description
@@ -16,9 +15,9 @@
  *   --complexity, -c     Plugin complexity: utility | service | full (default: service)
  *
  * Examples:
- *   pnpm create:plugin analytics
- *   pnpm create:plugin payment-gateway --description "Payment processing" --author "John Doe"
- *   pnpm create:plugin notifications --complexity utility
+ *   node node_modules/@nextsparkjs/core/scripts/create-plugin.mjs analytics
+ *   node node_modules/@nextsparkjs/core/scripts/create-plugin.mjs payment-gateway --description "Payment processing" --author "John Doe"
+ *   node node_modules/@nextsparkjs/core/scripts/create-plugin.mjs notifications --complexity utility
  */
 
 import fs from 'fs'
@@ -255,7 +254,7 @@ function printHelp() {
 Scaffolds a new plugin from the preset template.
 
 \x1b[1mUsage:\x1b[0m
-  pnpm create:plugin <plugin-name> [options]
+  node node_modules/@nextsparkjs/core/scripts/create-plugin.mjs <plugin-name> [options]
 
 \x1b[1mOptions:\x1b[0m
   --description, -d    Plugin description (default: "A custom plugin")
@@ -269,9 +268,9 @@ Scaffolds a new plugin from the preset template.
   full       Entities + migrations + API + UI
 
 \x1b[1mExamples:\x1b[0m
-  pnpm create:plugin analytics
-  pnpm create:plugin payment-gateway --description "Payment processing" --author "John Doe"
-  pnpm create:plugin notifications --complexity utility --display-name "Push Notifications"
+  node node_modules/@nextsparkjs/core/scripts/create-plugin.mjs analytics
+  node node_modules/@nextsparkjs/core/scripts/create-plugin.mjs payment-gateway --description "Payment processing" --author "John Doe"
+  node node_modules/@nextsparkjs/core/scripts/create-plugin.mjs notifications --complexity utility --display-name "Push Notifications"
 
 \x1b[1mOutput:\x1b[0m
   Creates a new plugin directory at: plugins/<plugin-name>/
@@ -350,7 +349,7 @@ function main() {
     console.log(`  1. Edit \x1b[33mplugins/${slug}/plugin.config.ts\x1b[0m to configure exports`)
     console.log(`  2. Implement your plugin logic in \x1b[33mlib/core.ts\x1b[0m`)
     console.log(`  3. Copy \x1b[33m.env.example\x1b[0m to \x1b[33m.env\x1b[0m and configure variables`)
-    console.log(`  4. Run \x1b[33mnode scripts/build-registry.mjs\x1b[0m to register the plugin`)
+    console.log(`  4. Run \x1b[33mpnpm exec nextspark prepare\x1b[0m to register the plugin`)
     console.log(`  5. Run \x1b[33mpnpm dev\x1b[0m to test your plugin\n`)
 
     console.log('\x1b[1mPlugin Structure:\x1b[0m')

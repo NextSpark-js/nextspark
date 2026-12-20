@@ -160,9 +160,22 @@ describe('readPublishedEntries', () => {
   it('leaves out a scheduled row of an entity with a publishing date, and asks nothing more of one without (#542)', async () => {
     const run = jest.fn().mockResolvedValue({ rows: [] })
     await readPublishedEntries(entity({ fields: [{ name: 'publishedAt', type: 'datetime' }] }), run)
-    expect(run.mock.calls[0][0]).toContain(`WHERE status = 'published' AND ("publishedAt" IS NULL OR "publishedAt" <= NOW()) GROUP BY slug`)
+    expect(run.mock.calls[0][0]).toContain(`WHERE status = 'published' AND ("publishedAt" IS NULL OR "publishedAt" <= NOW()) AND noindex IS NOT TRUE GROUP BY slug`)
     await readPublishedEntries(entity({ fields: [{ name: 'title', type: 'text' }] }), run)
     expect(run.mock.calls[1][0]).not.toContain('publishedAt')
+  })
+
+  it('leaves out a noindex row only for an entity whose editor has the SEO section (#621)', async () => {
+    const run = jest.fn().mockResolvedValue({ rows: [] })
+    await readPublishedEntries(entity({ builder: { enabled: true } }), run)
+    await readPublishedEntries(entity({ builder: { enabled: true, seo: true } }), run)
+    expect(run.mock.calls[0][0]).toContain("WHERE status = 'published' AND noindex IS NOT TRUE GROUP BY slug")
+    expect(run.mock.calls[1][0]).toContain('AND noindex IS NOT TRUE')
+    // No SEO columns on these tables: the query does not name noindex
+    await readPublishedEntries(entity({ builder: { enabled: true, seo: false } }), run)
+    await readPublishedEntries(entity({ builder: undefined }), run)
+    expect(run.mock.calls[2][0]).not.toContain('noindex')
+    expect(run.mock.calls[3][0]).not.toContain('noindex')
   })
 
   it('drops slugs the public route answers not found for', async () => {

@@ -41,6 +41,7 @@ import { tmpdir, userInfo } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { ledgerRow } from './ledger-rows.mjs'
 
 const DEFAULT_FROM = '0.1.0-beta.183'
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -145,9 +146,7 @@ function migrationRows() {
   const rows = []
   for (const table of tables) {
     for (const line of psql(`SELECT to_jsonb(t) FROM public."${table}" t`).split('\n').filter(Boolean)) {
-      const row = JSON.parse(line)
-      for (const key of Object.keys(row)) if (/^id$|(_at|At)$|^created|^executed|^applied/.test(key)) delete row[key]
-      rows.push(`${table}|${JSON.stringify(Object.fromEntries(Object.entries(row).sort()))}`)
+      rows.push(ledgerRow(table, JSON.parse(line)))
     }
   }
   return rows.sort()

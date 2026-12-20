@@ -136,6 +136,40 @@ checkTeamPermission('developer', null, 'team.delete')      // false
 
 **Returns:** `boolean` - `true` if user has the permission
 
+### hasTeamPermission (roles already in hand)
+
+`checkPermission(userId, teamId, permission)` reads the team role and the app role from the database. A server layout
+that already loads the session and the membership of this request (below) has both, and decides each check with them,
+with no further query, by the same rule (including `teams.appRoleBypass`):
+
+```typescript
+// app/dashboard/[entity]/layout.tsx (server component)
+import { headers } from 'next/headers'
+import { notFound } from 'next/navigation'
+import { hasTeamPermission } from '@nextsparkjs/core/lib/permissions/role-check'
+import { getAuthorizationSession } from '@nextsparkjs/core/lib/auth/authorization-session'
+import { TeamMemberService } from '@nextsparkjs/core/lib/services'
+
+// teamId: the team of the route (a param), or the session's active team, as the screen defines it
+const session = await getAuthorizationSession(await headers())
+// The user's team_members row for this team, read in this request (it skips deleted teams)
+const membership = session ? await TeamMemberService.getByTeamAndUser(teamId, session.user.id) : null
+
+if (!hasTeamPermission(session?.user.role, membership?.role, 'customers.read')) notFound()
+```
+
+`@nextsparkjs/core/lib/permissions/role-check` also exports `teamPermissionsFor(appRole, teamRole)` and
+`appRoleSkipsTeamPermissions(appRole)`, and does not import the database layer. The contract:
+
+- `appRole` and `teamRole` come from the verified session of **this** request, and `teamRole` is the role in **this**
+  `teamId`. Never take them from a cookie, a query string or a value cached between requests.
+- Read the session without Better Auth's cookie cache (on by default, 5 minutes): a demoted or suspended user keeps
+  the old role there. Use `getAuthorizationSession(headers)` from `@nextsparkjs/core/lib/auth/authorization-session`,
+  or `auth.api.getSession` with `query: { disableCookieCache: true }`.
+- `teamRole` `null` means not a member: no permission, whatever the app role.
+- Use `checkPermission` when you do not have the roles.
+- On the client it serves to decide the UI; the authorization is the server's.
+
 ### hasPermission
 
 Check if a specific team role has a permission:
@@ -298,7 +332,7 @@ the owner. The member being managed is judged by their team role, so two users w
 owner, can manage each other. Transferring ownership stays with the owner. The RLS policies of `team_members` and
 `team_invitations` know team roles only, so those writes run on the service connection after these checks, and only
 while the member still has the role they judged. Cancelling an invitation checks `team.members.invite` and no
-hierarchy: any role holding it cancels any pending invitation of the team. Known exception: `GET /api/v1/teams/:teamId/members`, where a
+hierarchy: any role holding it cancels any pending invitation of the team. The select policy of `team_invitations` shows a row to the invitee and to the owners and admins of the team, so listing a team's invitations, looking for a pending one before creating another and removing one whose email failed run on the service connection after the permission check; code of your own that reads `team_invitations` on the connection of the user, with a role that is not owner, admin or the invitee, does the same. Known exception: `GET /api/v1/teams/:teamId/members`, where a
 superadmin or a developer sees the roster of any team as an admin-area
 capability. A wrong value fails the build (the registry build validates a string literal); at runtime the check throws,
 so the request or the page fails. The full rule is in

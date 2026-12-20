@@ -20,6 +20,7 @@ jest.mock('@nextsparkjs/core/components/app/guards/SuperAdminGuard', () => ({ Su
 jest.mock('@nextsparkjs/core/components/app/guards/DeveloperGuard', () => ({ DeveloperGuard: () => null }))
 jest.mock('@nextsparkjs/core/providers/DashboardProviders', () => ({ DashboardProviders: () => null }))
 jest.mock('@nextsparkjs/core/components/superadmin/layouts/SuperadminSidebar', () => ({ SuperadminSidebar: () => null }))
+jest.mock('@nextsparkjs/core/components/superadmin/layouts/SuperadminMobileHeader', () => ({ SuperadminMobileHeader: () => null }))
 jest.mock('@nextsparkjs/core/components/devtools/DevtoolsSidebar', () => ({ DevtoolsSidebar: () => null }))
 jest.mock('@nextsparkjs/core/components/devtools/DevtoolsMobileHeader', () => ({ DevtoolsMobileHeader: () => null }))
 jest.mock('@nextsparkjs/core/components/dashboard/layouts/AuthenticatedDashboardLayout', () => ({ AuthenticatedDashboardLayout: () => null }))

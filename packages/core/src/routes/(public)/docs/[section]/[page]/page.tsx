@@ -8,6 +8,8 @@ import { getTranslations } from 'next-intl/server'
 import { getPublicTranslations } from '@nextsparkjs/core/lib/i18n/public-translations'
 import path from 'path'
 import { pageMetadata } from '@nextsparkjs/core/lib/seo/page-metadata'
+import { docDescription, docImage } from '@nextsparkjs/core/lib/docs/page-meta'
+import { titleHeadingId } from '@nextsparkjs/core/lib/docs/heading-ids'
 import type { Metadata } from 'next'
 
 interface DocsPageProps {
@@ -23,8 +25,8 @@ interface DocsPageProps {
 // it does when the app's locale is fixed (see isLocaleFixed). An app that reads
 // the locale from the request renders the route on demand, where Next has no
 // prerendered list to check, and the notFound() calls below cannot set the
-// status either: they run inside the layouts' Suspense boundaries, after the
-// response head has gone out with a 200. For those requests the proxy answers
+// status either: they run inside the (public) layout's Suspense boundary, after
+// the response head has gone out with a 200. For those requests the proxy answers
 // 404 before anything renders (isMissingDocsPage in proxy.ts).
 export const dynamicParams = false
 
@@ -56,13 +58,14 @@ export async function generateMetadata({ params }: DocsPageProps): Promise<Metad
   if (!page) return { title: notFoundTitle }
 
   const filePath = path.join(process.cwd(), page.path)
-  const { metadata } = await parseMarkdownFile(filePath)
+  const { metadata, summary } = await parseMarkdownFile(filePath)
   const tIndex = await getPublicTranslations('docs.index')
 
   return pageMetadata({
     title: tIndex('pageTitle', { title: metadata.title }),
-    description: metadata.description || tIndex('pageDescription', { title: metadata.title }),
-    path: `/docs/${sectionSlug}/${pageSlug}`
+    description: docDescription(metadata, summary, tIndex('pageDescription', { title: metadata.title })),
+    path: `/docs/${sectionSlug}/${pageSlug}`,
+    image: docImage(metadata)
   })
 }
 
@@ -96,7 +99,7 @@ export default async function DocsPage({ params }: DocsPageProps) {
       />
 
       <article className="mt-8 prose prose-slate dark:prose-invert max-w-none">
-        <h1 className="text-4xl font-bold mb-2">{metadata.title}</h1>
+        <h1 id={titleHeadingId(metadata.title)} className="text-4xl font-bold mb-2">{metadata.title}</h1>
         {metadata.description && (
           <p className="text-xl text-muted-foreground mb-8">{metadata.description}</p>
         )}

@@ -78,7 +78,7 @@ proxy_set_header X-Real-IP $remote_addr;
 NEXTSPARK_CLIENT_IP_SOURCE=header:x-real-ip
 ```
 
-Name a header that your proxy sets to a single address. Core takes the last entry of a list, but Better Auth trusts only a single address and counts requests with a list in one shared bucket; for a header your proxy appends to, use `xff`.
+Name a header that your proxy sets to a single address. Core takes the last entry of a list; for a header your proxy appends to, use `xff`.
 
 With a load balancer in front of nginx that also appends, set `NEXTSPARK_TRUSTED_PROXY_HOPS=2`. Make `next start` listen only where the proxy can reach it (for example `next start -H 127.0.0.1`, or a private Docker network), so no request reaches it without going through the proxy.
 
@@ -94,7 +94,7 @@ Nothing in front of the app sets a client address, and the app cannot read the c
 
 ## Better Auth's own rate limit
 
-Better Auth limits its endpoints (sign-in, sign-up, OTP, ...) on its own, reading the client address from `advanced.ipAddress.ipAddressHeaders` (default `x-forwarded-for`, trusted only when it holds a single address). With `vercel`, `cloudflare` or `header:<name>`, core passes the same headers to Better Auth. Unset on Vercel counts as `vercel`, so Better Auth gets Vercel's headers too. With `none`, core passes no header, so Better Auth counts every request to one of its endpoints in a shared bucket and logs a warning saying it could not determine a client address. With `xff`, or nothing set off Vercel, Better Auth keeps its default.
+Better Auth limits its endpoints (sign-in, sign-up, OTP, ...) on its own. It counts each client by the same address as every other limit: core resolves it from `NEXTSPARK_CLIENT_IP_SOURCE` and passes it to Better Auth in the `x-nextspark-client-ip` header (`advanced.ipAddress.ipAddressHeaders`), which the auth route and the invitation sign-up set on every request they hand to Better Auth, replacing any value a client sends. This holds in every mode, `xff` with several trusted hops included. With `none`, or when no address can be read, Better Auth counts those requests to one of its endpoints in a shared bucket, as every other limit does, and logs a warning saying it could not determine a client address. The same address is what Better Auth records on a new session.
 
 ---
 

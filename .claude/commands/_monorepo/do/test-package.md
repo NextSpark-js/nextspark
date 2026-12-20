@@ -252,7 +252,7 @@ grep '@nextsparkjs' "$TEST_DIR/package.json"   # four `file:` tarball paths: cor
 DATABASE_URL="<USER_PROVIDED_DATABASE_URL>"
 
 # Authentication
-BETTER_AUTH_SECRET=test_secret_2e205f79e4b0b8a061e79af9da52f1010ffe923a
+BETTER_AUTH_SECRET=test-only-secret-not-for-production-0000
 
 # Theme
 

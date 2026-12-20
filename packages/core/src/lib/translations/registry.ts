@@ -160,6 +160,33 @@ async function loadEntityTranslationsFromRegistry(
 }
 
 /**
+ * One locale's messages from every source, Core < Theme < Entity (later wins). No fallback to other locales.
+ */
+async function loadLocaleLayers(locale: SupportedLocale): Promise<Record<string, unknown>> {
+  let messages = await loadCoreTranslations(locale)
+
+  try {
+    messages = deepMergeMessages(messages, await loadThemeTranslations(locale))
+  } catch {
+    if (DEBUG_I18N) {
+      console.warn(`[translations] No theme messages for ${locale}`)
+    }
+  }
+
+  // Auto-generated registry: zero runtime string interpolation
+  try {
+    const entityMessages = await loadEntityTranslationsFromRegistry(locale)
+    if (Object.keys(entityMessages).length > 0) {
+      messages = deepMergeMessages(messages, entityMessages)
+    }
+  } catch {
+    // No entity messages, ok
+  }
+
+  return messages
+}
+
+/**
  * Carga y mergea mensajes de todas las fuentes
  * Orden: Core (base) -> Theme -> Entity (later wins)
  *
@@ -194,38 +221,12 @@ export async function loadMergedTranslations(
     console.log(`[i18n] Loading translations for ${cacheKey}`)
   }
 
+  // Each locale of the chain (es-MX -> es -> en) is merged on its own (core < theme < entity), then the chain
+  // is folded so the requested locale wins and every key it lacks, in any layer, comes from the next one (#637).
   const fallbackChain = getLocaleFallbackChain(locale)
   let mergedMessages: Record<string, unknown> = {}
-
-  // 1. Cargar core messages con fallback (en orden inverso para que locale específico gane)
-  for (const fallbackLocale of [...fallbackChain].reverse()) {
-    try {
-      const coreMessages = await loadCoreTranslations(fallbackLocale as SupportedLocale)
-      mergedMessages = deepMergeMessages(mergedMessages, coreMessages)
-    } catch {
-      // Locale no existe en core, continuar
-    }
-  }
-
-  // 2. Cargar theme messages (wins over core)
-  try {
-    const themeMessages = await loadThemeTranslations(locale)
-    mergedMessages = deepMergeMessages(mergedMessages, themeMessages)
-  } catch {
-    if (DEBUG_I18N) {
-      console.warn(`[translations] No theme messages for ${locale}`)
-    }
-  }
-
-  // 3. Cargar entity messages (wins over theme and core)
-  // Uses auto-generated registry for zero runtime string interpolation
-  try {
-    const entityMessages = await loadEntityTranslationsFromRegistry(locale)
-    if (Object.keys(entityMessages).length > 0) {
-      mergedMessages = deepMergeMessages(mergedMessages, entityMessages)
-    }
-  } catch {
-    // No entity messages, ok
+  for (const chainLocale of [...fallbackChain].reverse()) {
+    mergedMessages = deepMergeMessages(mergedMessages, await loadLocaleLayers(chainLocale as SupportedLocale))
   }
 
   if (!useCache) return mergedMessages

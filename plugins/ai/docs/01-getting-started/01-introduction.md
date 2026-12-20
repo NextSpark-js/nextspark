@@ -1,5 +1,7 @@
 # AI Plugin Introduction
 
+> **Experimental.** The first-party plugins are not part of the stable 1.0 surface and may change in a minor release. Install one as a local plugin (`pnpm exec nextspark add:plugin @nextsparkjs/plugin-ai`).
+
 ## Overview
 
 The **AI Plugin** is a versatile, multi-provider AI utility system that brings powerful artificial intelligence capabilities to your SaaS application. Unlike monolithic AI solutions, this plugin provides **core utilities and example implementations** that you can extend and customize for your specific needs.

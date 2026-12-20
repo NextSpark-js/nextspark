@@ -19,12 +19,15 @@ test('blog, crm and productivity are experimental, starter is not', () => {
   assert.deepEqual([...EXPERIMENTAL_TEMPLATES], ['blog', 'crm', 'productivity'])
 })
 
-test('the prompts label the experimental templates and plugins', () => {
-  const themes = src('wizard/prompts/theme-selection.ts')
-  for (const name of ['Blog', 'CRM', 'Productivity']) assert.ok(themes.includes(`name: '${name} (experimental)'`), name)
-  assert.ok(!themes.includes("name: 'Starter (experimental)'"))
-  const plugins = src('wizard/prompts/plugins-selection.ts')
-  for (const name of ['AI', 'LangChain', 'Social Media Publisher']) assert.ok(plugins.includes(`name: '${name} (experimental)'`), name)
+test('the prompts do not offer the experimental templates or plugins; the flags and the billing options say so', () => {
+  assert.ok(!fs.existsSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/wizard/prompts/theme-selection.ts')))
+  assert.ok(!fs.existsSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/wizard/prompts/plugins-selection.ts')))
+  const cli = src('cli.ts')
+  assert.match(cli, /blog, crm and productivity are experimental/)
+  assert.match(cli, /Experimental: install first-party plugins/)
+  const billing = src('wizard/prompts/billing-config.ts')
+  for (const name of ['Freemium (Free + Paid tiers)', 'Paid (Subscription required)']) assert.ok(billing.includes(`name: '${name} (experimental)'`), name)
+  assert.ok(!billing.includes("name: 'Free (No payments) (experimental)'"))
 })
 
 test('every experimental helper command prints the notice', () => {

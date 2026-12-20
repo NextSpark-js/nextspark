@@ -17,7 +17,7 @@ All endpoints require authentication via:
 ### List Teams
 `GET /api/v1/teams`
 
-Returns teams the current user belongs to.
+Returns teams the current user belongs to. With a session, `isActive` is true on the team the session chose (the `activeTeamId` cookie `POST /api/v1/teams/switch` writes); with an API key it is always false.
 
 **Query Parameters:**
 - `limit` (number, optional): Maximum records to return. Default: 20
@@ -33,7 +33,8 @@ Returns teams the current user belongs to.
       "name": "Acme Corp",
       "slug": "acme-corp",
       "avatarUrl": "/uploads/team-logo.png",
-      "createdAt": "2024-01-15T10:30:00Z"
+      "createdAt": "2024-01-15T10:30:00Z",
+      "isActive": true
     }
   ],
   "pagination": {

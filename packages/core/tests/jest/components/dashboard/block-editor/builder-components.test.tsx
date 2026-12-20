@@ -11,6 +11,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BuilderEditorView } from '@/core/components/dashboard/block-editor/builder-editor-view'
 import { THEME_REGISTRY } from '@nextsparkjs/registries/theme-registry.client'
 
+jest.mock('@/core/contexts/TeamContext', () => ({ useOptionalTeamContext: () => undefined }))
 jest.mock('uuid', () => ({ v4: () => 'uuid' }))
 jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn() } }))
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }))
@@ -30,7 +31,6 @@ jest.mock('@/core/components/dashboard/block-editor/block-canvas', () => new Pro
 jest.mock('@/core/components/dashboard/block-editor/block-preview-canvas', () => new Proxy({}, { get: () => () => null }))
 jest.mock('@/core/components/dashboard/block-editor/block-settings-panel', () => new Proxy({}, { get: () => () => null }))
 jest.mock('@/core/components/dashboard/block-editor/batch-action-bar', () => new Proxy({}, { get: () => () => null }))
-jest.mock('@/core/components/dashboard/block-editor/page-settings-panel', () => new Proxy({}, { get: () => () => null }))
 jest.mock('@/core/components/dashboard/block-editor/entity-fields-sidebar', () => new Proxy({}, { get: () => () => null }))
 
 const entityConfig = { name: 'pages', apiPath: 'pages', displayName: 'Pages', features: { enabled: true }, access: { basePath: '/' }, builder: { enabled: true } }
@@ -61,7 +61,7 @@ describe('editor panels', () => {
     expect(screen.queryByTestId('default-config')).not.toBeInTheDocument()
     expect(screen.getByTestId('custom-config')).toHaveAttribute(
       'data-keys',
-      'entityConfig,entityFields,onEntityFieldChange,onPageSettingsChange,pageSettings'
+      'entityConfig,entityFields,hiddenFields,onEntityFieldChange,onPageSettingsChange,pageSettings'
     )
     expect(Config.mock.calls[0][0]).toMatchObject({ entityConfig, entityFields: {}, pageSettings: { seo: {}, customFields: [] } })
   })

@@ -259,8 +259,6 @@
     "subtitle": "Systemübersicht",
     "expand": "Seitenleiste erweitern",
     "collapse": "Seitenleiste einklappen",
-    "comingSoonTitle": "{title} (Demnächst verfügbar)",
-    "soon": "Bald",
     "plugins": "Plugins",
     "items": {
       "dashboard": {
@@ -286,14 +284,6 @@
       "subscriptions": {
         "title": "Abonnements",
         "description": "Verwaltung von Abrechnung und Abonnements"
-      },
-      "analytics": {
-        "title": "Analysen",
-        "description": "Plattformstatistiken"
-      },
-      "config": {
-        "title": "Systemkonfiguration",
-        "description": "Anwendungseinstellungen"
       }
     },
     "exit": {
@@ -380,10 +370,68 @@
         "delete": "Kann Mediendateien dauerhaft löschen"
       }
     },
+    "corePermissionLabels": {
+      "teams": {
+        "invite": "Mitglieder einladen",
+        "remove_member": "Mitglieder entfernen",
+        "change_roles": "Rollen ändern",
+        "settings": "Teameinstellungen",
+        "delete": "Team löschen"
+      },
+      "settings": {
+        "billing": "Abrechnung",
+        "api_keys": "API-Schlüssel",
+        "integrations": "Integrationen"
+      },
+      "media": {
+        "read": "Medien ansehen",
+        "upload": "Medien hochladen",
+        "update": "Medien bearbeiten",
+        "delete": "Medien löschen"
+      }
+    },
     "coreCategories": {
       "Team": "Team",
       "Settings": "Einstellungen",
       "Media": "Medien"
+    },
+    "entityActions": {
+      "create": {
+        "label": "{entity} erstellen",
+        "description": "Kann {entity} erstellen"
+      },
+      "read": {
+        "label": "{entity} ansehen",
+        "description": "Kann {entity} ansehen"
+      },
+      "list": {
+        "label": "{entity} auflisten",
+        "description": "Kann die Liste von {entity} sehen"
+      },
+      "update": {
+        "label": "{entity} bearbeiten",
+        "description": "Kann {entity} bearbeiten"
+      },
+      "delete": {
+        "label": "{entity} löschen",
+        "description": "Kann {entity} löschen"
+      },
+      "publish": {
+        "label": "{entity} veröffentlichen",
+        "description": "Kann {entity} veröffentlichen"
+      },
+      "unpublish": {
+        "label": "Veröffentlichung von {entity} aufheben",
+        "description": "Kann die Veröffentlichung von {entity} aufheben"
+      },
+      "assign": {
+        "label": "{entity} zuweisen",
+        "description": "Kann {entity} Teammitgliedern zuweisen"
+      }
+    },
+    "generatedCategories": {
+      "Teams": "Teams",
+      "Features": "Funktionen"
     }
   },
   "planMatrix": {

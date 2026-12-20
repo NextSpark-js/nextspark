@@ -12,7 +12,7 @@
  * It also works on a scope a tool still needs: every connection loses it, and each application asks its user again
  * the next time it needs it.
  *
- * Without `--yes` it only says what it would do. The work is one statement of the database (migration 049,
+ * Without `--yes` it only says what it would do. The work is one statement of the database (migration 052,
  * `revoke_oauth_scope`): the live refresh tokens are cut down, the access tokens already issued are refused, and a
  * connection left with no entity permission is ended. It cannot be undone except by each user consenting again.
  *
@@ -56,7 +56,7 @@ try {
   const { rows: [installed] } = await client.query(
     `SELECT to_regclass('public."oauthConsent"') IS NOT NULL AS tables, to_regprocedure('public.revoke_oauth_scope(text)') IS NOT NULL AS operation`
   );
-  if (!installed.tables || !installed.operation) refuse('This database does not have migration 049_oauth_provider.sql: run the migrations first.');
+  if (!installed.tables || !installed.operation) refuse('This database does not have migration 052_oauth_provider.sql: run the migrations first.');
 
   // A role row-level security applies to sees no consent at all: it would say there is nothing to do
   const { rows: [role] } = await client.query(

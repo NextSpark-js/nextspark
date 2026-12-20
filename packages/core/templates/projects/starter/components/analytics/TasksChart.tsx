@@ -1,25 +1,23 @@
-'use client'
-
-import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
 import { Card, CardContent, CardHeader, CardTitle } from '@nextsparkjs/core/components/ui/card'
 import { cn } from '@nextsparkjs/core/lib/utils'
 
-// Sample data for the chart
+// Sample data for the chart, Monday to Sunday (the day names are `analytics.chart.days.0` to `.6`)
 const weeklyData = [
-  { day: 'Mon', completed: 12, created: 8 },
-  { day: 'Tue', completed: 18, created: 14 },
-  { day: 'Wed', completed: 15, created: 12 },
-  { day: 'Thu', completed: 22, created: 16 },
-  { day: 'Fri', completed: 28, created: 20 },
-  { day: 'Sat', completed: 8, created: 4 },
-  { day: 'Sun', completed: 5, created: 2 },
+  { completed: 12, created: 8 },
+  { completed: 18, created: 14 },
+  { completed: 15, created: 12 },
+  { completed: 22, created: 16 },
+  { completed: 28, created: 20 },
+  { completed: 8, created: 4 },
+  { completed: 5, created: 2 },
 ]
 
 // Calculate max value for scaling
 const maxValue = Math.max(...weeklyData.flatMap((d) => [d.completed, d.created]))
 
-export function TasksChart() {
-  const t = useTranslations('analytics')
+export async function TasksChart() {
+  const t = await getTranslations('analytics')
 
   return (
     <Card data-cy="tasks-chart">
@@ -42,8 +40,8 @@ export function TasksChart() {
 
           {/* Simple Bar Chart */}
           <div className="flex items-end gap-2 h-[200px]">
-            {weeklyData.map((data) => (
-              <div key={data.day} className="flex-1 flex flex-col items-center gap-1">
+            {weeklyData.map((data, i) => (
+              <div key={i} className="flex-1 flex flex-col items-center gap-1">
                 <div className="flex items-end gap-0.5 h-[160px] w-full">
                   {/* Completed bar */}
                   <div
@@ -64,7 +62,7 @@ export function TasksChart() {
                     title={`${t('chart.created')}: ${data.created}`}
                   />
                 </div>
-                <span className="text-xs text-muted-foreground">{data.day}</span>
+                <span className="text-xs text-muted-foreground">{t(`chart.days.${i}`)}</span>
               </div>
             ))}
           </div>

@@ -52,15 +52,17 @@ export function useUrlFilters<S extends FilterSchema>(
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
-  // Track if we're updating from URL (to avoid circular updates)
-  const isUpdatingFromUrl = useRef(false)
-
   // Track schema keys to detect changes and manage URL update eligibility
   const schemaKeys = useMemo(() => Object.keys(schema).sort().join(','), [schema])
   const prevSchemaKeysRef = useRef<string>(schemaKeys)
 
   // Track if user has interacted with filters (only then should we update URL)
   const hasUserInteracted = useRef(false)
+
+  // The queries this hook wrote with router.replace and the router has not handed back yet. What comes back is the
+  // echo of a write, and the state is already ahead of it: the filter cleared, or the character typed, since then
+  // (#664). Only a query that is not in this list comes from outside (back and forward) and replaces the state.
+  const pendingWrites = useRef<string[]>([])
 
   // Initialize state from URL
   const [filters, setFiltersState] = useState<FilterValues<S>>(() =>
@@ -75,35 +77,29 @@ export function useUrlFilters<S extends FilterSchema>(
   useEffect(() => {
     if (prevSchemaKeysRef.current !== schemaKeys) {
       // Schema changed - re-parse from URL to pick up new fields
-      const urlFilters = parseFiltersFromUrl(schema, searchParams)
-      isUpdatingFromUrl.current = true
-      setFiltersState(urlFilters)
+      setFiltersState(parseFiltersFromUrl(schema, searchParams))
       prevSchemaKeysRef.current = schemaKeys
     }
   }, [schemaKeys, schema, searchParams])
 
   // Update URL when debounced filters change (only after user interaction)
+  // The debounced value this last ran for: the effect also re-runs when the router answers (new searchParams), and
+  // then the debounced filters are older than the state, so it writes only for a new one
+  const writtenFilters = useRef(debouncedFilters)
   useEffect(() => {
-    // Skip if we're updating from URL (avoid circular update)
-    // Always reset the flag to prevent blocking future updates
-    if (isUpdatingFromUrl.current) {
-      isUpdatingFromUrl.current = false
-      return
-    }
-
     // Skip if user hasn't interacted with filters yet
     // This prevents clearing URL params on initial load
-    if (!hasUserInteracted.current) {
+    if (!hasUserInteracted.current || writtenFilters.current === debouncedFilters) {
       return
     }
+    writtenFilters.current = debouncedFilters
 
     const newParams = serializeFiltersToUrl(schema, debouncedFilters)
-    const newUrl = `${pathname}${newParams ? `?${newParams}` : ''}`
-    const currentUrl = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`
-
-    // Only update if URL actually changed
-    if (newUrl !== currentUrl) {
-      router.replace(newUrl, { scroll })
+    // Compared with what the URL will hold once the router answers: the last write in flight, else the URL now. A
+    // filter cleared back to the URL's value while the write that set it is still in flight must still be written
+    if (newParams !== (pendingWrites.current.at(-1) ?? searchParams.toString())) {
+      pendingWrites.current.push(newParams)
+      router.replace(`${pathname}${newParams ? `?${newParams}` : ''}`, { scroll })
     }
   }, [debouncedFilters, pathname, router, schema, scroll, searchParams])
 
@@ -114,13 +110,20 @@ export function useUrlFilters<S extends FilterSchema>(
   useEffect(() => {
     const currentSearchParams = searchParams.toString()
 
-    // Only sync from URL when searchParams actually changed (browser back/forward)
-    if (prevSearchParamsRef.current !== currentSearchParams) {
-      prevSearchParamsRef.current = currentSearchParams
-      const urlFilters = parseFiltersFromUrl(schema, searchParams)
-      isUpdatingFromUrl.current = true
-      setFiltersState(urlFilters)
+    // Only sync from URL when searchParams actually changed
+    if (prevSearchParamsRef.current === currentSearchParams) return
+    prevSearchParamsRef.current = currentSearchParams
+
+    // The router handing back one of our own writes (and every write before it): the state is ahead of it
+    const written = pendingWrites.current.indexOf(currentSearchParams)
+    if (written >= 0) {
+      pendingWrites.current.splice(0, written + 1)
+      return
     }
+
+    // Not ours: back/forward or a link. Adopt it; the write effect finds the URL already equal and writes nothing
+    pendingWrites.current = []
+    setFiltersState(parseFiltersFromUrl(schema, searchParams))
   }, [searchParams, schema])
 
   // Set a single filter value
@@ -176,7 +179,6 @@ export function useUrlFilters<S extends FilterSchema>(
   // Cleanup refs on unmount to prevent stale state if component remounts
   useEffect(() => {
     return () => {
-      isUpdatingFromUrl.current = false
       hasUserInteracted.current = false
     }
   }, [])

@@ -13,10 +13,11 @@ describe('resolveLocalizedText', () => {
     expect(resolveLocalizedText(value, 'es')).toBe('Portada')
   })
 
-  test('a regional locale uses its language, then the default locale', () => {
+  test('a regional locale uses its language; a locale with no entry uses en, then the default locale (#685)', () => {
     const value = { en: 'Hero', es: 'Portada' }
     expect(resolveLocalizedText(value, 'es-MX')).toBe('Portada')
-    expect(resolveLocalizedText(value, 'de', 'es')).toBe('Portada')
+    expect(resolveLocalizedText(value, 'de', 'es')).toBe('Hero')
+    expect(resolveLocalizedText({ es: 'Portada', pt: 'Capa' }, 'de', 'es')).toBe('Portada')
   })
 
   test('falls back to en, then to the first entry, then to an empty string', () => {

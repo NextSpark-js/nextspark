@@ -3,7 +3,7 @@
  * against the app URL the public layout declares as `metadataBase`.
  */
 jest.mock('@nextsparkjs/core/lib/config/public-config-client', () => ({ APP_NAME: 'Test App' }))
-jest.mock('next-intl/server', () => ({ getMessages: async () => ({}), getTranslations: async () => (key: string) => key }))
+jest.mock('next-intl/server', () => ({ getLocale: async () => 'en', getMessages: async () => ({}), getTranslations: async () => (key: string) => key }))
 jest.mock('next-intl', () => ({ NextIntlClientProvider: () => null }))
 jest.mock('@nextsparkjs/core/components/public/entities/PublicEntityGrid', () => ({ PublicEntityGrid: () => null }))
 
@@ -23,6 +23,35 @@ describe('pageMetadata', () => {
       alternates: { canonical: `${origin}/support` },
       openGraph: { type: 'website', siteName: 'Test App', title: 'Support', description: 'Get help', url: `${origin}/support` },
     })
+  })
+})
+
+describe('pageMetadata for an article with an image (#725)', () => {
+  afterEach(() => {
+    delete process.env.__NEXT_ROUTER_BASEPATH
+  })
+
+  it('says article, carries the times and the image, and asks for the large Twitter card', () => {
+    const meta = pageMetadata({
+      title: 'A post', description: 'About it', path: '/posts/a-post', type: 'article',
+      image: '/api/v1/media/files/1.png', publishedTime: '2026-01-02T00:00:00.000Z', modifiedTime: new Date('2026-02-03T04:05:06.000Z'),
+    })
+    expect(meta.openGraph).toMatchObject({
+      type: 'article', publishedTime: '2026-01-02T00:00:00.000Z', modifiedTime: '2026-02-03T04:05:06.000Z',
+      images: [{ url: `${origin}/api/v1/media/files/1.png` }],
+    })
+    expect(meta.twitter).toMatchObject({ card: 'summary_large_image', images: [`${origin}/api/v1/media/files/1.png`] })
+  })
+
+  it('keeps an absolute image URL and puts the basePath on an upload path', () => {
+    process.env.__NEXT_ROUTER_BASEPATH = '/base'
+    expect(pageMetadata({ title: 'T', description: 'D', path: '/x', image: 'https://cdn.test/a.png' }).openGraph?.images).toEqual([{ url: 'https://cdn.test/a.png' }])
+    expect(pageMetadata({ title: 'T', description: 'D', path: '/x', image: '/api/v1/media/files/1.png' }).openGraph?.images).toEqual([{ url: `${origin}/base/api/v1/media/files/1.png` }])
+  })
+
+  it('leaves out a time that is not a date, and the times of a page that is not an article', () => {
+    expect((pageMetadata({ title: 'T', description: 'D', path: '/x', type: 'article', publishedTime: 'nope' }).openGraph as Record<string, unknown>).publishedTime).toBeUndefined()
+    expect((pageMetadata({ title: 'T', description: 'D', path: '/x', publishedTime: '2026-01-02' }).openGraph as Record<string, unknown>).publishedTime).toBeUndefined()
   })
 })
 

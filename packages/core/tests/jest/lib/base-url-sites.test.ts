@@ -13,6 +13,7 @@ const mockCreateCheckoutSession = jest.fn()
 const mockCreatePortalSession = jest.fn()
 
 jest.mock('@/core/lib/db', () => ({
+  queryWithRLS: jest.fn(async () => []),
   queryOneWithRLS: (...args: unknown[]) => mockQueryOneWithRLS(...args),
   mutateWithRLS: (...args: unknown[]) => mockMutateWithRLS(...args),
 }))

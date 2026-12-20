@@ -51,7 +51,6 @@ export class DashboardPOM extends BasePOM {
       topnavLogo: cySelector('dashboard.topnav.logo'),
       topnavSearchContainer: cySelector('dashboard.topnav.search.container'),
       topnavActions: cySelector('dashboard.topnav.actions'),
-      topnavNotificationsTrigger: cySelector('dashboard.topnav.notifications.trigger'),
       topnavQuickCreateTrigger: cySelector('dashboard.topnav.quickCreate.trigger'),
       topnavQuickCreateContent: cySelector('dashboard.topnav.quickCreate.content'),
       topnavQuickCreateLink: (slug: string) => cySelector('dashboard.topnav.quickCreate.link', { slug }),
@@ -93,7 +92,6 @@ export class DashboardPOM extends BasePOM {
       // Mobile Topbar
       mobileTopbarContainer: cySelector('dashboard.mobile.topbar.container'),
       mobileTopbarUserProfile: cySelector('dashboard.mobile.topbar.userProfile'),
-      mobileTopbarNotifications: cySelector('dashboard.mobile.topbar.notifications'),
       mobileTopbarThemeToggle: cySelector('dashboard.mobile.topbar.themeToggle'),
 
       // Mobile Bottom Nav

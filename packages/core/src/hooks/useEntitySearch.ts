@@ -4,13 +4,13 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useAuth } from './useAuth'
 import { useOptionalPermission } from '../lib/permissions/hooks'
 import type { Permission } from '../lib/permissions/types'
-import { extractUserPlanData } from '../lib/user-data-utils'
 import { getEnabledEntities } from '../lib/entities/registry.client'
 import type { EntityConfig } from '../lib/entities/types'
 import { useLocalizedEntityConfigs } from './useEntityText'
 import { useLocale, useTranslations } from 'next-intl'
 import { entityNameInText } from '../lib/entities/entity-text'
 import { isServedPath } from '../lib/config/build-features'
+import { isSettingsPageEnabled } from '../lib/config/config-client'
 
 export interface EntitySearchResult {
   id: string
@@ -19,15 +19,12 @@ export interface EntitySearchResult {
   entityType: string
   type: 'entity' | 'system'
   url: string
+  /** Stable key of the group ('Navigation', 'Settings', 'Entities'), not shown; `categoryLabel` is the text */
   category?: string
+  categoryLabel?: string
   priority?: 'low' | 'medium' | 'high'
   completed?: boolean
   icon?: string
-  limitInfo?: {
-    current: number
-    max: number | 'unlimited'
-    canCreate: boolean
-  }
 }
 
 interface EntitySearchHookResult {
@@ -43,7 +40,7 @@ interface EntitySearchHookResult {
 
 /**
  * Enhanced search hook that integrates with the Entity System
- * Supports automatic entity discovery, permission validation, and plan limits
+ * Supports automatic entity discovery and permission validation
  */
 export function useEntitySearch(): EntitySearchHookResult {
   const [query, setQuery] = useState('')
@@ -52,16 +49,12 @@ export function useEntitySearch(): EntitySearchHookResult {
   const { user } = useAuth()
   const canAccessBilling = useOptionalPermission('settings.billing' as Permission)
 
-  // Get user plan and flags data
-  const userPlanData = useMemo(() => {
-    return extractUserPlanData(user)
-  }, [user])
-
   // Get entities available to the user based on permissions and plan
   const [registryEntities, setAvailableEntities] = useState<EntityConfig[]>([])
   // In the active locale (#421)
   const availableEntities = useLocalizedEntityConfigs(registryEntities)
   const ui = useTranslations('entities.ui')
+  const t = useTranslations('dashboard')
   const locale = useLocale()
 
   useEffect(() => {
@@ -85,53 +78,31 @@ export function useEntitySearch(): EntitySearchHookResult {
 
   // Generate system page results
   const systemResults = useMemo((): EntitySearchResult[] => {
+    const categories = { Navigation: t('search.categories.navigation'), Settings: t('search.categories.settings') }
+    const page = (id: string, url: string, category: 'Navigation' | 'Settings') => ({
+      id,
+      title: t(`search.pages.${id}.title`),
+      description: t(`search.pages.${id}.description`),
+      url,
+      category,
+      categoryLabel: categories[category],
+    })
     const systemPages = [
-      {
-        id: 'dashboard',
-        title: 'Dashboard',
-        description: 'Main panel with statistics and quick actions',
-        url: '/dashboard',
-        category: 'Navigation'
-      },
-      {
-        id: 'profile',
-        title: 'Profile Settings',
-        description: 'Update personal information and preferences',
-        url: '/dashboard/settings/profile',
-        category: 'Settings'
-      },
-      {
-        id: 'security',
-        title: 'Security Settings',
-        description: 'Two-factor authentication and active sessions',
-        url: '/dashboard/settings/security',
-        category: 'Settings'
-      },
-      {
-        id: 'notifications',
-        title: 'Notification Settings',
-        description: 'Email and push notification preferences',
-        url: '/dashboard/settings/notifications',
-        category: 'Settings'
-      },
-      {
-        id: 'billing',
-        title: 'Billing',
-        description: 'Plans, payment methods and billing history',
-        url: '/dashboard/settings/billing',
-        category: 'Settings'
-      }
+      page('dashboard', '/dashboard', 'Navigation'),
+      page('profile', '/dashboard/settings/profile', 'Settings'),
+      page('security', '/dashboard/settings/security', 'Settings'),
+      page('billing', '/dashboard/settings/billing', 'Settings'),
     ]
 
-    return systemPages.filter(page => isServedPath(page.url) && (page.id !== 'billing' || canAccessBilling)).map(page => ({
+    return systemPages.filter(page => isServedPath(page.url) && (page.category !== 'Settings' || isSettingsPageEnabled(page.id)) && (page.id !== 'billing' || canAccessBilling)).map(page => ({
       ...page,
       entityType: 'system',
       type: 'system' as const,
       priority: 'low' as const
     }))
-  }, [canAccessBilling])
+  }, [canAccessBilling, t])
 
-  // Generate entity results with limit information
+  // Generate entity results
   const entityResults = useMemo((): EntitySearchResult[] => {
     if (!availableEntities.length) return []
 
@@ -143,16 +114,11 @@ export function useEntitySearch(): EntitySearchHookResult {
       type: 'entity' as const,
       url: `/dashboard/${entity.slug}`,
       category: 'Entities',
+      categoryLabel: t('search.categories.entities'),
       priority: 'medium' as const,
       icon: entity.icon.name || 'FileText',
-      limitInfo: {
-        current: 0, // This would be fetched from actual usage data
-        max: userPlanData.plan === 'premium' ? 'unlimited' : 
-             userPlanData.plan === 'starter' ? 100 : 10,
-        canCreate: true // This would be calculated based on current usage vs limits
-      }
     }))
-  }, [availableEntities, userPlanData.plan, ui, locale])
+  }, [availableEntities, ui, locale, t])
 
   // All searchable items
   const allSearchableItems = useMemo(() => {
@@ -182,7 +148,7 @@ export function useEntitySearch(): EntitySearchHookResult {
     if (item.description?.toLowerCase().includes(query)) score += 10
     
     // Category contains query
-    if (item.category?.toLowerCase().includes(query)) score += 5
+    if (item.categoryLabel?.toLowerCase().includes(query)) score += 5
     
     // Boost entity results over system results
     if (item.type === 'entity') score += 5
@@ -201,7 +167,7 @@ export function useEntitySearch(): EntitySearchHookResult {
         // Basic text matching
         const titleMatch = item.title.toLowerCase().includes(lowercaseQuery)
         const descriptionMatch = item.description?.toLowerCase().includes(lowercaseQuery)
-        const categoryMatch = item.category?.toLowerCase().includes(lowercaseQuery)
+        const categoryMatch = item.categoryLabel?.toLowerCase().includes(lowercaseQuery)
         const entityTypeMatch = item.entityType.toLowerCase().includes(lowercaseQuery)
         
         return titleMatch || descriptionMatch || categoryMatch || entityTypeMatch

@@ -105,17 +105,7 @@ entities/products/
 # Run all pending migrations
 pnpm db:migrate
 
-# Create new migration (generates timestamp)
-pnpm db:migrate:create "create_products"
-
-# Rollback last migration
-pnpm db:migrate:rollback
-
-# Reset entire database (WARNING)
-pnpm db:reset
-
-# Check migration status
-pnpm db:migrate:status
+# Reset: drop and recreate the database (WARNING: destroys data), then run pnpm db:migrate
 ```
 
 ```

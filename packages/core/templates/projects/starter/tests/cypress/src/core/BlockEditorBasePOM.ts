@@ -56,102 +56,312 @@ export abstract class BlockEditorBasePOM extends BasePOM {
 
   get editorSelectors() {
     return {
-      // Editor main
-      container: cySelector('blockEditor.container'),
+      // =========================================================================
+      // HEADER - Top bar with title, slug, toggles, and actions
+      // =========================================================================
+      container: cySelector('blockEditor.header.container'),
+      backButton: cySelector('blockEditor.header.backButton'),
       titleInput: cySelector('blockEditor.header.titleInput'),
       slugInput: cySelector('blockEditor.header.slugInput'),
+      externalLink: cySelector('blockEditor.header.externalLink'),
+      viewModeToggle: cySelector('blockEditor.header.viewToggle'),
+      viewPreview: cySelector('blockEditor.header.viewPreview'),
+      viewSettings: cySelector('blockEditor.header.viewSettings'),
+      /** @deprecated Use viewSettings instead - v2.0 renamed viewEditor to viewSettings */
+      viewEditor: cySelector('blockEditor.header.viewSettings'),
       saveButton: cySelector('blockEditor.header.saveButton'),
-      statusBadge: cySelector('blockEditor.statusBadge'),
-      leftSidebarToggle: cySelector('blockEditor.leftSidebarToggle'),
-      viewModeToggle: cySelector('blockEditor.viewModeToggle'),
+      publishButton: cySelector('blockEditor.header.publishButton'),
+      settingsButton: cySelector('blockEditor.header.settingsButton'),
+      // Status selector (in header)
+      statusSelector: cySelector('blockEditor.header.statusSelector'),
+      statusOption: (value: string) =>
+        cySelector('blockEditor.header.statusOption', { value }),
+      statusDot: cySelector('blockEditor.header.statusDot'),
+      statusLabel: cySelector('blockEditor.header.statusLabel'),
+      // Locale selector (in header)
+      localeSelector: cySelector('blockEditor.header.localeSelector'),
+      localeOption: (locale: string) =>
+        cySelector('blockEditor.header.localeOption', { locale }),
 
-      // Block Picker
+      // =========================================================================
+      // BLOCK PICKER - Left column "Bloques" tab
+      // =========================================================================
       blockPicker: cySelector('blockEditor.blockPicker.container'),
+      // Tabs (v2.0: Blocks | Patterns | Layout)
+      tabBlocks: cySelector('blockEditor.blockPicker.tabBlocks'),
+      tabIndicator: cySelector('blockEditor.blockPicker.tabIndicator'),
+      /**
+       * @deprecated tabConfig no longer exists in v2.0.
+       * Entity fields moved to Settings mode (viewSettings) in center column.
+       * Use tabLayout for tree view, or viewSettings for entity config.
+       */
+      tabConfig: cySelector('blockEditor.blockPicker.tabLayout'),
+      // Search
+      searchWrapper: cySelector('blockEditor.blockPicker.searchWrapper'),
+      searchIcon: cySelector('blockEditor.blockPicker.searchIcon'),
       blockSearch: cySelector('blockEditor.blockPicker.searchInput'),
-      categoryAll: cySelector('blockEditor.blockPicker.categoryAll'),
+      blockSearchClear: cySelector('blockEditor.blockPicker.searchClear'),
+      // Categories
+      categoryChips: cySelector('blockEditor.blockPicker.categoryChips'),
       category: (category: string) =>
-        cySelector('blockEditor.blockPicker.category', { category }),
-      blockItem: (slug: string) => cySelector('blockEditor.blockPicker.blockItem', { slug }),
-      addBlock: (slug: string) => cySelector('blockEditor.blockPicker.addBlock', { slug }),
+        cySelector('blockEditor.blockPicker.categoryChip', { category }),
+      // Block cards
+      blockItem: (slug: string) => cySelector('blockEditor.blockPicker.blockCard', { slug }),
+      blockIcon: (slug: string) => cySelector('blockEditor.blockPicker.blockIcon', { slug }),
+      blockName: (slug: string) => cySelector('blockEditor.blockPicker.blockName', { slug }),
+      addBlock: (slug: string) => cySelector('blockEditor.blockPicker.addButton', { slug }),
+      blockPickerEmpty: cySelector('blockEditor.blockPicker.empty'),
+      // Generic selector for counting all categories
+      categoryGeneric: '[data-cy^="block-picker-category-"]',
 
-      // Block Canvas
-      blockCanvas: cySelector('blockEditor.blockCanvas.container'),
-      blockCanvasEmpty: cySelector('blockEditor.blockCanvas.empty'),
+      // =========================================================================
+      // PATTERNS TAB (in block picker)
+      // =========================================================================
+      tabPatterns: cySelector('blockEditor.blockPicker.tabPatterns'),
+      patternsSearch: cySelector('blockEditor.blockPicker.patternsSearch'),
+      patternsList: cySelector('blockEditor.blockPicker.patternsList'),
+      patternsEmpty: cySelector('blockEditor.blockPicker.patternsEmpty'),
+      // Pattern cards (dynamic)
+      patternCard: (id: string) =>
+        cySelector('blockEditor.blockPicker.patternCard', { id }),
+      patternCardIcon: (id: string) =>
+        cySelector('blockEditor.blockPicker.patternCardIcon', { id }),
+      patternCardTitle: (id: string) =>
+        cySelector('blockEditor.blockPicker.patternCardTitle', { id }),
+      patternCardDescription: (id: string) =>
+        cySelector('blockEditor.blockPicker.patternCardDescription', { id }),
+      patternCardInsertButton: (id: string) =>
+        cySelector('blockEditor.blockPicker.patternCardInsertButton', { id }),
+      // Generic selector for counting patterns
+      patternCardGeneric: '[data-cy^="block-picker-pattern-card-"]',
 
-      // Preview Canvas
+      // =========================================================================
+      // TREE VIEW (Layout tab)
+      // =========================================================================
+      tabLayout: cySelector('blockEditor.blockPicker.tabLayout'),
+      treeView: cySelector('blockEditor.treeView.container'),
+      treeViewEmpty: cySelector('blockEditor.treeView.empty'),
+      treeNode: (id: string) => cySelector('blockEditor.treeView.node', { id }),
+      treeNodeIcon: (id: string) =>
+        cySelector('blockEditor.treeView.nodeIcon', { id }),
+      treeNodeName: (id: string) =>
+        cySelector('blockEditor.treeView.nodeName', { id }),
+
+      // =========================================================================
+      // CONFIG PANEL - Center column - Settings mode (v2.0)
+      // =========================================================================
+      configPanel: cySelector('blockEditor.configPanel.container'),
+      configPanelScroll: cySelector('blockEditor.configPanel.scroll'),
+      // Entity Fields Section (collapsible)
+      configEntitySection: cySelector('blockEditor.configPanel.entityFieldsSection.container'),
+      configEntityTrigger: cySelector('blockEditor.configPanel.entityFieldsSection.trigger'),
+      configEntityContent: cySelector('blockEditor.configPanel.entityFieldsSection.content'),
+      configEntityField: (name: string) =>
+        cySelector('blockEditor.configPanel.entityFieldsSection.field', { name }),
+      // SEO Section (collapsible) - v2.0 moved from entityMetaPanel
+      configSeoSection: cySelector('blockEditor.configPanel.seoMetaSection.container'),
+      configSeoTrigger: cySelector('blockEditor.configPanel.seoMetaSection.trigger'),
+      configSeoContent: cySelector('blockEditor.configPanel.seoMetaSection.content'),
+      configMetaTitle: cySelector('blockEditor.configPanel.seoMetaSection.metaTitle'),
+      configMetaDescription: cySelector('blockEditor.configPanel.seoMetaSection.metaDescription'),
+
+      // =========================================================================
+      // CONFIG PANEL - SEO SECTION (standalone box - v2.1)
+      // =========================================================================
+      configSeoSectionContainer: cySelector('blockEditor.configPanel.seoSection.container'),
+      configSeoSectionTrigger: cySelector('blockEditor.configPanel.seoSection.trigger'),
+      configSeoSectionContent: cySelector('blockEditor.configPanel.seoSection.content'),
+      configSeoMetaTitle: cySelector('blockEditor.configPanel.seoSection.metaTitle'),
+      configSeoMetaDescription: cySelector('blockEditor.configPanel.seoSection.metaDescription'),
+      configSeoMetaKeywords: cySelector('blockEditor.configPanel.seoSection.metaKeywords'),
+      configSeoOgImage: cySelector('blockEditor.configPanel.seoSection.ogImage'),
+
+      // =========================================================================
+      // CONFIG PANEL - CUSTOM FIELDS SECTION (standalone box - v2.1)
+      // =========================================================================
+      configCustomFieldsContainer: cySelector('blockEditor.configPanel.customFieldsSection.container'),
+      configCustomFieldsTrigger: cySelector('blockEditor.configPanel.customFieldsSection.trigger'),
+      configCustomFieldsContent: cySelector('blockEditor.configPanel.customFieldsSection.content'),
+      configCustomFieldsAddBtn: cySelector('blockEditor.configPanel.customFieldsSection.addButton'),
+      configCustomFieldKey: (index: number) =>
+        cySelector('blockEditor.configPanel.customFieldsSection.fieldKey', { index: String(index) }),
+      configCustomFieldValue: (index: number) =>
+        cySelector('blockEditor.configPanel.customFieldsSection.fieldValue', { index: String(index) }),
+      configCustomFieldRemove: (index: number) =>
+        cySelector('blockEditor.configPanel.customFieldsSection.fieldRemove', { index: String(index) }),
+      // Generic selectors for counting
+      configCustomFieldKeyGeneric: '[data-cy^="builder-config-custom-key-"]',
+      configCustomFieldValueGeneric: '[data-cy^="builder-config-custom-value-"]',
+      configCustomFieldRemoveGeneric: '[data-cy^="builder-config-custom-remove-"]',
+
+      // =========================================================================
+      // ENTITY FIELDS PANEL - DEPRECATED (moved to configPanel in v2.0)
+      // =========================================================================
+      /** @deprecated Use configEntitySection in Settings mode instead */
+      entityFieldsPanel: cySelector('blockEditor.configPanel.entityFieldsSection.container'),
+      /** @deprecated Use configEntityField instead */
+      entityField: (name: string) =>
+        cySelector('blockEditor.configPanel.entityFieldsSection.field', { name }),
+      entityCategoryList: cySelector('blockEditor.entityFieldsPanel.categoryList'),
+      entityCategory: (slug: string) =>
+        cySelector('blockEditor.entityFieldsPanel.categoryItem', { slug }),
+      entityCategoryCheckbox: (slug: string) =>
+        cySelector('blockEditor.entityFieldsPanel.categoryCheckbox', { slug }),
+
+      // =========================================================================
+      // LAYOUT CANVAS - Center column - Layout mode (draggable cards)
+      // =========================================================================
+      layoutCanvas: cySelector('blockEditor.layoutCanvas.container'),
+      layoutCanvasEmpty: cySelector('blockEditor.layoutCanvas.empty'),
+      layoutDropZone: cySelector('blockEditor.layoutCanvas.dropZone'),
+      // Sortable block cards
+      sortableBlock: (id: string) =>
+        cySelector('blockEditor.layoutCanvas.sortableBlock.container', { id }),
+      sortableBlockCard: (id: string) =>
+        cySelector('blockEditor.layoutCanvas.sortableBlock.card', { id }),
+      dragHandle: (id: string) =>
+        cySelector('blockEditor.layoutCanvas.sortableBlock.dragHandle', { id }),
+      sortableBlockName: (id: string) =>
+        cySelector('blockEditor.layoutCanvas.sortableBlock.name', { id }),
+      duplicateBlock: (id: string) =>
+        cySelector('blockEditor.layoutCanvas.sortableBlock.duplicateBtn', { id }),
+      removeBlock: (id: string) =>
+        cySelector('blockEditor.layoutCanvas.sortableBlock.removeBtn', { id }),
+      blockError: (id: string) =>
+        cySelector('blockEditor.layoutCanvas.sortableBlock.error', { id }),
+      // Generic selector for counting all sortable blocks
+      sortableBlockGeneric: '[data-cy^="sortable-block-"]',
+
+      // =========================================================================
+      // PREVIEW CANVAS - Center column - Preview mode (real blocks)
+      // =========================================================================
       previewCanvas: cySelector('blockEditor.previewCanvas.container'),
+      previewWrapper: cySelector('blockEditor.previewCanvas.wrapper'),
       previewCanvasEmpty: cySelector('blockEditor.previewCanvas.empty'),
       previewBlock: (id: string) => cySelector('blockEditor.previewCanvas.block', { id }),
-      previewMoveUp: (id: string) => cySelector('blockEditor.previewCanvas.moveUp', { id }),
-      previewMoveDown: (id: string) => cySelector('blockEditor.previewCanvas.moveDown', { id }),
+      previewBlockWrapper: (id: string) =>
+        cySelector('blockEditor.previewCanvas.blockWrapper', { id }),
+      previewBlockSelected: (id: string) =>
+        cySelector('blockEditor.previewCanvas.blockSelected', { id }),
+      // Generic selector for counting all preview blocks
+      previewBlockGeneric: '[data-cy^="preview-block-"]',
+      // Move buttons
+      moveUpBtn: (id: string) => cySelector('blockEditor.previewCanvas.moveUp', { id }),
+      moveDownBtn: (id: string) => cySelector('blockEditor.previewCanvas.moveDown', { id }),
+      // Floating toolbar
+      floatingToolbar: (id: string) =>
+        cySelector('blockEditor.previewCanvas.floatingToolbar.container', { id }),
+      floatingToolbarDrag: (id: string) =>
+        cySelector('blockEditor.previewCanvas.floatingToolbar.dragHandle', { id }),
+      floatingToolbarName: (id: string) =>
+        cySelector('blockEditor.previewCanvas.floatingToolbar.blockName', { id }),
+      floatingToolbarCopy: (id: string) =>
+        cySelector('blockEditor.previewCanvas.floatingToolbar.duplicateBtn', { id }).replace('duplicate', 'copy'),
+      floatingToolbarDuplicate: (id: string) =>
+        cySelector('blockEditor.previewCanvas.floatingToolbar.duplicateBtn', { id }),
+      floatingToolbarDelete: (id: string) =>
+        cySelector('blockEditor.previewCanvas.floatingToolbar.deleteBtn', { id }),
 
-      // Sortable Block
-      sortableBlock: (id: string) => cySelector('blockEditor.sortableBlock.container', { id }),
-      dragHandle: (id: string) => cySelector('blockEditor.sortableBlock.dragHandle', { id }),
-      duplicateBlock: (id: string) => cySelector('blockEditor.sortableBlock.duplicate', { id }),
-      removeBlock: (id: string) => cySelector('blockEditor.sortableBlock.remove', { id }),
-      blockError: (id: string) => cySelector('blockEditor.sortableBlock.error', { id }),
+      // =========================================================================
+      // PATTERN REFERENCE (in canvas)
+      // =========================================================================
+      patternReference: (ref: string) =>
+        cySelector('blockEditor.patternReference.container', { ref }),
+      patternReferenceBadge: (ref: string) =>
+        cySelector('blockEditor.patternReference.badge', { ref }),
+      patternReferenceRemove: (ref: string) =>
+        cySelector('blockEditor.patternReference.remove', { ref }),
+      patternReferenceLocked: (ref: string) =>
+        cySelector('blockEditor.patternReference.locked', { ref }),
+      patternReferenceEditLink: (ref: string) =>
+        cySelector('blockEditor.patternReference.editLink', { ref }),
+      // Generic selector for counting pattern references
+      patternReferenceGeneric: '[data-cy^="pattern-reference-"]',
 
-      // Settings Panel
-      settingsPanel: cySelector('blockEditor.settingsPanel.container'),
-      settingsPanelEmpty: cySelector('blockEditor.settingsPanel.empty'),
-      settingsPanelError: cySelector('blockEditor.settingsPanel.error'),
-      resetProps: cySelector('blockEditor.settingsPanel.resetProps'),
-      removeBlockSettings: cySelector('blockEditor.settingsPanel.removeBlock'),
-      tabContent: cySelector('blockEditor.settingsPanel.tabContent'),
-      tabDesign: cySelector('blockEditor.settingsPanel.tabDesign'),
-      tabAdvanced: cySelector('blockEditor.settingsPanel.tabAdvanced'),
-
-      // Page Settings
-      pageSettings: cySelector('blockEditor.pageSettings.container'),
-      seoTrigger: cySelector('blockEditor.pageSettings.seoTrigger'),
-      metaTitle: cySelector('blockEditor.pageSettings.metaTitle'),
-      metaDescription: cySelector('blockEditor.pageSettings.metaDescription'),
-      metaKeywords: cySelector('blockEditor.pageSettings.metaKeywords'),
-      ogImage: cySelector('blockEditor.pageSettings.ogImage'),
-      customFieldsTrigger: cySelector('blockEditor.pageSettings.customFieldsTrigger'),
+      // =========================================================================
+      // ENTITY META PANEL - SEO and custom fields
+      // =========================================================================
+      entityMetaPanel: cySelector('blockEditor.configPanel.container'),
+      // SEO section
+      seoTrigger: cySelector('blockEditor.configPanel.seoSection.trigger'),
+      seoContent: cySelector('blockEditor.configPanel.seoSection.content'),
+      metaTitle: cySelector('blockEditor.configPanel.seoSection.metaTitle'),
+      metaDescription: cySelector('blockEditor.configPanel.seoSection.metaDescription'),
+      metaKeywords: cySelector('blockEditor.configPanel.seoSection.metaKeywords'),
+      ogImage: cySelector('blockEditor.configPanel.seoSection.ogImage'),
+      // Custom fields section
+      customFieldsTrigger: cySelector('blockEditor.configPanel.customFieldsSection.trigger'),
+      customFieldsContent: cySelector('blockEditor.configPanel.customFieldsSection.content'),
       customFieldKey: (index: number) =>
-        cySelector('blockEditor.pageSettings.customFieldKey', { index }),
+        cySelector('blockEditor.configPanel.customFieldsSection.fieldKey', { index }),
       customFieldValue: (index: number) =>
-        cySelector('blockEditor.pageSettings.customFieldValue', { index }),
+        cySelector('blockEditor.configPanel.customFieldsSection.fieldValue', { index }),
       customFieldRemove: (index: number) =>
-        cySelector('blockEditor.pageSettings.customFieldRemove', { index }),
-      addCustomField: cySelector('blockEditor.pageSettings.addCustomField'),
+        cySelector('blockEditor.configPanel.customFieldsSection.fieldRemove', { index }),
+      addCustomField: cySelector('blockEditor.configPanel.customFieldsSection.addButton'),
 
-      // Status Selector
-      statusSelector: cySelector('blockEditor.statusSelector.trigger'),
-      statusOption: (value: string) =>
-        cySelector('blockEditor.statusSelector.option', { value }),
-
-      // Dynamic Form
-      dynamicForm: cySelector('blockEditor.dynamicForm.container'),
+      // =========================================================================
+      // BLOCK PROPERTIES PANEL - Right column
+      // =========================================================================
+      blockPropertiesPanel: cySelector('blockEditor.blockPropertiesPanel.container'),
+      blockPropertiesHeader: cySelector('blockEditor.blockPropertiesPanel.header'),
+      blockPropertiesClose: cySelector('blockEditor.blockPropertiesPanel.closeBtn'),
+      blockPropertiesIcon: cySelector('blockEditor.blockPropertiesPanel.blockIcon'),
+      blockPropertiesName: cySelector('blockEditor.blockPropertiesPanel.blockName'),
+      blockPropertiesTabs: cySelector('blockEditor.blockPropertiesPanel.tabs'),
+      tabContent: cySelector('blockEditor.blockPropertiesPanel.tabContent'),
+      tabDesign: cySelector('blockEditor.blockPropertiesPanel.tabDesign'),
+      tabAdvanced: cySelector('blockEditor.blockPropertiesPanel.tabAdvanced'),
+      blockPropertiesEmpty: cySelector('blockEditor.blockPropertiesPanel.empty'),
+      blockPropertiesError: cySelector('blockEditor.blockPropertiesPanel.error'),
+      // Dynamic form
+      dynamicForm: cySelector('blockEditor.blockPropertiesPanel.form.container'),
       dynamicField: (name: string) =>
-        cySelector('blockEditor.dynamicForm.field', { name }),
+        cySelector('blockEditor.blockPropertiesPanel.form.field', { name }),
+      /** @deprecated Use dynamicField instead */
+      fieldInput: (name: string) =>
+        cySelector('blockEditor.blockPropertiesPanel.form.field', { name }),
       fieldGroup: (id: string) =>
-        cySelector('blockEditor.dynamicForm.fieldGroup', { id }),
-      arrayGroup: (name: string) =>
-        cySelector('blockEditor.dynamicForm.arrayGroup', { name }),
-
-      // Array Field
+        cySelector('blockEditor.blockPropertiesPanel.form.fieldGroup', { id }),
+      // Reset props button
+      resetPropsBtn: cySelector('blockEditor.blockPropertiesPanel.resetPropsBtn'),
+      // Array field
       arrayFieldContainer: (name: string) =>
-        cySelector('blockEditor.arrayField.container', { name }),
-      arrayFieldItem: (name: string, index: number, field: string) =>
-        cySelector('blockEditor.arrayField.item', { name, index, field }),
+        cySelector('blockEditor.blockPropertiesPanel.form.arrayField.container', { name }),
+      arrayFieldItem: (name: string, index: number) =>
+        cySelector('blockEditor.blockPropertiesPanel.form.arrayField.item', { name, index }),
+      arrayFieldItemField: (name: string, index: number, field: string) =>
+        cySelector('blockEditor.blockPropertiesPanel.form.arrayField.itemField', { name, index, field }),
       arrayFieldMoveUp: (name: string, index: number) =>
-        cySelector('blockEditor.arrayField.moveUp', { name, index }),
+        cySelector('blockEditor.blockPropertiesPanel.form.arrayField.itemMoveUp', { name, index }),
       arrayFieldMoveDown: (name: string, index: number) =>
-        cySelector('blockEditor.arrayField.moveDown', { name, index }),
+        cySelector('blockEditor.blockPropertiesPanel.form.arrayField.itemMoveDown', { name, index }),
       arrayFieldRemove: (name: string, index: number) =>
-        cySelector('blockEditor.arrayField.remove', { name, index }),
+        cySelector('blockEditor.blockPropertiesPanel.form.arrayField.itemRemove', { name, index }),
       arrayFieldAdd: (name: string) =>
-        cySelector('blockEditor.arrayField.add', { name }),
+        cySelector('blockEditor.blockPropertiesPanel.form.arrayField.addButton', { name }),
+      // Generic selectors for array fields (for counting/prefix matching)
+      arrayFieldGeneric: '[data-cy^="block-array-"]',
+      arrayFieldAddGeneric: '[data-cy$="-add"][data-cy^="block-array-"]',
+      arrayFieldRemoveGeneric: '[data-cy$="-remove"][data-cy^="block-array-"]',
+      arrayFieldUpGeneric: '[data-cy$="-up"][data-cy^="block-array-"]',
+      arrayFieldDownGeneric: '[data-cy$="-down"][data-cy^="block-array-"]',
 
-      // Entity Fields Sidebar
-      entityFieldsSidebar: cySelector('blockEditor.entityFieldsSidebar.container'),
-      entityField: (name: string) =>
-        cySelector('blockEditor.entityFieldsSidebar.field', { name }),
-      entityCategory: (slug: string) =>
-        cySelector('blockEditor.entityFieldsSidebar.category', { slug })
+      // =========================================================================
+      // LEGACY ALIASES (for backward compatibility - will be removed)
+      // =========================================================================
+      /** @deprecated Use layoutCanvas instead */
+      blockCanvas: cySelector('blockEditor.layoutCanvas.container'),
+      /** @deprecated Use layoutCanvasEmpty instead */
+      blockCanvasEmpty: cySelector('blockEditor.layoutCanvas.empty'),
+      /** @deprecated Use blockPropertiesPanel instead */
+      settingsPanel: cySelector('blockEditor.blockPropertiesPanel.container'),
+      /** @deprecated Use blockPropertiesEmpty instead */
+      settingsPanelEmpty: cySelector('blockEditor.blockPropertiesPanel.empty'),
+      /** @deprecated Use blockPropertiesError instead */
+      settingsPanelError: cySelector('blockEditor.blockPropertiesPanel.error'),
+      /** @deprecated Use entityFieldsPanel instead */
+      entityFieldsSidebar: cySelector('blockEditor.entityFieldsPanel.container'),
     }
   }
 
@@ -181,6 +391,13 @@ export abstract class BlockEditorBasePOM extends BasePOM {
   waitForEditor() {
     cy.get(this.editorSelectors.container, { timeout: 15000 }).should('be.visible')
     return this
+  }
+
+  /**
+   * Alias for waitForEditor (legacy compatibility)
+   */
+  waitForEditorLoad() {
+    return this.waitForEditor()
   }
 
   waitForSave() {
@@ -236,18 +453,66 @@ export abstract class BlockEditorBasePOM extends BasePOM {
   }
 
   /**
-   * Toggle left sidebar
-   */
-  toggleLeftSidebar() {
-    cy.get(this.editorSelectors.leftSidebarToggle).click()
-    return this
-  }
-
-  /**
    * Toggle view mode (edit/preview)
    */
   toggleViewMode() {
     cy.get(this.editorSelectors.viewModeToggle).click()
+    return this
+  }
+
+  /**
+   * Switch to Settings mode (v2.0 - entity fields, SEO, etc.)
+   * In v2.0, this shows the configPanel in the center column.
+   */
+  switchToSettingsMode() {
+    cy.get(this.editorSelectors.viewSettings).click()
+    return this
+  }
+
+  /**
+   * Switch to Layout/Editor mode
+   * @deprecated In v2.0, Layout is now a tab in BlockPicker (tabLayout), not a view mode.
+   * Use selectLayoutTab() for tree view, or switchToSettingsMode() for entity config.
+   */
+  switchToLayoutMode() {
+    // v2.0: "Layout" mode is now accessed via the Layout tab in left sidebar
+    // This method now clicks the Layout tab for backward compatibility
+    cy.get(this.editorSelectors.tabLayout).click()
+    return this
+  }
+
+  /**
+   * Switch to Preview mode
+   */
+  switchToPreviewMode() {
+    cy.get(this.editorSelectors.viewPreview).click()
+    return this
+  }
+
+  /**
+   * Select Blocks tab in left sidebar
+   */
+  selectBlocksTab() {
+    cy.get(this.editorSelectors.tabBlocks).click()
+    return this
+  }
+
+  /**
+   * Select Config/Fields tab in left sidebar
+   * @deprecated In v2.0, entity fields moved to Settings mode (center column).
+   * Use switchToSettingsMode() for entity config/fields.
+   */
+  selectConfigTab() {
+    // v2.0: Config is now accessed via Settings mode, not a tab
+    cy.get(this.editorSelectors.viewSettings).click()
+    return this
+  }
+
+  /**
+   * Select Layout tab in left sidebar (tree view)
+   */
+  selectLayoutTab() {
+    cy.get(this.editorSelectors.tabLayout).click()
     return this
   }
 
@@ -283,7 +548,7 @@ export abstract class BlockEditorBasePOM extends BasePOM {
    * Select "All" category
    */
   selectAllCategories() {
-    cy.get(this.editorSelectors.categoryAll).click()
+    cy.get(this.editorSelectors.category('all')).click()
     return this
   }
 
@@ -335,7 +600,7 @@ export abstract class BlockEditorBasePOM extends BasePOM {
    * Move block up in preview
    */
   moveBlockUp(blockId: string) {
-    cy.get(this.editorSelectors.previewMoveUp(blockId)).click()
+    cy.get(this.editorSelectors.moveUpBtn(blockId)).click()
     return this
   }
 
@@ -343,7 +608,7 @@ export abstract class BlockEditorBasePOM extends BasePOM {
    * Move block down in preview
    */
   moveBlockDown(blockId: string) {
-    cy.get(this.editorSelectors.previewMoveDown(blockId)).click()
+    cy.get(this.editorSelectors.moveDownBtn(blockId)).click()
     return this
   }
 
@@ -379,15 +644,7 @@ export abstract class BlockEditorBasePOM extends BasePOM {
    * Reset block props to defaults
    */
   resetBlockProps() {
-    cy.get(this.editorSelectors.resetProps).click()
-    return this
-  }
-
-  /**
-   * Remove block from settings panel
-   */
-  removeBlockFromSettings() {
-    cy.get(this.editorSelectors.removeBlockSettings).click()
+    cy.get(this.editorSelectors.resetPropsBtn).click()
     return this
   }
 
@@ -397,6 +654,13 @@ export abstract class BlockEditorBasePOM extends BasePOM {
   fillDynamicField(name: string, value: string) {
     cy.get(this.editorSelectors.dynamicField(name)).find('input, textarea').clear().type(value)
     return this
+  }
+
+  /**
+   * Alias for fillDynamicField (legacy compatibility)
+   */
+  fillField(name: string, value: string) {
+    return this.fillDynamicField(name, value)
   }
 
   // ============================================
@@ -492,7 +756,7 @@ export abstract class BlockEditorBasePOM extends BasePOM {
    * Fill an array field item
    */
   fillArrayItem(name: string, index: number, field: string, value: string) {
-    cy.get(this.editorSelectors.arrayFieldItem(name, index, field)).clear().type(value)
+    cy.get(this.editorSelectors.arrayFieldItemField(name, index, field)).clear().type(value)
     return this
   }
 
@@ -549,10 +813,10 @@ export abstract class BlockEditorBasePOM extends BasePOM {
   }
 
   /**
-   * Assert status badge shows specific status
+   * Assert status label shows specific status
    */
   assertStatus(status: string) {
-    cy.get(this.editorSelectors.statusBadge).should('contain.text', status)
+    cy.get(this.editorSelectors.statusLabel).should('contain.text', status)
     return this
   }
 
@@ -569,6 +833,40 @@ export abstract class BlockEditorBasePOM extends BasePOM {
    */
   assertSettingsPanelEmpty() {
     cy.get(this.editorSelectors.settingsPanelEmpty).should('be.visible')
+    return this
+  }
+
+  /**
+   * Assert block count in canvas
+   */
+  assertBlockCount(count: number) {
+    cy.get(this.editorSelectors.sortableBlockGeneric).should('have.length', count)
+    return this
+  }
+
+  /**
+   * Assert preview block count
+   */
+  assertPreviewBlockCount(count: number) {
+    cy.get(this.editorSelectors.previewBlockGeneric).should('have.length', count)
+    return this
+  }
+
+  /**
+   * Assert block is visible in picker
+   */
+  assertBlockInPicker(blockSlug: string) {
+    cy.get(this.editorSelectors.blockItem(blockSlug))
+      .scrollIntoView()
+      .should('be.visible')
+    return this
+  }
+
+  /**
+   * Assert block picker is visible
+   */
+  assertBlockPickerVisible() {
+    cy.get(this.editorSelectors.blockPicker).should('be.visible')
     return this
   }
 }

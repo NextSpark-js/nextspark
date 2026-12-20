@@ -6,8 +6,7 @@
     "description": "Utiliza el menú de la izquierda para navegar entre las diferentes secciones de configuración de tu cuenta.",
     "profileDescription": "Gestiona tu información personal, nombre, email y preferencias básicas.",
     "passwordDescription": "Cambia tu contraseña actual por una nueva y más segura.",
-    "securityDescription": "Configura la autenticación de dos factores y revisa tus sesiones activas.",
-    "notificationsDescription": "Personaliza cómo y cuándo recibir notificaciones por email y push.",
+    "securityDescription": "Revisa los dispositivos con sesión iniciada en tu cuenta y elige qué emails de seguridad recibes.",
     "billingDescription": "Administra tu suscripción, métodos de pago y facturas.",
     "api-keysDescription": "Gestiona claves API para integración externa y control de acceso.",
     "teamsDescription": "Administra tus equipos, miembros e invitaciones.",
@@ -20,7 +19,6 @@
     "profile": "Perfil",
     "password": "Contraseña",
     "security": "Seguridad",
-    "notifications": "Notificaciones",
     "billing": "Facturación",
     "api-keys": "Claves API",
     "teams": "Equipos",
@@ -60,6 +58,7 @@
       "notVerified": "No verificado",
       "language": "Idioma",
       "languagePlaceholder": "Selecciona tu idioma",
+      "languageChangeFailed": "No se pudo cambiar el idioma. Inténtalo de nuevo.",
       "country": "País",
       "countryPlaceholder": "Selecciona tu país",
       "timezone": "Zona Horaria",
@@ -139,174 +138,79 @@
       "updateSuccess": "Contraseña actualizada exitosamente",
       "updateError": "Error al actualizar contraseña",
       "unexpectedError": "Ocurrió un error inesperado"
+    },
+    "setFirst": {
+      "title": "Crea una contraseña",
+      "description": "Tu cuenta inicia sesión con un código por email. Agrega una contraseña para iniciar sesión también con ella.",
+      "form": {
+        "title": "Tu contraseña",
+        "description": "Elige una contraseña para iniciar sesión con tu email y tu contraseña.",
+        "password": "Contraseña",
+        "passwordPlaceholder": "Crea una contraseña segura",
+        "confirmPassword": "Confirma la contraseña",
+        "confirmPasswordPlaceholder": "Confirma tu contraseña",
+        "button": "Crear contraseña",
+        "saving": "Guardando..."
+      },
+      "success": {
+        "title": "¡Contraseña creada!",
+        "description": "Ya puedes iniciar sesión con tu email y tu contraseña."
+      },
+      "errors": {
+        "alreadySet": "Esta cuenta ya tiene una contraseña. Recarga la página para cambiarla.",
+        "disabled": "Esta aplicación no ofrece el inicio de sesión con contraseña.",
+        "signedOut": "Tu sesión ha expirado. Inicia sesión de nuevo.",
+        "generic": "No se pudo crear la contraseña. Inténtalo de nuevo."
+      }
     }
   },
   "security": {
     "title": "Seguridad",
-    "description": "Gestiona la configuración de seguridad de tu cuenta.",
-    "main": {
-      "title": "Configuración de Seguridad",
-      "description": "Gestiona la autenticación de dos factores y las alertas de seguridad de tu cuenta."
-    },
-    "twoFactor": {
-      "title": "Autenticación de Dos Factores (2FA)",
-      "description": "Agrega una capa extra de seguridad a tu cuenta",
-      "enabled": "Activado",
-      "disabled": "Desactivado",
-      "enabledStatus": "Tu cuenta está protegida con 2FA",
-      "disabledStatus": "Recomendamos activar 2FA para mayor seguridad",
-      "active": "Activo",
-      "inactive": "Inactivo",
-      "ariaEnabled": "Autenticación de dos factores activada",
-      "ariaDisabled": "Autenticación de dos factores desactivada",
-      "recommendation": "Te recomendamos activar la autenticación de dos factores para proteger tu cuenta.",
-      "configuredMethods": "Métodos configurados:",
-      "appAuthenticator": "App Authenticator",
-      "appDescription": "Google Authenticator, Authy",
-      "configured": "Configurado"
-    },
+    "description": "Revisa los dispositivos con sesión iniciada en tu cuenta y elige qué emails de seguridad recibes.",
     "alerts": {
       "title": "Alertas de Seguridad",
-      "loginTitle": "Alertas de Login",
-      "loginDescription": "Te notificaremos por email sobre logins desde nuevos dispositivos o ubicaciones",
+      "loginTitle": "Alertas de inicio de sesión en un dispositivo nuevo",
+      "loginDescription": "Te enviamos un email cuando tu cuenta inicia sesión desde un dispositivo que no conocemos.",
       "ariaEnabled": "Alertas de login activadas",
-      "ariaDisabled": "Alertas de login desactivadas"
+      "ariaDisabled": "Alertas de login desactivadas",
+      "mandatoryNote": "Las alertas por un cambio de contraseña o de email se envían siempre y no se pueden desactivar."
     },
     "sessions": {
-      "title": "Sesiones Activas",
-      "description": "Revisa y gestiona los dispositivos que tienen acceso a tu cuenta.",
-      "current": "Sesión actual",
-      "terminate": "Terminar",
+      "title": "Sesiones activas",
+      "description": "Los dispositivos con sesión iniciada en tu cuenta.",
+      "current": "Este dispositivo",
+      "deviceBrowserOs": "{browser} en {os}",
+      "unknownDevice": "Dispositivo desconocido",
+      "signedIn": "Sesión iniciada el {date}",
+      "terminate": "Cerrar sesión",
+      "terminateAriaLabel": "Cerrar la sesión de {device}",
       "terminateDialog": {
-        "title": "Terminar Sesión",
-        "description": "¿Estás seguro de que quieres terminar esta sesión? El dispositivo deberá volver a iniciar sesión.",
+        "title": "¿Cerrar la sesión de este dispositivo?",
+        "description": "{device} tendrá que iniciar sesión de nuevo.",
         "cancel": "Cancelar",
-        "confirm": "Terminar Sesión"
+        "confirm": "Cerrar sesión"
       },
-      "terminateAriaLabel": "Terminar sesión para {device}",
-      "sessionAriaLabel": "Sesión {device} - {status}",
-      "currentSession": "Sesión actual",
-      "activeSession": "Sesión activa"
-    },
-    "loginHistory": {
-      "title": "Historial de Accesos",
-      "description": "Revisa los últimos intentos de login a tu cuenta.",
-      "successful": "Login exitoso",
-      "failed": "Login fallido",
-      "successBadge": "Exitoso",
-      "failBadge": "Fallido",
-      "viewComplete": "Ver Historial Completo",
-      "attemptAriaLabel": "Intento de login {status} desde {location}",
-      "viewHistoryAriaLabel": "Ver historial completo de logins"
+      "revokeOthers": "Cerrar la sesión de los demás dispositivos",
+      "revokeOthersDialog": {
+        "title": "¿Cerrar la sesión de los demás dispositivos?",
+        "description": "Todos los dispositivos menos este tendrán que iniciar sesión de nuevo.",
+        "confirm": "Cerrar las demás sesiones"
+      },
+      "onlyThisDevice": "Este es el único dispositivo con sesión iniciada en tu cuenta.",
+      "cacheNotice": "Un dispositivo al que le cierres la sesión puede seguir con sesión iniciada hasta {minutes, plural, one {# minuto} other {# minutos}}.",
+      "loadError": "No pudimos cargar tus sesiones.",
+      "retry": "Reintentar"
     },
     "messages": {
-      "sessionTerminated": "Sesión terminada correctamente",
-      "twoFactorEnabled": "Autenticación 2FA activada",
-      "twoFactorDisabled": "Autenticación 2FA desactivada",
       "alertsEnabled": "Alertas de login activadas",
       "alertsDisabled": "Alertas de login desactivadas",
       "saveSuccess": "Configuración guardada",
       "saveSuccessDescription": "Tus configuraciones de seguridad han sido guardadas correctamente.",
       "saveError": "Error al guardar",
-      "saveErrorDescription": "Hubo un problema al guardar tus configuraciones. Inténtalo nuevamente."
-    },
-    "buttons": {
-      "save": "Guardar Cambios",
-      "saving": "Guardando..."
-    }
-  },
-  "notifications": {
-    "title": "Notificaciones",
-    "description": "Gestiona tus preferencias de notificaciones por email y push.",
-    "main": {
-      "title": "Configuración de Notificaciones",
-      "description": "Gestiona cómo y cuándo recibes notificaciones por email y push."
-    },
-    "channels": {
-      "title": "Canales de Notificación",
-      "push": {
-        "title": "Notificaciones Push",
-        "description": "Notificaciones en tiempo real en tu dispositivo",
-        "enabled": "Habilitadas",
-        "disabled": "Deshabilitadas",
-        "ariaEnabled": "Notificaciones push habilitadas",
-        "ariaDisabled": "Notificaciones push deshabilitadas"
-      },
-      "email": {
-        "title": "Notificaciones por Email",
-        "description": "Enviadas a tu dirección de email principal",
-        "alwaysEnabled": "Siempre habilitadas"
-      }
-    },
-    "categories": {
-      "security": {
-        "title": "Seguridad y Cuenta",
-        "description": "Alertas importantes sobre tu cuenta"
-      },
-      "activity": {
-        "title": "Actividad del Producto",
-        "description": "Actualizaciones sobre tu actividad"
-      },
-      "marketing": {
-        "title": "Marketing y Promociones",
-        "description": "Noticias y ofertas especiales"
-      }
-    },
-    "types": {
-      "loginAlerts": {
-        "title": "Nuevos inicios de sesión",
-        "description": "Te avisamos cuando alguien accede desde un nuevo dispositivo"
-      },
-      "passwordChanges": {
-        "title": "Cambios de contraseña",
-        "description": "Confirmación cuando cambias tu contraseña"
-      },
-      "suspiciousActivity": {
-        "title": "Actividad sospechosa",
-        "description": "Alertas sobre intentos de acceso no autorizados"
-      },
-      "mentions": {
-        "title": "Menciones y comentarios",
-        "description": "Cuando alguien te menciona o comenta en tus proyectos"
-      },
-      "projectUpdates": {
-        "title": "Actualizaciones de proyectos",
-        "description": "Cambios importantes en proyectos que sigues"
-      },
-      "teamInvites": {
-        "title": "Invitaciones a equipos",
-        "description": "Cuando te invitan a unirte a un equipo"
-      },
-      "newsletter": {
-        "title": "Newsletter semanal",
-        "description": "Resumen de nuevas funcionalidades y consejos"
-      },
-      "promotions": {
-        "title": "Ofertas especiales",
-        "description": "Descuentos y promociones exclusivas"
-      },
-      "featureAnnouncements": {
-        "title": "Nuevas funcionalidades",
-        "description": "Anuncios sobre nuevas características del producto"
-      }
-    },
-    "labels": {
-      "required": "Requerida",
-      "email": "Email",
-      "push": "Push",
-      "emailAriaLabel": "Notificaciones por email para {title} {status}",
-      "pushAriaLabel": "Notificaciones push para {title} {status}",
-      "enabled": "habilitadas",
-      "disabled": "deshabilitadas"
-    },
-    "messages": {
-      "pushEnabled": "Notificaciones push habilitadas",
-      "pushDisabled": "Notificaciones push deshabilitadas",
-      "notificationToggled": "Notificación {type} de {notification} {status}",
-      "saveSuccess": "Configuración guardada",
-      "saveSuccessDescription": "Tus preferencias de notificaciones han sido guardadas correctamente.",
-      "saveError": "Error al guardar",
-      "saveErrorDescription": "Hubo un problema al guardar tus preferencias. Inténtalo nuevamente."
+      "saveErrorDescription": "Hubo un problema al guardar tus configuraciones. Inténtalo nuevamente.",
+      "sessionTerminated": "Sesión cerrada en el dispositivo",
+      "othersTerminated": "Se cerró la sesión de los demás dispositivos",
+      "revokeError": "No pudimos cerrar la sesión. Inténtalo nuevamente."
     },
     "buttons": {
       "save": "Guardar Cambios",
@@ -381,7 +285,7 @@
         "monthlySubscription": "Suscripción mensual",
         "subtotal": "Subtotal",
         "total": "Total",
-        "thanks": "Gracias por su confianza"
+        "thanks": "Gracias por tu confianza"
       }
     },
     "features": {
@@ -439,10 +343,18 @@
       "expired": "Vencida"
     },
     "menu": {
+      "openMenu": "Acciones de {name}",
       "viewDetails": "Ver detalles",
       "deactivate": "Desactivar",
       "activate": "Activar",
       "revoke": "Revocar"
+    },
+    "copyPrefix": "Copiar el prefijo de {name}",
+    "revokeDialog": {
+      "title": "¿Revocar \"{name}\"?",
+      "description": "Todo lo que use esta clave dejará de funcionar de inmediato. Puedes volver a activarla más tarde desde su menú.",
+      "cancel": "Cancelar",
+      "confirm": "Revocar clave"
     },
     "permissions": "Permisos:",
     "stats": {

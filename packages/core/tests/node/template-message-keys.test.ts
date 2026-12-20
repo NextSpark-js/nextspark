@@ -73,7 +73,7 @@ function literalKeys(file: string): string[] {
   const visit = (node: ts.Node): void => {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
       const call = ts.isAwaitExpression(node.initializer) ? node.initializer.expression : node.initializer
-      if (ts.isCallExpression(call) && /^(useTranslations|getTranslations)$/.test(call.expression.getText(source))) {
+      if (ts.isCallExpression(call) && /^(useTranslations|getTranslations|getPublicTranslations)$/.test(call.expression.getText(source))) {
         const [arg] = call.arguments
         if (arg && ts.isStringLiteralLike(arg)) namespaces.set(node.name.text, arg.text)
         else namespaces.delete(node.name.text)
@@ -154,7 +154,18 @@ for (const template of fs.readdirSync(TEMPLATES)) {
     const own = templateMessages(template)
     const locales = Object.keys(own)
     assert.ok(locales.length > 0, `${template} ships no messages`)
-    const byLocale = Object.fromEntries(locales.map(l => [l, merge(coreMessages(LOCALES.includes(l) ? l : 'en'), own[l])]))
+    // The template's locale over its own English, as the runtime reads it (fallback chain locale -> en): a key only
+    // en and es hold renders in English in fr, de, it and pt (#694).
+    // An entity's messages (`entities/<name>/messages/<locale>.json`) are the namespace `<name>`, over its own English too.
+    const entityMessages = (l: string): Json => {
+      const dir = path.join(TEMPLATES, template, 'entities')
+      const read = (name: string, loc: string): Json => {
+        const f = path.join(dir, name, 'messages', `${loc}.json`)
+        return fs.existsSync(f) ? readJson(f) : {}
+      }
+      return Object.fromEntries((fs.existsSync(dir) ? fs.readdirSync(dir) : []).map(name => [name, merge(read(name, 'en'), read(name, l))]))
+    }
+    const byLocale = Object.fromEntries(locales.map(l => [l, merge(merge(merge(coreMessages(LOCALES.includes(l) ? l : 'en'), l === 'en' ? {} : own.en ?? {}), own[l]), entityMessages(l))]))
     const files = ['components', 'templates', 'blocks', 'lib'].flatMap(d => walk(path.join(TEMPLATES, template, d)))
     assert.deepEqual(missing(files, byLocale), [])
   })

@@ -12,11 +12,19 @@ import { NextRequest } from 'next/server'
 type Step =
   | { op: 'password'; email: string; inviteToken?: string; name?: string; firstName?: string }
   | { op: 'otp'; email: string }
+  // Plants a code for <type>-otp-<email> as it would be stored (right: encrypted with the app's secret; plain: the digits, as
+  // before codes were encrypted; other-secret: encrypted with a secret the app does not have), then posts `otp` to `path`
+  | { op: 'otp-try'; email: string; path: string; type: 'sign-in' | 'email-verification' | 'forget-password'; stored: 'right' | 'plain' | 'other-secret'; otp: unknown }
   | { op: 'signin'; email: string; password: string }
   // POST /change-password with the session of a sign-in
   | { op: 'change-password'; email: string; password: string; newPassword: string }
   | { op: 'google'; email: string; emailVerified?: boolean; name?: string }
-  | { op: 'invite'; email: string; token: string }
+  // passwordless: the body has no password. The answer carries the emails sent (as for a password sign-up and a resend)
+  | { op: 'invite'; email: string; token: string; passwordless?: boolean }
+  // POST /send-verification-email
+  | { op: 'resend'; email: string }
+  // POST /change-email with the session of a sign-in; the emails are those the change sends
+  | { op: 'change-email'; email: string; password: string; newEmail: string }
   // emails: the /user/emails answer (none: no address at all)
   | { op: 'github'; email: string; emailVerified?: boolean; name?: string | null; noEmail?: boolean; id?: number }
   // Apple posts its answer back (form_post) with the name on the first consent only
@@ -48,6 +56,7 @@ const inviteRoute = await import(new URL('routes/api/v1/auth/signup-with-invite/
 const { auth } = await import(new URL('lib/auth.ts', CORE_SRC).href)
 const { EmailFactory } = await import(new URL('lib/email/factory.ts', CORE_SRC).href)
 const { oauthAuthorizePath } = await import(new URL('lib/mcp/oauth/sign-in-continuation.ts', CORE_SRC).href)
+const { encryptedOtpStorage } = await import(new URL('lib/auth/otp-storage.ts', CORE_SRC).href)
 
 const ORIGIN = process.env.NEXT_PUBLIC_APP_URL!
 const PASSWORD = 'correct-horse-battery-staple'
@@ -68,13 +77,13 @@ let googleEmailVerified = true
 let googleName = 'Google User'
 let github: Extract<Step, { op: 'github' }> | null = null
 let apple: Extract<Step, { op: 'apple' }> | null = null
+// Apple signs its id tokens with RS256 and Better Auth accepts only that (the client secret of the web flow is the ES256 one)
+const appleIdTokenKeys = generateKeyPairSync('rsa', { modulusLength: 2048 })
 // What Apple's token endpoint received as client_secret
 let appleClientSecret: string | undefined
 const part = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
 const jsonResponse = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
 let discord: Extract<Step, { op: 'discord' }> | null = null
-// Signs the id token of a native Sign in with Apple
-const appleIdTokenKey = generateKeyPairSync('rsa', { modulusLength: 2048 })
 // The signed query of the MCP authorization in progress (mcp-authorize)
 let mcpOAuthQuery = ''
 /** Where a sign-in sent the browser (`signedInTo`), and where the authorization endpoint sends it next with the session. */
@@ -85,11 +94,16 @@ async function followAuthorization(signIn: Response) {
   if (!signedInTo.includes('/oauth2/authorize')) return { ...(await outcome(signIn)), signedInTo, setsSession }
   return { ...(await outcome(await callbackGet(new URL(signedInTo, ORIGIN).href, cookie))), signedInTo, setsSession }
 }
+const resendMessages: { to: string; subject: string }[] = []
 const realFetch = globalThis.fetch
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
   // the verification email of a password sign-up
-  if (url.startsWith('https://api.resend.com/')) return jsonResponse({ id: 'stub-email' })
+  if (url.startsWith('https://api.resend.com/')) {
+    const { to, subject } = JSON.parse(String(init?.body)) as { to: string | string[]; subject: string }
+    resendMessages.push({ to: [to].flat().join(), subject })
+    return jsonResponse({ id: 'stub-email' })
+  }
   if (url.startsWith('https://github.com/login/oauth/access_token')) {
     return jsonResponse({ access_token: 'stub-github-access', token_type: 'bearer', scope: 'read:user,user:email' })
   }
@@ -112,7 +126,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     return jsonResponse({ access_token: 'stub-apple-access', id_token: idToken, token_type: 'Bearer', expires_in: 600 })
   }
   if (url === 'https://appleid.apple.com/auth/keys') {
-    return jsonResponse({ keys: [{ ...appleIdTokenKey.publicKey.export({ format: 'jwk' }), kid: 'stub-apple-kid', alg: 'RS256', use: 'sig' }] })
+    return jsonResponse({ keys: [{ ...appleIdTokenKeys.publicKey.export({ format: 'jwk' }), kid: 'stub-apple-kid', alg: 'RS256', use: 'sig' }] })
   }
   if (url.startsWith('https://oauth2.googleapis.com/token')) {
     const idToken = `${part({ alg: 'none', typ: 'JWT' })}.${part({ sub: `google-${googleEmail}`, email: googleEmail, email_verified: googleEmailVerified, name: googleName, iss: 'https://accounts.google.com', aud: process.env.GOOGLE_CLIENT_ID, exp: Math.floor(Date.now() / 1000) + 600, iat: Math.floor(Date.now() / 1000) })}.`
@@ -191,6 +205,14 @@ const smtpHrefIn = (message: string) => {
   }
 }
 
+/** The outcome of a request and the emails it sent; the verification email goes out after the response. */
+async function outcomeWithEmails(request: () => Promise<Response>) {
+  const before = resendMessages.length
+  const result = await outcome(await request())
+  await new Promise(resolve => setTimeout(resolve, 300))
+  return { ...result, emails: resendMessages.slice(before) }
+}
+
 const magicLinks = new Map<string, string>()
 
 async function run(step: Step) {
@@ -198,19 +220,28 @@ async function run(step: Step) {
     case 'password': {
       const query = step.inviteToken ? `?inviteToken=${step.inviteToken}` : ''
       const headers: Record<string, string> = step.inviteToken ? { 'x-invite-token': step.inviteToken } : {}
-      return outcome(await authRoute.POST(json(`/api/auth/sign-up/email${query}`, { email: step.email, password: PASSWORD, name: step.name ?? 'Password User', ...(step.firstName ? { firstName: step.firstName } : {}) }, headers)))
+      return outcomeWithEmails(() => authRoute.POST(json(`/api/auth/sign-up/email${query}`, { email: step.email, password: PASSWORD, name: step.name ?? 'Password User', ...(step.firstName ? { firstName: step.firstName } : {}) }, headers)))
     }
     case 'signin':
       return outcome(await authRoute.POST(json('/api/auth/sign-in/email', { email: step.email, password: step.password })))
+    case 'otp-try': {
+      const { internalAdapter } = await auth.$context
+      const secret = step.stored === 'other-secret' ? `${process.env.BETTER_AUTH_SECRET}-rotated` : process.env.BETTER_AUTH_SECRET!
+      const value = step.stored === 'plain' ? '123456' : await encryptedOtpStorage(async () => secret).encrypt('123456')
+      await internalAdapter.createVerificationValue({ identifier: `${step.type}-otp-${step.email}`, value: `${value}:0`, expiresAt: new Date(Date.now() + 300_000) })
+      const body = { email: step.email, otp: step.otp, type: step.type, ...(step.path.endsWith('reset-password') ? { password: 'Another-Passw0rd!' } : {}) }
+      return outcome(await authRoute.POST(json(step.path, body)))
+    }
     case 'change-password': {
       const signedIn = await authRoute.POST(json('/api/auth/sign-in/email', { email: step.email, password: step.password }))
       const cookie = signedIn.headers.getSetCookie().map((c: string) => c.split(';')[0]).join('; ')
       return outcome(await authRoute.POST(json('/api/auth/change-password', { currentPassword: step.password, newPassword: step.newPassword }, { cookie })))
     }
     case 'otp': {
-      // the stored sign-in code, as send-verification-otp writes it (Better Auth stores codes in plain text by default)
+      // the stored sign-in code, as send-verification-otp writes it: encrypted with the server secret (lib/auth/otp-storage)
       const { internalAdapter } = await auth.$context
-      await internalAdapter.createVerificationValue({ identifier: `sign-in-otp-${step.email}`, value: '123456:0', expiresAt: new Date(Date.now() + 300_000) })
+      const storedCode = await encryptedOtpStorage(async () => process.env.BETTER_AUTH_SECRET!).encrypt('123456')
+      await internalAdapter.createVerificationValue({ identifier: `sign-in-otp-${step.email}`, value: `${storedCode}:0`, expiresAt: new Date(Date.now() + 300_000) })
       return outcome(await authRoute.POST(json('/api/auth/sign-in/email-otp', { email: step.email, otp: '123456' })))
     }
     case 'google': {
@@ -256,7 +287,7 @@ async function run(step: Step) {
     case 'apple-id-token': {
       const now = Math.floor(Date.now() / 1000)
       const input = `${part({ alg: 'RS256', kid: 'stub-apple-kid', typ: 'JWT' })}.${part({ iss: 'https://appleid.apple.com', aud: process.env.APPLE_CLIENT_ID, sub: `apple-native-${step.email}`, email: step.email, email_verified: step.emailVerified, iat: now, exp: now + 600 })}`
-      const signature = sign('sha256', Buffer.from(input), appleIdTokenKey.privateKey).toString('base64url')
+      const signature = sign('sha256', Buffer.from(input), appleIdTokenKeys.privateKey).toString('base64url')
       const res = await authRoute.POST(json('/api/auth/sign-in/social', { provider: 'apple', idToken: { token: `${input}.${signature}` } }))
       const text = await res.clone().text()
       return { ...(await outcome(res)), body: text.slice(0, 300), setsSession: res.headers.getSetCookie().some(c => c.includes('session_token')) }
@@ -345,7 +376,14 @@ async function run(step: Step) {
       await new Promise(resolve => setTimeout(resolve, step.ms))
       return { status: 0 }
     case 'invite':
-      return outcome(await inviteRoute.POST(json('/api/v1/auth/signup-with-invite', { email: step.email, password: PASSWORD, firstName: 'Invited', inviteToken: step.token })))
+      return outcomeWithEmails(() => inviteRoute.POST(json('/api/v1/auth/signup-with-invite', { email: step.email, ...(step.passwordless ? {} : { password: PASSWORD }), firstName: 'Invited', inviteToken: step.token })))
+    case 'change-email': {
+      const signedIn = await authRoute.POST(json('/api/auth/sign-in/email', { email: step.email, password: step.password }))
+      const cookie = signedIn.headers.getSetCookie().map((c: string) => c.split(';')[0]).join('; ')
+      return outcomeWithEmails(() => authRoute.POST(json('/api/auth/change-email', { newEmail: step.newEmail }, { cookie })))
+    }
+    case 'resend':
+      return outcomeWithEmails(() => authRoute.POST(json('/api/auth/send-verification-email', { email: step.email })))
   }
 }
 

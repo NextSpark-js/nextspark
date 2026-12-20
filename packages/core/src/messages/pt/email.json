@@ -65,6 +65,12 @@
     "helpInstructions": "Copie e cole este link no seu navegador:",
     "copyright": "© {year} {appName}. Todos os direitos reservados.",
     "footerSentTo": "Este convite foi enviado para {inviteeEmail}.",
-    "footerUnexpected": "Se você não esperava este convite, pode ignorar este e-mail."
+    "footerUnexpected": "Se você não esperava este convite, pode ignorar este e-mail.",
+    "roles": {
+      "owner": "proprietário",
+      "admin": "administrador",
+      "member": "membro",
+      "viewer": "visualizador"
+    }
   }
 }

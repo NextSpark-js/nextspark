@@ -48,6 +48,6 @@
   },
   "route": {
     "notFound": "No encontrado",
-    "browseAll": "Explora todos los {entities}"
+    "browseAll": "Explora {entities}"
   }
 }

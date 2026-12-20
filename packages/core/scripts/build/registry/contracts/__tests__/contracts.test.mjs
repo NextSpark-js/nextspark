@@ -496,8 +496,11 @@ test('nextspark prepare serves an entity whose slug has an underscore: routes, r
     assert.match(readFileSync(join(registries, 'entity-types.ts'), 'utf8'), /export type EntityName = 'campaign_members'/)
     assert.match(readFileSync(join(registries, 'translation-registry.ts'), 'utf8'), /campaign_members/)
     const permissions = readFileSync(join(registries, 'permissions-registry.ts'), 'utf8')
-    assert.match(permissions, /campaign_members\.create/)
-    assert.match(permissions, /campaign_members\.list/)
+    // the actions are derived at runtime from the config the module imports: the slug is registered, the config has the actions
+    assert.match(permissions, /ENTITY_DISPLAY_NAMES: Record<string, string> = \{[^}]*"campaign_members":/)
+    assert.match(permissions, /PERMISSIONS_CONFIG_OVERRIDES/)
+    const permissionsConfig = readFileSync(join(root, 'config/permissions.config.ts'), 'utf8')
+    assert.match(permissionsConfig, /campaign_members: \[[\s\S]*action: 'create'[\s\S]*action: 'list'/)
     assert.deepEqual((await checkHost(config(root))).problems, [])
   } finally {
     clean(root)

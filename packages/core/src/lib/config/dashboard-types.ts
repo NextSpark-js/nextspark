@@ -15,14 +15,6 @@ export interface TopbarConfig {
     placeholder: string
     maxResults: number
   }
-  notifications: {
-    enabled: boolean
-    maxVisible: number
-    autoRefresh: boolean
-    refreshInterval: number
-    showBadge: boolean
-    playSound: boolean
-  }
   themeToggle: {
     enabled: boolean
   }
@@ -217,7 +209,8 @@ export interface PerformanceConfig {
 }
 
 export interface AccessibilityConfig {
-  keyboard: {
+  /** @deprecated Nothing reads it (there are no keyboard shortcuts); accepted so existing configs still type-check. */
+  keyboard?: {
     enabled: boolean
     showShortcuts: boolean
     customShortcuts: Record<string, string>

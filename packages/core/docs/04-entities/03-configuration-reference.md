@@ -1,8 +1,8 @@
-# Referencia de Configuración: EntityConfig
+# Configuration Reference: EntityConfig
 
-Esta es la referencia completa de todas las propiedades disponibles en `EntityConfig`. El archivo de configuración es el corazón del sistema de entidades y define completamente su comportamiento.
+This is the complete reference of every property available in `EntityConfig`. The configuration file is the heart of the entity system and fully defines an entity's behavior.
 
-## Estructura General
+## General Structure
 
 ```typescript
 interface EntityConfig {
@@ -10,14 +10,25 @@ interface EntityConfig {
   slug: string
   enabled: boolean
   names: { singular: string; plural: string }
-  icon: LucideIcon
+  icon: EntityIcon                // a lucide-react icon, or another icon component
+  tableName?: string
+  table?: { softDelete?: boolean }
 
   // 2. ACCESS AND SCOPE CONFIGURATION
-  access: { public: boolean; api: boolean; metadata: boolean; shared?: boolean; basePath?: string; fieldVisibility?: { roles: string[]; hideFields: string[] }[] }
+  access: {
+    public: boolean
+    api: boolean | { read?: boolean; create?: boolean; update?: boolean; delete?: boolean }
+    metadata: boolean
+    shared: boolean
+    basePath?: string
+    publicFields?: string[]
+    fieldVisibility?: { roles: string[]; hideFields: string[] }[]
+    ownershipFilter?: { roles: string[]; field: string; linkedBy?: {...}; fieldGuards?: {...}[] }
+  }
 
   // 3. UI/UX FEATURES
   ui: {
-    dashboard: { showInMenu: boolean; showInTopbar: boolean; filters?: EntityFilterConfig[] }
+    dashboard: { showInMenu: boolean; showInTopbar: boolean; filters?: EntityFilterConfig[]; pageSize?: number }
     public: { hasArchivePage: boolean; hasSinglePage: boolean }
     features: { searchable: boolean; sortable: boolean; filterable: boolean; bulkOperations: boolean; importExport: boolean }
   }
@@ -27,7 +38,7 @@ interface EntityConfig {
   // See: permissions.config.ts → entities.{entitySlug}
 
   // 5. INTERNATIONALIZATION
-  i18n: { fallbackLocale: SupportedLocale; loaders: Record<SupportedLocale, TranslationLoader> }
+  i18n?: { fallbackLocale: SupportedLocale; loaders: Record<SupportedLocale, TranslationLoader> }
 
   // FIELDS
   fields: EntityField[]
@@ -35,8 +46,11 @@ interface EntityConfig {
   // OPTIONAL
   childEntities?: ChildEntityConfig
   idStrategy?: { type: 'uuid' | 'serial'; autoGenerate?: boolean }
+  builder?: BuilderConfig
+  taxonomies?: TaxonomiesConfig
+  hooks?: EntityHooks
   isCore?: boolean
-  source?: 'core' | 'theme' | 'plugin'
+  source?: 'core' | 'project' | 'theme' | 'plugin'
 }
 
 // Filter configuration type
@@ -48,34 +62,36 @@ interface EntityFilterConfig {
 }
 ```
 
+The full types are in `packages/core/src/lib/entities/types.ts`. `builder`, `taxonomies` and `hooks` have their own guides ([Page Builder](../18-page-builder/01-introduction.md), [Hooks and Lifecycle](./08-hooks-and-lifecycle.md)).
+
 ---
 
-## 1. Identificación Básica
+## 1. Basic Identification
 
 ### `slug` (required)
 
-El slug es la **única fuente de verdad** y define todos los nombres derivados automáticamente.
+The slug is the **single source of truth** and defines every automatically derived name.
 
-**Tipo:** `string`
+**Type:** `string`
 
-**Uso:**
+**Used for:**
 - URLs: `/dashboard/{slug}`
 - API endpoints: `/api/v1/{slug}`
-- Tabla de BD: `{slug}`
-- Tabla de metadata: `{slug}_metas`
-- Namespace i18n: `{slug}`
+- Database table: `{slug}`
+- Metadata table: `{slug}_metas`
+- i18n namespace: `{slug}`
 
-**Convenciones:**
-- Usar minúsculas
-- Plural (ej: `tasks`, `products`, `users`)
-- Separar con guiones si es necesario (ej: `blog-posts`); el guion bajo también es válido (`campaign_members`): el slug empieza con una letra minúscula y usa `a-z`, `0-9`, `-` y `_`
-- El slug debe ser igual al nombre del directorio de la entidad; `a_b` y `a-b` exportan los mismos nombres de contrato, así que no pueden convivir
-- Si el slug cambia (por ejemplo `campaign_members` a `campaign-members` con `nextspark migrate --rename-entity-slugs`), la tabla se conserva con `tableName`, y cambian el namespace i18n, las permission keys, los scopes de API keys y la URL `/api/v1/{slug}`
+**Conventions:**
+- Use lower case
+- Plural (e.g. `tasks`, `products`, `users`)
+- Separate words with hyphens if needed (e.g. `blog-posts`); an underscore is also valid (`campaign_members`): the slug starts with a lower-case letter and uses `a-z`, `0-9`, `-` and `_`
+- The slug must equal the name of the entity's directory; `a_b` and `a-b` export the same contract names, so they cannot coexist
+- If the slug changes (for example `campaign_members` to `campaign-members` with `nextspark migrate --rename-entity-slugs`), the table is kept through `tableName`, and the i18n namespace, the permission keys, the API key scopes and the `/api/v1/{slug}` URL change
 
 ```typescript
 {
   slug: 'tasks'
-  // Deriva automáticamente:
+  // Automatically derives:
   // - tableName: 'tasks'
   // - metaTableName: 'tasks_metas'
   // - apiPath: '/api/v1/tasks'
@@ -85,29 +101,29 @@ El slug es la **única fuente de verdad** y define todos los nombres derivados a
 
 ### `enabled` (required)
 
-Controla si la entidad está activa o no en el sistema.
+Controls whether the entity is active in the system.
 
-**Tipo:** `boolean`
+**Type:** `boolean`
 
-**Efecto:**
-- `true`: Entidad funcional, aparece en navegación, APIs disponibles
-- `false`: Entidad deshabilitada, no aparece, APIs retornan 404
+**Effect:**
+- `true`: working entity, it appears in the navigation and its APIs are available
+- `false`: disabled entity, it does not appear, and its API operations answer `405` (see [`access.api`](#accessapi))
 
 ```typescript
 {
-  enabled: true  // Entidad activa
+  enabled: true  // Active entity
 }
 ```
 
 ### `names` (required)
 
-Nombres legibles para mostrar en la UI.
+Readable names shown in the UI.
 
-**Tipo:** `{ singular: string; plural: string }`
+**Type:** `{ singular: string; plural: string }`
 
-**Uso:**
-- `singular`: Títulos de formularios, detalles ("Edit Task", "New Product")
-- `plural`: Listas, navegación ("Tasks", "All Products")
+**Used for:**
+- `singular`: form and detail titles ("Edit Task", "New Product")
+- `plural`: lists and navigation ("Tasks", "All Products")
 
 ```typescript
 {
@@ -120,184 +136,222 @@ Nombres legibles para mostrar en la UI.
 
 ### `icon` (required)
 
-Icono de Lucide React para la UI.
+Icon component for the UI (a Lucide React icon, or another icon library's component).
 
-**Tipo:** `LucideIcon`
+**Type:** `EntityIcon`
 
-**Uso:**
-- Menú de navegación
+**Used in:**
+- The navigation menu
 - Breadcrumbs
-- Headers de página
-- Quick-create dropdown
+- Page headers
+- The quick-create dropdown
 
 ```typescript
 import { CheckSquare, ShoppingBag, Users, Package } from 'lucide-react'
 
 {
-  icon: CheckSquare  // Icono de check para tasks
+  icon: CheckSquare  // Check icon for tasks
 }
 ```
 
-**Iconos recomendados por tipo:**
+**Recommended icons by type:**
 - Tasks/Todos: `CheckSquare`, `ListTodo`
 - Products: `ShoppingBag`, `Package`
 - Users/Clients: `Users`, `UserCircle`
 - Projects: `Folder`, `Briefcase`
 - Documents: `FileText`, `File`
 
+### `tableName` and `table` (optional)
+
+`tableName` is the database table of the entity; unset, it is the `slug`. Set it when the table already exists under another name (for example after renaming a slug). `table.softDelete: true` makes deletes set `deletedAt` / `deletedBy` instead of removing the row (default `false`); the table needs those columns.
+
+```typescript
+{
+  slug: 'campaign-members',
+  tableName: 'campaign_members',  // the table keeps its name
+  table: { softDelete: false }
+}
+```
+
 ---
 
-## 2. Control de Acceso y Alcance
+## 2. Access and Scope Control
 
 ### `access` (required)
 
-Define el alcance y disponibilidad de la entidad.
+Defines the scope and availability of the entity.
 
-**Tipo:** `{ public: boolean; api: boolean; metadata: boolean; shared?: boolean }`
+**Type:** `{ public: boolean; api: boolean | {...}; metadata: boolean; shared: boolean; ... }`
 
 ### `access.public`
 
-¿Es accesible sin autenticación?
+Is it accessible without authentication?
 
-**Tipo:** `boolean`
+**Type:** `boolean`
 
-**Comportamiento:**
-- `true`: Usuarios anónimos pueden leer (requiere RLS apropiado)
-- `false`: Solo usuarios autenticados
-- En una entidad con `builder.enabled` y `access.basePath`, solo `true` genera las rutas públicas de ítem y de archivo; con `false` o sin valor, `nextspark prepare` no las escribe y lo informa (`NS_HOST_ENTITY_NOT_PUBLIC`)
+**Behavior:**
+- `true`: anonymous users can read (requires appropriate RLS)
+- `false`: authenticated users only
+- On an entity with `builder.enabled` and `access.basePath`, only `true` generates the public item and archive routes; with `false` or no value, `nextspark prepare` does not write them and reports it (`NS_HOST_ENTITY_NOT_PUBLIC`)
 
 ```typescript
 {
   access: {
-    public: false  // Solo usuarios autenticados
+    public: false  // Authenticated users only
   }
 }
 ```
 
-**Nota:** con `public: true`, las lecturas públicas/no autenticadas entran con
-`userId = null` → **conexión de servicio (RLS-bypass)** y se filtran en SQL en el handler
-(p.ej. `status = 'published'`). **No** dependen del rol `anon`: las policies `TO anon`
-solo aplican si exponés la Data API / PostgREST de Supabase directamente (ver
+**Note:** with `public: true`, public/unauthenticated reads enter with
+`userId = null` → **service connection (RLS bypass)** and are filtered in SQL in the handler
+(e.g. `status = 'published'`). They do **not** depend on the `anon` role: `TO anon` policies
+only apply if you expose Supabase's Data API / PostgREST directly (see
 [RLS → Enforcement Layer](../10-backend/03-rls-policies.md#enforcement-layer-beta167)).
 
 ### `access.api`
 
-¿Tiene API externa con API keys?
+Does it have an external API with API keys?
 
-**Tipo:** `boolean | { read?: boolean; create?: boolean; update?: boolean; delete?: boolean }`
+**Type:** `boolean | { read?: boolean; create?: boolean; update?: boolean; delete?: boolean }`
 
-**Comportamiento:**
-- `true`: Endpoints disponibles con autenticación vía API key o sesión
-- `false`: Cierra solo el acceso externo. Las requests con API key a `/api/v1/<slug>` (todos los métodos y las rutas de child entities) responden `404 Entity not found`, igual que un slug que no existe. El servidor MCP no expone tools para esa entidad. Las requests con sesión (el dashboard) siguen funcionando
-- `enabled: false` apaga la entidad para ambos tipos de autenticación: las operaciones de la entidad y de sus child routes responden `405`
-- Para una API key, un campo `relation` / `relation-multi` hacia una entidad cerrada (`access.api: false`, `enabled: false` o un objeto `access.api` sin `read`) siempre responde `400 INVALID_REFERENCE`, exista o no el id, y no consulta esa tabla: la respuesta no dice si el id existe. Con sesión se valida contra lo que el usuario ve, como siempre
-- `GET /api/v1/patterns/<id>/usages` con API key muestra los usos de una entidad cerrada solo con `entityType` y `entityId` (sin título, nombre, email, slug ni estado); con sesión devuelve todos los campos
-- Una conexión MCP hecha con inicio de sesión por navegador (`features.mcpOAuth`, opt-in) cuenta como API key para todas estas reglas: dentro del servidor es un principal de tipo `'api-key'` con un campo `oauth`, así que `access.api`, los scopes (`<entidad>:read|write|delete`) y las reglas de llamador externo se le aplican igual. Las tools que el servidor MCP genera para la entidad son las mismas con una credencial o con la otra. Ver [MCP server](../05-api/20-mcp-server.md)
+**Behavior:**
+- `true`: endpoints available with API key or session authentication
+- `false`: closes external access only. API key requests to `/api/v1/<slug>` (every method and the child entity routes) answer `404 Entity not found`, like a slug that does not exist. The MCP server exposes no tools for that entity. Session requests (the dashboard) keep working
+- `enabled: false` turns the entity off for both kinds of authentication: the operations of the entity and of its child routes answer `405`
+- For an API key, a `relation` / `relation-multi` field to a closed entity (`access.api: false`, `enabled: false` or an `access.api` object without `read`) always answers `400 INVALID_REFERENCE`, whether or not the id exists, and does not query that table: the answer does not say whether the id exists. With a session it is validated against what the user sees, as always
+- `GET /api/v1/patterns/<id>/usages` with an API key shows the usages of a closed entity only with `entityType` and `entityId` (no title, name, email, slug or status); with a session it returns every field
+- An MCP connection made by browser sign-in (`features.mcpOAuth`, opt-in) counts as an API key for all of these rules: inside the server it is a principal of type `'api-key'` with an `oauth` field, so `access.api`, the scopes (`<entity>:read|write|delete`) and the external-caller rules apply to it alike. The tools the MCP server generates for the entity are the same with either credential. See [MCP server](../05-api/20-mcp-server.md)
 
 ```typescript
 {
   access: {
-    api: true  // API externa disponible
+    api: true  // External API available
   }
 }
 ```
 
-#### Acceso por operación
+#### Access by operation
 
-Un objeto sirve solo las operaciones de la API genérica que habilita, igual para sesión y para API key. **Una clave que falta vale `false`** (fail-closed: quien usa el objeto está acotando) y una clave desconocida es un error de configuración que falla `nextspark prepare` y el registro de la entidad.
+An object serves only the generic API operations it enables, the same for session and API key. **A missing key is `false`** (fail-closed: whoever uses the object is narrowing access) and an unknown key is a configuration error that fails `nextspark prepare` and the entity's registration.
 
-| Método | Operación |
+| Method | Operation |
 |---|---|
-| `GET` (lista, detalle, búsqueda, filtros, `distinct`, `ids`, metadata, `?children=`) | `read` |
+| `GET` (list, detail, search, filters, `distinct`, `ids`, metadata, `?children=`) | `read` |
 | `POST` | `create` |
 | `PATCH` | `update` |
 | `DELETE` | `delete` |
 | child routes: `GET` | `read` |
-| child routes: `POST` / `PUT` / `DELETE` | `update` (cambiar un hijo es actualizar el padre) |
+| child routes: `POST` / `PUT` / `DELETE` | `update` (changing a child is updating the parent) |
 
-Una operación deshabilitada responde `405` con un header `Allow` que lista los métodos habilitados de esa ruta, antes de autenticar, de leer el body y de tocar la base. El OpenAPI, el API explorer de devtools y las tools del servidor MCP listan solo las operaciones habilitadas. `true` y `false` significan lo mismo que siempre.
+A disabled operation answers `405` with an `Allow` header listing the methods enabled on that route, before authenticating, reading the body or touching the database. The OpenAPI document, the devtools API explorer and the MCP server's tools list only the enabled operations. `true` and `false` mean what they always did.
 
-**Alcance:** el objeto cierra también las operaciones del dashboard y de las server actions genéricas: las escrituras (`createEntity`, `updateEntity`, `deleteEntity`, `deleteEntities`) y, sin `read`, las lecturas (`getEntity`, `listEntities`, `entityExists`, `countEntities`). Todas responden `Operation not supported for this entity`. Los botones de esas acciones se ocultan con permisos de rol o se apuntan a la ruta propia.
+**Scope:** the object also closes the operations of the dashboard and of the generic server actions: the writes (`createEntity`, `updateEntity`, `deleteEntity`, `deleteEntities`) and, without `read`, the reads (`getEntity`, `listEntities`, `entityExists`, `countEntities`). They all answer `Operation not supported for this entity`. The buttons for those actions are hidden with role permissions or pointed at your own route.
 
-**Cuándo cerrar las escrituras genéricas:** cuando toda escritura tiene que pasar por reglas que el CRUD genérico no conoce, como una máquina de estados, campos inmutables a partir de cierto estado o efectos que deben correr en el mismo request. Se dejan las lecturas genéricas (listas, detalle, selectores de relaciones) y las escrituras van por una ruta propia:
+**When to close the generic writes:** when every write has to go through rules the generic CRUD does not know, such as a state machine, fields that are immutable from a given state, or effects that must run in the same request. Leave the generic reads (lists, detail, relation selectors) and send the writes through a route of your own:
 
 ```typescript
 // entities/orders/orders.config.ts
 {
   slug: 'orders',
   access: {
-    api: { read: true }  // GET genérico; POST, PATCH y DELETE responden 405
+    api: { read: true }  // generic GET; POST, PATCH and DELETE answer 405
   }
 }
 
-// app/api/orders/[id]/ship/route.ts: la ruta propia aplica el estado y los efectos
+// app/api/orders/[id]/ship/route.ts: your own route applies the state and the effects
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  // authenticate, validar la transición "paid" -> "shipped", escribir y disparar los efectos
+  // authenticate, validate the "paid" -> "shipped" transition, write and trigger the effects
 }
 ```
 
 ### `access.metadata`
 
-¿Soporta sistema de metadata?
+Does it support the metadata system?
 
-**Tipo:** `boolean`
+**Type:** `boolean`
 
-**Comportamiento:**
-- `true`: Crea tabla `{slug}_metas` automáticamente
-- `false`: Sin soporte de metadata
+**Behavior:**
+- `true`: the entity uses a `{slug}_metas` table, which your migrations create (see [Quick Start, Step 8](./02-quick-start.md#step-8-create-the-table-in-the-database))
+- `false`: no metadata support
 
 ```typescript
 {
   access: {
-    metadata: true  // Tabla tasks_metas disponible
+    metadata: true  // tasks_metas table available
   }
 }
 ```
 
-**Beneficios:**
-- Campos dinámicos sin migración
-- Datos extensibles por usuario
-- Schema flexible
+**Benefits:**
+- Dynamic fields without a migration
+- Data extensible per user
+- Flexible schema
 
 ### `access.shared`
 
-¿Compartida entre usuarios?
+Is it shared between users?
 
-**Tipo:** `boolean | undefined`
+**Type:** `boolean`
 
-**Comportamiento:**
-- `false` o `undefined`: Cada usuario ve solo sus registros (filtro `userId`)
-- `true`: Todos los usuarios ven todos los registros (sin filtro `userId`)
+**Behavior:**
+- `false`: each user sees only their own records (`userId` filter)
+- `true`: every user sees every record (no `userId` filter)
 
 ```typescript
 {
   access: {
-    shared: false  // CASE 1: Solo mis tareas (default)
+    shared: false  // CASE 1: only my tasks (default)
   }
 }
 
 {
   access: {
-    shared: true   // CASE 2: Todas las tareas del workspace
+    shared: true   // CASE 2: all the workspace's tasks
   }
 }
 ```
 
-**Casos de uso:**
-- `shared: false` → Tareas personales, productos del usuario
-- `shared: true` → Categorías globales, configuraciones del sistema
+**Use cases:**
+- `shared: false` → personal tasks, a user's products
+- `shared: true` → global categories, system settings
+
+### `access.publicFields`
+
+The fields a request without a session gets from a public entity (`access.public: true`).
+
+**Type:** `string[] | undefined`
+
+**Behavior:**
+- A response to a request without a session carries only these fields (list and read). Signed-in requests get every field
+- The same list decides what a request without a session can use: it can filter, sort, search and project (`fields`, `distinct`, `dateField`) only by a field on the list. A field that is not on it is treated as a field that does not exist (`INVALID_FILTER`, `INVALID_SORT_FIELD`, `INVALID_SEARCH_FIELD`, `INVALID_FIELD`), and the default `search` leaves it out of the fields it matches. The taxonomy fields and `parentId` count as fields that are not on the list unless you name them, and `teamId` and `userId` cannot be used to sort unless you name them
+- `categoryId`, `taxonomyId` and `taxonomyType` filter only by the taxonomies whose field is on the list; with none on it they answer `INVALID_FILTER`
+- `status` can always be sent as a filter: a request without a session already gets only `published` items. `id`, `createdAt` and `updatedAt` can always be used to sort (the public archive pages order by `createdAt`), and only to sort
+- The public archive page offers as sortable only the fields on the list and the two dates, and shows its search form only when one of the default search fields (`name`, `title`, `slug`, `content`) is on it
+- An `x-team-id` header still narrows an anonymous list to that team's published items
+- A read hook that adds a field of the entity that is not on the list does not reach a request without a session: add it to the list
+- Without the option (or with an empty list) every field is returned and usable, as before
+
+```typescript
+{
+  access: {
+    public: true,
+    publicFields: ['title', 'slug', 'excerpt', 'publishedAt']
+  }
+}
+```
 
 ### `access.fieldVisibility`
 
-Campos que un rol del equipo no recibe de la API de la entidad.
+Fields that a team role does not receive from the entity's API.
 
-**Tipo:** `Array<{ roles: string[]; hideFields: string[] }> | undefined`
+**Type:** `Array<{ roles: string[]; hideFields: string[] }> | undefined`
 
-**Comportamiento:**
-- Los campos de `hideFields` no aparecen en las respuestas de listar, leer, crear y actualizar, ni por REST, ni por MCP ni por server actions (`GenericEntityService`)
-- Tampoco sirven para filtrar, ordenar, buscar ni pedir valores distintos (`distinct`): para ese rol se tratan como campos que no existen (`INVALID_FILTER`, `INVALID_SORT_FIELD`, `INVALID_SEARCH_FIELD`, `INVALID_FIELD`)
-- Solo aplica a pedidos autenticados con un rol en el equipo: un pedido público se rige por `access.publicFields`, y el bypass de administrador ve todos los campos. Si un campo está en `publicFields` y en `hideFields`, un pedido público lo recibe y un miembro con ese rol no
-- Los roles que no figuran ven todos los campos; sin la opción, no cambia nada
+**Behavior:**
+- The `hideFields` fields do not appear in the list, read, create and update responses, whether through REST, MCP or server actions (`GenericEntityService`)
+- They cannot be sent either: a `POST` or `PATCH` with a field hidden from the role answers `403 FIELD_MODIFICATION_DENIED` and writes nothing (the server actions throw the same message)
+- They are no use for filtering, sorting, searching or asking for distinct values (`distinct`) either: for that role they are treated as fields that do not exist (`INVALID_FILTER`, `INVALID_SORT_FIELD`, `INVALID_SEARCH_FIELD`, `INVALID_FIELD`)
+- It only applies to authenticated requests with a role in the team: a public request is governed by [`access.publicFields`](#accesspublicfields), and the administrator bypass sees every field. If a field is in `publicFields` and in `hideFields`, a public request receives it and a member with that role does not
+- Roles that are not listed see every field; without the option, nothing changes
 
 ```typescript
 {
@@ -309,22 +363,22 @@ Campos que un rol del equipo no recibe de la API de la entidad.
 }
 ```
 
-En las server actions, un `list` sin equipo aplica esto para todos los roles que el usuario tiene en cualquier equipo, y recorta cada fila con el rol que tiene en el equipo de esa fila.
+In the server actions, a `list` without a team applies this for every role the user has in any team, and trims each row with the role they have in that row's team.
 
-Límite: un valor adivinado en un campo oculto con restricción única puede delatar su existencia por el conflicto que devuelve crear o actualizar.
+Limit: a guessed value in a hidden field with a unique constraint can reveal that it exists through the conflict that creating or updating returns.
 
-No cubre los datos que otras partes agregan a la respuesta, como los hijos pedidos con `child` y los metadatos.
+It does not cover the data other parts add to the response, such as the children requested with `child` and the metadata.
 
 ### `access.ownershipFilter.fieldGuards`
 
-Campos que un rol del equipo no puede enviar al **crear** (`POST`) ni al **actualizar** (`PATCH`) un registro.
+Fields that a team role cannot send when **creating** (`POST`) or **updating** (`PATCH`) a record.
 
-**Tipo:** `Array<{ roles: string[]; denyFields: string[] }> | undefined`
+**Type:** `Array<{ roles: string[]; denyFields: string[] }> | undefined`
 
-**Comportamiento:**
-- Si el cuerpo trae alguno de los `denyFields` para ese rol, la API responde `403 FIELD_MODIFICATION_DENIED` y no escribe nada (las server actions lanzan el mismo mensaje)
-- Rige igual para sesión y para API key, según el rol real del usuario en el equipo
-- Se declara dentro de `ownershipFilter`, pero se evalúa aunque el rol no esté en `ownershipFilter.roles`
+**Behavior:**
+- If the body carries any of the `denyFields` for that role, the API answers `403 FIELD_MODIFICATION_DENIED` and writes nothing (the server actions throw the same message)
+- It applies the same to a session and to an API key, according to the user's real role in the team
+- It is declared inside `ownershipFilter`, but it is evaluated even if the role is not in `ownershipFilter.roles`
 
 ```typescript
 {
@@ -340,14 +394,14 @@ Campos que un rol del equipo no puede enviar al **crear** (`POST`) ni al **actua
 
 ### `access.basePath`
 
-Define la URL base para entidades públicas con Page Builder habilitado.
+Defines the base URL for public entities with the Page Builder enabled.
 
-**Tipo:** `string | undefined`
+**Type:** `string | undefined`
 
-**Comportamiento:**
-- Solo aplica a entidades con `builder.enabled: true`
-- El sistema usa **longest-match-first** para resolver URLs
-- URLs públicas se generan como `{basePath}/{slug}`
+**Behavior:**
+- It only applies to entities with `builder.enabled: true`
+- The system uses **longest-match-first** to resolve URLs
+- Public URLs are generated as `{basePath}/{slug}`
 
 ```typescript
 // Pages - renders at /[slug]
@@ -375,12 +429,12 @@ Define la URL base para entidades públicas con Page Builder habilitado.
 }
 ```
 
-**Reglas:**
-- Debe empezar con `/`
-- Solo aplica a entidades builder-enabled
-- Paths más largos tienen prioridad (longest-match-first)
+**Rules:**
+- It must start with `/`
+- It only applies to builder-enabled entities
+- Longer paths take priority (longest-match-first)
 
-**Resolución de URLs:**
+**URL resolution:**
 
 | Entity | basePath | Public URLs |
 |--------|----------|-------------|
@@ -390,31 +444,32 @@ Define la URL base para entidades públicas con Page Builder habilitado.
 
 **Archive Pages:**
 
-Cuando la URL coincide exactamente con el basePath (ej: `/blog`), se muestra una página de archivo con todos los items publicados. Requiere `ui.public.hasArchivePage: true`.
+When the URL matches the basePath exactly (e.g. `/blog`), an archive page with all the published items is shown. It requires `ui.public.hasArchivePage: true`.
 
 ---
 
-## 3. Características de UI/UX
+## 3. UI/UX Features
 
 ### `ui` (required)
 
-Controla cómo se muestra y comporta en la interfaz.
+Controls how the entity is shown and behaves in the interface.
 
-**Tipo:** `{ dashboard: {...}; public: {...}; features: {...} }`
+**Type:** `{ dashboard: {...}; public: {...}; features: {...} }`
 
 ### `ui.dashboard`
 
-Configuración para el área del dashboard.
+Configuration for the dashboard area.
 
-**Tipo:** `{ showInMenu: boolean; showInTopbar: boolean; filters?: EntityFilterConfig[] }`
+**Type:** `{ showInMenu: boolean; showInTopbar: boolean; filters?: EntityFilterConfig[]; pageSize?: number }`
 
 ```typescript
 {
   ui: {
     dashboard: {
-      showInMenu: true,      // Aparece en menú lateral
-      showInTopbar: true,    // Aparece en quick-create dropdown
-      filters: [             // Filtros en lista (opcional)
+      showInMenu: true,      // Appears in the sidebar menu
+      showInTopbar: true,    // Appears in the quick-create dropdown
+      pageSize: 25,          // Rows per page in the list (optional, 10 by default, at most 100)
+      filters: [             // List filters (optional)
         { field: 'status', type: 'multiSelect' },
         { field: 'priority', type: 'multiSelect' }
       ]
@@ -424,29 +479,35 @@ Configuración para el área del dashboard.
 ```
 
 **`showInMenu`:**
-- `true`: Item visible en navegación principal
-- `false`: Sin entrada en menú (útil para entidades internas)
+- `true`: item visible in the main navigation
+- `false`: no menu entry (useful for internal entities)
 
 **`showInTopbar`:**
-- `true`: Botón rápido de creación en el header
-- `false`: Sin quick-create
+- `true`: quick create button in the header
+- `false`: no quick-create
 
-**`filters`:** (opcional)
-- Array de configuraciones de filtro para la vista de lista
-- Los filtros se sincronizan automáticamente con la URL (compartible, back/forward funciona)
-- Las opciones se derivan automáticamente de `field.options`
-- Requiere `ui.features.filterable: true` para activarse
+**`pageSize`:** (optional)
+- Rows the dashboard list asks for per page (10 by default, between 1 and 100). The list asks the server for one page at a time, with search, filters and sorting applied on the server
+- Columns with `api.sortable: true` sort when you click their header
+
+**`filters`:** (optional)
+- Array of filter configurations for the list view
+- Filters sync with the URL automatically (shareable, back/forward works)
+- The options are derived automatically from `field.options`
+- It requires `ui.features.filterable: true` to be active
 
 **EntityFilterConfig:**
 
-| Propiedad | Tipo | Requerido | Descripción |
+| Property | Type | Required | Description |
 |-----------|------|-----------|-------------|
-| `field` | string | ✅ | Nombre del campo (debe existir en fields[] y tener options) |
-| `type` | 'multiSelect' \| 'singleSelect' | ✅ | Tipo de UI del filtro |
-| `label` | string | ❌ | Label personalizado (default: field.display.label) |
-| `urlParam` | string | ❌ | Parámetro URL personalizado (default: field.name) |
+| `field` | string | ✅ | Field name (must exist in fields[] and have options) |
+| `type` | 'multiSelect' \| 'singleSelect' | ✅ | Filter UI type |
+| `label` | string | ❌ | Custom label (default: field.display.label) |
+| `urlParam` | string | ❌ | Custom URL parameter (default: field.name) |
 
-**Ejemplo con filtros:**
+The type also accepts `'dateRange'` and `'numberRange'`, but the list does not apply them yet: use `multiSelect` or `singleSelect`.
+
+**Example with filters:**
 
 ```typescript
 {
@@ -456,54 +517,54 @@ Configuración para el área del dashboard.
       showInTopbar: true,
       filters: [
         { field: 'status', type: 'multiSelect' },
-        { field: 'priority', type: 'multiSelect', label: 'Prioridad' },
+        { field: 'priority', type: 'multiSelect', label: 'Priority' },
         { field: 'categoryId', type: 'multiSelect', label: 'Category' }
       ]
     },
     features: {
-      filterable: true  // ⚠️ Requerido para activar filtros
+      filterable: true  // ⚠️ Required to activate filters
     }
   }
 }
 ```
 
-**URL resultante:** `/dashboard/tasks?status=todo,in-progress&priority=high`
+**Resulting URL:** `/dashboard/tasks?status=todo,in-progress&priority=high`
 
 ### `ui.public`
 
-Configuración para páginas públicas.
+Configuration for public pages.
 
-**Tipo:** `{ hasArchivePage: boolean; hasSinglePage: boolean }`
+**Type:** `{ hasArchivePage: boolean; hasSinglePage: boolean }`
 
 ```typescript
 {
   ui: {
     public: {
-      hasArchivePage: true,   // Página /blog/posts
-      hasSinglePage: true     // Página /blog/posts/[slug]
+      hasArchivePage: true,   // /blog/posts page
+      hasSinglePage: true     // /blog/posts/[slug] page
     }
   }
 }
 ```
 
 **`hasArchivePage`:**
-- `true`: Genera listado público
-- `false`: Sin página de listado
+- `true`: generates a public list
+- `false`: no list page
 
 **`hasSinglePage`:**
-- `true`: Genera página de detalle público
-- `false`: Sin página de detalle
+- `true`: generates a public detail page
+- `false`: no detail page
 
-**Casos de uso:**
-- Blog posts: Ambas `true`
-- Tasks privadas: Ambas `false`
+**Use cases:**
+- Blog posts: both `true`
+- Private tasks: both `false`
 - Portfolio projects: `hasArchivePage: true`, `hasSinglePage: true`
 
 ### `ui.features`
 
-Features funcionales de la entidad.
+Functional features of the entity.
 
-**Tipo:**
+**Type:**
 ```typescript
 {
   searchable: boolean
@@ -518,46 +579,44 @@ Features funcionales de la entidad.
 {
   ui: {
     features: {
-      searchable: true,       // Incluida en búsqueda global
-      sortable: true,         // Permite ordenar en tablas
-      filterable: true,       // Permite filtrar en tablas
-      bulkOperations: true,   // Operaciones en lote (delete múltiple, etc.)
-      importExport: false     // Import/Export CSV
+      searchable: true,       // Included in global search
+      sortable: true,         // Not read: columns sort by api.sortable
+      filterable: true,       // Filters show when ui.dashboard.filters is set
+      bulkOperations: true,   // Row selection and bulk delete
+      importExport: false     // Not read by core: there is no CSV import/export
     }
   }
 }
 ```
 
 **`searchable`:**
-- Incluye la entidad en la búsqueda global del dashboard
-- Busca en campos con `api.searchable: true`
+- Includes the entity in the dashboard's global search
+- Searches the fields with `api.searchable: true`
 
 **`sortable`:**
-- Habilita ordenamiento en listas
-- Funciona con campos `api.sortable: true`
+- No code reads it. A column sorts when its field has `api.sortable: true`
+- Keep it `true` for an entity that has sortable fields, so the file says what the list does
 
 **`filterable`:**
-- Habilita filtros en listas
-- Genera filtros automáticos por tipo de campo
+- Switches the list's filters on, but they only appear when `ui.dashboard.filters` has at least one entry (`EntityListWrapper` asks for both)
+- It does not generate filters from the field types: you list each one in `ui.dashboard.filters`
 
 **`bulkOperations`:**
-- Checkbox de selección múltiple
-- Acciones en lote (eliminar, exportar, etc.)
+- Shows the row-selection checkboxes and the bulk delete action of the list
 
 **`importExport`:**
-- Botones de import/export CSV
-- Mapeo automático de campos
+- Required by the type, but no code in core reads it: there are no CSV import/export buttons. Set it to `false`
 
 ---
 
-## 4. Sistema de Permisos
+## 4. Permissions System
 
-> **Importante:** Los permisos de entidades se definen **exclusivamente** en `permissions.config.ts`. Definir permisos directamente en `entity.config.ts` ya **no está soportado**.
+> **Important:** entity permissions are defined **exclusively** in `permissions.config.ts`. Defining permissions directly in `entity.config.ts` is **no longer supported**.
 
-**Ubicación:** `config/permissions.config.ts`
+**Location:** `config/permissions.config.ts`
 
 ```typescript
-// permissions.config.ts - ÚNICO LUGAR PARA DEFINIR PERMISOS
+// permissions.config.ts - THE ONLY PLACE TO DEFINE PERMISSIONS
 export const PERMISSIONS_CONFIG_OVERRIDES: ThemePermissionsConfig = {
   entities: {
     tasks: [
@@ -571,27 +630,27 @@ export const PERMISSIONS_CONFIG_OVERRIDES: ThemePermissionsConfig = {
 }
 ```
 
-**Roles de equipo disponibles:**
+**Available team roles:**
 
-| Rol | Nivel | Descripción |
+| Role | Level | Description |
 |-----|-------|-------------|
-| `owner` | 100 | Dueño del equipo, control total |
-| `admin` | 50 | Administrador, mayoría de permisos |
-| `member` | 10 | Miembro estándar |
-| `viewer` | 1 | Solo lectura |
-| `editor`* | Custom | Rol personalizado por tema |
+| `owner` | 100 | Team owner, full control |
+| `admin` | 50 | Administrator, most permissions |
+| `member` | 10 | Standard member |
+| `viewer` | 1 | Read only |
+| `editor`* | Custom | Custom role defined by the project |
 
-*Los roles personalizados se definen en `permissions.config.ts → roles`
+*Custom roles are defined in `permissions.config.ts → roles`
 
-**Validación:**
-- Aplicada automáticamente en APIs via `canPerformAction()`
-- Verificada en componentes UI via `usePermission()`
-- Integrada con RLS en base de datos
+**Validation:**
+- Applied automatically in the entity APIs through `checkPermission()`
+- Checked in UI components through `usePermission()`
+- Integrated with RLS in the database
 
-**Ejemplos por escenario:**
+**Examples by scenario:**
 
 ```typescript
-// Entidad privada (cada usuario ve solo sus registros)
+// Private entity (each user sees only their own records)
 entities: {
   tasks: [
     { action: 'create', roles: ['owner', 'admin', 'member'] },
@@ -601,7 +660,7 @@ entities: {
   ],
 }
 
-// Entidad compartida con acceso diferenciado
+// Shared entity with differentiated access
 entities: {
   projects: [
     { action: 'create', roles: ['owner', 'admin'] },
@@ -611,7 +670,7 @@ entities: {
   ],
 }
 
-// Entidad solo admin
+// Admin-only entity
 entities: {
   settings: [
     { action: 'read', roles: ['owner', 'admin'] },
@@ -620,17 +679,19 @@ entities: {
 }
 ```
 
-Ver **[Permissions](./09-permissions.md)** para documentación completa del sistema de permisos
+The examples above leave out `list` for brevity; an entity that shows a list screen needs it too (see [Quick Start, Step 9](./02-quick-start.md#step-9-give-the-roles-their-permissions)).
+
+See **[Permissions](./09-permissions.md)** for the complete documentation of the permissions system
 
 ---
 
-## 5. Internacionalización
+## 5. Internationalization
 
-### `i18n` (required)
+### `i18n` (optional, recommended)
 
-Configuración de traducciones multiidioma.
+Multi-language translation configuration. Without it the entity shows the texts of its config (`names`, `display.label`, ...).
 
-**Tipo:**
+**Type:**
 ```typescript
 {
   fallbackLocale: SupportedLocale
@@ -653,19 +714,19 @@ Configuración de traducciones multiidioma.
 ```
 
 **`fallbackLocale`:**
-- Idioma por defecto si la traducción no existe
-- Usualmente `'en'`
+- Default language if the translation does not exist
+- Usually `'en'`
 
 **`loaders`:**
-- Funciones dinámicas que cargan archivos JSON
-- Lazy loading para performance
-- Un loader por idioma soportado
+- Dynamic functions that load JSON files
+- Lazy loading for performance
+- One loader per supported language
 
-**Estructura de archivos de traducción:**
+**Structure of the translation files:**
 
-El catálogo de la entidad (`messages/<locale>.json`) se carga bajo el namespace `{slug}`. El dashboard lee de ahí el
-nombre de la entidad y los textos de cada campo (lista, formulario, detalle, filtros, navegación, búsqueda y creación
-rápida):
+The entity's catalog (`messages/<locale>.json`) is loaded under the `{slug}` namespace. The dashboard reads from it the
+name of the entity and the texts of each field (list, form, detail, filters, navigation, search and quick
+create):
 
 ```json
 {
@@ -687,44 +748,46 @@ rápida):
       }
     }
   },
-  "actions": { "...": "textos propios de la entidad" }
+  "actions": { "...": "texts of the entity itself" }
 }
 ```
 
-| Clave | Reemplaza en el config |
+(This is a Spanish catalog, `messages/es.json`: its values are Spanish on purpose.)
+
+| Key | Replaces in the config |
 |-------|------------------------|
 | `entity.singular`, `entity.plural` | `names.singular`, `names.plural` |
-| `fields.<campo>.label` | `display.label` (un `display.labelKey` declarado gana) |
-| `fields.<campo>.placeholder` | `display.placeholder` |
-| `fields.<campo>.description` | `display.description` |
-| `fields.<campo>.options.<valor>` | el `label` de la opción con ese `value` |
+| `fields.<field>.label` | `display.label` (a declared `display.labelKey` wins) |
+| `fields.<field>.placeholder` | `display.placeholder` |
+| `fields.<field>.description` | `display.description` |
+| `fields.<field>.options.<value>` | the `label` of the option with that `value` |
 
-**El config es la fuente y el respaldo:** si al catálogo del idioma activo le falta una clave, se muestra el texto del
-config, sin errores ni claves crudas. Una entidad sin catálogo se ve igual que antes. El singular sigue la convención del
-config: en minúscula, porque aparece dentro de frases ("Agregar tarea"); en alemán va con mayúscula, como todo
-sustantivo, y así se muestra también dentro de frases.
+**The config is the source and the fallback:** if the active language's catalog lacks a key, the config's text is
+shown, with no errors or raw keys. An entity without a catalog looks the same as before. The singular follows the config's
+convention: lower case, because it appears inside sentences ("Add task"); in German it is capitalized, like every
+noun, and it is shown that way inside sentences too.
 
-El título de la página de detalle y de edición es el del registro: su `title` o `name`, si no el primer campo de texto
-de la lista, y el nombre de la entidad solo cuando el registro no tiene ninguno.
+The title of the detail and edit pages is the record's own: its `title` or `name`, otherwise the first text field
+of the list, and the entity's name only when the record has none.
 
-En código, `localizeEntityConfig(config, t)` (`@nextsparkjs/core/lib/entities/entity-text`) devuelve el config con esos
-textos en el idioma de `t`, un traductor de la raíz del catálogo (`useTranslations()` o `getTranslations()`); en un
-componente cliente, `useLocalizedEntityConfig(config)` (`@nextsparkjs/core/hooks/useEntityText`). `useEntityConfig`,
-`useEnabledEntities` y la navegación del dashboard ya lo aplican.
+In code, `localizeEntityConfig(config, t)` (`@nextsparkjs/core/lib/entities/entity-text`) returns the config with those
+texts in the language of `t`, a translator rooted at the catalog (`useTranslations()` or `getTranslations()`); in a client
+component, `useLocalizedEntityConfig(config)` (`@nextsparkjs/core/hooks/useEntityText`). `useEntityConfig`,
+`useEnabledEntities` and the dashboard navigation already apply it.
 
 ---
 
-## 6. Campos (Fields)
+## 6. Fields
 
 ### `fields` (required)
 
-Array de definiciones de campos de la entidad.
+Array of the entity's field definitions.
 
-**Tipo:** `EntityField[]`
+**Type:** `EntityField[]`
 
-> **⚠️ System Fields**: Los campos `id`, `createdAt`, `updatedAt`, `userId` y `teamId` son **implícitos** y NO deben declararse en este array. El sistema los maneja automáticamente. Ver [System Fields](./04-field-types.md#system-fields-implicit) para más detalles.
+> **⚠️ System Fields**: the `id`, `createdAt`, `updatedAt`, `userId` and `teamId` fields are **implicit** and must NOT be declared in this array. The system handles them automatically. See [System Fields](./04-field-types.md#system-fields-implicit) for details.
 
-Ver [Field Types](./04-field-types.md) para documentación completa de tipos de campos.
+See [Field Types](./04-field-types.md) for the complete documentation of field types.
 
 ```typescript
 {
@@ -749,36 +812,36 @@ Ver [Field Types](./04-field-types.md) para documentación completa de tipos de 
         readOnly: false
       }
     }
-    // ... más campos
+    // ... more fields
   ]
 }
 ```
 
-**Propiedades de EntityField:**
+**EntityField properties:**
 
-| Propiedad | Tipo | Requerido | Descripción |
+| Property | Type | Required | Description |
 |-----------|------|-----------|-------------|
-| `name` | string | ✅ | Nombre del campo (columna en BD) |
-| `type` | EntityFieldType | ✅ | Tipo de dato |
-| `required` | boolean | ✅ | Campo obligatorio |
-| `defaultValue` | any | ❌ | Valor por defecto |
-| `validation` | ZodSchema | ❌ | Schema de validación Zod |
-| `display` | FieldDisplay | ✅ | Configuración de UI |
-| `api` | FieldAPI | ✅ | Configuración de API |
-| `options` | FieldOption[] | ❌ | Opciones (para select/multiselect) |
-| `relation` | RelationConfig | ❌ | Configuración de relación |
+| `name` | string | ✅ | Field name (database column) |
+| `type` | EntityFieldType | ✅ | Data type |
+| `required` | boolean | ✅ | Mandatory field |
+| `defaultValue` | any | ❌ | Default value |
+| `validation` | ZodSchema | ❌ | Zod validation schema |
+| `display` | FieldDisplay | ✅ | UI configuration |
+| `api` | FieldAPI | ✅ | API configuration |
+| `options` | FieldOption[] | ❌ | Options (for select/multiselect) |
+| `relation` | RelationConfig | ❌ | Relation configuration |
 
 ---
 
-## 7. Propiedades Opcionales
+## 7. Optional Properties
 
 ### `childEntities`
 
-Configuración de entidades hijas.
+Child entity configuration.
 
-**Tipo:** `ChildEntityConfig | undefined`
+**Type:** `ChildEntityConfig | undefined`
 
-Ver [Child Entities](./06-child-entities.md) para documentación completa.
+See [Child Entities](./06-child-entities.md) for the complete documentation.
 
 ```typescript
 {
@@ -796,87 +859,88 @@ Ver [Child Entities](./06-child-entities.md) para documentación completa.
 
 ### `idStrategy`
 
-Estrategia de generación de IDs.
+ID generation strategy.
 
-**Tipo:** `{ type: 'uuid' | 'serial'; autoGenerate?: boolean } | undefined`
+**Type:** `{ type: 'uuid' | 'serial'; autoGenerate?: boolean } | undefined`
 
 ```typescript
 {
   idStrategy: {
-    type: 'uuid',           // UUID (default) o serial
-    autoGenerate: true      // Auto-generar (default: true)
+    type: 'uuid',           // UUID (default) or serial
+    autoGenerate: true      // Auto-generate (default: true)
   }
 }
 ```
 
-**Opciones:**
-- `uuid`: UUID v4 aleatorio (recomendado)
-- `serial`: Integer auto-incrementado
+**Options:**
+- `uuid`: random UUID v4 (recommended)
+- `serial`: auto-incrementing integer
 
-**Casos de uso:**
-- `uuid`: Para datos distribuidos, APIs públicas, seguridad
-- `serial`: Para IDs secuenciales legibles (ej: Order #1234)
+**Use cases:**
+- `uuid`: for distributed data, public APIs, security
+- `serial`: for readable sequential IDs (e.g. Order #1234)
 
 ### `isCore`
 
-Indica si es una entidad del sistema core.
+Marks a core system entity.
 
-**Tipo:** `boolean | undefined`
+**Type:** `boolean | undefined`
 
 ```typescript
 {
-  isCore: true  // Entidad fundamental del sistema
+  isCore: true  // Fundamental system entity
 }
 ```
 
-**Efecto:**
-- Las entidades core no pueden ser sobrescritas por el proyecto ni por plugins
-- Proteción contra modificaciones accidentales
+**Effect:**
+- None at runtime: no code reads `isCore`; it only labels the entity
+- A project can still override a core entity (`patterns`, for example) by declaring one with the same slug. What the build refuses is a *new* entity named like a core API namespace (`cron`, `auth`, `billing`)
 
 ### `source`
 
-Origen de la entidad.
+Origin of the entity.
 
-**Tipo:** `'core' | 'theme' | 'plugin' | undefined`
+**Type:** `'core' | 'project' | 'theme' | 'plugin' | undefined`
 
 ```typescript
 {
-  source: 'theme'  // Definida en el tema actual
+  source: 'project'  // Defined in this project
 }
 ```
 
-**Valores:**
-- `core`: Sistema base
-- `theme`: Tema activo
-- `plugin`: Plugin específico
+**Values:**
+- `core`: the base system
+- `project`: the project itself
+- `theme`: the active theme
+- `plugin`: a specific plugin
 
 ---
 
-## Derivaciones Automáticas del Slug
+## Automatic Slug Derivations
 
-El sistema deriva automáticamente varios nombres a partir del `slug`:
+The system automatically derives several names from the `slug`:
 
 ```typescript
 slug: 'tasks'
 
-// Deriva:
+// Derives:
 // ↓
 tableName: 'tasks'
 metaTableName: 'tasks_metas'
 apiPath: '/api/v1/tasks'
 i18nNamespace: 'tasks'
-foreignKey: 'entityId' (genérico para todas las entidades en metadata)
+foreignKey: 'entityId' (generic for every entity in metadata)
 ```
 
-**No necesitas configurar:**
-- Nombres de tablas
-- Rutas de API
-- Namespaces de traducción
-- Foreign keys en metadata
+**You do not need to configure:**
+- Table names
+- API routes
+- Translation namespaces
+- Foreign keys in metadata
 
 ---
 
-## Ejemplo Completo Comentado
+## Complete Commented Example
 
 ```typescript
 import { CheckSquare } from 'lucide-react'
@@ -884,48 +948,48 @@ import type { EntityConfig } from '@nextsparkjs/core/lib/entities/types'
 import { taskFields } from './tasks.fields'
 
 export const taskEntityConfig: EntityConfig = {
-  // 1. IDENTIFICACIÓN BÁSICA
-  slug: 'tasks',           // → Deriva tableName, apiPath, etc.
-  enabled: true,           // Entidad activa
+  // 1. BASIC IDENTIFICATION
+  slug: 'tasks',           // → Derives tableName, apiPath, etc.
+  enabled: true,           // Active entity
   names: {
     singular: 'task',      // UI singular
     plural: 'Tasks'        // UI plural
   },
-  icon: CheckSquare,       // Icono Lucide
+  icon: CheckSquare,       // Lucide icon
 
-  // 2. CONTROL DE ACCESO
+  // 2. ACCESS CONTROL
   access: {
-    public: false,         // Solo autenticados
-    api: true,             // API externa disponible
-    metadata: true,        // Soporta metadata
-    shared: false          // Cada usuario ve sus tareas
+    public: false,         // Authenticated only
+    api: true,             // External API available
+    metadata: true,        // Supports metadata
+    shared: false          // Each user sees their own tasks
   },
 
   // 3. UI/UX
   ui: {
     dashboard: {
-      showInMenu: true,    // En menú lateral
+      showInMenu: true,    // In the sidebar menu
       showInTopbar: true,  // Quick-create
-      filters: [           // Filtros URL-sincronizados
+      filters: [           // URL-synced filters
         { field: 'status', type: 'multiSelect' },
         { field: 'priority', type: 'multiSelect' }
       ]
     },
     public: {
-      hasArchivePage: false,  // Sin listado público
-      hasSinglePage: false    // Sin detalle público
+      hasArchivePage: false,  // No public list
+      hasSinglePage: false    // No public detail
     },
     features: {
-      searchable: true,    // En búsqueda global
-      sortable: true,      // Permite ordenar
-      filterable: true,    // Permite filtrar (⚠️ requerido para ui.dashboard.filters)
-      bulkOperations: true, // Operaciones lote
-      importExport: false  // Sin import/export
+      searchable: true,    // In global search
+      sortable: true,      // Sorting allowed
+      filterable: true,    // Filtering allowed (⚠️ required for ui.dashboard.filters)
+      bulkOperations: true, // Bulk operations
+      importExport: false  // Not read by core
     }
   },
 
-  // 4. PERMISOS (definidos centralmente)
-  // Los permisos de esta entidad se definen en:
+  // 4. PERMISSIONS (defined centrally)
+  // This entity's permissions are defined in:
   // config/permissions.config.ts → entities.tasks
 
   // 5. I18N
@@ -937,10 +1001,10 @@ export const taskEntityConfig: EntityConfig = {
     }
   },
 
-  // CAMPOS (importados)
+  // FIELDS (imported)
   fields: taskFields,
 
-  // OPCIONALES
+  // OPTIONAL
   idStrategy: {
     type: 'uuid',
     autoGenerate: true
@@ -951,9 +1015,9 @@ export const taskEntityConfig: EntityConfig = {
 
 ---
 
-## Quick Reference: Propiedades por Caso de Uso
+## Quick Reference: Properties by Use Case
 
-### Entidad Privada (ej: Tasks personales)
+### Private Entity (e.g. personal Tasks)
 
 ```typescript
 // entity.config.ts
@@ -964,7 +1028,7 @@ export const taskEntityConfig: EntityConfig = {
 // permissions.config.ts → entities.tasks
 ```
 
-### Entidad Compartida (ej: Team Wiki)
+### Shared Entity (e.g. Team Wiki)
 
 ```typescript
 // entity.config.ts
@@ -972,10 +1036,10 @@ export const taskEntityConfig: EntityConfig = {
   access: { public: false, shared: true },
   ui: { public: { hasArchivePage: false, hasSinglePage: false } },
 }
-// permissions.config.ts → entities.wiki con roles: ['owner', 'admin', 'member', 'viewer']
+// permissions.config.ts → entities.wiki with roles: ['owner', 'admin', 'member', 'viewer']
 ```
 
-### Entidad Pública (ej: Blog Posts)
+### Public Entity (e.g. Blog Posts)
 
 ```typescript
 // entity.config.ts
@@ -986,7 +1050,7 @@ export const taskEntityConfig: EntityConfig = {
 // permissions.config.ts → entities.posts
 ```
 
-### Entidad Solo Admin (ej: System Settings)
+### Admin-Only Entity (e.g. System Settings)
 
 ```typescript
 // entity.config.ts
@@ -994,18 +1058,18 @@ export const taskEntityConfig: EntityConfig = {
   access: { public: false, shared: true },
   ui: { dashboard: { showInMenu: false }, public: { ... } },
 }
-// permissions.config.ts → entities.settings con roles: ['owner', 'admin'] solo
+// permissions.config.ts → entities.settings with roles: ['owner', 'admin'] only
 ```
 
 ---
 
-## Próximos Pasos
+## Next Steps
 
-1. **[Field Types](./04-field-types.md)** - Tipos de campo disponibles
-2. **[Relationships](./05-relationships.md)** - Conectar entidades
-3. **[Child Entities](./06-child-entities.md)** - Relaciones padre-hijo
-4. **[Permissions](./09-permissions.md)** - Sistema de permisos en detalle
+1. **[Field Types](./04-field-types.md)** - Available field types
+2. **[Relationships](./05-relationships.md)** - Connect entities
+3. **[Child Entities](./06-child-entities.md)** - Parent-child relationships
+4. **[Permissions](./09-permissions.md)** - The permissions system in detail
 
 ---
 
-> 💡 **Tip**: Usa la configuración de `tasks` en `entities/tasks/tasks.config.ts` como referencia para ver una implementación completa.
+> 💡 **Tip**: use the `tasks` configuration in `entities/tasks/tasks.config.ts` as a reference for a complete implementation.

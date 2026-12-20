@@ -259,8 +259,6 @@
     "subtitle": "System Panel",
     "expand": "Expand sidebar",
     "collapse": "Collapse sidebar",
-    "comingSoonTitle": "{title} (Coming Soon)",
-    "soon": "Soon",
     "plugins": "Plugins",
     "items": {
       "dashboard": {
@@ -286,14 +284,6 @@
       "subscriptions": {
         "title": "Subscriptions",
         "description": "Billing and subscription management"
-      },
-      "analytics": {
-        "title": "Analytics",
-        "description": "Platform statistics"
-      },
-      "config": {
-        "title": "System Config",
-        "description": "Application settings"
       }
     },
     "exit": {
@@ -380,10 +370,68 @@
         "delete": "Can permanently delete media files"
       }
     },
+    "corePermissionLabels": {
+      "teams": {
+        "invite": "Invite members",
+        "remove_member": "Remove members",
+        "change_roles": "Change roles",
+        "settings": "Team settings",
+        "delete": "Delete team"
+      },
+      "settings": {
+        "billing": "Billing",
+        "api_keys": "API Keys",
+        "integrations": "Integrations"
+      },
+      "media": {
+        "read": "View Media",
+        "upload": "Upload Media",
+        "update": "Edit Media",
+        "delete": "Delete Media"
+      }
+    },
     "coreCategories": {
       "Team": "Team",
       "Settings": "Settings",
       "Media": "Media"
+    },
+    "entityActions": {
+      "create": {
+        "label": "Create {entity}",
+        "description": "Can create {entity}"
+      },
+      "read": {
+        "label": "View {entity}",
+        "description": "Can view {entity}"
+      },
+      "list": {
+        "label": "List {entity}",
+        "description": "Can see the list of {entity}"
+      },
+      "update": {
+        "label": "Edit {entity}",
+        "description": "Can edit {entity}"
+      },
+      "delete": {
+        "label": "Delete {entity}",
+        "description": "Can delete {entity}"
+      },
+      "publish": {
+        "label": "Publish {entity}",
+        "description": "Can publish {entity}"
+      },
+      "unpublish": {
+        "label": "Unpublish {entity}",
+        "description": "Can unpublish {entity}"
+      },
+      "assign": {
+        "label": "Assign {entity}",
+        "description": "Can assign {entity} to team members"
+      }
+    },
+    "generatedCategories": {
+      "Teams": "Teams",
+      "Features": "Features"
     }
   },
   "planMatrix": {

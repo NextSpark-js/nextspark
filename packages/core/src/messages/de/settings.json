@@ -6,8 +6,6 @@
     "description": "Verwenden Sie das Menü links, um zwischen den verschiedenen Einstellungsbereichen Ihres Kontos zu navigieren.",
     "profileDescription": "Verwalten Sie Ihre persönlichen Informationen, Name, E-Mail und grundlegende Präferenzen.",
     "passwordDescription": "Ändern Sie Ihr aktuelles Passwort in ein neues und sichereres.",
-    "securityDescription": "Konfigurieren Sie die Zwei-Faktor-Authentifizierung und überprüfen Sie Ihre aktiven Sitzungen.",
-    "notificationsDescription": "Passen Sie an, wie und wann Sie E-Mail- und Push-Benachrichtigungen erhalten.",
     "billingDescription": "Verwalten Sie Ihr Abonnement, Zahlungsmethoden und Rechnungen.",
     "api-keysDescription": "Verwalten Sie API-Schlüssel für externe Integration und Zugriffskontrolle.",
     "teamsDescription": "Verwalten Sie Ihre Teams, Mitglieder und Einladungen.",
@@ -20,7 +18,6 @@
     "profile": "Profil",
     "password": "Passwort",
     "security": "Sicherheit",
-    "notifications": "Benachrichtigungen",
     "billing": "Abrechnung",
     "api-keys": "API-Schlüssel",
     "teams": "Teams",
@@ -144,169 +141,19 @@
   "security": {
     "title": "Sicherheit",
     "description": "Verwalten Sie die Sicherheitseinstellungen Ihres Kontos.",
-    "main": {
-      "title": "Sicherheitseinstellungen",
-      "description": "Verwalten Sie die Zwei-Faktor-Authentifizierung und Sicherheitswarnungen Ihres Kontos."
-    },
-    "twoFactor": {
-      "title": "Zwei-Faktor-Authentifizierung (2FA)",
-      "description": "Fügen Sie Ihrem Konto eine zusätzliche Sicherheitsebene hinzu",
-      "enabled": "Aktiviert",
-      "disabled": "Deaktiviert",
-      "enabledStatus": "Ihr Konto ist mit 2FA geschützt",
-      "disabledStatus": "Wir empfehlen, 2FA für mehr Sicherheit zu aktivieren",
-      "active": "Aktiv",
-      "inactive": "Inaktiv",
-      "ariaEnabled": "Zwei-Faktor-Authentifizierung aktiviert",
-      "ariaDisabled": "Zwei-Faktor-Authentifizierung deaktiviert",
-      "recommendation": "Wir empfehlen, die Zwei-Faktor-Authentifizierung zu aktivieren, um Ihr Konto zu schützen.",
-      "configuredMethods": "Konfigurierte Methoden:",
-      "appAuthenticator": "App Authenticator",
-      "appDescription": "Google Authenticator, Authy",
-      "configured": "Konfiguriert"
-    },
     "alerts": {
       "title": "Sicherheitswarnungen",
       "loginTitle": "Anmeldewarnungen",
-      "loginDescription": "Wir benachrichtigen Sie per E-Mail über Anmeldungen von neuen Geräten oder Standorten",
       "ariaEnabled": "Anmeldewarnungen aktiviert",
       "ariaDisabled": "Anmeldewarnungen deaktiviert"
     },
-    "sessions": {
-      "title": "Aktive Sitzungen",
-      "description": "Überprüfen und verwalten Sie die Geräte, die Zugriff auf Ihr Konto haben.",
-      "current": "Aktuelle Sitzung",
-      "terminate": "Beenden",
-      "terminateDialog": {
-        "title": "Sitzung beenden",
-        "description": "Sind Sie sicher, dass Sie diese Sitzung beenden möchten? Das Gerät muss sich erneut anmelden.",
-        "cancel": "Abbrechen",
-        "confirm": "Sitzung beenden"
-      },
-      "terminateAriaLabel": "Sitzung für {device} beenden",
-      "sessionAriaLabel": "Sitzung {device} - {status}",
-      "currentSession": "Aktuelle Sitzung",
-      "activeSession": "Aktive Sitzung"
-    },
-    "loginHistory": {
-      "title": "Anmeldeverlauf",
-      "description": "Überprüfen Sie die letzten Anmeldeversuche bei Ihrem Konto.",
-      "successful": "Anmeldung erfolgreich",
-      "failed": "Anmeldung fehlgeschlagen",
-      "successBadge": "Erfolgreich",
-      "failBadge": "Fehlgeschlagen",
-      "viewComplete": "Vollständigen Verlauf anzeigen",
-      "attemptAriaLabel": "Anmeldeversuch {status} von {location}",
-      "viewHistoryAriaLabel": "Vollständigen Anmeldeverlauf anzeigen"
-    },
     "messages": {
-      "sessionTerminated": "Sitzung erfolgreich beendet",
-      "twoFactorEnabled": "2FA-Authentifizierung aktiviert",
-      "twoFactorDisabled": "2FA-Authentifizierung deaktiviert",
       "alertsEnabled": "Anmeldewarnungen aktiviert",
       "alertsDisabled": "Anmeldewarnungen deaktiviert",
       "saveSuccess": "Einstellungen gespeichert",
       "saveSuccessDescription": "Ihre Sicherheitseinstellungen wurden erfolgreich gespeichert.",
       "saveError": "Fehler beim Speichern",
       "saveErrorDescription": "Beim Speichern Ihrer Einstellungen ist ein Problem aufgetreten. Bitte versuchen Sie es erneut."
-    },
-    "buttons": {
-      "save": "Änderungen speichern",
-      "saving": "Speichern..."
-    }
-  },
-  "notifications": {
-    "title": "Benachrichtigungen",
-    "description": "Verwalten Sie Ihre E-Mail- und Push-Benachrichtigungspräferenzen.",
-    "main": {
-      "title": "Benachrichtigungseinstellungen",
-      "description": "Verwalten Sie, wie und wann Sie E-Mail- und Push-Benachrichtigungen erhalten."
-    },
-    "channels": {
-      "title": "Benachrichtigungskanäle",
-      "push": {
-        "title": "Push-Benachrichtigungen",
-        "description": "Echtzeit-Benachrichtigungen auf Ihrem Gerät",
-        "enabled": "Aktiviert",
-        "disabled": "Deaktiviert",
-        "ariaEnabled": "Push-Benachrichtigungen aktiviert",
-        "ariaDisabled": "Push-Benachrichtigungen deaktiviert"
-      },
-      "email": {
-        "title": "E-Mail-Benachrichtigungen",
-        "description": "An Ihre primäre E-Mail-Adresse gesendet",
-        "alwaysEnabled": "Immer aktiviert"
-      }
-    },
-    "categories": {
-      "security": {
-        "title": "Sicherheit und Konto",
-        "description": "Wichtige Warnungen zu Ihrem Konto"
-      },
-      "activity": {
-        "title": "Produktaktivität",
-        "description": "Updates zu Ihrer Aktivität"
-      },
-      "marketing": {
-        "title": "Marketing und Aktionen",
-        "description": "Neuigkeiten und Sonderangebote"
-      }
-    },
-    "types": {
-      "loginAlerts": {
-        "title": "Neue Anmeldungen",
-        "description": "Wir benachrichtigen Sie, wenn jemand von einem neuen Gerät zugreift"
-      },
-      "passwordChanges": {
-        "title": "Passwortänderungen",
-        "description": "Bestätigung, wenn Sie Ihr Passwort ändern"
-      },
-      "suspiciousActivity": {
-        "title": "Verdächtige Aktivität",
-        "description": "Warnungen bei unbefugten Zugriffsversuchen"
-      },
-      "mentions": {
-        "title": "Erwähnungen und Kommentare",
-        "description": "Wenn jemand Sie erwähnt oder Ihre Projekte kommentiert"
-      },
-      "projectUpdates": {
-        "title": "Projektaktualisierungen",
-        "description": "Wichtige Änderungen in Projekten, denen Sie folgen"
-      },
-      "teamInvites": {
-        "title": "Teameinladungen",
-        "description": "Wenn Sie eingeladen werden, einem Team beizutreten"
-      },
-      "newsletter": {
-        "title": "Wöchentlicher Newsletter",
-        "description": "Zusammenfassung neuer Funktionen und Tipps"
-      },
-      "promotions": {
-        "title": "Sonderangebote",
-        "description": "Exklusive Rabatte und Aktionen"
-      },
-      "featureAnnouncements": {
-        "title": "Neue Funktionen",
-        "description": "Ankündigungen über neue Produktfunktionen"
-      }
-    },
-    "labels": {
-      "required": "Erforderlich",
-      "email": "E-Mail",
-      "push": "Push",
-      "emailAriaLabel": "E-Mail-Benachrichtigungen für {title} {status}",
-      "pushAriaLabel": "Push-Benachrichtigungen für {title} {status}",
-      "enabled": "aktiviert",
-      "disabled": "deaktiviert"
-    },
-    "messages": {
-      "pushEnabled": "Push-Benachrichtigungen aktiviert",
-      "pushDisabled": "Push-Benachrichtigungen deaktiviert",
-      "notificationToggled": "{type}-Benachrichtigung für {notification} {status}",
-      "saveSuccess": "Einstellungen gespeichert",
-      "saveSuccessDescription": "Ihre Benachrichtigungspräferenzen wurden erfolgreich gespeichert.",
-      "saveError": "Fehler beim Speichern",
-      "saveErrorDescription": "Beim Speichern Ihrer Präferenzen ist ein Problem aufgetreten. Bitte versuchen Sie es erneut."
     },
     "buttons": {
       "save": "Änderungen speichern",
@@ -439,10 +286,18 @@
       "expired": "Abgelaufen"
     },
     "menu": {
+      "openMenu": "Aktionen für {name}",
       "viewDetails": "Details anzeigen",
       "deactivate": "Deaktivieren",
       "activate": "Aktivieren",
       "revoke": "Widerrufen"
+    },
+    "copyPrefix": "Präfix von {name} kopieren",
+    "revokeDialog": {
+      "title": "„{name}“ widerrufen?",
+      "description": "Alles, was diesen Schlüssel verwendet, funktioniert sofort nicht mehr. Sie können ihn später über sein Menü wieder aktivieren.",
+      "cancel": "Abbrechen",
+      "confirm": "Schlüssel widerrufen"
     },
     "permissions": "Berechtigungen:",
     "stats": {

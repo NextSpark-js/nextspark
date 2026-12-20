@@ -12,6 +12,7 @@ import {
 import { authenticateRequest, createAuthFailureResponse } from '@nextsparkjs/core/lib/api/auth/dual-auth'
 import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit'
 import { MembershipService } from '@nextsparkjs/core/lib/services'
+import { invitationStatusSchema } from '@nextsparkjs/core/lib/teams/schema'
 import type { TeamInvitation } from '@nextsparkjs/core/lib/teams/types'
 
 // Handle CORS preflight
@@ -61,7 +62,12 @@ export const GET = withRateLimitTier(withApiLogging(
       // Parse query parameters
       const { searchParams } = new URL(req.url)
       const { page, limit, offset } = parsePaginationParams(req, 50)
-      const status = searchParams.get('status') || 'pending'
+      const parsedStatus = invitationStatusSchema.safeParse(searchParams.get('status') || 'pending')
+      if (!parsedStatus.success) {
+        const response = createApiError('Validation error', 400, parsedStatus.error.issues, 'VALIDATION_ERROR')
+        return addCorsHeaders(response, req)
+      }
+      const status = parsedStatus.data
 
       // Fetch team invitations — explicit column list, deliberately excluding
       // "token": it is a bearer credential that grants the invitee's role to
@@ -86,7 +92,10 @@ export const GET = withRateLimitTier(withApiLogging(
         ORDER BY ti."createdAt" DESC
         LIMIT $3 OFFSET $4`,
         [teamId, status, limit, offset],
-        authResult.user!.id
+        authResult.user!.id,
+        // Service connection, after the permission check above: any role that holds team.members.invite lists the
+        // invitations of the team, as the select policy of team_invitations is for the invitee and the owners and admins
+        { service: true }
       )
 
       // Get total count for pagination
@@ -95,7 +104,8 @@ export const GET = withRateLimitTier(withApiLogging(
          FROM "team_invitations" ti
          WHERE ti."teamId" = $1 AND ti.status = $2`,
         [teamId, status],
-        authResult.user!.id
+        authResult.user!.id,
+        { service: true }
       )
 
       const total = parseInt(totalResult[0]?.count || '0', 10)

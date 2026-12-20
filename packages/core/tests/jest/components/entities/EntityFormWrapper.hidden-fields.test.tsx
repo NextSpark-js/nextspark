@@ -9,6 +9,7 @@ import { render, waitFor, fireEvent } from '@testing-library/react'
 
 const mockGetEntityData = jest.fn()
 const mockUpdateEntityData = jest.fn()
+const mockCreateEntityData = jest.fn()
 const renderedFields: string[] = []
 
 const field = (name: string, type: string) => ({ name, type, required: false, display: { label: name, showInForm: true, showInList: true, showInDetail: true, order: 1 }, api: {} })
@@ -27,9 +28,10 @@ jest.mock('@/core/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' },
 let configResult: { config: unknown; error: string | null } = { config: CONFIG, error: null }
 jest.mock('@/core/hooks/useEntityConfig', () => ({ useEntityConfig: () => ({ ...configResult, isLoading: false, isOverride: false }) }))
 jest.mock('@/core/hooks/useTeam', () => ({ useTeam: () => ({ teamId: 'team-1', isReady: true }) }))
+jest.mock('@/core/contexts/TeamContext', () => ({ useOptionalTeamContext: () => ({ currentTeam: { id: 'team-1' }, userTeams: [{ team: { id: 'team-1' }, role: 'member' }] }) }))
 jest.mock('@/core/lib/api/entities', () => ({
   getEntityData: (...args: unknown[]) => mockGetEntityData(...args),
-  createEntityData: jest.fn(),
+  createEntityData: (...args: unknown[]) => mockCreateEntityData(...args),
   updateEntityData: (...args: unknown[]) => mockUpdateEntityData(...args),
 }))
 jest.mock('@/core/components/entities/EntityFieldRenderer', () => ({
@@ -79,5 +81,21 @@ describe('EntityFormWrapper edit without a usable config', () => {
     const { findByText } = render(<EntityFormWrapper entityType="ghosts" mode="edit" id="g1" />)
     expect(await findByText('Entity not found')).toBeTruthy()
     expect(mockGetEntityData).not.toHaveBeenCalled()
+  })
+})
+
+describe('EntityFormWrapper create with fields hidden from the role (#671)', () => {
+  it('does not render them and does not send them, so the API does not refuse the create', async () => {
+    configResult = { config: { ...CONFIG, access: { fieldVisibility: [{ roles: ['member'], hideFields: ['secret', 'secretFlag'] }, { roles: ['owner'], hideFields: ['secretNumber'] }] } }, error: null }
+    mockCreateEntityData.mockReset().mockResolvedValue({ id: 'new' })
+    const { container } = render(<EntityFormWrapper entityType="tasks" mode="create" />)
+    await waitFor(() => expect(renderedFields).toContain('title'))
+    expect(renderedFields).not.toContain('secret')
+    expect(renderedFields).not.toContain('secretFlag')
+    expect(renderedFields).toContain('secretNumber')
+
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(mockCreateEntityData).toHaveBeenCalled())
+    expect(Object.keys(mockCreateEntityData.mock.calls[0][1] as object).sort()).toEqual(['secretNumber', 'title'])
   })
 })

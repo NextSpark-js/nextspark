@@ -65,6 +65,12 @@
     "helpInstructions": "Copy and paste this link into your browser:",
     "copyright": "© {year} {appName}. All rights reserved.",
     "footerSentTo": "This invitation was sent to {inviteeEmail}.",
-    "footerUnexpected": "If you didn't expect this invitation, you can safely ignore this email."
+    "footerUnexpected": "If you didn't expect this invitation, you can safely ignore this email.",
+    "roles": {
+      "owner": "owner",
+      "admin": "admin",
+      "member": "member",
+      "viewer": "viewer"
+    }
   }
 }

@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import { migrationTimeLimit, migrationClient, ignoredParametersNotice, runAndRecordMigration, migrationFailure } from './migration-time-limit.mjs';
 import { getConfig } from '../build/registry/config.mjs';
-import { isProduction, isSampleDataMigration, sampleDataPolicy } from './sample-data.mjs';
+import { isProduction, isSampleDataMigration, sampleDataPolicy, sampleDataLocale } from './sample-data.mjs';
 import { projectEnvFiles } from '../utils/env-files.mjs';
 import { compareMigrations } from './migration-order.mjs';
 import { collectAllMigrations, collectCoreMigrations } from './migration-files.mjs';
@@ -11,8 +11,15 @@ import { setProjectEnv } from './ssl-config.mjs';
 import { describeDestination, rememberSecrets, scrub, unexpectedTarget } from './destination.mjs';
 import { nestedSlugsSetting } from './nested-slugs.mjs';
 import { authSchemaProblems, authSchemaReport } from './check-auth-schema.mjs';
+import { reconcileEntityPolicies } from './entity-policies.mjs';
 
-const projectConfig = getConfig();
+let projectConfig;
+try {
+  projectConfig = getConfig();
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exit(1);
+}
 const projectRoot = projectConfig.projectRoot;
 const packageRoot = projectConfig.coreDir;
 const PROJECT_NAME = projectConfig.projectName;
@@ -96,6 +103,14 @@ for (const name of Object.keys(fileEnv)) if (fileEnv[name] === undefined) delete
 
 if (!DATABASE_URL) {
   console.error("❌ DATABASE_URL not found in environment variables");
+  // Same lines as the nextspark CLI prints (packages/cli/src/commands/db.ts). Names variables only, never a value.
+  console.error([
+    '   db:migrate reads, from the environment first and then from the project .env.local and .env (not with --no-env-file):',
+    '   - MIGRATE_DATABASE_URL: the connection of the role that owns the tables. Used for the migration when set.',
+    '   - DATABASE_URL: required. It is the migration connection when MIGRATE_DATABASE_URL is not set, so one variable is enough while the app connects as the owner.',
+    '   Set both once the app connects as the restricted role nextspark_app: DATABASE_URL for the app, MIGRATE_DATABASE_URL for the owner that migrates.',
+    '   Put them in the .env of the project, or export them (CI: its secrets).',
+  ].join('\n'));
   process.exit(1);
 }
 
@@ -168,6 +183,10 @@ const withHash = (table, row, sql) => (hashedLedgers.has(table) ? { ...row, [HAS
 const pending = [];
 const takenOver = [];
 const dryRunNotes = [];
+// The policies the step after the entity migrations would correct (a dry run lists them)
+const policyPlan = [];
+// What the step left as it was and said so, to say again at the very end of the output
+const policyWarnings = [];
 // A dry run does not create the ledgers: one that does not exist yet has no rows to read
 const missingLedgers = new Set();
 const ledgerQuery = (client, table, text, params) => (missingLedgers.has(table) ? Promise.resolve({ rows: [], rowCount: 0 }) : client.query(text, params));
@@ -219,6 +238,8 @@ async function runMigrations() {
 
     // 029_sample_accounts_outside_development.sql reads it: a run that applies sample data keeps the sample accounts
     await client.query("SELECT set_config('nextspark.seed_sample_data', $1, false)", [SAMPLE_DATA.apply ? 'on' : 'off']);
+    // The sample-data migrations give their users this language (the project's default; 'en' when unset)
+    await client.query("SELECT set_config('nextspark.default_locale', $1, false)", [sampleDataLocale(projectRoot)]);
     client.on('notice', notice => {
       if (notice.message?.startsWith('Sample accounts:')) console.log(`🔐 ${notice.message}`);
       // 044: credential accounts it fixed, and the ones it left that need a manual step
@@ -281,6 +302,7 @@ async function runMigrations() {
         });
         
         console.log(`✅ Successfully executed ${file}\n`);
+        if (SAMPLE_DATA.apply && isSampleDataMigration(file, sql)) sampleFilesApplied++;
       } catch (error) {
         console.error(`❌ ${migrationFailure(file, error)}`);
         throw error;
@@ -533,6 +555,8 @@ async function runEntityMigrations() {
     const nested = await nestedSlugsSetting(projectRoot);
     if (nested.warning) console.warn(`⚠️  ${nested.warning}`);
     if (!DRY_RUN) await client.query("SELECT set_config('nextspark.pages_allow_nested_slugs', $1, false)", [nested.setting]);
+    // the sample data of the project (blog, crm, productivity) gives its users this language; see runMigrations
+    if (!DRY_RUN) await client.query("SELECT set_config('nextspark.default_locale', $1, false)", [sampleDataLocale(projectRoot)]);
     log("🔄 Running content & entity migrations (sample_data deferred)...\n");
     log(`📌 Project: ${PROJECT_NAME}\n`);
 
@@ -685,6 +709,26 @@ async function runEntityMigrations() {
     }
 
     // =========================================================================
+    // PHASE 2C-2: POLICIES OF THE ENTITY TABLES (not recorded: it runs every time and changes only what still needs it, #733)
+    // =========================================================================
+    try {
+      const { lines, warnings } = await reconcileEntityPolicies(client, { dryRun: DRY_RUN, limit: TIME_LIMIT });
+      if (DRY_RUN) policyPlan.push(...lines, ...warnings.map(w => `⚠️  ${w}`));
+      else {
+        if (lines.length > 0) {
+          console.log('🔐 Policies of the entity tables brought in line with the migrations of core:');
+          for (const line of lines) console.log(`   - ${line}`);
+        }
+        for (const warning of warnings) console.log(`⚠️  ${warning}`);
+        policyWarnings.push(...warnings);
+        if (lines.length > 0 || warnings.length > 0) console.log('');
+      }
+    } catch (error) {
+      console.error(`  ❌ ${scrub(error.message)}`);
+      throw error;
+    }
+
+    // =========================================================================
     // PHASE 2D: EXECUTE SAMPLE_DATA MIGRATIONS LAST
     // =========================================================================
     log("🌱 STEP 2: Sample data migrations (INSERT statements)\n");
@@ -695,7 +739,7 @@ async function runEntityMigrations() {
       for (const migration of contentSampleData) {
         try {
           const executed = await executeContentMigration(client, migration);
-          if (executed) totalContentMigrations++;
+          if (executed) { totalContentMigrations++; sampleFilesApplied++; }
         } catch (error) {
           console.error(`  ❌ ${migrationFailure(migration.filename, error)}`);
           throw error;
@@ -716,7 +760,7 @@ async function runEntityMigrations() {
         }
         try {
           const executed = await executeEntityMigration(client, migration);
-          if (executed) totalEntityMigrations++;
+          if (executed) { totalEntityMigrations++; sampleFilesApplied++; }
         } catch (error) {
           console.error(`  ❌ ${migrationFailure(migration.filename, error)}`);
           throw error;
@@ -779,9 +823,17 @@ function printDryRun() {
     console.log(`\nApplied before the project was moved, which a real run only records (${takenOver.length}):`);
     for (const { where, filename, from } of takenOver) console.log(`       [${where}] ${filename} (recorded as ${from})`);
   }
+  if (policyPlan.length > 0) {
+    console.log(`\nPolicies of the entity tables a real run would correct, after the migrations above (${policyPlan.length}):`);
+    for (const line of policyPlan) console.log(`       ${line}`);
+  }
+  if (pending.length > 0) console.log('\nThe policies of the entity tables are corrected after the migrations above have run: the list above is what the database has today.');
   for (const note of dryRunNotes) console.log(`\n⚠️  ${note}`);
   console.log('\n✅ Dry run finished. Nothing was written: no migration ran, and the ledgers were neither created nor changed.');
 }
+
+// Sample-data files this run applied (core, then project): db:seed says how many at the end
+let sampleFilesApplied = 0;
 
 // Main migration runner
 async function runAllMigrations() {
@@ -805,8 +857,14 @@ async function runAllMigrations() {
   await checkAuthSchema();
 
   console.log("\n🎉 All migrations completed successfully!");
+  // db:seed: what the run did, in one line (the passwords are in the file, never printed)
+  if (SAMPLE_DATA.apply) console.log(`🌱 Seed: ${sampleFilesApplied} sample-data file(s) applied in this run (files an earlier run applied are not counted). The development users are listed in devKeyring of config/dev.config.ts, with their password.`);
   // The warning about edited files is at the top of a long output: say it again as the last thing printed
   if (editedWarning) console.log(`\n⚠️  ${editedWarning}`);
+  if (policyWarnings.length > 0) {
+    console.log("\n⚠️  Policies of the entity tables left as they are:");
+    for (const warning of policyWarnings) console.log(`   - ${warning}`);
+  }
   // 022 goes on after a role step it cannot run, in the middle of a long output: say it again as the last thing printed
   if (roleSetupWarnings.length > 0) {
     console.log("\n⚠️  Needs a superuser, by hand (022 could not run it):");

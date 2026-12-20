@@ -6,6 +6,7 @@
 import { NextRequest } from 'next/server'
 
 const mockQueryOne = jest.fn()
+const mockQueryMany = jest.fn()
 const mockMutate = jest.fn()
 const mockMembershipGet = jest.fn()
 const mockSend = jest.fn()
@@ -17,7 +18,7 @@ jest.mock('@/core/lib/actions/rate-limit', () => ({ actionRateLimitError: jest.f
 
 jest.mock('@/core/lib/db', () => ({
   ...jest.requireActual('@/core/lib/db'),
-  queryWithRLS: jest.fn(),
+  queryWithRLS: (...args: unknown[]) => mockQueryMany(...args),
   queryOneWithRLS: (...args: unknown[]) => mockQueryOne(...args),
   mutateWithRLS: (...args: unknown[]) => mockMutate(...args),
 }))
@@ -80,8 +81,8 @@ function world({ role = 'owner', allowed = true, userExists = false, isMember = 
       ? { allowed: true }
       : { allowed: false, message: 'You do not have permission', reason: 'ROLE_NOT_ALLOWED', meta: { teamId: 'team-1' } }),
   })
+  mockQueryMany.mockResolvedValue(userExists ? [{ id: 'user-existing', email: 'new@example.com', language: null }] : [])
   mockQueryOne.mockImplementation(async (sql: string) => {
-    if (sql.includes('FROM "users"')) return userExists ? { id: 'user-existing' } : null
     if (sql.includes('FROM "team_members"')) return isMember ? { id: 'tm-1' } : null
     if (sql.includes('FROM "team_invitations"')) return pending ? INVITATION : null
     if (sql.includes('FROM "teams"')) return team ? TEAM : null

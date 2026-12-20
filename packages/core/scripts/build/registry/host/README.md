@@ -41,7 +41,7 @@ when Next's `AppSegmentConfigSchemaKeys` or `HTTP_METHODS` change, and when this
 | loading | `loading` | required | - | - | - |
 | error | `error` | required | - | - | 'use client' (source must be client) |
 | global-error | `global-error` | required | - | - | 'use client' (source must be client) |
-| not-found | `not-found` | required | - | - | - |
+| not-found | `not-found` | required | `metadata`, `generateMetadata` | - | - |
 | global-not-found | `global-not-found` | required | `metadata`, `generateMetadata` | - | - |
 | forbidden | `forbidden` | required | - | - | - |
 | unauthorized | `unauthorized` | required | - | - | - |
@@ -54,6 +54,8 @@ when Next's `AppSegmentConfigSchemaKeys` or `HTTP_METHODS` change, and when this
 | apple-icon | `apple-icon`, `apple-icon0`-`apple-icon9` | required | `generateImageMetadata`, `size`, `contentType` | `revalidate`, `dynamic`, `fetchCache`, `preferredRegion`, `runtime`, `maxDuration` | - |
 | opengraph-image | `opengraph-image`, `opengraph-image0`-`opengraph-image9` | required | `generateImageMetadata`, `size`, `contentType`, `alt` | `revalidate`, `dynamic`, `fetchCache`, `preferredRegion`, `runtime`, `maxDuration` | - |
 | twitter-image | `twitter-image`, `twitter-image0`-`twitter-image9` | required | `generateImageMetadata`, `size`, `contentType`, `alt` | `revalidate`, `dynamic`, `fetchCache`, `preferredRegion`, `runtime`, `maxDuration` | - |
+
+`metadata` and `generateMetadata` of a `not-found` are forwarded only from the one at the root of `src/app`: Next.js ignores them in a nested `not-found` without a word, so there they are refused (`NS_HOST_UNSUPPORTED_EXPORT`).
 
 Emitted forms: **default** `export { default } from '<source>'`; **re-exported** `export { name } from
 '<source>'` (never through `export *`, which Next does not see); **literal** `export const name = <literal>`
@@ -252,8 +254,7 @@ spread and no expression. A host with another core (the conformance fixture) pas
   printed as `Warning:`) names it and the setting, a page or Route Handler of the project or of a plugin
   at its item URLs (`<basePath>/<dynamic segment>`: any route group, cache mode or param name, `[x]`, `[...x]` or `[[...x]]`) is not used
   and is reported as `NS_HOST_ENTITY_TEMPLATE_NOT_USED` (`Warning:`, naming the file), and the routes answer notFound() for it at request time too; a public
-  entity with an archive page and no basePath gets `(public)/<entity>/[[...rest]]`, or `(public)/<entity>` when a page of the project
-  or of a plugin is a dynamic route under that URL (`posts/[slug]`), so each of its URLs has one route (#540). Each is a facade over the entity's config and
+  entity with an archive page and no basePath gets `(public)/<entity>` (and its `page/[page]` and `page/search`), and nothing below it, so each of its URLs has one route (#540, #724). Each is a facade over the entity's config and
   one factory of its own core module (`routes/_internal/entity-*-route`, `public-*-route`): a route's module graph holds one
   entity config and only the client components its page renders, and nothing looks an entity or a template up by a key.
   A project template for an entity page (`templates/dashboard/(main)/<entity>/{page,create/page,[id]/page,[id]/edit/page}.tsx`; a public
@@ -347,7 +348,7 @@ about what a navigation would wait for. What it found in the starter, and the fi
   Suspense boundary around the page; the ISR layout still checks before rendering anything, so a denied request keeps its real redirect.
 - The pages that await `params` (the public item routes `public-item-route.cc`, the dashboard detail and edit routes `entity-detail-route.cc` /
   `entity-edit-route.cc`, written for a host with `cacheComponents` on and nothing else) sit behind a boundary of their own
-  (`_internal/suspended-route`); the `/signup` variant and core's default home (`(public)/page.cc`) render the page that redirects behind one too, and the public archive and the permission-denied
+  (`_internal/suspended-route`); the `/signup` variant renders the page that redirects behind one too, and the public archive and the permission-denied
   page read `searchParams` behind one. The status a visitor gets does not change: the layouts already streamed these pages after their shell.
   A public item route renders a missing item's not-found page in place instead of throwing `notFound()` (#423): when the project has a `not-found`
   file in the route's directory or one above it, the facade imports it and calls `createPublicItemRouteWithNotFound(config, NextSparkNotFound[, Template])`

@@ -27,6 +27,8 @@ export interface StorageDriver {
   put(name: string, body: Buffer, contentType: string): Promise<string>
   /** Removes the object behind a URL this driver returned; any other URL is left alone. */
   delete(url: string): Promise<void>
+  /** Whether `url` is one this driver returns for a stored object (its own bucket, store or path), as `delete` decides. */
+  ownsUrl(url: string): boolean
   /** Uploads that go from the client straight to storage (s3 only). */
   direct?: DirectUploads
   /**
@@ -91,7 +93,7 @@ export function selectStorageDriver(env: NodeJS.ProcessEnv = process.env): Stora
   switch (choice) {
     case undefined:
     case '':
-      if (isVercelBlobToken(env.BLOB_READ_WRITE_TOKEN)) return { driver: new VercelBlobStorageDriver(), developmentFallback: false }
+      if (isVercelBlobToken(env.BLOB_READ_WRITE_TOKEN)) return { driver: new VercelBlobStorageDriver(env.BLOB_READ_WRITE_TOKEN), developmentFallback: false }
       if (!production) return { driver: developmentFallbackDriver(), developmentFallback: true }
       return {
         driver: null,
@@ -101,7 +103,7 @@ export function selectStorageDriver(env: NodeJS.ProcessEnv = process.env): Stora
         details: { missing: 'BLOB_READ_WRITE_TOKEN' },
       }
     case 'vercel-blob':
-      if (isVercelBlobToken(env.BLOB_READ_WRITE_TOKEN)) return { driver: new VercelBlobStorageDriver(), developmentFallback: false }
+      if (isVercelBlobToken(env.BLOB_READ_WRITE_TOKEN)) return { driver: new VercelBlobStorageDriver(env.BLOB_READ_WRITE_TOKEN), developmentFallback: false }
       return misconfigured('Vercel Blob storage', [
         `BLOB_READ_WRITE_TOKEN is ${env.BLOB_READ_WRITE_TOKEN ? 'malformed (it must start with "vercel_blob_")' : 'missing'}`,
       ], ['BLOB_READ_WRITE_TOKEN'])

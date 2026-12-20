@@ -8,7 +8,7 @@ NextSpark implements a comprehensive authentication system powered by Better Aut
 
 - **Better Auth 1.7** (`~1.7.27`) - Modern authentication library with built-in security features
 - **Better Auth OAuth provider plugins** (`@better-auth/oauth-provider`, `@better-auth/mcp`, `@better-auth/cimd`, `@better-auth/core`, all `~1.7.27`) - Make the app an OAuth 2.1 authorization server for its own MCP endpoint. Registered only when a project turns on MCP browser sign-in
-- **PostgreSQL** - User data and session storage via Supabase
+- **PostgreSQL** - User data and session storage (standard PostgreSQL; see [Environment Configuration](../02-getting-started/05-environment-configuration.md))
 - **Resend** - Transactional email service for verification and password resets
 - **Next.js Middleware** - Route protection and authentication checks
 

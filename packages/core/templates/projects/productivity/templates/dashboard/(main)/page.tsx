@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useTeamContext } from '@nextsparkjs/core/contexts/TeamContext'
 import { useUserProfile } from '@nextsparkjs/core/hooks/useUserProfile'
 import { cn } from '@nextsparkjs/core/lib/utils'
@@ -87,6 +88,7 @@ export default function ProductivityDashboard() {
     const { user, isLoading: userLoading } = useUserProfile()
     const { currentTeam } = useTeamContext()
     const router = useRouter()
+    const t = useTranslations('boards.dashboard.home')
 
     const [stats, setStats] = useState<DashboardStats>({
         totalBoards: 0,
@@ -255,9 +257,8 @@ export default function ProductivityDashboard() {
 
     const getGreeting = () => {
         const hour = new Date().getHours()
-        if (hour < 12) return 'Good morning'
-        if (hour < 18) return 'Good afternoon'
-        return 'Good evening'
+        // 'none' picks the greeting without a name (an ICU select in the message)
+        return t(hour < 12 ? 'greetingMorning' : hour < 18 ? 'greetingAfternoon' : 'greetingEvening', { name: user?.firstName || 'none' })
     }
 
     if (userLoading || isLoading) {
@@ -280,7 +281,7 @@ export default function ProductivityDashboard() {
                     <div className="flex items-center justify-between">
                         <div>
                             <h1 className="text-2xl font-bold text-foreground">
-                                {getGreeting()}, {user?.firstName || 'there'}!
+                                {getGreeting()}
                             </h1>
                             <p className="text-muted-foreground mt-1">
                                 Here&apos;s what&apos;s happening with your boards

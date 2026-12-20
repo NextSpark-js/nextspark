@@ -282,7 +282,7 @@ NODE_ENV=production  # Set by Vercel
 
 ### Required Variables Check
 
-The script validates these critical variables exist:
+Make sure these critical variables exist in the Vercel project before deploying:
 
 ```bash
 # Required for application to run
@@ -297,6 +297,8 @@ The script validates these critical variables exist:
 ```
 
 ### Validation Errors
+
+The messages below come from the monorepo helper script; in a generated project, check the same variables by hand.
 
 ```bash
 # Missing critical variable
@@ -370,14 +372,12 @@ BETTER_AUTH_SECRET=Jk3mN9pQ2rS5tU8vW1xY4zA7bC0dE6fG
 
 ## Managing Variables
 
-### Via Deployment Script
+### Via the Vercel CLI
 
 ```bash
-# Update variables and deploy
-pnpm vercel:deploy --staging
-
-# Deploy without updating variables
-pnpm vercel:deploy --staging --skip-env
+# Add or update a variable, then redeploy
+vercel env add BETTER_AUTH_URL
+vercel deploy --target=staging
 ```
 
 ### Via Vercel Dashboard

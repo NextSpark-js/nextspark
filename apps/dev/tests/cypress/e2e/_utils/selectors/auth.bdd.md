@@ -176,7 +176,7 @@ Then deberia encontrar el mensaje de error de signup
 - `auth.signup.submitButton` selector exists
 - `auth.signup.googleButton` selector exists
 - `auth.signup.loginLink` selector exists
-- `auth.signup.error` selector appears when email already exists
+- `auth.signup.error` selector appears when the sign-up is refused
 
 ---
 
@@ -347,7 +347,7 @@ Then deberia encontrar el mensaje de error
 ### Expected Results (when in verification state)
 - `auth.verifyEmail.container` selector exists
 - `auth.verifyEmail.resendButton` selector exists
-- `auth.verifyEmail.success` selector appears on successful verification
+- `auth.verifyEmail.successMessage` selector appears on successful verification
 - `auth.verifyEmail.error` selector appears on verification failure
 
 ### Notes

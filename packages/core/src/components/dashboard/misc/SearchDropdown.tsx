@@ -94,12 +94,11 @@ function SearchResultItem({ result, onSelect, searchQuery }: SearchResultItemPro
       onClick={handleSelect}
       role="option"
       aria-label={createAriaLabel(
-        '{type}: {title}{description}{limits}',
+        '{type}: {title}{description}',
         {
           type: getTypeLabel(result, t),
           title: result.title,
-          description: result.description ? ` - ${result.description}` : '',
-          limits: result.limitInfo ? ` (${result.limitInfo.current}/${result.limitInfo.max})` : ''
+          description: result.description ? ` - ${result.description}` : ''
         }
       )}
       data-cy={sel('globalSearch.result')}
@@ -127,14 +126,6 @@ function SearchResultItem({ result, onSelect, searchQuery }: SearchResultItemPro
               className="text-sm font-medium truncate group-hover:text-foreground"
               dangerouslySetInnerHTML={{ __html: highlightedTitle }}
             />
-            {result.limitInfo && (
-              <Badge 
-                variant={result.limitInfo.canCreate ? "secondary" : "destructive"}
-                className="text-xs"
-              >
-                {result.limitInfo.current}/{result.limitInfo.max === 'unlimited' ? '∞' : result.limitInfo.max}
-              </Badge>
-            )}
             {result.priority && result.priority !== 'low' && (
               <Badge 
                 variant="secondary" 
@@ -158,7 +149,7 @@ function SearchResultItem({ result, onSelect, searchQuery }: SearchResultItemPro
             </Badge>
             {result.category && (
               <Badge variant="outline" className="text-xs">
-                {result.category}
+                {result.categoryLabel ?? result.category}
               </Badge>
             )}
             {result.type === 'entity' && (

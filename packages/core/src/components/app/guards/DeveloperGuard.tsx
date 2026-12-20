@@ -86,7 +86,7 @@ export function DeveloperGuard({ children, fallback, serverChecked = false }: De
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button onClick={() => router.push('/login')} className="w-full bg-purple-600 hover:bg-purple-700">
+            <Button onClick={() => location.reload()} className="w-full bg-purple-600 hover:bg-purple-700">
               {t('devtools.guard.signIn')}
             </Button>
           </CardContent>

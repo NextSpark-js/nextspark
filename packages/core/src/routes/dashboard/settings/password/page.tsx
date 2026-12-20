@@ -1,6 +1,6 @@
 "use client";
 
-import { changePasswordSchema, type ChangePasswordFormData } from "@nextsparkjs/core/lib/validation";
+import { createChangePasswordSchema, type ChangePasswordFormData } from "@nextsparkjs/core/lib/validation-schemas";
 import { useAuth } from "@nextsparkjs/core/hooks/useAuth";
 import { useUserProfile } from "@nextsparkjs/core/hooks/useUserProfile";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,9 +9,11 @@ import {
   CheckCircle, 
   Loader2
 } from "lucide-react";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useContext, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
+import { QueryClientContext } from "@tanstack/react-query";
+import { withBasePath } from "@nextsparkjs/core/lib/base-path";
 
 import { Button } from "@nextsparkjs/core/components/ui/button";
 import { Label } from "@nextsparkjs/core/components/ui/label";
@@ -22,20 +24,37 @@ import { Checkbox } from "@nextsparkjs/core/components/ui/checkbox";
 import { sel } from '@nextsparkjs/core/lib/selectors';
 import { useTranslations } from 'next-intl';
 
+// The API's codes for a first password (#644), said from the catalog
+const SET_PASSWORD_ERRORS: Record<string, string> = {
+  PASSWORD_ALREADY_SET: 'alreadySet',
+  PASSWORD_LOGIN_DISABLED: 'disabled',
+  AUTHENTICATION_REQUIRED: 'signedOut',
+};
+
 function UpdatePasswordPage() {
   const { changePassword, user } = useAuth();
-  const { hasPassword, isLoading: profileLoading } = useUserProfile();
+  const { hasPassword, canSetPassword, isLoading: profileLoading } = useUserProfile();
   const router = useRouter();
   const t = useTranslations('settings');
   const tCommon = useTranslations('common');
+  const tValidation = useTranslations('validation');
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+  const [success, setSuccess] = useState<false | 'set' | 'changed'>(false);
   const [statusMessage, setStatusMessage] = useState('');
+  const queryClient = useContext(QueryClientContext);
+  // An account with no password sets a first one in this same form, without the current password (#644)
+  const first = !hasPassword && canSetPassword;
+  const tp = (key: string) => t(first ? `password.setFirst.${key}` : `password.${key}`);
+
+  // The rules say themselves in the language of the interface; the schema asks for 'validation.password.min' and the catalog namespace is already 'validation'
+  const changePasswordSchema = useMemo(() => createChangePasswordSchema((key) => tValidation(key.replace(/^validation\./, ''))), [tValidation]);
 
   const form = useForm<ChangePasswordFormData>({
-    resolver: zodResolver(changePasswordSchema),
+    // A first password (#644) has no current one: the change rules run with a placeholder that no new password can equal
+    // (one space), so its two fields keep their rules and messages without a second schema in this page
+    resolver: (values, context, options) => zodResolver(changePasswordSchema)(first ? { ...values, currentPassword: ' ' } : values, context, options),
     defaultValues: {
       currentPassword: "",
       newPassword: "",
@@ -48,6 +67,7 @@ function UpdatePasswordPage() {
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors },
   } = form;
 
@@ -59,6 +79,25 @@ function UpdatePasswordPage() {
     setStatusMessage(t('password.messages.updating'));
 
     try {
+      if (first) {
+        const response = await fetch(withBasePath('/api/user/set-password'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ newPassword: data.newPassword }),
+        });
+        if (response.ok) {
+          setSuccess('set');
+          setStatusMessage(t('password.setFirst.success.title'));
+          // The profile now says the account has a password: the page shows the change form from the next visit
+          void queryClient?.invalidateQueries({ queryKey: ['user-profile'] });
+        } else {
+          const body = await response.json().catch(() => ({}));
+          const errorMsg = t(`password.setFirst.errors.${SET_PASSWORD_ERRORS[body.code] ?? 'generic'}`);
+          setError(errorMsg);
+          setStatusMessage(`${tCommon('status.error')}: ${errorMsg}`);
+        }
+        return;
+      }
       const result = await changePassword(
         data.currentPassword, 
         data.newPassword, 
@@ -70,7 +109,7 @@ function UpdatePasswordPage() {
         setError(errorMsg);
         setStatusMessage(`${tCommon('status.error')}: ${errorMsg}`);
       } else {
-        setSuccess(true);
+        setSuccess('changed');
         setStatusMessage(t('password.messages.updateSuccess'));
       }
     } catch {
@@ -80,29 +119,36 @@ function UpdatePasswordPage() {
     } finally {
       setLoading(false);
     }
-  }, [changePassword, t, tCommon]);
+  }, [changePassword, t, tCommon, first, queryClient]);
 
   // Redirects run in an effect: router.push during render reads `location` on the server (prerender).
   // Without a session AuthenticatedDashboardLayout sends the visitor to /login; useAuth reports
   // user: null while the session loads, so this page must not redirect on that.
-  // Google users can't change password
-  const mustRedirectToProfile = !!user && !profileLoading && !hasPassword;
+  // An account with no password that the app cannot give one has nothing to do here
+  const mustRedirectToProfile = !!user && !profileLoading && !hasPassword && !canSetPassword;
 
   useEffect(() => {
     if (mustRedirectToProfile) router.push('/dashboard/settings/profile');
   }, [mustRedirectToProfile, router]);
 
-  // useUserProfile().isLoading includes the session loading
-  if (profileLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        <span className="sr-only">{t('password.loading.verifying')}</span>
-      </div>
-    );
-  }
+  // Static text: it paints with the page, not once the profile has loaded
+  const header = (
+    <header>
+      <h1
+        className="text-2xl font-bold"
+      >
+        {tp('title')}
+      </h1>
+      <p
+        className="text-muted-foreground mt-1"
+      >
+        {tp('description')}
+      </p>
+    </header>
+  );
 
-  if (!user || mustRedirectToProfile) return null;
+  // useUserProfile().isLoading includes the session loading: the header and the spinner render meanwhile
+  if (!profileLoading && !(user && (hasPassword || canSetPassword))) return null;
 
   if (success) {
     return (
@@ -124,7 +170,6 @@ function UpdatePasswordPage() {
             <div
               className="text-center space-y-4"
               role="status"
-              aria-live="polite"
             >
               <div
                 className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto"
@@ -137,12 +182,12 @@ function UpdatePasswordPage() {
                 <h1
                   className="text-2xl font-bold"
                 >
-                  {t('password.success.title')}
+                  {t(success === 'set' ? 'password.setFirst.success.title' : 'password.success.title')}
                 </h1>
                 <p
                   className="text-muted-foreground"
                 >
-                  {t('password.success.description')}
+                  {t(success === 'set' ? 'password.setFirst.success.description' : 'password.success.description')}
                 </p>
               </div>
             </div>
@@ -164,25 +209,17 @@ function UpdatePasswordPage() {
       </div>
 
       <div
-        className="max-w-4xl"
+        className="max-w-4xl space-y-6"
         data-cy={sel('settings.password.container')}
       >
-        <div className="space-y-6">
-          {/* Header */}
-          <header>
-            <h1
-              className="text-2xl font-bold"
-              id="password-heading"
-            >
-              {t('password.title')}
-            </h1>
-            <p
-              className="text-muted-foreground mt-1"
-            >
-              {t('password.description')}
-            </p>
-          </header>
+        {header}
 
+        {profileLoading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            <span className="sr-only">{t('password.loading.verifying')}</span>
+          </div>
+        ) : (
           <Card
             data-cy={sel('settings.password.form')}
           >
@@ -190,10 +227,10 @@ function UpdatePasswordPage() {
               <CardTitle
                 id="password-form-title"
               >
-                {t('password.form.title')}
+                {tp('form.title')}
               </CardTitle>
               <CardDescription>
-                {t('password.form.description')}
+                {tp('form.description')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -214,7 +251,7 @@ function UpdatePasswordPage() {
                 className="space-y-6"
                 aria-labelledby="password-form-title"
               >
-              <div className="space-y-2">
+              {!first && <div className="space-y-2">
                 <Label htmlFor="currentPassword">{t('password.form.currentPassword')}</Label>
                   <PasswordInput
                     {...register("currentPassword")}
@@ -222,21 +259,20 @@ function UpdatePasswordPage() {
                     autoComplete="current-password"
                     placeholder={t('password.form.currentPasswordPlaceholder')}
                     aria-required="true"
-                    aria-describedby={errors.currentPassword ? "currentPassword-error" : undefined}
-                    data-cy={sel('settings.password.currentPassword')}
+                      data-cy={sel('settings.password.currentPassword')}
                   />
                 {errors.currentPassword && (
                   <p className="text-sm text-destructive">{errors.currentPassword.message}</p>
                 )}
-              </div>
+              </div>}
 
               <div className="space-y-2">
-                <Label htmlFor="newPassword">{t('password.form.newPassword')}</Label>
+                <Label htmlFor="newPassword">{tp(first ? 'form.password' : 'form.newPassword')}</Label>
                 <PasswordInput
                   {...register("newPassword")}
                   id="newPassword"
                   autoComplete="new-password"
-                  placeholder={t('password.form.newPasswordPlaceholder')}
+                  placeholder={tp(first ? 'form.passwordPlaceholder' : 'form.newPasswordPlaceholder')}
                   showRequirements={true}
                   password={newPassword || ""}
                 />
@@ -246,12 +282,12 @@ function UpdatePasswordPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword">{t('password.form.confirmPassword')}</Label>
+                <Label htmlFor="confirmPassword">{tp('form.confirmPassword')}</Label>
                 <PasswordInput
                   {...register("confirmPassword")}
                   id="confirmPassword"
                   autoComplete="new-password"
-                  placeholder={t('password.form.confirmPasswordPlaceholder')}
+                  placeholder={tp('form.confirmPasswordPlaceholder')}
                 />
                 {errors.confirmPassword && (
                   <p className="text-sm text-destructive">{errors.confirmPassword.message}</p>
@@ -260,10 +296,11 @@ function UpdatePasswordPage() {
 
               {/* Action Section - Checkbox and Button */}
               <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 pt-2">
-                <div className="flex items-center space-x-2">
+                {first ? <span /> : <div className="flex items-center space-x-2">
+                  {/* Radix's Checkbox is a button: register() never sees it change, so its value is set by hand */}
                   <Checkbox
                     id="revokeOtherSessions"
-                    {...register("revokeOtherSessions")}
+                    onCheckedChange={(checked: boolean | 'indeterminate') => setValue("revokeOtherSessions", checked === true)}
                   />
                   <Label
                     htmlFor="revokeOtherSessions"
@@ -271,7 +308,7 @@ function UpdatePasswordPage() {
                   >
                     {t('password.form.revokeOtherSessions')}
                   </Label>
-                </div>
+                </div>}
 
                 <Button
                   type="submit"
@@ -283,10 +320,10 @@ function UpdatePasswordPage() {
                   {loading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                      {t('password.form.updating')}
+                      {tp(first ? 'form.saving' : 'form.updating')}
                     </>
                   ) : (
-                    t('password.form.updateButton')
+                    tp(first ? 'form.button' : 'form.updateButton')
                   )}
                 </Button>
                 <div id="submit-help" className="sr-only">
@@ -296,7 +333,7 @@ function UpdatePasswordPage() {
             </form>
           </CardContent>
           </Card>
-        </div>
+        )}
       </div>
     </>
   );

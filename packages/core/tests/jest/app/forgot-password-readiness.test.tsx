@@ -1,7 +1,8 @@
 /** @jest-environment jsdom */
 import { beforeEach, describe, expect, jest, test } from '@jest/globals'
-import { render } from '@testing-library/react'
+import { fireEvent, render, waitFor } from '@testing-library/react'
 
+const mockResetPassword = jest.fn<(email: string) => Promise<{ success: boolean; error?: string }>>()
 const readiness: {
   state: 'loading' | 'ready' | 'unavailable' | 'error'
   availableMethods: string[]
@@ -14,7 +15,7 @@ const readiness: {
 
 jest.mock('@nextsparkjs/core/hooks/useAuthReadiness', () => ({ useAuthReadiness: () => readiness }))
 jest.mock('@nextsparkjs/core/hooks/useAuth', () => ({
-  useAuthActions: () => ({ resetPassword: jest.fn() }),
+  useAuthActions: () => ({ resetPassword: mockResetPassword }),
 }))
 jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }))
@@ -78,5 +79,19 @@ describe('forgot password runtime readiness', () => {
 
     expect(byCy('auth.forgotPassword.readinessError')).toBeInTheDocument()
     expect(byCy('auth.forgotPassword.submitButton')).not.toBeInTheDocument()
+  })
+
+  // #722: a failed request shows the page's own text, not the server's English one
+  test('a failed request shows the text of the page for it', async () => {
+    readiness.state = 'ready'
+    readiness.availableMethods = ['email-otp', 'google']
+    readiness.capabilities = { invitationSignup: true, invitationPasswordSignup: true, passwordRecovery: true }
+    mockResetPassword.mockResolvedValue({ success: false, error: 'Failed to send password reset email' })
+    render(<ForgotPasswordPage />)
+    fireEvent.change(document.querySelector('input[type="email"]')!, { target: { value: 'ada@example.com' } })
+    fireEvent.submit(document.querySelector('form')!)
+
+    await waitFor(() => expect(document.body).toHaveTextContent('forgotPassword.errors.sendFailed'))
+    expect(document.body).not.toHaveTextContent('Failed to send password reset email')
   })
 })

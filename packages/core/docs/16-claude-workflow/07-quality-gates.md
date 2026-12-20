@@ -201,7 +201,7 @@ only prints metadata for the four Better Auth tables.
 ### Gate Conditions
 
 ```markdown
-- [ ] Jest API tests pass: `pnpm test:core -- --testPathPattern=api`
+- [ ] Jest API tests pass: `pnpm test:core -- --testPathPatterns=api`
 - [ ] Build succeeds: `pnpm build`
 - [ ] TypeScript clean: `pnpm --dir apps/dev exec tsc --noEmit` (no errors)
 - [ ] Lint passes: `pnpm lint`
@@ -212,7 +212,7 @@ only prints metadata for the four Better Auth tables.
 
 ```bash
 # Run API tests
-pnpm test:core -- --testPathPattern=api
+pnpm test:core -- --testPathPatterns=api
 
 # Build
 pnpm build

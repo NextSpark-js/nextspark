@@ -31,9 +31,9 @@ Complete guide to deploying NextSpark to production using Vercel (experimental).
 
 - [ ] App runs locally without errors (`pnpm dev`)
 - [ ] Production build succeeds (`pnpm build`)
-- [ ] All tests pass (`pnpm test:core`)
+- [ ] All tests pass (`pnpm test`)
 - [ ] Linting passes (`pnpm lint`)
-- [ ] Type checking passes (`pnpm --dir apps/dev exec tsc --noEmit`)
+- [ ] Type checking passes (`pnpm exec tsc --noEmit`)
 - [ ] Database migrations tested locally
 - [ ] Environment variables documented
 - [ ] Domain name ready (optional)
@@ -47,9 +47,9 @@ rm -rf .next
 pnpm build
 
 # Test production server locally
-pnpm --dir apps/dev exec next start -p 3010
+pnpm start
 
-# Visit http://localhost:3010
+# Visit http://localhost:3000
 # Verify all features work
 ```
 
@@ -105,8 +105,9 @@ pnpm --dir apps/dev exec next start -p 3010
 
 **Connect to production database:**
 ```bash
-# Set production DATABASE_URL temporarily
+# Set the production OWNER URL temporarily, in both variables
 export DATABASE_URL="postgresql://postgres.xxxxx:password@...pooler.supabase.com:6543/postgres"
+export MIGRATE_DATABASE_URL="$DATABASE_URL"
 
 # Run migrations
 pnpm db:migrate
@@ -119,15 +120,23 @@ pnpm db:migrate
 # All migrations completed!
 
 # Inspect the affected tables with the production database console
+
+# Drop both variables from this terminal: the exports stay in it, and a later
+# `pnpm db:migrate` or `pnpm db:seed` would go to production
+unset DATABASE_URL MIGRATE_DATABASE_URL
 ```
 
 `verify-tables.mjs` is not used here because it only prints Better Auth table
 metadata and does not validate the full migrated schema.
 
+**Why both variables:** `MIGRATE_DATABASE_URL` wins over `DATABASE_URL` when it is set, and a project that tried the runtime-role cutover locally has it in `.env` (a project reads `.env` too, unless a variable is already exported). Exporting both makes sure the migrations go to the production database.
+
 **⚠️ Caution:**
 - Ensure DATABASE_URL is production URL
 - Migrations are irreversible
 - Backup before running (if existing data)
+
+**Then, the runtime role.** The migrations create the restricted role `nextspark_app` but leave it unable to log in, and until the application connects as it, row-level security filters nothing (the owner skips every policy). Before the production deploy, follow the [cutover runbook](../10-backend/03-rls-policies.md#runtime-role--cutover): give the role its password, set `DATABASE_SERVICE_URL` and `MIGRATE_DATABASE_URL`, and use the role's URL as `DATABASE_URL` in step 5. Check it with `pnpm exec nextspark doctor` against the production environment.
 
 ---
 
@@ -185,10 +194,10 @@ vercel login
 1. Go to **Settings** → **Environment Variables**
 2. Add each variable:
 
-**Database:**
+**Database** (the `nextspark_app` URL of the runbook in step 2, plus `DATABASE_SERVICE_URL` and `MIGRATE_DATABASE_URL`):
 ```text
 DATABASE_URL
-postgresql://postgres.xxxxx:password@aws-0-region.pooler.supabase.com:6543/postgres
+postgresql://nextspark_app:<role password>@<host>:5432/<database>
 ```
 
 **Authentication:**

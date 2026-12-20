@@ -28,7 +28,7 @@
   },
   "exitToDashboard": "Salir de DevTools",
   "exitToDashboardDescription": "Volver al panel principal",
-  "goToSuperadmin": "Panel Super Admin",
+  "goToSuperadmin": "Panel de Super Admin",
   "goToSuperadminDescription": "Ir al área de super administrador",
   "restrictedArea": "Área de Desarrollador",
   "developerAccessOnly": "Solo acceso de desarrollador",
@@ -105,6 +105,7 @@
   },
   "api": {
     "title": "Explorador API",
+    "requestPanel": "Solicitud",
     "endpointsAvailable": "endpoints disponibles",
     "endpointsInCategory": "endpoints en esta categoría",
     "noRoutesInCategory": "Sin rutas en esta categoría",

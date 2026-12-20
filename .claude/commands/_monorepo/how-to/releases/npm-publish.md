@@ -227,7 +227,7 @@ A package is published after everything it pins (e.g. `ui` before `core`, `core`
 
 ### `workspace:*` in published package
 > **Root cause**: Used `npm publish` instead of `pnpm pkg:pack` + `pnpm pkg:publish`.
-> **Fix**: Unpublish broken version, re-publish using the correct scripts.
+> **Fix**: A version cannot be republished: move the dist-tags back, deprecate the broken version and publish the next one with the correct scripts (see below).
 
 ### Missing template files in generated project
 > **Root cause**: (historical) `sync:templates` was not run before build; it no longer exists.
@@ -241,6 +241,9 @@ A package is published after everything it pins (e.g. `ui` before `core`, `core`
 ```bash
 npm login
 ```
+
+### A wrong release or a wrong dist-tag
+The procedure (`npm dist-tag add`, `npm deprecate`, a fixed next version, when `npm unpublish` is possible and why to avoid it, GitHub release correction and how to verify) is in the core docs: `packages/core/docs/17-updates/02-release-version.md`, "Correcting a release or a dist-tag".
 
 ---
 

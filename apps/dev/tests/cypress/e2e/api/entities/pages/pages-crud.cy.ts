@@ -111,7 +111,7 @@ describe('Pages API - CRUD Operations', {
         title: `Test Page ${Date.now()}`,
         slug: `test-page-${Date.now()}`,
         locale: 'en',
-        published: false,
+        status: 'draft',
         blocks: []
       }
 
@@ -133,7 +133,7 @@ describe('Pages API - CRUD Operations', {
         title: `Page With Blocks ${Date.now()}`,
         slug: `page-with-blocks-${Date.now()}`,
         locale: 'en',
-        published: false,
+        status: 'draft',
         blocks: [
           {
             id: `block-${Date.now()}-1`,
@@ -161,7 +161,7 @@ describe('Pages API - CRUD Operations', {
         title: 'Admin Page',
         slug: 'admin', // Reserved slug
         locale: 'en',
-        published: false,
+        status: 'draft',
         blocks: []
       }
 
@@ -179,7 +179,7 @@ describe('Pages API - CRUD Operations', {
         title: 'First Page',
         slug: uniqueSlug,
         locale: 'en',
-        published: false,
+        status: 'draft',
         blocks: []
       }
 
@@ -192,7 +192,7 @@ describe('Pages API - CRUD Operations', {
           title: 'Second Page',
           slug: uniqueSlug, // Same slug
           locale: 'en', // Same locale
-          published: false,
+          status: 'draft',
           blocks: []
         }
 
@@ -216,7 +216,7 @@ describe('Pages API - CRUD Operations', {
         title: `Test Get By ID ${Date.now()}`,
         slug: `test-get-${Date.now()}`,
         locale: 'en',
-        published: false,
+        status: 'draft',
         blocks: []
       }
 
@@ -257,7 +257,7 @@ describe('Pages API - CRUD Operations', {
         title: `Test Update ${Date.now()}`,
         slug: `test-update-${Date.now()}`,
         locale: 'en',
-        published: false,
+        status: 'draft',
         blocks: []
       }
 
@@ -309,13 +309,13 @@ describe('Pages API - CRUD Operations', {
 
     it('PB_API_012: Should publish page', () => {
       const updateData = {
-        published: true
+        status: 'published'
       }
 
       cy.then(() => {
         apiRequest('PATCH', `${API_PAGES}/${testPageId}`, updateData).then((response) => {
           expect(response.status).to.eq(200)
-          expect(response.body.data.published).to.be.true
+          expect(response.body.data.status).to.eq('published')
 
           cy.log('Page published successfully')
         })
@@ -333,7 +333,7 @@ describe('Pages API - CRUD Operations', {
         title: `Test Delete ${Date.now()}`,
         slug: `test-delete-${Date.now()}`,
         locale: 'en',
-        published: false,
+        status: 'draft',
         blocks: []
       }
 
@@ -372,7 +372,7 @@ describe('Pages API - CRUD Operations', {
         title: `Lifecycle Test ${timestamp}`,
         slug: `lifecycle-test-${timestamp}`,
         locale: 'en',
-        published: false,
+        status: 'draft',
         blocks: [
           {
             id: `block-${timestamp}`,
@@ -397,12 +397,12 @@ describe('Pages API - CRUD Operations', {
           // 3. UPDATE
           const updateData = {
             title: 'Updated Lifecycle Page',
-            published: true
+            status: 'published'
           }
           apiRequest('PATCH', `${API_PAGES}/${createdPage.id}`, updateData).then((updateResponse) => {
             expect(updateResponse.status).to.eq(200)
             expect(updateResponse.body.data.title).to.eq(updateData.title)
-            expect(updateResponse.body.data.published).to.be.true
+            expect(updateResponse.body.data.status).to.eq('published')
             cy.log(`3. Updated page: ${updateData.title}`)
 
             // 4. DELETE

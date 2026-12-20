@@ -21,7 +21,6 @@ jest.mock('@/core/lib/auth/load-login-page', () => ({ loadLoginPage: () => mockA
 jest.mock('@/core/hooks/useEnsureUserMetadata', () => ({ useEnsureUserMetadata: jest.fn() }))
 jest.mock('@/core/hooks/useAuthMethodDetector', () => ({ useAuthMethodDetector: jest.fn() }))
 jest.mock('@/core/providers/DashboardProviders', () => ({ DashboardProviders: ({ children }: { children: React.ReactNode }) => <>{children}</> }))
-jest.mock('@/core/lib/i18n/DashboardTranslationPreloader', () => ({ DashboardTranslationPreloader: () => null }))
 jest.mock('@/core/utils/dev/TranslationDebugger', () => ({ TranslationDebugger: () => null }))
 
 import { AuthenticatedDashboardLayout } from '@/core/components/dashboard/layouts/AuthenticatedDashboardLayout'

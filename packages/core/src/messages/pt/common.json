@@ -29,7 +29,6 @@
     "accessSuperAdminArea": "Acessar Super Admin - Área do superadministrador",
     "actions": "Ações",
     "actionsAndSettings": "Ações e configurações",
-    "allNotificationsMarkedRead": "Todas as notificações marcadas como lidas",
     "avatarForName": "Avatar de {name}",
     "breadcrumb": "Trilha de navegação",
     "clearFilter": "Limpar filtro {name}",
@@ -38,7 +37,6 @@
     "collapseSidebar": "Recolher barra lateral",
     "currentPageSuffix": " (página atual)",
     "dashboardNavigation": "Navegação principal do painel",
-    "deleteNotification": "Eliminar notificação: {title}",
     "developerArea": "Área de desenvolvedores",
     "developerAreaTitle": "DevTools - Área de desenvolvedores",
     "expandSidebar": "Expandir barra lateral",
@@ -59,7 +57,6 @@
     "loadingUserInfo": "Carregando informações do usuário",
     "logoOf": "Logótipo de {appName}",
     "mainNavigation": "Navegação principal",
-    "markNotificationAsRead": "Marcar como lida: {title}",
     "maximumValue": "Valor máximo",
     "menuClosedAnnouncement": "Menu fechado",
     "minimumValue": "Valor mínimo",
@@ -171,16 +168,7 @@
     "changeToSystem": "Mudar para tema do sistema"
   },
   "notifications": {
-    "title": "Notificações",
-    "unread": "não lida",
-    "unreadStatus": "não lida",
-    "new": "nova",
-    "markAllAsRead": "Marcar todas as notificações como lidas",
-    "markAll": "Marcar todas",
-    "empty": "Você não tem notificações",
-    "configure": "Configurar notificações",
-    "read": "lida",
-    "markAsRead": "Marcar como lida"
+    "title": "Notificações"
   },
   "search": {
     "placeholder": "Buscar páginas, configurações...",

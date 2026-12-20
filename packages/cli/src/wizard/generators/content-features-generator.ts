@@ -11,6 +11,7 @@ import fs from 'fs-extra'
 import path from 'path'
 import type { WizardConfig } from '../types.js'
 import { getTemplatesDir } from './templates-dir.js'
+import { removeEntityPermissions } from './config-generator.js'
 
 /**
  * Get the features directory path
@@ -88,6 +89,37 @@ async function copyBlogFeature(config: WizardConfig, templatesDir: string): Prom
 }
 
 /**
+ * The starter template bundles the pages and posts entities and the page builder blocks. The content question decides
+ * whether the project has them: an entity that was not chosen is taken out with its API, messages, migrations and
+ * sample data (they live in its folder), so it has no table, no menu entry and no permissions, and the blocks go when
+ * neither entity that uses them is left (#646). Other templates ship neither, and the features add them (see below).
+ */
+export async function pruneUnselectedContentFeatures(config: WizardConfig, template: string): Promise<void> {
+  if (template !== 'starter') return
+  const root = getProjectRoot()
+  const { pages, blog } = config.contentFeatures
+
+  if (!pages) await fs.remove(path.join(root, 'entities', 'pages'))
+  if (!blog) await fs.remove(path.join(root, 'entities', 'posts'))
+  if (!pages && !blog) {
+    const blocksDir = path.join(root, 'blocks')
+    if (await fs.pathExists(blocksDir)) {
+      for (const entry of await fs.readdir(blocksDir)) {
+        if (entry !== '.gitkeep') await fs.remove(path.join(blocksDir, entry))
+      }
+    }
+  }
+
+  const permissionsPath = path.join(root, 'config', 'permissions.config.ts')
+  if (await fs.pathExists(permissionsPath)) {
+    let content = await fs.readFile(permissionsPath, 'utf-8')
+    if (!pages) content = removeEntityPermissions(content, 'pages')
+    if (!blog) content = removeEntityPermissions(content, 'posts')
+    await fs.writeFile(permissionsPath, content, 'utf-8')
+  }
+}
+
+/**
  * Copy content features based on wizard configuration
  *
  * Combinations:
@@ -98,12 +130,16 @@ async function copyBlogFeature(config: WizardConfig, templatesDir: string): Prom
  *
  * @param templatesDir - The core templates to copy from; see copyStarterTheme
  *   for why the generator passes it.
+ * @param template - The project template; the starter already has both features.
  */
-export async function copyContentFeatures(config: WizardConfig, templatesDir?: string): Promise<void> {
+export async function copyContentFeatures(config: WizardConfig, templatesDir?: string, template?: string): Promise<void> {
   // Skip if no content features are enabled
   if (!config.contentFeatures.pages && !config.contentFeatures.blog) {
     return
   }
+  // The starter ships both entities and its own blocks, and pruneUnselectedContentFeatures takes out what was not
+  // chosen: the features' older hero would replace the starter's, and post-content would be a block it never had (#646)
+  if (template === 'starter') return
 
   const sourceTemplatesDir = templatesDir ?? getTemplatesDir()
 

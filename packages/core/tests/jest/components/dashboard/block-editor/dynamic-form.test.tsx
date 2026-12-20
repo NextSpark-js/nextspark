@@ -11,6 +11,7 @@ import { DynamicForm } from '@/core/components/dashboard/block-editor/dynamic-fo
 import type { FieldDefinition } from '@/core/types/blocks'
 
 const mockT = (key: string) => key
+jest.mock('@/core/contexts/TeamContext', () => ({ useOptionalTeamContext: () => undefined })) // no TeamProvider: the relationship field does not wait (#587)
 jest.mock('next-intl', () => ({ useTranslations: () => mockT, useLocale: () => 'en' }))
 jest.mock('@/core/lib/test', () => ({ sel: (path: string) => path }))
 // Field widgets and data hooks the text field does not use (they pull in the media library and the auth client)

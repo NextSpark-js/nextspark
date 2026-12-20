@@ -20,7 +20,7 @@ Read these skills completely before proceeding:
 ## Plugin Scaffold Command
 
 ```bash
-pnpm create:plugin {plugin-name} --complexity {simple|medium|complex}
+node node_modules/@nextsparkjs/core/scripts/create-plugin.mjs {plugin-name} --complexity {utility|service|full}
 ```
 
 ---

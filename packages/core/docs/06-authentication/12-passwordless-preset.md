@@ -226,7 +226,7 @@ In production, email OTP and sign-in links require a valid `RESEND_API_KEY` and 
 | Capability | True when | Used by |
 |---|---|---|
 | `invitationSignup` | Always (core's `signup-with-invite` creates the invited account with or without a password) | Signup page opened with an `inviteToken` (`POST /api/v1/auth/signup-with-invite`) |
-| `invitationPasswordSignup` | The password backend is on | The same page: with it, the form asks for a password; without it, the form has no password field, the account is created without one, and the page then opens `/login` with the invited email filled in to sign in with a code |
+| `invitationPasswordSignup` | The password backend is on | The same page: with it, the form asks for a password and signs in with it once the account exists; without it, the form has no password field, the account is created without one, and the page then opens `/login` with the invited email filled in to sign in with a code |
 | `passwordRecovery` | The password backend is on **and** email delivery is ready | `/forgot-password` (`/request-password-reset`) |
 
 A normal signup page whose only ready method is email OTP shows an explanation and a link to the login page (keeping `callbackUrl`), because the account is created on the first OTP sign-in. Loading, error, and a missing or malformed `capabilities` object all fail closed: the shared UI shows no password action.

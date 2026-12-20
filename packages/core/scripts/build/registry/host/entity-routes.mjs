@@ -11,9 +11,7 @@
  * - public: a builder entity with `access.basePath` and `access.public: true` gets `(public)<basePath>/[...slug]` (item pages,
  *   nested slugs included, as the catch-all served them; `[slug]` / `[...slug]` at the root for basePath
  *   `/`) and, with an archive page, `(public)<basePath>`. A public entity with an archive page and no
- *   builder basePath gets `(public)/<entity>/[[...rest]]` (the catch-all's archive fallback answered any
- *   depth under the entity's slug), or `(public)/<entity>` when the project or a plugin has a dynamic page under that
- *   URL (`posts/[slug]`): both would match its URLs, and the router could prefetch the archive for them (#540).
+ *   builder basePath gets `(public)/<entity>`, and nothing below it: a URL under the entity's is the project's or a 404.
  *
  * What decides the routes (`enabled`, `ui.dashboard.showInMenu`, `access.basePath`, `builder.enabled`,
  * `ui.public.hasArchivePage`, ...) is read from the entity config's source, as literals: a value the
@@ -33,7 +31,7 @@ import { join } from 'node:path'
 
 import { loadTypeScriptFor } from '../shared/typescript-compiler.mjs'
 import { CORE_ROUTES_SPECIFIER } from './core-routes.mjs'
-import { coreApiNamespaces } from './plan.mjs'
+import { DEFAULT_EXTENSIONS, coreApiNamespaces } from './plan.mjs'
 
 export const ENTITY_DIAGNOSTICS = Object.freeze({
   CONFIG_UNREADABLE: 'NS_HOST_ENTITY_CONFIG_UNREADABLE',
@@ -61,13 +59,19 @@ export const ENTITY_MODULES = Object.freeze({
   detail: `${CORE_ROUTES_SPECIFIER}_internal/entity-detail-route`,
   create: `${CORE_ROUTES_SPECIFIER}_internal/entity-create-route`,
   edit: `${CORE_ROUTES_SPECIFIER}_internal/entity-edit-route`,
+  // The same two pages for an entity with no builder: their client graph holds no block editor code (#586).
+  createForm: `${CORE_ROUTES_SPECIFIER}_internal/entity-create-form-route`,
+  editForm: `${CORE_ROUTES_SPECIFIER}_internal/entity-edit-form-route`,
   // The detail and edit pages of a host with `cacheComponents` on: the same routes behind a Suspense boundary (they await `params`).
   detailCc: `${CORE_ROUTES_SPECIFIER}_internal/entity-detail-route.cc`,
   editCc: `${CORE_ROUTES_SPECIFIER}_internal/entity-edit-route.cc`,
+  editFormCc: `${CORE_ROUTES_SPECIFIER}_internal/entity-edit-form-route.cc`,
   publicItem: `${CORE_ROUTES_SPECIFIER}_internal/public-item-route`,
   // The item pages of a host with `cacheComponents` on: same factories, `'use cache'` reads instead of `revalidate`.
   publicItemCc: `${CORE_ROUTES_SPECIFIER}_internal/public-item-route.cc`,
   publicArchive: `${CORE_ROUTES_SPECIFIER}_internal/public-archive-route`,
+  // The archive pages of a host with `cacheComponents` on: same factories, a `'use cache'` read of the pages instead of `revalidate`.
+  publicArchiveCc: `${CORE_ROUTES_SPECIFIER}_internal/public-archive-route.cc`,
   listMetadata: `${CORE_ROUTES_SPECIFIER}_internal/entity-list-metadata`,
   detailMetadata: `${CORE_ROUTES_SPECIFIER}_internal/entity-detail-metadata`,
   error: `${CORE_ROUTES_SPECIFIER}_internal/entity-error`,
@@ -183,6 +187,18 @@ const hasValue = (fact, value) => fact?.state === 'value' && fact.value === valu
 const BASE_PATH = /^\/(?:[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*)?$/
 
 /**
+ * The entities whose collection API (`GET /api/v1/<entity>`) the project replaces with `templates/api/v1/<entity>/route.<ext>`
+ * (planHost serves it before core's `[entity]` route): their list page must not read its first page with the generic rules.
+ *
+ * @param {string} projectRoot
+ * @param {string[]} names - the entity names
+ * @returns {Set<string>}
+ */
+export function collectionApiOverrides(projectRoot, names) {
+  return new Set(names.filter(name => DEFAULT_EXTENSIONS.some(ext => existsSync(join(projectRoot, 'templates', 'api', 'v1', name, `route.${ext}`)))))
+}
+
+/**
  * Entities the host serves: top-level entity configs of the project and of enabled plugins. Core's own
  * entities are served by core's own routes (a `dashboard/(main)/<entity>/` directory in its manifest).
  */
@@ -208,12 +224,15 @@ const arg = {
  *   `dashboard/(main)/<entity>/` directory is served by it)
  * @param {(specifier: string) => string|null} input.resolveFile - core module specifier -> file
  * @param {boolean} [input.cacheComponents] - the host's setting (public item pages revalidate only without it)
+ * @param {boolean} [input.archivesInPlace] - `publicArchivesInPlace: true` of the project's app.config.ts (off by default)
  * @param {string[]} [input.modes] - cache modes the host serves (a host that builds both omits `revalidate`)
  * @param {Record<string, string>} [input.modules] - the specifiers of the modules the routes import (`ENTITY_MODULES`)
+ * @param {Set<string>} [input.apiOverrides] - the entities whose `GET /api/v1/<entity>` the project replaces (`collectionApiOverrides`): their
+ *   list page requests its rows from that API instead of reading the first page on the server with the generic rules (#574)
  * @returns {{ routes: object[], diagnostics: object[], notices: object[], withheld: object[], entities: string[] }} `entities`: the names of the entities the host serves (the ones a project may override the API of);
  *   `withheld`: `{ source, basePath }` per builder entity whose public routes were not written (planHost serves nothing at its item URLs)
  */
-export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cacheComponents, modes = [], modules = ENTITY_MODULES }) {
+export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cacheComponents, archivesInPlace = false, modes = [], modules = ENTITY_MODULES, apiOverrides = new Set() }) {
   const routes = []
   const diagnostics = []
   const notices = []
@@ -223,9 +242,13 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
   // A host that builds in Cache Components mode only gets the cached item source; one that builds both (the
   // conformance fixture) or does not know keeps the module that works in either.
   const ccOnly = cacheComponents === true && modes.length === 0
+  // `publicArchivesInPlace: true` of app.config.ts, on a Cache Components host: the first page of an archive asks to render in place
+  const inPlace = ccOnly && archivesInPlace === true
   const publicItemModule = ccOnly && modules.publicItemCc ? modules.publicItemCc : modules.publicItem
+  const publicArchiveModule = ccOnly && modules.publicArchiveCc ? modules.publicArchiveCc : modules.publicArchive
   const detailModule = ccOnly && modules.detailCc ? modules.detailCc : modules.detail
   const editModule = ccOnly && modules.editCc ? modules.editCc : modules.edit
+  const editFormModule = ccOnly && modules.editFormCc ? modules.editFormCc : modules.editForm
 
   const coreFacade = (kind, target, specifier) => ({
     kind,
@@ -275,6 +298,9 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
     const dashboard = !hasValue(f.enabled, false) && !hasValue(f.showInMenu, false) && !dedicated(entity.name)
     if (dashboard) {
       const base = `dashboard/(main)/${entity.name}`
+      // An entity that does not say `builder.enabled: true` (a literal false, or none) gets the form pages that import no
+      // block editor; one the host cannot read keeps the pages that render the editor when the config asks for it (#586)
+      const plain = f.builderEnabled.state === 'absent' || hasValue(f.builderEnabled, false)
       const children = (entity.children ?? []).map(String)
       const composed = (kind, target, fn, module, args, extra = {}) => ({
         kind,
@@ -291,10 +317,10 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
         { ...composed('layout', `${base}/layout.tsx`, 'createEntityLayoutRoute', modules.layout, [config]), protected: true },
         coreFacade('error', `${base}/error.tsx`, modules.error),
         coreFacade('loading', `${base}/loading.tsx`, modules.loading),
-        composed('page', `${base}/page.tsx`, 'createEntityListRoute', modules.list, [config, arg.template()], { acceptsTemplate: true, reexport: [{ names: ['generateMetadata'], specifier: modules.listMetadata }] }),
-        composed('page', `${base}/create/page.tsx`, 'createEntityCreateRoute', modules.create, [config, arg.template()], { acceptsTemplate: true }),
+        composed('page', `${base}/page.tsx`, apiOverrides.has(entity.name) ? 'createClientReadEntityListRoute' : 'createEntityListRoute', modules.list, [config, arg.template()], { acceptsTemplate: true, reexport: [{ names: ['generateMetadata'], specifier: modules.listMetadata }] }),
+        composed('page', `${base}/create/page.tsx`, 'createEntityCreateRoute', plain ? modules.createForm : modules.create, [config, arg.template()], { acceptsTemplate: true }),
         composed('page', `${base}/[id]/page.tsx`, 'createEntityDetailRoute', detailModule, [config, arg.literal(children), arg.template()], { acceptsTemplate: true, reexport: [{ names: ['generateMetadata'], specifier: modules.detailMetadata }] }),
-        composed('page', `${base}/[id]/edit/page.tsx`, 'createEntityEditRoute', editModule, [config, arg.template()], { acceptsTemplate: true })
+        composed('page', `${base}/[id]/edit/page.tsx`, 'createEntityEditRoute', plain ? editFormModule : editModule, [config, arg.template()], { acceptsTemplate: true })
       )
     }
 
@@ -342,6 +368,34 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
       generated: true,
       entityRoute: { ...configSource.entity, reexport: [], ...extra, ...exportsSpec },
     })
+    // The archive of the entity (`<archive>`) and its pages (`<archive>/page/[page]`: page N, and `<archive>/page/search`, the variant, #724)
+    const archiveRoutes = (target, pagesTarget) => {
+      // The first page of an archive renders in place on a Cache Components host (lib/render-in-place): its facade asks for it
+      // (the `true` it passes), and a read left for request time (`readOrDefer`, a build with no database) is then a blocking route, which Next.js accepts only
+      // with `instant = false`. The pages `<archive>/page/[page]` keep their boundary: their addresses are unbounded. A project's own archive page
+      // is not this facade, so it asks for none of this itself.
+      const archive = {
+        default: { factory: factory('createPublicArchiveRoute', publicArchiveModule), args: ccOnly ? [config, arg.literal(inPlace)] : [config] },
+        named: [{ name: 'generateMetadata', factory: factory('createPublicArchiveMetadata', publicArchiveModule), args: [config] }],
+        literals: [...(revalidates ? [{ name: 'revalidate', value: PUBLIC_REVALIDATE }] : []), ...(inPlace ? [{ name: 'instant', value: false }] : [])],
+      }
+      const pages = {
+        default: { factory: factory('createPublicArchivePageRoute', publicArchiveModule), args: [config] },
+        named: [
+          { name: 'generateMetadata', factory: factory('createPublicArchivePageMetadata', publicArchiveModule), args: [config] },
+          { name: 'generateStaticParams', factory: factory('createPublicArchiveStaticParams', publicArchiveModule), args: [config] },
+        ],
+        literals: revalidates ? [{ name: 'revalidate', value: PUBLIC_REVALIDATE }] : [],
+      }
+      // `<archive>/page/search` reads the request, so it is its own route without `revalidate` or static params: on an ISR host a
+      // page that revalidates cannot read the request (DYNAMIC_SERVER_USAGE)
+      const search = {
+        default: { factory: factory('createPublicArchiveSearchRoute', publicArchiveModule), args: [config] },
+        named: [{ name: 'generateMetadata', factory: factory('createPublicArchiveSearchMetadata', publicArchiveModule), args: [config] }],
+        literals: [],
+      }
+      return [publicComposed('page', target, archive), publicComposed('page', pagesTarget, pages), publicComposed('page', pagesTarget.replace('[page]', 'search'), search)]
+    }
     const hasArchive = hasValue(f.hasArchivePage, true)
     if (builder && basePath.state === 'value') {
       const path = String(basePath.value)
@@ -371,24 +425,13 @@ export function planEntityRoutes({ entities, facts, coreRoutes, resolveFile, cac
       } else {
         routes.push(publicComposed('page', `(public)${path}/[...slug]/page.tsx`, item, { acceptsTemplate: true, absorbs: `(public)${path}/[slug]/page.tsx` }))
         if (hasArchive) {
-          routes.push(
-            publicComposed('page', `(public)${path}/page.tsx`, {
-              default: { factory: factory('createPublicArchiveRoute', modules.publicArchive), args: [config] },
-              named: [{ name: 'generateMetadata', factory: factory('createPublicArchiveMetadata', modules.publicArchive), args: [config] }],
-              literals: [],
-            })
-          )
+          routes.push(...archiveRoutes(`(public)${path}/page.tsx`, `(public)${path}/page/[page]/page.tsx`))
         }
       }
     } else if (hasArchive && hasValue(f.isPublic, true) && !hasValue(f.enabled, false)) {
-      routes.push(
-        publicComposed('page', `(public)/${entity.name}/[[...rest]]/page.tsx`, {
-          default: { factory: factory('createPublicArchiveRoute', modules.publicArchive), args: [config] },
-          named: [{ name: 'generateMetadata', factory: factory('createPublicArchiveMetadata', modules.publicArchive), args: [config] }],
-          literals: [],
-        // planHost serves it at `(public)/<entity>/page.tsx` instead when a project or plugin page is a dynamic route under it (#540)
-        }, { listOnlyUnderDynamic: true })
-      )
+      // A page of the project or of a plugin at the entity's URL replaces the archive, whatever its route group (#725); its `/page/[page]` and `/page/search` stay
+      const [archive, ...pages] = archiveRoutes(`(public)/${entity.name}/page.tsx`, `(public)/${entity.name}/page/[page]/page.tsx`)
+      routes.push({ ...archive, yieldsToUrl: true }, ...pages)
     }
   }
   for (const route of routes) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@nextsparkjs/core/components/ui/button';
@@ -12,6 +12,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle
 } from '@nextsparkjs/core/components/ui/dialog';
@@ -67,6 +68,9 @@ function ApiKeysPage() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newApiKey, setNewApiKey] = useState<NewApiKeyResponse | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<{ id: string; name: string } | null>(null);
+  // The menu item that opened the dialog is gone when it closes, so focus goes back to that key's menu button
+  const revokedFrom = useRef('');
   const queryClient = useQueryClient();
   const locale = useLocale();
   const t = useTranslations('settings.apiKeys');
@@ -253,22 +257,18 @@ function ApiKeysPage() {
           apiKeys?.map((apiKey) => (
             <Card key={apiKey.id} data-cy={sel('settings.apiKeys.row.container', { id: apiKey.id })}>
               <CardHeader>
-                <div className="flex justify-between items-start">
-                  <div>
+                <div className="flex justify-between items-start gap-2">
+                  <div className="min-w-0">
                     <CardTitle className="text-lg flex items-center gap-2" data-cy={sel('settings.apiKeys.row.name', { id: apiKey.id })}>
                       {apiKey.name}
-                      {apiKey.status !== 'active' && (
-                        <Badge variant="secondary" data-cy={sel('settings.apiKeys.row.status', { id: apiKey.id })}>
-                          {apiKey.status === 'inactive' ? t('status.inactive') : t('status.expired')}
-                        </Badge>
-                      )}
                     </CardTitle>
-                    <CardDescription className="font-mono text-xs" data-cy={sel('settings.apiKeys.row.prefix', { id: apiKey.id })}>
+                    <CardDescription className="font-mono text-xs break-all" data-cy={sel('settings.apiKeys.row.prefix', { id: apiKey.id })}>
                       {apiKey.keyPrefix}••••••••••••••••••••••••••••••••••••••••••••••••••••
                       <Button
                         variant="ghost"
                         size="sm"
                         className="ml-2 h-6 w-6 p-0"
+                        aria-label={t('copyPrefix', { name: apiKey.name })}
                         onClick={() => copyToClipboard(apiKey.keyPrefix)}
                         data-cy={sel('settings.apiKeys.row.copyPrefix', { id: apiKey.id })}
                       >
@@ -276,13 +276,13 @@ function ApiKeysPage() {
                       </Button>
                     </CardDescription>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 shrink-0">
                     <Badge variant={apiKey.status === 'active' ? "default" : "secondary"} data-cy={sel('settings.apiKeys.row.status', { id: apiKey.id })}>
                       {t(`status.${apiKey.status}`)}
                     </Badge>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="sm" data-cy={sel('settings.apiKeys.row.menu.trigger', { id: apiKey.id })}>
+                        <Button variant="ghost" size="sm" aria-label={t('menu.openMenu', { name: apiKey.name })} data-cy={sel('settings.apiKeys.row.menu.trigger', { id: apiKey.id })}>
                           <MoreVertical className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -315,7 +315,7 @@ function ApiKeysPage() {
                           )}
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() => revokeApiKey.mutate(apiKey.id)}
+                          onClick={() => { revokedFrom.current = apiKey.id; setRevokeTarget({ id: apiKey.id, name: apiKey.name }); }}
                           disabled={revokeApiKey.isPending}
                           className="text-destructive"
                           data-cy={sel('settings.apiKeys.row.menu.revoke', { id: apiKey.id })}
@@ -391,6 +391,38 @@ function ApiKeysPage() {
         onClose={() => setShowCreateDialog(false)}
         onSuccess={handleCreateSuccess}
       />
+
+      {/* Revoke confirmation: the key stops working at once, so it is named before it is revoked */}
+      <Dialog open={!!revokeTarget} onOpenChange={(open) => { if (!open) setRevokeTarget(null); }}>
+        <DialogContent
+          data-cy={sel('settings.apiKeys.revokeDialog.container')}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            document.querySelector<HTMLElement>(`[data-cy="${sel('settings.apiKeys.row.menu.trigger', { id: revokedFrom.current })}"]`)?.focus();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{t('revokeDialog.title', { name: revokeTarget?.name ?? '' })}</DialogTitle>
+            <DialogDescription>{t('revokeDialog.description')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRevokeTarget(null)}>
+              {t('revokeDialog.cancel')}
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={revokeApiKey.isPending}
+              data-cy={sel('settings.apiKeys.revokeDialog.confirmButton')}
+              onClick={() => {
+                if (revokeTarget) revokeApiKey.mutate(revokeTarget.id);
+                setRevokeTarget(null);
+              }}
+            >
+              {t('revokeDialog.confirm')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* API Key Details Dialog */}
       {selectedKey && (

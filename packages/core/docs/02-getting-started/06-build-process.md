@@ -1,5 +1,7 @@
 # Build Process
 
+> **This page describes the NextSpark monorepo** (`apps/dev`, port 3010, `packages/cli/dist`), for people who contribute to NextSpark. In a generated project (created with `create-nextspark-app`) the same things are: `pnpm dev` (port 3000; `pnpm dev -p 3001` for another), `pnpm build:registries` (`pnpm exec nextspark prepare --watch` to watch), `pnpm build` and `pnpm start`, `pnpm exec tsc --noEmit`, with the variables in `.env` at the project root. `src/app/` and `.nextspark/` are generated and git-ignored. Start from the [Quick Start](./00-quick-start.md).
+
 > **Registry commands in this guide** run in the NextSpark monorepo, from the repository root. In a generated project, build the registries with `pnpm build:registries` and watch them with `pnpm exec nextspark prepare --watch`.
 
 ## Introduction

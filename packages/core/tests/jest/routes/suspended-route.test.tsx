@@ -18,7 +18,6 @@ import { behindSuspense } from '../../../src/routes/_internal/suspended-route'
 import { createEntityDetailRoute } from '../../../src/routes/_internal/entity-detail-route.cc'
 import { createEntityEditRoute } from '../../../src/routes/_internal/entity-edit-route.cc'
 import { createPublicItemRoute } from '../../../src/routes/_internal/public-item-route.cc'
-import PublicHome from '../../../src/routes/(public)/page.cc'
 import type { EntityConfig } from '../../../src/lib/entities/types'
 
 const config = { slug: 'tasks' } as unknown as EntityConfig
@@ -37,7 +36,6 @@ describe('routes behind a Suspense boundary', () => {
     ['entity detail', () => createEntityDetailRoute(config, [])],
     ['entity edit', () => createEntityEditRoute(config)],
     ['public item', () => createPublicItemRoute(config)],
-    ['public home', () => PublicHome],
   ])('%s: the module the Cache Components host uses has a Suspense root', (_name, make) => {
     expect(root((make() as (p: unknown) => unknown)(props)).type).toBe(Suspense)
   })

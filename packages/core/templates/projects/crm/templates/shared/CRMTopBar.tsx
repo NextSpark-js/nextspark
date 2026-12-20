@@ -24,7 +24,6 @@ import {
     DropdownMenuTrigger,
 } from '@nextsparkjs/core/components/ui/dropdown-menu'
 import {
-    Bell,
     Search,
     Plus,
     User,
@@ -153,12 +152,6 @@ export function CRMTopBar() {
                             </DropdownMenuContent>
                         </DropdownMenu>
                     ) : null}
-
-                    {/* Notifications */}
-                    <Button variant="ghost" size="icon" className="h-9 w-9 relative" data-cy="crm-topbar-notifications-btn">
-                        <Bell className="h-4 w-4" />
-                        <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full" />
-                    </Button>
 
                     {/* Help */}
                     <Button variant="ghost" size="icon" className="h-9 w-9 hidden sm:flex" data-cy="crm-topbar-help-btn">

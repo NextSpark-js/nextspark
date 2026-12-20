@@ -3,7 +3,7 @@
 /**
  * Post Card Component
  *
- * Blog-style post card with featured image, category badge,
+ * Blog-style post card with featured image, category badge (a link to the category page when the post has real categories, #725),
  * title, excerpt, author info, and reading time.
  */
 
@@ -21,12 +21,15 @@ interface PostCardProps {
   excerpt?: string | null
   featuredImage?: string | null
   category?: string | null
-  categorySlug?: string | null
-  authorName?: string
+  /** The post's real categories: the first one is linked to its page. Without one the card links nothing (a slug made from the text would 404). */
+  categories?: { name: string; slug: string }[]
+  authorName: string
   authorUsername?: string
   authorAvatar?: string | null
   publishedAt?: string | null
   readingTime?: number
+  /** The text after the reading time of the featured card (the other variants show "N min"), read in the page's locale (#708) */
+  minReadLabel?: string
   variant?: 'default' | 'featured' | 'compact'
   className?: string
 }
@@ -49,12 +52,13 @@ export function PostCard({
   excerpt,
   featuredImage,
   category,
-  categorySlug,
-  authorName = 'Anonymous',
+  categories = [],
+  authorName,
   authorUsername,
   authorAvatar,
   publishedAt,
   readingTime = 5,
+  minReadLabel,
   variant = 'default',
   className
 }: PostCardProps) {
@@ -91,14 +95,23 @@ export function PostCard({
 
         {/* Content */}
         <div data-cy={`post-card-content-${id}`} className="absolute bottom-0 left-0 right-0 p-6">
-          {category && (
-            <Link
-              href={categorySlug ? `/category/${categorySlug}` : '#'}
-              data-cy={`post-card-category-${id}`}
-              className="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-primary text-primary-foreground mb-3 hover:bg-primary/90 transition-colors"
-            >
-              {category}
-            </Link>
+          {(categories[0] || category) && (
+            categories[0] ? (
+              <Link
+                href={`/category/${encodeURIComponent(categories[0].slug)}`}
+                data-cy={`post-card-category-${id}`}
+                className="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-primary text-primary-foreground mb-3 hover:opacity-90 transition-opacity"
+              >
+                {categories[0].name}
+              </Link>
+            ) : (
+              <span
+                data-cy={`post-card-category-${id}`}
+                className="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-primary text-primary-foreground mb-3"
+              >
+                {category}
+              </span>
+            )
           )}
 
           <Link href={postUrl} data-cy={`post-card-title-link-${id}`}>
@@ -155,7 +168,7 @@ export function PostCard({
             </span>
             <span data-cy={`post-card-reading-time-${id}`} className="flex items-center gap-1">
               <Clock className="w-3 h-3" />
-              {readingTime} min read
+              {readingTime} {minReadLabel}
             </span>
           </div>
         </div>
@@ -232,14 +245,23 @@ export function PostCard({
 
       {/* Content */}
       <div data-cy={`post-card-content-${id}`} className="p-5">
-        {category && (
-          <Link
-            href={categorySlug ? `/category/${categorySlug}` : '#'}
-            data-cy={`post-card-category-${id}`}
-            className="inline-block px-2 py-0.5 text-xs font-medium rounded bg-primary/10 text-primary mb-3 hover:bg-primary/20 transition-colors"
-          >
-            {category}
-          </Link>
+        {(categories[0] || category) && (
+          categories[0] ? (
+            <Link
+              href={`/category/${encodeURIComponent(categories[0].slug)}`}
+              data-cy={`post-card-category-${id}`}
+              className="inline-block px-2 py-0.5 text-xs font-medium rounded bg-primary/10 text-primary mb-3 hover:opacity-90 transition-opacity"
+            >
+              {categories[0].name}
+            </Link>
+          ) : (
+            <span
+              data-cy={`post-card-category-${id}`}
+              className="inline-block px-2 py-0.5 text-xs font-medium rounded bg-primary/10 text-primary mb-3"
+            >
+              {category}
+            </span>
+          )
         )}
 
         <Link href={postUrl} data-cy={`post-card-title-link-${id}`}>

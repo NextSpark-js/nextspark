@@ -9,7 +9,7 @@
  * - Quick actions (write post, view blog)
  */
 
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useUserProfile } from '@nextsparkjs/core/hooks/useUserProfile'
 import { useTeamContext } from '@nextsparkjs/core/contexts/TeamContext'
 import { useRouter } from 'next/navigation'
@@ -71,14 +71,7 @@ async function fetchPosts(teamId: string): Promise<{ stats: PostStats; recent: R
       drafts: posts.filter((p) => p.status === 'draft').length
     }
 
-    const recent = posts.slice(0, 5).map((post) => ({
-      id: post.id,
-      title: post.title,
-      slug: post.slug,
-      status: post.status,
-      createdAt: post.createdAt,
-      updatedAt: post.updatedAt
-    }))
+    const recent = posts.slice(0, 5)
 
     return { stats, recent }
   } catch (error) {
@@ -90,31 +83,27 @@ async function fetchPosts(teamId: string): Promise<{ stats: PostStats; recent: R
   }
 }
 
+const DAY = 24 * 60 * 60 * 1000
+// the largest unit that fits the age, down to the minute
+const UNITS = [['day', DAY], ['hour', DAY / 24], ['minute', DAY / 24 / 60]] as const
+
 function formatDate(dateString: string, locale: string): string {
   const date = new Date(dateString)
-  const now = new Date()
-  const diffMs = now.getTime() - date.getTime()
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+  const diffMs = Date.now() - date.getTime()
 
-  if (diffDays === 0) {
-    const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
-    if (diffHours === 0) {
-      const diffMins = Math.floor(diffMs / (1000 * 60))
-      return `${diffMins} min ago`
-    }
-    return `${diffHours}h ago`
+  if (diffMs >= 7 * DAY || diffMs < 0) {
+    return date.toLocaleDateString(locale, { month: 'short', day: 'numeric' })
   }
-  if (diffDays === 1) return 'Yesterday'
-  if (diffDays < 7) return `${diffDays} days ago`
-
-  return date.toLocaleDateString(locale, {
-    month: 'short',
-    day: 'numeric'
-  })
+  // the words come from the browser's own data for the locale: no catalog key per unit
+  const [unit, size] = UNITS.find(([, size]) => diffMs >= size) ?? UNITS[2]
+  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-Math.floor(diffMs / size), unit)
 }
 
 export default function BlogDashboardPage() {
   const locale = useLocale()
+  const t = useTranslations('posts.dashboard.home')
+  // the words the posts list already has
+  const tPosts = useTranslations('posts.dashboard.posts')
   const { user, isLoading: userLoading } = useUserProfile()
   const router = useRouter()
   const teamId = useTeamContext().currentTeam?.id
@@ -156,12 +145,8 @@ export default function BlogDashboardPage() {
     return null
   }
 
-  const getGreeting = () => {
-    const hour = new Date().getHours()
-    if (hour < 12) return 'Good morning'
-    if (hour < 18) return 'Good afternoon'
-    return 'Good evening'
-  }
+  const hour = new Date().getHours()
+  const greeting = t(hour < 12 ? 'greetingMorning' : hour < 18 ? 'greetingAfternoon' : 'greetingEvening', { name: user.firstName || t('writerFallback') })
 
   return (
     <div className="py-8 px-4 sm:px-6 lg:px-8">
@@ -170,23 +155,23 @@ export default function BlogDashboardPage() {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold">
-              {getGreeting()}, {user.firstName || 'Writer'}
+              {greeting}
             </h1>
             <p className="text-muted-foreground mt-1">
-              Ready to write something amazing today?
+              {t('subtitle')}
             </p>
           </div>
           <div className="flex gap-3">
             <Link href="/" target="_blank">
               <Button variant="outline" size="sm">
                 <ExternalLink className="h-4 w-4 mr-2" />
-                View Blog
+                {t('viewBlog')}
               </Button>
             </Link>
             <Link href="/dashboard/posts/create">
               <Button size="sm">
                 <Plus className="h-4 w-4 mr-2" />
-                New Post
+                {tPosts('newPost')}
               </Button>
             </Link>
           </div>
@@ -197,7 +182,7 @@ export default function BlogDashboardPage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Total Posts
+                {t('stats.total')}
               </CardTitle>
               <FileText className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
@@ -206,7 +191,7 @@ export default function BlogDashboardPage() {
                 {dataLoading ? '-' : stats.total}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                All time
+                {t('stats.totalHint')}
               </p>
             </CardContent>
           </Card>
@@ -214,7 +199,7 @@ export default function BlogDashboardPage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Published
+                {t('stats.published')}
               </CardTitle>
               <CheckCircle className="h-4 w-4 text-green-500" />
             </CardHeader>
@@ -223,7 +208,7 @@ export default function BlogDashboardPage() {
                 {dataLoading ? '-' : stats.published}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Live on blog
+                {t('stats.publishedHint')}
               </p>
             </CardContent>
           </Card>
@@ -231,7 +216,7 @@ export default function BlogDashboardPage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Drafts
+                {t('stats.drafts')}
               </CardTitle>
               <FilePen className="h-4 w-4 text-amber-500" />
             </CardHeader>
@@ -240,7 +225,7 @@ export default function BlogDashboardPage() {
                 {dataLoading ? '-' : stats.drafts}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                In progress
+                {t('stats.draftsHint')}
               </p>
             </CardContent>
           </Card>
@@ -250,14 +235,14 @@ export default function BlogDashboardPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle>Recent Posts</CardTitle>
+              <CardTitle>{t('recent.title')}</CardTitle>
               <CardDescription>
-                Your latest articles
+                {t('recent.description')}
               </CardDescription>
             </div>
             <Link href="/dashboard/posts">
               <Button variant="ghost" size="sm">
-                View all
+                {t('recent.viewAll')}
                 <ArrowRight className="h-4 w-4 ml-1" />
               </Button>
             </Link>
@@ -270,14 +255,14 @@ export default function BlogDashboardPage() {
             ) : recentPosts.length === 0 ? (
               <div className="text-center py-8">
                 <PenLine className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
-                <h3 className="font-medium mb-2">No posts yet</h3>
+                <h3 className="font-medium mb-2">{t('recent.emptyTitle')}</h3>
                 <p className="text-sm text-muted-foreground mb-4">
-                  Start writing your first blog post
+                  {t('recent.emptyDescription')}
                 </p>
                 <Link href="/dashboard/posts/create">
                   <Button>
                     <Plus className="h-4 w-4 mr-2" />
-                    Create your first post
+                    {t('recent.create')}
                   </Button>
                 </Link>
               </div>
@@ -291,7 +276,7 @@ export default function BlogDashboardPage() {
                   >
                     <div className="flex-1 min-w-0">
                       <h4 className="font-medium text-sm truncate group-hover:text-primary transition-colors">
-                        {post.title || 'Untitled'}
+                        {post.title || tPosts('untitled')}
                       </h4>
                       <div className="flex items-center gap-2 mt-1">
                         <span
@@ -305,17 +290,17 @@ export default function BlogDashboardPage() {
                           {post.status === 'published' ? (
                             <>
                               <CheckCircle className="h-3 w-3 mr-1" />
-                              Published
+                              {tPosts('status.published')}
                             </>
                           ) : (
                             <>
                               <Clock className="h-3 w-3 mr-1" />
-                              Draft
+                              {tPosts('status.draft')}
                             </>
                           )}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          Updated {formatDate(post.updatedAt, locale)}
+                          {t('recent.updated', { when: formatDate(post.updatedAt, locale) })}
                         </span>
                       </div>
                     </div>
@@ -350,9 +335,9 @@ export default function BlogDashboardPage() {
                 <PenLine className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <h3 className="font-semibold">Write a new post</h3>
+                <h3 className="font-semibold">{t('quick.writeTitle')}</h3>
                 <p className="text-sm text-muted-foreground">
-                  Start creating your next article
+                  {t('quick.writeDescription')}
                 </p>
               </div>
             </CardContent>
@@ -364,9 +349,9 @@ export default function BlogDashboardPage() {
                 <FileText className="h-6 w-6 text-muted-foreground" />
               </div>
               <div>
-                <h3 className="font-semibold">Manage posts</h3>
+                <h3 className="font-semibold">{t('quick.manageTitle')}</h3>
                 <p className="text-sm text-muted-foreground">
-                  Edit, publish, or delete posts
+                  {t('quick.manageDescription')}
                 </p>
               </div>
             </CardContent>

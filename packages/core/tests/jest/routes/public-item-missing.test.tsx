@@ -78,3 +78,40 @@ describe('ISR', () => {
     expect(await metadataOf(isr, 'no-such-page')).toEqual({ title: 'Not Found' })
   })
 })
+
+describe('robots flags of the item (#567)', () => {
+  const row = (flags: object) => query.mockImplementation(async () => ({ rows: [{ ...ROW, ...flags }] }))
+  it.each([['ISR', isr], ['Cache Components', cc]] as const)('%s: the flags reach the metadata, and a page with neither has no robots', async (_name, routes) => {
+    row({ noindex: true, nofollow: false })
+    expect((await metadataOf(routes, 'about')).robots).toEqual({ index: false })
+    row({ noindex: true, nofollow: true })
+    expect((await metadataOf(routes, 'about')).robots).toEqual({ index: false, follow: false })
+    row({ noindex: false, nofollow: null })
+    expect(await metadataOf(routes, 'about')).not.toHaveProperty('robots')
+  })
+
+  it('selects the flags only for an entity whose editor has the SEO section', () => {
+    const { buildPublicSelectClause } = jest.requireActual('../../../src/routes/_internal/public-entity-shared')
+    expect(buildPublicSelectClause({ slug: 'pages', fields: [], builder: { enabled: true } })).toContain('noindex, nofollow')
+    expect(buildPublicSelectClause({ slug: 'pages', fields: [], builder: { enabled: true, seo: false } })).not.toContain('noindex')
+  })
+})
+
+describe('keywords of the item (#620)', () => {
+  const row = (seoKeywords: unknown) => query.mockImplementation(async () => ({ rows: [{ ...ROW, seoKeywords }] }))
+  it.each([['ISR', isr], ['Cache Components', cc]] as const)('%s: the list reaches the metadata, and an empty one emits none', async (_name, routes) => {
+    row(' alpha, beta ,, gamma ')
+    expect((await metadataOf(routes, 'about')).keywords).toEqual(['alpha', 'beta', 'gamma'])
+    for (const empty of ['', '  ,  ', null]) {
+      row(empty)
+      expect(await metadataOf(routes, 'about')).not.toHaveProperty('keywords')
+    }
+  })
+
+  it('selects the keywords only for an entity whose editor has the SEO section', () => {
+    const { buildPublicSelectClause } = jest.requireActual('../../../src/routes/_internal/public-entity-shared')
+    expect(buildPublicSelectClause({ slug: 'pages', fields: [], builder: { enabled: true } })).toContain('"seoKeywords"')
+    expect(buildPublicSelectClause({ slug: 'pages', fields: [], builder: { enabled: true, seo: false } })).not.toContain('seoKeywords')
+    expect(buildPublicSelectClause({ slug: 'notes', fields: [] })).not.toContain('seoKeywords')
+  })
+})

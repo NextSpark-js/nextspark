@@ -178,7 +178,7 @@ export function InlineEditableField({
         <div className={cn('group flex items-center gap-2', className)}>
           <span
             data-cy={sel(selectors.value)}
-            className={cn('flex-1', !value && 'text-muted-foreground italic')}
+            className={cn('min-w-0 flex-1 break-words', !value && 'text-muted-foreground italic')}
           >
             {value ||
               placeholder ||
@@ -191,10 +191,7 @@ export function InlineEditableField({
               className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
               onClick={handleEdit}
               data-cy={sel(selectors.editIcon)}
-              aria-label={t('editTeam.editField', {
-                field: fieldType,
-                defaultValue: `Edit ${fieldType}`,
-              })}
+              aria-label={t(fieldType === 'name' ? 'editTeam.editName' : 'editTeam.editDescription')}
             >
               <Pencil className="h-3.5 w-3.5" />
             </Button>

@@ -534,7 +534,7 @@ policy-enforcement:
 ```json
 {
   "scripts": {
-    "check:imports": "./core/scripts/validation/check-imports.sh",
+    "check:imports": "bash node_modules/@nextsparkjs/core/scripts/validation/check-imports.sh",
     "prebuild": "pnpm check:imports"
   }
 }

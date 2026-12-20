@@ -119,7 +119,8 @@ describe('Superadmin - All Teams Management', {
       // 1. Visit Superadmin Teams
       superadmin.visitTeams()
 
-      // 2. Check for member count display
+      // 2. Check for member count display (a new project's only team is the system admin team)
+      cy.get(superadmin.selectors.teams.container).find('[role="tab"]').eq(1).click()
       cy.get(superadmin.selectors.teams.container).within(() => {
         cy.get('[data-cy^="superadmin-teams-row"]').first().then(($team) => {
           // Check for member count indicator

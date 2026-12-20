@@ -155,7 +155,6 @@ export interface TopbarConfig {
   features: {
     quickCreate: boolean
     search: boolean
-    notifications: boolean
     help: boolean
     theme: boolean
     admin: boolean
@@ -913,7 +912,7 @@ export interface AppConfig {
   consent?: ConsentConfig
 
   /**
-   * Rate limit tiers: override the numbers of a built-in tier (`auth`, `authIdentifier`, `api`, `strict`, `read`,
+   * Rate limit tiers: override the numbers of a built-in tier (`auth`, `authIdentifier`, `authAccount`, `api`, `strict`, `read`,
    * `write`, `webhook`, `ingest`, and `credential`, the limit of one API key or one MCP connection) or declare a
    * tier of your own, then pass its name to `withRateLimitTier`. A custom tier needs
    * both fields. An invalid or missing value never removes the limit: a built-in tier keeps its default and a custom
@@ -962,6 +961,24 @@ export interface AppConfig {
 
   /** Authentication and registration configuration */
   auth?: AuthConfig
+
+  /**
+   * Cache Components only. Set it to `true` and the layouts leave out the Suspense boundary around the first page of an entity's
+   * public archive the host generates (`/blog`) and around the pages of `/docs`, so their items and text are in their place in the
+   * server HTML instead of in a hidden segment
+   * that a script moves (see `lib/render-in-place`). Off by default: the `(public)` layout must then read no cookies or headers and
+   * render no client component that waits for the browser (`useSearchParams()` without its own Suspense), or the build fails with
+   * "client rendering was requested outside a Suspense boundary", "uncached or runtime data during prerendering", or the archive stops being prerendered (`ƒ` in the build output).
+   * Read as the literal `true` when the registries are generated (`nextspark prepare`).
+   */
+  publicArchivesInPlace?: boolean
+
+  /**
+   * Keys of this file that client code of the project reads through `APP_CONFIG_MERGED` of `config-client`, as dotted
+   * paths (`['pricing.banner', 'brand']`; a path keeps its whole subtree). The client bundle carries only the keys core's
+   * client code reads and the ones listed here; the server always has the whole file. Read when the registries are generated.
+   */
+  clientKeys?: string[]
 
   // Allow additional properties
   [key: string]: any

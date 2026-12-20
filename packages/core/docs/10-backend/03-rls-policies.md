@@ -285,9 +285,9 @@ USING (
 )
 ```
 
-The entity templates and core's policies use this form. Migration `043_rls_helpers_select_wrapper.sql` rewrites, in the database, every policy of the `public` schema that still calls a helper without it, including the entity tables you created from the earlier templates and your own policies, keeping each policy's name, command and roles. `pnpm db:migrate` applies it. A policy it cannot rewrite safely stays as it was and `pnpm db:migrate` prints a warning naming it, `⚠️  <policy> on <table> left unchanged: ...` (for example one with a quoted string that contains a helper call, or one Postgres rejects after the rewrite); wrap those by hand.
+The entity templates and core's policies use this form. Migration `043_rls_helpers_select_wrapper.sql` rewrites, in the database, every policy of the `public` schema that still calls a helper without it, including the entity tables you created from the earlier templates and your own policies, keeping each policy's name, command and roles. `pnpm db:migrate` applies it. A policy it cannot rewrite safely stays as it was: one with a quoted string that contains a helper call, or one Postgres rejects after the rewrite. Wrap those by hand. The file prints a warning naming such a policy, `⚠️  <policy> on <table> left unchanged: ...`, only when it runs as a migration, which is once per database and sees the policies that exist at that moment. The step that `pnpm db:migrate` runs after the entity migrations (below) leaves such a policy as it is and prints nothing about it, on a new database and on an upgraded one, and does not list it in a dry run.
 
-The migration changes the database, not your `.sql` files. A project's own entity migration files are applied after core's on a fresh database, in CI and by a new developer, so they would create the bare form again. Update them by hand: wrap each helper call in a `CREATE POLICY` (`public.get_auth_user_id()` becomes `(SELECT public.get_auth_user_id())`, and `= ANY (public.get_user_team_ids())` becomes `= ANY ((SELECT public.get_user_team_ids())::text[])`; the same cast goes after `ALL`). The same goes for a migration of yours that drops and recreates a policy. To run the rewrite again on a database, for example after such a migration, apply the file; it is idempotent:
+The migration changes the database, not your `.sql` files. A project's own entity migration files are applied after core's on a fresh database, in CI and by a new developer, and `pnpm db:migrate` applies the same rewrite again after them (see [A new database and an upgraded one](#a-new-database-and-an-upgraded-one)), so the policies end wrapped either way. Wrap the calls in your files too, so that applying them by hand gives the same result: wrap each helper call in a `CREATE POLICY` (`public.get_auth_user_id()` becomes `(SELECT public.get_auth_user_id())`, and `= ANY (public.get_user_team_ids())` becomes `= ANY ((SELECT public.get_user_team_ids())::text[])`; the same cast goes after `ALL`). The same goes for a migration of yours that drops and recreates a policy. To run the rewrite on a database without `pnpm db:migrate`, apply the file; it is idempotent:
 
 ```bash
 psql "$DATABASE_URL" -f node_modules/@nextsparkjs/core/migrations/043_rls_helpers_select_wrapper.sql
@@ -306,6 +306,32 @@ WHERE schemaname = 'public'
 ```
 
 `ALTER POLICY` takes an `ACCESS EXCLUSIVE` lock on each table, and the migration keeps the locks it has taken until its transaction ends, while it waits for the next table. On a quiet database that is milliseconds. Behind a long-running transaction on one of the tables, reads of the tables it already holds queue until that transaction ends, and a transaction that touches those tables in a different order can deadlock with it. Run it in a quiet window, or set a limit first: with `SET lock_timeout = '5s'` (or a deadlock, or a role without the privilege to alter the policies) the file fails as a whole, nothing changes, it is not recorded as run, and the next `pnpm db:migrate` starts it over.
+
+### A new database and an upgraded one
+
+Core's migrations run before the project's entity migrations, and `033`, `035` and `043` change policies on tables the entity migrations create. On a database where those tables exist they do. On a new database they do not exist yet, and the entity migrations of an earlier template create the policies that template declared. So that both end the same, `pnpm db:migrate` finishes its schema phase, after the migrations of the project and its plugins and before the sample data, with a step that is not recorded as run. It changes only what still needs it:
+
+- `entity_taxonomy_relations` (the three `authenticated` policies `Entity taxonomy relations authenticated read`, `insert` and `delete`), `pages_metas` (`pages_metas_auth_all`) and `posts_metas` (`posts_metas_auth_all`): a policy that is still the earlier template's, with the same name, command and role and `true` as its expression, is replaced by the statement of `033` or `035`. After `pnpm db:migrate` the rows of these tables are read and written on the `nextspark_app` connection only for entities that belong to the caller's teams.
+- `cleanup_entity_taxonomy_relations()` is `SECURITY DEFINER` with `search_path = public` when it was the earlier template's function.
+- The rewrite of `043` is applied again, so a policy created by an entity migration has its helper calls wrapped.
+
+A policy with the same name and another expression, role or command is the project's own and stays as it is. A policy you wrote on purpose as `USING (true)` with one of these names, as a permissive policy for `authenticated` and the same command, cannot be told apart from the template's and is replaced on every run: give it another name or another expression (`1 = 1` is kept).
+
+The step runs in two transactions, each starting with the same advisory lock, so two `pnpm db:migrate` at once wait for each other. The first replaces the policies above and the function; the second wraps the helper calls of every policy that still has them bare, with the rule of `043` (the step reads the patterns and replacements from that file). When there is nothing to change the step only reads: it prints nothing and takes no lock that blocks a read or a write of a table. Otherwise it prints one line per policy it changes. `pnpm db:migrate --dry-run` reads the same way and lists what a real run would change in the database as it is now, so a database with migrations still pending shows only what it has today. For the policies of `033` and `035` it says "would try to replace": it does not try the statement, so on a schema whose column types do not fit it (below) the real run warns instead.
+
+- **A table owned by another role.** The role that runs `db:migrate` must be able to act as the owner of a table to change its policies. For the tables of the first transaction a different owner stops the run with a message naming the policy, the table and the owner. For a policy that only needs its helper calls wrapped it is a warning with the same three names, printed on each run, and the run goes on: the policies of the tables the role does own are wrapped in that run. Run `pnpm db:migrate` as the owning role to wrap it.
+- **A schema the statement does not fit.** If the statement of `033` or `035` cannot be applied because of the column types (for example a `uuid` `"teamId"`), the policy stays as it is, with a warning that names it and is printed again at the end of the run. Write a policy of your own for it that limits the rows to the caller's teams, as the statement of `033` or `035` does; the rest of the step goes on.
+- **A failure.** A timeout (`MIGRATION_TIMEOUT_SECONDS`), a deadlock or a lost connection rolls back the transaction it happened in, names the policy and the table, and the next `pnpm db:migrate` starts again. The step waits for a lock on a table it has to change, as `033`, `035` and `043` do: run it in a quiet window or with `MIGRATION_TIMEOUT_SECONDS`.
+- **A policy `043` leaves alone**, because its expression has a quoted string that contains a helper call or Postgres rejects it after the rewrite, is not a change and is not listed.
+
+To see the result on a database:
+
+```sql
+SELECT tablename, policyname, cmd, roles, qual, with_check
+FROM pg_policies
+WHERE tablename IN ('entity_taxonomy_relations', 'pages_metas', 'posts_metas')
+ORDER BY tablename, policyname;
+```
 
 ### Your own helper functions
 
@@ -1039,8 +1065,9 @@ Authorization for them is enforced at the API/action layer, not by RLS.
   assumed owner (e.g. raw DDL, seeds) behaves differently. Keep those on the
   migrate/service connection.
 
-**Cutover runbook (opt-in):**
-1. Run migrations (creates `nextspark_app`): `pnpm db:reset` (in-place migration edits
+**Cutover runbook (opt-in).** A project in development does not need it: the owner's URL in `DATABASE_URL` is enough, and `nextspark doctor` warns that row-level security is not applied. Do it before production, and to try the policies locally.
+
+1. Run migrations (creates `nextspark_app`): `pnpm db:migrate` against a fresh database (in-place migration edits
    require a fresh DB — the runner tracks by filename, not content hash).
 2. Set `DATABASE_SERVICE_URL` (Supabase: the `service_role` string, which has
    `BYPASSRLS`; self-hosted: the owner or a dedicated bypass role). **Required before step 3**:
@@ -1048,9 +1075,24 @@ Authorization for them is enforced at the API/action layer, not by RLS.
    and answer 401. A `BYPASSRLS` role that does not own the tables also needs grants on them
    (without them the queries fail with `permission denied`, a 500, not a 401); Supabase's
    `service_role` already has them.
-3. Point `DATABASE_URL` at the `nextspark_app` role (deploy-time LOGIN credential).
+3. Give `nextspark_app` a way to log in, then point `DATABASE_URL` at it. Migration 022 creates the role without `LOGIN` and without a password, so a connection as `nextspark_app` is refused until you do this once. Run it in `psql` as a superuser, or as the owner when the owner has `CREATEROLE` (on PostgreSQL 16 and later also `ADMIN OPTION` on the role); a plain owner gets `permission denied`. The role and its password belong to the whole cluster, not to one database. Set the password with `\password`, which sends only a hash, so the password does not end in the psql history or the server log (an `ALTER ROLE ... PASSWORD '...'` typed in clear does):
+
+   ```sql
+   ALTER ROLE nextspark_app LOGIN;
+   \password nextspark_app
+   ```
+
+   Then put the URLs in the **environment of the host** that runs the application (in `.env` for a local try; a password with characters that are special in a URL goes percent-encoded):
+
+   ```bash
+   DATABASE_URL="postgresql://nextspark_app:<password>@<host>:5432/<database>"
+   DATABASE_SERVICE_URL="postgresql://<owner>:<owner password>@<host>:5432/<database>"   # step 2
+   MIGRATE_DATABASE_URL="postgresql://<owner>:<owner password>@<host>:5432/<database>"  # step 4
+   ```
+
+   A managed host (Supabase and the like) may create or manage this role itself: use its own way of setting the role's password.
 4. Set `MIGRATE_DATABASE_URL` to the owner connection for future migrations.
-5. Verify: login works (Better Auth via service); a plain member's LIST/READ is
+5. Verify: `pnpm exec nextspark doctor` reports "Row-level security applies"; login works (Better Auth via service); a plain member's LIST/READ is
    team-scoped; cross-tenant access is denied.
 
 **Where the default comes from.** Migrations run as the owner, and `DATABASE_URL` is the

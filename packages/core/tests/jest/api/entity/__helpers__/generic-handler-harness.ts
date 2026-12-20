@@ -82,6 +82,7 @@ jest.mock('@/core/lib/db', () => ({
   mutateWithRLS: (...args: unknown[]) => mockMutateWithRLS(...args),
   getTransactionClient: async () => ({
     mutate: (sql: string, params: unknown[]) => mockMutateWithRLS(sql, params),
+    query: (sql: string, params: unknown[]) => mockQueryWithRLS(sql, params),
     commit: async () => mockTxCommit(),
     rollback: async () => mockTxRollback(),
   }),
@@ -122,6 +123,8 @@ jest.mock('@/core/lib/services/subscription.service', () => ({
   SubscriptionService: { getActive: jest.fn(), canPerformAction: jest.fn() },
 }))
 const mockUsageTrack = jest.fn(async () => undefined)
+// The metadata writer: a spy, so a test can say it was or was not asked to store something
+const mockProcessEntityMetadata = jest.fn(async (..._args: unknown[]) => ({ success: true, errors: [] as string[] }))
 jest.mock('@/core/lib/services/usage.service', () => ({
   UsageService: { track: (...args: unknown[]) => mockUsageTrack(...args), checkLimit: jest.fn() },
 }))
@@ -161,7 +164,7 @@ jest.mock('@/core/lib/api/helpers', () => ({
   includeEntityMetadata: async (_entityType: string, entities: unknown[]) => entities,
   includeEntityChildren: async (_entityName: string, entities: unknown[]) => entities,
   handleEntityMetadataInResponse: async (_entityType: string, entity: unknown) => entity,
-  processEntityMetadata: async () => ({ success: true, errors: [] }),
+  processEntityMetadata: (...args: unknown[]) => mockProcessEntityMetadata(...args),
 }))
 
 // ---------------------------------------------------------------------------
@@ -286,6 +289,7 @@ export const harness = {
     txCommit: mockTxCommit,
     txRollback: mockTxRollback,
     usageTrack: mockUsageTrack,
+    processEntityMetadata: mockProcessEntityMetadata,
     generateEntitySchemas: mockGenerateEntitySchemas,
     beforeEntityCreate: mockBeforeEntityCreate,
     afterEntityCreate: mockAfterEntityCreate,

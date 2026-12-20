@@ -65,6 +65,12 @@
     "helpInstructions": "Copia e incolla questo link nel tuo browser:",
     "copyright": "© {year} {appName}. Tutti i diritti riservati.",
     "footerSentTo": "Questo invito è stato inviato a {inviteeEmail}.",
-    "footerUnexpected": "Se non ti aspettavi questo invito, puoi ignorare questa email."
+    "footerUnexpected": "Se non ti aspettavi questo invito, puoi ignorare questa email.",
+    "roles": {
+      "owner": "proprietario",
+      "admin": "amministratore",
+      "member": "membro",
+      "viewer": "visualizzatore"
+    }
   }
 }

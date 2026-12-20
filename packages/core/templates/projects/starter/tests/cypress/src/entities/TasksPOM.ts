@@ -205,7 +205,13 @@ export class TasksPOM extends DashboardEntityPOM {
    * Assert task does not appear in list
    */
   assertTaskNotInList(title: string) {
-    return this.assertNotInList(title)
+    // Not `cy.contains(title)` on the whole page: the dashboard keeps the previous screen (the detail page of a task
+    // that was just deleted) mounted and hidden, and its heading still holds the title
+    cy.get('body').should(($body) => {
+      const shown = $body.find(this.selectors.rowGeneric).filter(':visible').toArray().filter((row) => row.textContent?.includes(title))
+      expect(shown, `rows of the list with "${title}"`).to.have.length(0)
+    })
+    return this
   }
 
   /**

@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchWithTeam } from '../lib/api/entities'
+import { requestError } from './hook-error-message'
 import type { EntityConfig } from '../lib/entities/types'
 
 export interface UseEntityMutationsOptions {
@@ -25,8 +26,7 @@ export function useEntityMutations(options: UseEntityMutationsOptions) {
       })
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to create')
+        throw await requestError('ENTITY_CREATE_FAILED', 'Failed to create', response)
       }
 
       const result = await response.json()
@@ -78,8 +78,7 @@ export function useEntityMutations(options: UseEntityMutationsOptions) {
       })
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to update')
+        throw await requestError('ENTITY_UPDATE_FAILED', 'Failed to update', response)
       }
 
       const result = await response.json()
@@ -133,7 +132,7 @@ export function useEntityMutations(options: UseEntityMutationsOptions) {
       })
 
       if (!response.ok) {
-        throw new Error('Failed to delete')
+        throw await requestError('ENTITY_DELETE_FAILED', 'Failed to delete', response)
       }
 
       return { id }
@@ -180,7 +179,7 @@ export function useEntityMutations(options: UseEntityMutationsOptions) {
       })
 
       if (!response.ok) {
-        throw new Error('Failed to bulk delete')
+        throw await requestError('ENTITY_BULK_DELETE_FAILED', 'Failed to bulk delete', response)
       }
 
       return { ids }

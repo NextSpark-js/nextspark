@@ -76,7 +76,7 @@ export function CurrencySelect({
         disabled={disabled}
         clearable={clearable}
         id={id}
-        className={cn("pl-10", className)}
+        className={cn("has-[>svg]:pl-10", className)}
       />
     </div>
   )

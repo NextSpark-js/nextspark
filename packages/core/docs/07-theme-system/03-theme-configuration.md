@@ -75,25 +75,14 @@ export default myThemeConfig
 
 ```typescript
 styles: {
-  globals: 'globals.css',        // CSS variable overrides
-  components: 'components.css',  // Component-specific styles
-  variables: {
-    // Inline CSS variables
-    '--spacing-xs': '0.125rem',
-    '--spacing-sm': '0.25rem',
-    '--spacing-md': '0.5rem',
-    '--spacing-lg': '1rem',
-    '--spacing-xl': '1.5rem',
-    '--spacing-2xl': '2rem'
-  }
+  globals: 'globals.css',
 }
 ```
 
 **Properties:**
 
-- `globals` - Path to global CSS file (relative to theme directory)
-- `components` - Path to component CSS file
-- `variables` - Inline CSS variable definitions
+- `globals` - Marks the theme as styled: the browser then applies `config.colors`, `config.fonts`, `config.spacing` and `config.shadows` as custom properties on `<html>`. The stylesheet is always `styles/globals.css`, which the root layout imports whatever this value is.
+- `components` and `variables` (deprecated) - No effect. No file is loaded from `components`, and `variables` sets nothing. Put custom properties in `styles/globals.css`, and to split your CSS `@import "./components.css"` from it (see [Theme structure](./02-theme-structure.md#splitting-the-stylesheet)).
 
 ## Color Configuration
 
@@ -439,6 +428,21 @@ const finalConfig = {
 ```
 
 **Important:** Only provide properties you want to completely replace.
+
+### What reaches the browser
+
+The server reads the whole `config/app.config.ts`. The browser bundle carries only the keys the core's client code reads: `app`, `i18n`, `userRoles`, `teams`, `mobileNav`, `docs`, `dashboard`, `consent`, `providers`, `customSidebarSections`, `api.scopes`, and `auth.methods`, `auth.otp`, `auth.registration.mode` and `auth.providers.google.enabled`. Everything else (`api.cors`, the rest of `auth`, `scheduledActions`, `media`, `jobs`, `rateLimit`, `security`) stays on the server, so a key you add there costs no JavaScript on any route. The selection is made when the registries are generated (`nextspark prepare`, `nextspark dev`), so restart or re-run it after changing the file.
+
+If your own client component reads another key through `APP_CONFIG_MERGED` of `@nextsparkjs/core/lib/config/config-client`, list it in `clientKeys`; a path keeps its whole subtree:
+
+```typescript
+export const APP_CONFIG_OVERRIDES = {
+  brand: { tagline: 'Ship faster', internalNotes: '...' },
+  clientKeys: ['brand.tagline'], // only brand.tagline reaches the browser
+}
+```
+
+Without the listing, client code sees core's default for the key if core defines one, and `undefined` for a key of your own; `nextspark prepare` prints a `WARNING` for each file of the project that reads such a key through `config-client`. The file is evaluated with only the `NEXT_PUBLIC_` variables and `NODE_ENV`, and a key whose value is `undefined` is left out. A value that is not plain data (a function, a `Date`) in a listed or core key makes the generation keep the previous behavior, the whole config in the bundle, and print a `WARNING`.
 
 ## Permissions Configuration
 
@@ -795,11 +799,6 @@ export const myThemeConfig: ThemeConfig = {
   // Styles
   styles: {
     globals: 'globals.css',
-    components: 'components.css',
-    variables: {
-      '--spacing-lg': '1rem',
-      '--spacing-xl': '1.5rem'
-    }
   },
   
   // Theme Configuration

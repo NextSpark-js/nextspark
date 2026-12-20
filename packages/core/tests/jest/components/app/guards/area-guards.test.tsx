@@ -55,6 +55,21 @@ describe.each([
     expect(screen.queryByText('area content')).toBeNull()
   })
 
+  it('the sign-in button of a lost session asks the server for the page again, which sends it to /login?callbackUrl (#670)', async () => {
+    // jsdom does not implement the navigation of reload() and reports it
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      sessionState = { data: null, isPending: false }
+      render(<Guard>{AREA}</Guard>)
+      await waitFor(() => expect(screen.getByText(/guard\.signIn$/)).toBeTruthy())
+      screen.getByText(/guard\.signIn$/).click()
+      expect(String(error.mock.calls[0]?.[0])).toMatch(/navigation/)
+      expect(push).not.toHaveBeenCalled() // /login alone would lose the page
+    } finally {
+      error.mockRestore()
+    }
+  })
+
   it('a loaded session with the role sees the children', async () => {
     sessionState = { data: { user: { role: allowed } }, isPending: false }
     render(<Guard>{AREA}</Guard>)

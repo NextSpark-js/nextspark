@@ -570,7 +570,7 @@ export class PostsService {
   }
 
   // ============================================
-  // AUTHENTICATED METHODS (con RLS)
+  // AUTHENTICATED METHODS (with RLS)
   // ============================================
 
   /**

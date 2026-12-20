@@ -105,6 +105,8 @@ export const TEAMS_SELECTORS = {
     alreadyMember: 'accept-invite-already-member',
     emailMismatch: 'accept-invite-email-mismatch',
     notFound: 'accept-invite-not-found',
+    alreadyAccepted: 'accept-invite-already-accepted',
+    declined: 'accept-invite-declined',
     expired: 'accept-invite-expired',
     error: 'accept-invite-error',
   },

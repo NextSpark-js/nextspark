@@ -38,6 +38,7 @@ By participating in this project, you agree to maintain a respectful and inclusi
    pnpm exec tsx --test packages/core/tests/node/*.test.ts
    pnpm test:core
    ```
+   New texts of the core and the templates are written in English and Spanish (both required). French, German, Italian and Portuguese may lag behind and fall back to English per key; `pnpm i18n:missing` lists what they lack.
 6. **Commit** with clear messages:
    ```bash
    git commit -m "feat: add new feature description"
@@ -77,18 +78,36 @@ pnpm build:core
 pnpm dev
 ```
 
+### Running the development app
+
+The app in `apps/dev` reads its environment from `apps/dev/.env` (start from the root `.env.example`): set `DATABASE_URL`, `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), `NEXT_PUBLIC_APP_URL` and `PORT` (the docs use 3010, so that it does not clash with a generated project on 3000). Then, from the repository root:
+
+```bash
+pnpm db:migrate     # the migrations, as the owner of the database
+pnpm db:seed        # optional: the development users and the sample data
+pnpm dev            # builds the CLI, then starts apps/dev
+```
+
+The monorepo pins pnpm 9; the guides in `packages/core/docs/02-getting-started/` (`01-installation.md` and the monorepo pages) describe this setup in detail. The [Quick Start](packages/core/docs/02-getting-started/00-quick-start.md) is for people who create a project with `create-nextspark-app`.
+
 ## Project Structure
 
 ```
 nextspark/
 ├── packages/
-│   ├── core/          # Main framework
-│   ├── cli/           # CLI tool
-│   └── create-nextspark-app/  # Project scaffolding
+│   ├── core/                  # Main framework (@nextsparkjs/core)
+│   ├── ui/                    # Shared UI components
+│   ├── cli/                   # CLI tool
+│   ├── create-nextspark-app/  # Project scaffolding
+│   ├── testing/               # Test helpers and page objects
+│   ├── mobile/                # Mobile client
+│   ├── ai-workflow/           # AI workflow pack (.claude)
+│   └── contracts/             # Shared contracts (private)
+├── plugins/                   # First-party plugins
 ├── apps/
-│   ├── dev/           # Development app
-│   └── demo/          # Demo app
-└── docs/              # Documentation
+│   ├── dev/                   # Development app
+│   └── mobile/                # Mobile app
+└── scripts/                   # Repository scripts
 ```
 
 ## Pull Request Guidelines

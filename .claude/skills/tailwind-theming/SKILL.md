@@ -21,7 +21,7 @@ Source Files:
 
 ├── styles/
 │   ├── globals.css         # CSS variables (light + dark)
-│   └── components.css      # Component-specific styles
+│   └── components.css      # Optional: loaded only if globals.css @imports it
 ├── config/
 │   └── theme.config.ts     # Theme settings
 └── public/
@@ -401,7 +401,7 @@ in `public/` and are served from `/`.
 │   └── plans.config.ts       # Billing plans
 ├── styles/
 │   ├── globals.css           # CSS variables (light + dark)
-│   └── components.css        # Custom component styles
+│   └── components.css        # Optional: loaded only if globals.css @imports it
 ├── blocks/
 │   └── {slug}/
 │       └── thumbnail.png     # Block preview image

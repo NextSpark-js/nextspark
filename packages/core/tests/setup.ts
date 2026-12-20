@@ -246,11 +246,9 @@ jest.mock('next-intl', () => ({
       'login.messages.signInError': 'Sign in error: {error}',
       'login.messages.googleSigningIn': 'Signing in with Google...',
       'login.messages.googleSignInSuccess': 'Successfully signed in with Google',
-      'login.messages.googleSignInFailed': 'Google sign in failed',
       'login.messages.googleSignInError': 'Google sign in error: {error}',
 
       // Error messages - simplified for testing
-      'login.errors.google.oauthError': 'Google authentication failed',
       'login.errors.invalidCredentials': 'Invalid credentials',
 
       // Form validation

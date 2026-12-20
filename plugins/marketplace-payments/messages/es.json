@@ -1,7 +1,7 @@
 {
   "settings": {
     "title": "Pagos del marketplace",
-    "description": "Conectá una cuenta de pagos para recibir los cobros de tus clientes."
+    "description": "Conecta una cuenta de pagos para recibir los cobros de tus clientes."
   },
   "provider": {
     "stripe": "Stripe",
@@ -19,7 +19,7 @@
     "reconnect": "Volver a conectar",
     "disconnect": "Desconectar",
     "disconnectConfirm": "¿Desconectar esta cuenta? No vas a poder recibir pagos nuevos hasta que la vuelvas a conectar.",
-    "actionFailed": "No se pudo completar. Probá de nuevo."
+    "actionFailed": "No se pudo completar. Prueba de nuevo."
   },
   "status": {
     "pending": "Pendiente",
@@ -29,10 +29,10 @@
   },
   "result": {
     "connected": "Tu cuenta quedó conectada.",
-    "invalid_state": "No se pudo verificar la conexión. Empezá de nuevo.",
-    "forbidden": "No tenés permiso para conectar una cuenta en este equipo.",
+    "invalid_state": "No se pudo verificar la conexión. Empieza de nuevo.",
+    "forbidden": "No tienes permiso para conectar una cuenta en este equipo.",
     "already_connected": "Esa cuenta está vinculada a otro equipo, aunque allí se haya desconectado.",
-    "error": "La conexión falló. Probá de nuevo."
+    "error": "La conexión falló. Prueba de nuevo."
   },
   "payments": {
     "title": "Historial de pagos",
@@ -43,7 +43,7 @@
     "provider": "Proveedor",
     "amount": "Importe",
     "commission": "Comisión",
-    "net": "Recibís",
+    "net": "Recibes",
     "status": "Estado",
     "allStatuses": "Todos los estados",
     "previous": "Anterior",

@@ -8,7 +8,7 @@
  * @module TeamInvitationService
  */
 
-import { queryOneWithRLS, mutateWithRLS } from '../db'
+import { queryOneWithRLS, queryWithRLS, mutateWithRLS } from '../db'
 import { checkRateLimit } from '../api/rate-limit'
 import { RATE_LIMITS } from '../api/keys'
 import { inviteMemberSchema } from '../teams/schema'
@@ -21,6 +21,8 @@ import { withBasePath } from '../base-path'
 import { resolveAppUrl } from '../utils/base-url'
 import type { Team, TeamInvitation, TeamRole } from '../teams/types'
 
+const INVITATION_VALID_DAYS = 7
+
 export interface CreateInvitationParams {
   teamId: string
   /** The inviter: id from the session, never from the client */
@@ -30,7 +32,8 @@ export interface CreateInvitationParams {
 }
 
 export type CreateInvitationResult =
-  | { success: true; invitation: TeamInvitation }
+  /** The invitation's fields; the accept link goes in the email */
+  | { success: true; invitation: Omit<TeamInvitation, 'token'> }
   | {
       success: false
       status: number
@@ -85,11 +88,21 @@ export class TeamInvitationService {
       }
     }
 
-    const existingUser = await queryOneWithRLS<{ id: string }>(
-      'SELECT id FROM "users" WHERE email = $1',
-      [email],
-      actor.id
+    // One read for the invitee's account, if there is one, and the inviter's: the email is written in the language of the
+    // first of them that has a supported one
+    const people = await queryWithRLS<{ id: string; email: string; language: string | null }>(
+      'SELECT id, lower(email) AS email, language FROM "users" WHERE lower(email) = $1 OR id = $2',
+      [email, actor.id],
+      actor.id,
+      // Service connection, after the permission check: the select policy of users shows a person themselves and their
+      // teammates, and the invitee's account (for its language and for the member check) is usually neither. Only the
+      // language leaves this read, and the answer to the inviter is the same as before: member or not.
+      { service: true }
     )
+    const existingUser = people.find(person => person.email === email)
+    const emailLocale = [existingUser, people.find(person => person.id === actor.id)]
+      .map(person => person?.language)
+      .find(language => language && I18N_CONFIG.supportedLocales.includes(language)) ?? I18N_CONFIG.defaultLocale
     if (existingUser) {
       const existingMember = await queryOneWithRLS<{ id: string }>(
         'SELECT id FROM "team_members" WHERE "teamId" = $1 AND "userId" = $2',
@@ -103,9 +116,12 @@ export class TeamInvitationService {
 
     const existingInvitation = await queryOneWithRLS<TeamInvitation>(
       `SELECT * FROM "team_invitations"
-       WHERE "teamId" = $1 AND email = $2 AND status = 'pending'`,
+       WHERE "teamId" = $1 AND lower(email) = $2 AND status = 'pending'`,
       [teamId, email],
-      actor.id
+      actor.id,
+      // Service connection, after the permission check: the select policy of team_invitations is for the invitee and
+      // the owners and admins, and any role that holds team.members.invite looks for the pending invitation here
+      { service: true }
     )
     if (existingInvitation) {
       return {
@@ -123,21 +139,31 @@ export class TeamInvitationService {
 
     const token = globalThis.crypto.randomUUID()
     const expiresAt = new Date()
-    expiresAt.setDate(expiresAt.getDate() + 7) // Expires in 7 days
+    expiresAt.setDate(expiresAt.getDate() + INVITATION_VALID_DAYS)
 
     // The share lock makes a concurrent TeamService.delete wait for this insert, so it cannot
     // leave a pending invitation behind in a team it just deleted.
-    const result = await mutateWithRLS<TeamInvitation>(
-      `INSERT INTO "team_invitations" ("teamId", email, role, status, token, "invitedBy", "expiresAt")
-       SELECT t.id, $2, $3, 'pending', $4, $5, $6 FROM "teams" t
-       WHERE t.id = $1 AND t."deletedAt" IS NULL
-       FOR SHARE OF t
-       RETURNING *`,
-      [teamId, email, role, token, actor.id, expiresAt.toISOString()],
-      actor.id,
-      // Service connection: FOR SHARE on teams is subject to the update policy (owners only); the permission to invite was checked above
-      { service: true }
-    )
+    let result: Awaited<ReturnType<typeof mutateWithRLS<TeamInvitation>>>
+    try {
+      result = await mutateWithRLS<TeamInvitation>(
+        `INSERT INTO "team_invitations" ("teamId", email, role, status, token, "invitedBy", "expiresAt")
+         SELECT t.id, $2, $3, 'pending', $4, $5, $6 FROM "teams" t
+         WHERE t.id = $1 AND t."deletedAt" IS NULL
+         FOR SHARE OF t
+         RETURNING *`,
+        [teamId, email, role, token, actor.id, expiresAt.toISOString()],
+        actor.id,
+        // Service connection: FOR SHARE on teams is subject to the update policy (owners only); the permission to invite was checked above
+        { service: true }
+      )
+    } catch (error) {
+      // Two invitations to the same address at once: the unique index of pending invitations lets one in
+      const { code, constraint } = error as { code?: string; constraint?: string }
+      if (code === '23505' && constraint === 'idx_unique_pending_invitation') {
+        return { success: false, status: 409, code: 'INVITATION_EXISTS', error: 'A pending invitation already exists for this email' }
+      }
+      throw error
+    }
     const invitation = result.rows[0]
     if (!invitation) {
       return { success: false, status: 404, code: 'TEAM_NOT_FOUND', error: 'Team not found' }
@@ -156,10 +182,10 @@ export class TeamInvitationService {
           teamName: team.name,
           role,
           acceptUrl,
-          expiresIn: '7 days',
+          expiresIn: new Intl.NumberFormat(emailLocale, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(INVITATION_VALID_DAYS),
           appName: process.env.NEXT_PUBLIC_APP_NAME || APP_NAME,
         },
-        I18N_CONFIG.defaultLocale
+        emailLocale
       )
 
       const sent = await emailProvider.send({ to: email, subject: emailContent.subject, html: emailContent.html })
@@ -181,7 +207,7 @@ export class TeamInvitationService {
       // An invitation nobody received must not look sent: remove it, so the inviter sees the error and can retry
       console.error('Failed to send invitation email:', emailError)
       try {
-        const removed = await mutateWithRLS('DELETE FROM "team_invitations" WHERE id = $1', [invitation.id], actor.id)
+        const removed = await mutateWithRLS('DELETE FROM "team_invitations" WHERE id = $1', [invitation.id], actor.id, { service: true })
         if (removed.rowCount === 0) console.warn(`Invitation ${invitation.id} was not removed after its email failed (no row deleted); the inviter can cancel it`)
       } catch (deleteError) {
         // The inviter still gets the send failure; the pending row can be cancelled from the members page
@@ -195,6 +221,8 @@ export class TeamInvitationService {
       }
     }
 
-    return { success: true, invitation }
+    const fields: Partial<TeamInvitation> = { ...invitation }
+    delete fields.token
+    return { success: true, invitation: fields as Omit<TeamInvitation, 'token'> }
   }
 }

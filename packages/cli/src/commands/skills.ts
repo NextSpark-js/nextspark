@@ -20,7 +20,9 @@ export function skillsListCommand(version: string, options: SkillsListOptions): 
   }
 
   console.log(`NextSpark skills (${result.version})`)
-  for (const skill of result.skills) console.log(`${skill.name}\t${skill.description}`)
+  // Columns of spaces: a tab is a control character the output guard escapes (#648)
+  const width = Math.max(...result.skills.map((skill) => skill.name.length))
+  for (const skill of result.skills) console.log(`${skill.name.padEnd(width)}  ${skill.description}`)
 }
 
 export function skillsGetCommand(version: string, name: string, options: SkillsGetOptions): void {
@@ -35,5 +37,5 @@ export function skillsGetCommand(version: string, name: string, options: SkillsG
     console.log(JSON.stringify({ version, ...guide }))
     return
   }
-  console.log(guide.content)
+  for (const line of guide.content.split('\n')) console.log(line)
 }

@@ -86,7 +86,7 @@ names, and a connection never does.
    `entities/<slug>/mcp.ts` files, and they have to be literals: see
    [Where the list comes from](#where-the-list-comes-from). A value it cannot read stops the build and names the file.
 
-2. Apply the migrations. `migrations/049_oauth_provider.sql` adds the tables and the database rules described in
+2. Apply the migrations. `migrations/052_oauth_provider.sql` adds the tables and the database rules described in
    [Security model](#security-model). The tables exist whether or not the feature is on, and the app neither reads
    nor writes them while it is off. Three triggers on existing tables run in every project all the same: a changed
    password or a suspension records one row in `oauthRevocation`, and a member removed from a team deletes that
@@ -406,7 +406,7 @@ nextspark mcp:revoke-scope tasks:delete --yes    # applies it
 ```
 
 - It removes the scope from every consent that holds it, in every team. The database does the rest for each one
-  ([Rules that live in the database](#rules-that-live-in-the-database-migration-049)): the live refresh tokens are
+  ([Rules that live in the database](#rules-that-live-in-the-database-migration-052)): the live refresh tokens are
   cut down and the access tokens already issued are refused. A connection left with no entity permission is ended.
 - After it, holding the scope again takes a new consent.
 - Without `--yes` it reports how many connections hold the scope, how many of them would be ended, and whether a
@@ -422,7 +422,7 @@ Run it after the deployment that retires the tool is the only one serving. The c
 start: during a rolling deployment an instance of the new version would take the scope away from connections the
 instances of the old version still serve the tool to.
 
-The work is the database function `revoke_oauth_scope(text)` of migration 049. Code can call it through
+The work is the database function `revoke_oauth_scope(text)` of migration 052. Code can call it through
 `revokeScopeFromConnections(scope)` (`lib/mcp/oauth/connections.ts`), which checks nobody's role and is behind no
 route. Do not give a scope name a wider meaning than it had.
 
@@ -587,7 +587,7 @@ Each guarantee, and what enforces it.
 | Row-level security is behind every query a connection causes | In production no OAuth request is served while the role of `DATABASE_URL` skips RLS, unless the deployment accepts it ([production gate](#production-gate)) |
 | What an application did, and what it was refused for lack of a permission, is recorded | `api_audit_log`, best effort: a call rejected before its handler for malformed arguments leaves no row, and a failed audit write does not stop the call |
 
-### Rules that live in the database (migration 049)
+### Rules that live in the database (migration 052)
 
 These rules are **triggers**, not application code, because Better Auth changes these rows from several endpoints
 and in separate statements. A rule written in the app would hold only for the paths the app wrote; a trigger holds
@@ -619,7 +619,7 @@ Also in the migration:
 - Every OAuth table, `jwks` and `oauthRevocation` included, has RLS enabled with a service-only policy. `jwks` holds
   the signing private key and the token tables hold credentials.
 
-Everything is in the single file `049_oauth_provider.sql`: the feature has no other migration and changes no
+Everything is in the single file `052_oauth_provider.sql`: the feature has no other migration and changes no
 existing one. Once it is released, changes go in new migrations.
 
 ### The revocation number

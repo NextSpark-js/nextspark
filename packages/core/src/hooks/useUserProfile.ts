@@ -3,6 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from './useAuth'
 import { withBasePath } from '../lib/base-path'
+import { USER_PROFILE_WITH_META_QUERY_KEY } from './useUserSettings'
 
 export interface UserProfile {
   id: string
@@ -17,6 +18,10 @@ export interface UserProfile {
   createdAt: string
   updatedAt: string
   authMethod: string
+  /** The account has a password to sign in with */
+  hasPassword: boolean
+  /** The account has none and the app serves password sign-in: it can set a first one */
+  canSetPassword: boolean
 }
 
 export function useUserProfile() {
@@ -24,9 +29,10 @@ export function useUserProfile() {
   
   // Fetch complete user profile data
   const { data: profile, isLoading: profileLoading, error } = useQuery<UserProfile>({
-    queryKey: ['user-profile'],
+    // The query useEnsureUserMetadata runs on every dashboard load: one request for both (#655)
+    queryKey: USER_PROFILE_WITH_META_QUERY_KEY(authUser?.id),
     queryFn: async () => {
-      const response = await fetch(withBasePath('/api/user/profile'))
+      const response = await fetch(withBasePath('/api/user/profile?includeMeta=true'), { credentials: 'include' })
       if (!response.ok) {
         throw new Error('Failed to fetch profile')
       }
@@ -43,8 +49,8 @@ export function useUserProfile() {
   // Return unified user data - prefer profile data when available, fallback to auth user
   const user = profile || authUser
 
-  // Calculate hasPassword from authMethod instead of separate query
-  const hasPassword = profile?.authMethod === 'Email'
+  const hasPassword = profile?.hasPassword === true
+  const canSetPassword = profile?.canSetPassword === true
 
   // Update profile mutation
   const updateProfileMutation = useMutation({
@@ -73,6 +79,7 @@ export function useUserProfile() {
     user,
     profile,
     hasPassword,
+    canSetPassword,
     isLoading,
     error,
     signOut,

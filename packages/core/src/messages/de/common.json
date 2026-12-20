@@ -94,16 +94,7 @@
     "changeToSystem": "Zu System-Theme wechseln"
   },
   "notifications": {
-    "title": "Benachrichtigungen",
-    "unread": "ungelesen",
-    "unreadStatus": "ungelesen",
-    "new": "neu",
-    "markAllAsRead": "Alle Benachrichtigungen als gelesen markieren",
-    "markAll": "Alle markieren",
-    "empty": "Sie haben keine Benachrichtigungen",
-    "configure": "Benachrichtigungen konfigurieren",
-    "read": "gelesen",
-    "markAsRead": "Als gelesen markieren"
+    "title": "Benachrichtigungen"
   },
   "search": {
     "placeholder": "Seiten, Einstellungen suchen...",
@@ -192,7 +183,6 @@
     "accessSuperAdminArea": "Auf Super Admin – Bereich für Superadministratoren zugreifen",
     "actions": "Aktionen",
     "actionsAndSettings": "Aktionen und Einstellungen",
-    "allNotificationsMarkedRead": "Alle Benachrichtigungen als gelesen markiert",
     "avatarForName": "Avatar von {name}",
     "breadcrumb": "Brotkrümelnavigation",
     "clearFilter": "Filter {name} zurücksetzen",
@@ -201,7 +191,6 @@
     "collapseSidebar": "Seitenleiste einklappen",
     "currentPageSuffix": " (aktuelle Seite)",
     "dashboardNavigation": "Hauptnavigation des Dashboards",
-    "deleteNotification": "Benachrichtigung löschen: {title}",
     "developerArea": "Entwicklerbereich",
     "developerAreaTitle": "DevTools – Entwicklerbereich",
     "expandSidebar": "Seitenleiste erweitern",
@@ -222,7 +211,6 @@
     "loadingUserInfo": "Benutzerinformationen werden geladen",
     "logoOf": "Logo von {appName}",
     "mainNavigation": "Hauptnavigation",
-    "markNotificationAsRead": "Als gelesen markieren: {title}",
     "maximumValue": "Maximalwert",
     "menuClosedAnnouncement": "Menü geschlossen",
     "minimumValue": "Minimalwert",

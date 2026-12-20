@@ -18,18 +18,13 @@ Split a payment between the platform and a connected seller: the buyer pays, the
 
 ## Installation
 
-1. Add the package and enable it:
+1. Add it to your project as a local plugin:
 
    ```bash
-   pnpm add @nextsparkjs/plugin-marketplace-payments
+   pnpm exec nextspark add:plugin @nextsparkjs/plugin-marketplace-payments
    ```
 
-   ```ts
-   // nextspark.config.ts
-   export default defineConfig({ plugins: ['@nextsparkjs/plugin-marketplace-payments'] })
-   ```
-
-   Add the package to `transpilePackages` in your Next config; `nextspark prepare` tells you if it is missing.
+   The command copies the plugin into `plugins/marketplace-payments/` (it is part of your project and your Git history), lists `'marketplace-payments'` in `plugins` in `nextspark.config.ts`, and adds the plugin's dependencies to your `package.json`; run `pnpm install` afterwards. Do not install it with `pnpm add`: a plugin installed as a package does not get its migrations run, and `nextspark prepare` and `pnpm db:migrate` stop with an error if it ships them. `add:plugin` is experimental, like the plugins.
 
 2. Run `pnpm db:migrate`, set the `MARKETPLACE_*` variables, register the plugin's scheduled actions in your project and link to the seller page from your navigation. Each step, with the variables and the provider setup, is in the guide.
 

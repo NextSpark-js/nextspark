@@ -16,7 +16,6 @@ jest.mock('@/core/hooks/useAuth', () => ({ useAuth: () => mockUseAuth() }))
 jest.mock('@/core/hooks/useEnsureUserMetadata', () => ({ useEnsureUserMetadata: jest.fn() }))
 jest.mock('@/core/hooks/useAuthMethodDetector', () => ({ useAuthMethodDetector: jest.fn() }))
 jest.mock('@/core/providers/DashboardProviders', () => ({ DashboardProviders: ({ children }: { children: React.ReactNode }) => <>{children}</> }))
-jest.mock('@/core/lib/i18n/DashboardTranslationPreloader', () => ({ DashboardTranslationPreloader: () => <div data-testid="preloader" /> }))
 jest.mock('@/core/utils/dev/TranslationDebugger', () => ({ TranslationDebugger: () => null }))
 
 import { AuthenticatedDashboardLayout } from '@/core/components/dashboard/layouts/AuthenticatedDashboardLayout'
@@ -26,22 +25,20 @@ const page = <p>the page</p>
 beforeEach(() => push.mockReset())
 
 describe('AuthenticatedDashboardLayout', () => {
-  test('renders the page while the session loads, without the signed-in side effects', () => {
+  test('renders the page while the session loads', () => {
     mockUseAuth.mockReturnValue({ user: null, isLoading: true })
     render(<AuthenticatedDashboardLayout>{page}</AuthenticatedDashboardLayout>)
 
     expect(screen.getByText('the page')).toBeTruthy()
     expect(screen.getByTestId('dashboard-container')).toBeTruthy()
-    expect(screen.queryByTestId('preloader')).toBeNull()
     expect(push).not.toHaveBeenCalled()
   })
 
-  test('renders the page and the signed-in side effects once the user is known', () => {
+  test('renders the page once the user is known', () => {
     mockUseAuth.mockReturnValue({ user: { id: 'user-a' }, isLoading: false })
     render(<AuthenticatedDashboardLayout>{page}</AuthenticatedDashboardLayout>)
 
     expect(screen.getByText('the page')).toBeTruthy()
-    expect(screen.getByTestId('preloader')).toBeTruthy()
     expect(push).not.toHaveBeenCalled()
   })
 

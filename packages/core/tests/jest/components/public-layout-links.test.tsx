@@ -9,6 +9,7 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 
 jest.mock('next-intl', () => ({ useTranslations: () => Object.assign((key: string) => key, { rich: (key: string, tags: Record<string, (chunks: string) => unknown>) => [key, ...Object.values(tags).map(tag => tag('x'))] }) }))
+jest.mock('@nextsparkjs/core/lib/i18n/public-translations', () => ({ getPublicTranslations: async () => Object.assign((key: string) => key, { rich: (key: string, tags: Record<string, (chunks: string) => unknown>) => [key, ...Object.values(tags).map(tag => tag('x'))] }) }))
 jest.mock('@/core/hooks/useAuth', () => ({ useAuth: () => ({ user: null, isLoading: false }) }))
 jest.mock('@/core/components/app/misc/ThemeToggle', () => ({ ThemeToggle: () => null }))
 
@@ -37,8 +38,8 @@ describe('default public layout links', () => {
     for (const href of open) expect(GUARANTEED.has(href)).toBe(true)
   })
 
-  test('the footer', () => {
-    const { container } = render(<PublicFooter />)
+  test('the footer', async () => {
+    const { container } = render(await PublicFooter())
     const hrefs = internalHrefs(container)
     expect(hrefs).toContain('/docs')
     for (const href of hrefs) expect(GUARANTEED.has(href)).toBe(true)

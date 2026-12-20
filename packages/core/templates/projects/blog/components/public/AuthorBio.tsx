@@ -1,9 +1,8 @@
-'use client'
-
 /**
  * Author Bio Component
  *
- * Author section with avatar, name, bio, and social links.
+ * Author section with avatar, name, bio, and social links. A server component: the post page hands it the post's
+ * author and the translated link text, so it sends no JavaScript of its own.
  */
 
 import Image from 'next/image'
@@ -18,10 +17,13 @@ interface SocialLink {
 
 interface AuthorBioProps {
   name: string
-  bio?: string
+  /** The author's username: the link goes to `/author/<username>`; with no username there is no page to link to */
+  username?: string | null
+  bio?: string | null
   avatar?: string | null
   socialLinks?: SocialLink[]
-  showMoreLink?: boolean
+  /** The link text, read on the server in the page's locale */
+  moreLinkLabel: string
 }
 
 const socialIcons = {
@@ -33,10 +35,11 @@ const socialIcons = {
 
 export function AuthorBio({
   name,
+  username,
   bio,
   avatar,
   socialLinks = [],
-  showMoreLink = true
+  moreLinkLabel
 }: AuthorBioProps) {
   return (
     <div data-cy="author-bio" className="flex items-start gap-4 p-6 bg-muted/30 rounded-xl border border-border">
@@ -61,13 +64,13 @@ export function AuthorBio({
       <div data-cy="author-bio-content" className="flex-1 min-w-0">
         <div className="flex items-center justify-between mb-1">
           <h3 data-cy="author-bio-name" className="font-semibold text-foreground">{name}</h3>
-          {showMoreLink && (
+          {username && (
             <Link
-              href="/about"
+              href={`/author/${encodeURIComponent(username)}`}
               data-cy="author-bio-more-link"
               className="text-sm text-primary hover:underline"
             >
-              More articles
+              {moreLinkLabel}
             </Link>
           )}
         </div>

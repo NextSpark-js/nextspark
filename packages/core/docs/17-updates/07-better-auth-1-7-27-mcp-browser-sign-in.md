@@ -1,23 +1,23 @@
-# Better Auth 1.7.27, migration 049 and MCP browser sign-in
+# Better Auth 1.7.27, migration 052 and MCP browser sign-in
 
-> **Unreleased.** These changes are in core after `0.1.0-beta.205` (issue [#541](https://github.com/NextSpark-js/nextspark/issues/541)) and have no release number yet. "The release that carries them" below is the first release after `0.1.0-beta.205`. When it is published, its changelog entry is the authoritative list.
+> **Unreleased.** These changes are in core after `0.1.0-beta.211` (issue [#541](https://github.com/NextSpark-js/nextspark/issues/541)) and have no release number yet. "The release that carries them" below is the first release after `0.1.0-beta.211`. When it is published, its changelog entry is the authoritative list.
 
 One change set brings four things: a newer Better Auth, a core migration, an opt-in feature and a rate limit tier. A
-project that does not turn the feature on has two things to do: move two dependencies and run the migration.
+project that does not turn the feature on has two things to do: move one dependency range and run the migration.
 
 ## What changes
 
-| Area | Before (`0.1.0-beta.205`) | After |
+| Area | Before (`0.1.0-beta.211`) | After |
 | --- | --- | --- |
-| `better-auth` | `~1.7.7` | `~1.7.27` |
-| `@better-fetch/fetch` | `1.3.2` | `1.3.3`, the exact version Better Auth 1.7.27 pins |
+| `better-auth` | `~1.7.13` | `~1.7.27`. The repository's lockfile resolves 1.7.30, as it did before |
+| `@better-fetch/fetch` | `1.3.3` | Unchanged: `1.3.3`, the exact version Better Auth depends on from 1.7.13 |
 | Core's own dependencies | | `@better-auth/oauth-provider`, `@better-auth/mcp`, `@better-auth/cimd` and `@better-auth/core`, all `~1.7.27`. They come with `@nextsparkjs/core`: a project does not declare them |
-| Migrations | Up to `048` | `049_oauth_provider.sql`: ten service-only tables, nine triggers and ten functions for the OAuth authorization server. Three of the triggers are on existing tables (`account`, `users`, `team_members`). No existing table is altered |
+| Migrations | Up to `051` | `052_oauth_provider.sql`: ten service-only tables, nine triggers and ten functions for the OAuth authorization server. Three of the triggers are on existing tables (`account`, `users`, `team_members`). No existing table is altered |
 | MCP endpoint (`/api/mcp`) | API key only | API key, and, only when the project turns it on, an OAuth access token obtained by signing in through the browser |
-| Rate limit tiers | `auth`, `authIdentifier`, `api`, `strict`, `read`, `write`, `webhook`, `ingest` | The same plus `credential`: 1000 charges a minute per API key or MCP connection |
+| Rate limit tiers | `auth`, `authIdentifier`, `authAccount`, `api`, `strict`, `read`, `write`, `webhook`, `ingest` | The same plus `credential`: 1000 charges a minute per API key or MCP connection |
 | `features` of `nextspark.config.ts` | `billing`, `superadmin` (both on by default) | The same plus `mcpOAuth`, **off** by default |
 | `config/app.config.ts` | | Optional `mcp.oauth.allowedClientHosts` |
-| New projects | | `create-nextspark-app` and the CLI wizard write `better-auth ~1.7.27` and `@better-fetch/fetch 1.3.3` |
+| New projects | | `create-nextspark-app` and the CLI wizard write `better-auth ~1.7.27` (and `@better-fetch/fetch 1.3.3`, as before) |
 | Generated registries | | `mcp-scopes.ts`: the permissions of MCP browser sign-in as data. Empty lists in a project without `features.mcpOAuth`, whose sources are not read for it |
 | Generated `scope-registry.ts` | Carried its own copy of the permission to scope rule | Calls core's `entityScopesOfRole` (`lib/api/auth/entity-role-scopes`). The scopes of every role are the same |
 | CLI | | `nextspark mcp:revoke-scope <scope>`: takes a permission of MCP browser sign-in away from every connection that holds it |
@@ -25,7 +25,9 @@ project that does not turn the feature on has two things to do: move two depende
 
 ## Better Auth 1.7.27: what behaves differently
 
-Found by comparing the same app on 1.7.7 and on 1.7.27, with the feature off:
+Found by comparing the same app on 1.7.7 and on 1.7.27, with the feature off. A range (`~1.7.7`, `~1.7.13`) resolves
+the newest 1.7 release when a project installs, so a project whose lockfile already holds 1.7.27 or later has
+these already; the new range makes them hold for every project:
 
 | Behaviour | 1.7.7 | 1.7.27 |
 | --- | --- | --- |
@@ -42,8 +44,9 @@ A test that asserted the `415` of an empty sign-out, or the verification email o
 
 ### Every project
 
-1. **Move the two dependencies.** `pnpm update-core` raises `better-auth` to core's range by itself. It does not
-   touch `@better-fetch/fetch`, which is not a dependency of core: set it by hand, as an exact version.
+1. **Move `better-auth`.** `pnpm update-core` raises `better-auth` to core's range by itself. It does not
+   touch `@better-fetch/fetch`, which is not a dependency of core and stays at the exact `1.3.3` it has had since
+   `0.1.0-beta.208`. A project that still declares `1.3.2` sets it by hand:
 
    ```bash
    pnpm add '@better-fetch/fetch@1.3.3'
@@ -59,7 +62,7 @@ A test that asserted the `415` of an empty sign-out, or the verification email o
    pnpm db:migrate
    ```
 
-   `049_oauth_provider.sql` is applied to every project, with the feature on or off. The app neither reads nor
+   `052_oauth_provider.sql` is applied to every project, with the feature on or off. The app neither reads nor
    writes its tables while the feature is off. It adds three triggers to existing tables, which run in every
    project: on `account` (a changed password) and on `users` (a suspension), each of which records one row in
    `oauthRevocation` (the newest of a user is kept), and on `team_members` (a member who leaves or is removed),
@@ -140,7 +143,7 @@ Three things to know for project code, clients and operations:
 - `scripts/test/throwaway-postgres.cjs`: `HAS_POSTGRES` now requires the `postgres` binary as well as `initdb`
   and `pg_ctl`. A machine with the client tools only (Homebrew's `libpq`) used to try to start a cluster and fail;
   its PostgreSQL suites are now skipped. A project's `db` Jest project uses the same helper.
-- New: `tests/node/oauth-connections-pg.test.ts`, 28 cases on the rules migration 049 keeps in the database. See
+- New: `tests/node/oauth-connections-pg.test.ts`, 28 cases on the rules migration 052 keeps in the database. See
   [Integration Testing](../12-testing/07-integration-testing.md#postgresql-integration-tests-in-core-testsnode).
 - New: `scripts/build/registry/__tests__/mcp-scopes.test.mjs` (the generator of `mcp-scopes.ts`) and
   `tests/node/mcp-oauth-auth-graph.test.ts` (sign-in adds no path from `lib/auth` to the entity registry, the scope
@@ -157,5 +160,5 @@ Three things to know for project code, clients and operations:
   the deployment checklist are not checked.
 - `tools/list` is not filtered by what a connection can call.
 - Run against Claude (web, desktop, mobile) and ChatGPT (web). Not run against other clients.
-- Migration 049 is the only migration of the feature. From the release that carries it, a change to its tables or
+- Migration 052 is the only migration of the feature. From the release that carries it, a change to its tables or
   triggers is a new migration; the file is not edited.

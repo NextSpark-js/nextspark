@@ -26,7 +26,6 @@ import { SOCIAL_ICONS } from '../../ui/social-icons'
 import { cn } from '../../../lib/utils'
 import { sel } from '../../../lib/selectors/auth-sel'
 import { useTranslations } from 'next-intl'
-import { AuthTranslationPreloader } from '../../../lib/i18n/AuthTranslationPreloader'
 import { PUBLIC_AUTH_CONFIG } from '../../../lib/config/public-config-client'
 import type { DevKeyringConfig } from '../../../lib/config/types'
 import { SOCIAL_PROVIDER_LABELS, getPrimaryEmailMethod, isSocialLoginMethod } from '../../../lib/auth/auth-methods'
@@ -81,31 +80,27 @@ function getErrorMessageFromCode(
     return error.message || t('login.messages.otpVerifyFailed')
   }
 
-  const baseKey = context === 'email' ? 'login.errors' : context === 'google' ? 'login.errors.google' : 'login.errors.social'
-  // The other providers' messages name the provider
-  const provider = context === 'email' || context === 'google' ? undefined : SOCIAL_PROVIDER_LABELS[context]
+  // A social sign-in the server refused with no code the form knows reads the same here and on the sign-up page (SignupForm):
+  // the server's words and a guess from them would say "no account" or "server error" about what is a refused redirect
+  if (context !== 'email' && authError.code !== 'RATE_LIMITED') return t('login.messages.socialSignInFailed', { provider: SOCIAL_PROVIDER_LABELS[context] })
 
   switch (errorCode) {
     case 'INVALID_CREDENTIALS':
-      return t(`${baseKey}.invalidCredentials`, { provider })
+      return t('login.errors.invalidCredentials')
     case 'USER_NOT_FOUND':
-      return t(`${baseKey}.userNotFound`, { provider })
+      return t('login.errors.userNotFound')
     case 'EMAIL_NOT_VERIFIED':
-      return t(`${baseKey}.emailNotVerified`, { provider })
+      return t('login.errors.emailNotVerified')
     case 'ACCOUNT_LOCKED':
-      return t(`${baseKey}.accountLocked`, { provider })
+      return t('login.errors.accountLocked')
     case 'RATE_LIMITED':
-      return t(`${baseKey}.rateLimited`, { provider })
-    case 'OAUTH_ERROR':
-      return t(`${baseKey}.oauthError`, { provider })
+      return t('login.errors.rateLimited')
     case 'NETWORK_ERROR':
-      return t(`${baseKey}.networkError`, { provider })
+      return t('login.errors.networkError')
     case 'SERVER_ERROR':
-      return t(`${baseKey}.serverError`, { provider })
+      return t('login.errors.serverError')
     default:
-      return error.message || (provider
-        ? t('login.messages.socialSignInFailed', { provider })
-        : t(context === 'email' ? 'login.messages.signInFailed' : 'login.messages.googleSignInFailed'))
+      return error.message || t('login.messages.signInFailed')
   }
 }
 
@@ -121,7 +116,7 @@ function getErrorCodeFromMessage(message: string): AuthErrorCode {
   if (lowerMessage.includes('not found') || lowerMessage.includes('user does not exist')) {
     return 'USER_NOT_FOUND'
   }
-  if (lowerMessage.includes('verify') || lowerMessage.includes('verification')) {
+  if (lowerMessage.includes('verif')) {
     return 'EMAIL_NOT_VERIFIED'
   }
   if (lowerMessage.includes('locked') || lowerMessage.includes('suspended')) {
@@ -129,9 +124,6 @@ function getErrorCodeFromMessage(message: string): AuthErrorCode {
   }
   if (lowerMessage.includes('rate') || lowerMessage.includes('too many')) {
     return 'RATE_LIMITED'
-  }
-  if (lowerMessage.includes('oauth') || lowerMessage.includes('google') || lowerMessage.includes('provider')) {
-    return 'OAUTH_ERROR'
   }
   if (lowerMessage.includes('network') || lowerMessage.includes('connection')) {
     return 'NETWORK_ERROR'
@@ -186,7 +178,6 @@ export function LoginForm() {
     const isError = readiness.state === 'error'
     return (
       <>
-        <AuthTranslationPreloader />
         <Card className="w-full max-w-md" data-cy={sel('auth.login.card')}>
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-bold" role="heading" aria-level={1}>
@@ -500,7 +491,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
       await googleSignIn(callbackUrl || undefined)
       setStatusMessage(t('login.messages.googleSignInSuccess'))
     } catch (err) {
-      const error = err instanceof Error ? err : new Error(t('login.messages.googleSignInFailed'))
+      const error = err instanceof Error ? err : new Error(t('login.messages.socialSignInFailed', { provider: SOCIAL_PROVIDER_LABELS.google }))
       const errorMessage = getErrorMessageFromCode(error, t, 'google')
       setError(errorMessage)
       setStatusMessage(t('login.messages.googleSignInError', { error: errorMessage }))
@@ -546,9 +537,25 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
     </div>
   )
 
+  // Opening or closing the email form drops the error of the other side: it would show over the buttons, or over the form
+  const toggleEmailForm = (open: boolean) => { setShowEmailForm(open); setError(null) }
+
+  // The one error alert. It sits inside the email form that is open; with none open (only social buttons)
+  // it sits above the buttons, so an error shows with any mix of methods
+  const errorAlert = error && (
+    <Alert
+      variant="destructive"
+      role="alert"
+      aria-live="assertive"
+      data-cy={sel('auth.login.errorAlert')}
+    >
+      <AlertCircle className="h-4 w-4" aria-hidden="true" />
+      <AlertDescription>{error}</AlertDescription>
+    </Alert>
+  )
+
   return (
     <>
-      <AuthTranslationPreloader />
       {/* MANDATORY: Screen reader announcements */}
       <div 
         aria-live="polite" 
@@ -606,6 +613,8 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
             </Alert>
           )}
 
+          {!(showEmailForm && emailLoginAllowed) && errorAlert && <div className="mb-4">{errorAlert}</div>}
+
           {/* Social sign-in - Primary options, one button per ready built-in provider in the configured order */}
           {socialMethods.map((provider, index) => {
             const isLast = index === socialMethods.length - 1
@@ -641,7 +650,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
                 <LastUsedBadge text={t('login.form.lastUsed')}>
                   <button
                     type="button"
-                    onClick={() => setShowEmailForm(true)}
+                    onClick={() => toggleEmailForm(true)}
                     disabled={!!loadingProvider}
                     className="text-sm text-primary hover:underline focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] inline-flex items-center"
                                         data-cy={sel('auth.login.showEmail')}
@@ -652,7 +661,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
               ) : (
                 <button
                   type="button"
-                  onClick={() => setShowEmailForm(true)}
+                  onClick={() => toggleEmailForm(true)}
                   disabled={!!loadingProvider}
                   className="text-sm text-primary hover:underline focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] inline-flex items-center"
                                     data-cy={sel('auth.login.showEmail')}
@@ -779,17 +788,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
                     </div>
                   )}
 
-                  {error && (
-                    <Alert
-                      variant="destructive"
-                      role="alert"
-                      aria-live="assertive"
-                      data-cy={sel('auth.login.errorAlert')}
-                    >
-                      <AlertCircle className="h-4 w-4" aria-hidden="true" />
-                      <AlertDescription>{error}</AlertDescription>
-                    </Alert>
-                  )}
+                  {errorAlert}
 
                   {otpStep === 'email' ? (
                     <Button
@@ -867,7 +866,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
                     <div className="text-center">
                       <button
                         type="button"
-                        onClick={() => setShowEmailForm(false)}
+                        onClick={() => toggleEmailForm(false)}
                         className="text-sm text-muted-foreground hover:text-primary focus:outline-none focus:ring-2 focus:ring-accent min-h-[44px] inline-flex items-center"
                         data-cy={sel('auth.login.hideEmail')}
                       >
@@ -930,17 +929,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
                     </div>
                   )}
 
-                  {error && (
-                    <Alert
-                      variant="destructive"
-                      role="alert"
-                      aria-live="assertive"
-                      data-cy={sel('auth.login.errorAlert')}
-                    >
-                      <AlertCircle className="h-4 w-4" aria-hidden="true" />
-                      <AlertDescription>{error}</AlertDescription>
-                    </Alert>
-                  )}
+                  {errorAlert}
 
                   {magicLinkSent ? (
                     <div className="flex items-center justify-between text-sm">
@@ -1013,7 +1002,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
                     <div className="text-center">
                       <button
                         type="button"
-                        onClick={() => setShowEmailForm(false)}
+                        onClick={() => toggleEmailForm(false)}
                         className="text-sm text-muted-foreground hover:text-primary focus:outline-none focus:ring-2 focus:ring-accent min-h-[44px] inline-flex items-center"
                         data-cy={sel('auth.login.hideEmail')}
                       >
@@ -1101,17 +1090,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
               )}
             </div>
 
-            {error && (
-              <Alert 
-                variant="destructive"
-                role="alert"
-                aria-live="assertive"
-                                data-cy={sel('auth.login.errorAlert')}
-              >
-                <AlertCircle className="h-4 w-4" aria-hidden="true" />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
+            {errorAlert}
 
             <div
               className="flex items-center justify-between"
@@ -1181,7 +1160,7 @@ function ReadyLoginForm({ methods, demoAccounts }: { methods: AuthLoginMethod[];
                   <div className="text-center mt-4">
                     <button
                       type="button"
-                      onClick={() => setShowEmailForm(false)}
+                      onClick={() => toggleEmailForm(false)}
                       className="text-sm text-muted-foreground hover:text-primary focus:outline-none focus:ring-2 focus:ring-accent min-h-[44px] inline-flex items-center"
                                           data-cy={sel('auth.login.hideEmail')}
                     >

@@ -95,7 +95,7 @@ for (const name of NAMES) {
   })
 
   test(`${name}: page, layout and template files export only what Next accepts`, () => {
-    const allowed = /^export (?:default\b|(?:const|let) (?:metadata|viewport|dynamic|dynamicParams|revalidate|fetchCache|runtime|preferredRegion|maxDuration|experimental_ppr|unstable_instant)\b|(?:async )?function (?:generateMetadata|generateViewport|generateStaticParams)\b|(?:const|async function|function) (?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b|(?:\{|type |interface ))/
+    const allowed = /^export (?:default\b|(?:const|let) (?:metadata|viewport|dynamic|dynamicParams|revalidate|fetchCache|runtime|preferredRegion|maxDuration|experimental_ppr|unstable_instant|instant)\b|(?:async )?function (?:generateMetadata|generateViewport|generateStaticParams)\b|(?:const|async function|function) (?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b|(?:\{|type |interface ))/
     const offenders: string[] = []
     for (const file of walk(path.join(TEMPLATES, 'projects', name))) {
       if (!/[\\/](?:page|layout|template|default|loading|error|not-found|route)\.[tj]sx?$/.test(file)) continue
@@ -118,6 +118,24 @@ test('a content feature leaves an entity the project template already ships as i
     assert.deepEqual(fs.readdirSync(path.join(dir, 'entities/posts/migrations')).sort(), before)
     assert.ok(fs.existsSync(path.join(dir, 'blocks/post-content')), 'the blog feature still adds its block')
     assert.ok(fs.existsSync(path.join(dir, 'entities/pages')), 'the pages feature still adds an entity the template lacks')
+  } finally {
+    process.chdir(previous)
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('the content features leave the starter as its template is: its hero, its blocks and nothing added (#646)', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nextspark-feature-starter-'))
+  const previous = process.cwd()
+  const starter = path.join(TEMPLATES, 'projects/starter')
+  try {
+    fs.cpSync(starter, dir, { recursive: true })
+    process.chdir(dir)
+    await copyContentFeatures({ contentFeatures: { pages: true, blog: true } } as WizardConfig, TEMPLATES, 'starter')
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'blocks')).sort(), fs.readdirSync(path.join(starter, 'blocks')).sort())
+    for (const file of fs.readdirSync(path.join(starter, 'blocks/hero'))) {
+      assert.equal(fs.readFileSync(path.join(dir, 'blocks/hero', file), 'utf8'), fs.readFileSync(path.join(starter, 'blocks/hero', file), 'utf8'), file)
+    }
   } finally {
     process.chdir(previous)
     fs.rmSync(dir, { recursive: true, force: true })

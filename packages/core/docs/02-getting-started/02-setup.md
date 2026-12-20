@@ -1,5 +1,7 @@
 # Setup
 
+> **This page describes the NextSpark monorepo** (`apps/dev`, port 3010, `packages/cli/dist`), for people who contribute to NextSpark. In a generated project (created with `create-nextspark-app`) the same things are: `pnpm dev` (port 3000; `pnpm dev -p 3001` for another), `pnpm build:registries` (`pnpm exec nextspark prepare --watch` to watch), `pnpm build`, `pnpm exec tsc --noEmit`, with the variables in `.env` at the project root. `src/app/` and `.nextspark/` are generated and git-ignored. Start from the [Quick Start](./00-quick-start.md).
+
 > **Registry commands in this guide** run in the NextSpark monorepo, from the repository root. In a generated project, build the registries with `pnpm build:registries` and watch them with `pnpm exec nextspark prepare --watch`.
 
 ## Introduction
@@ -376,7 +378,6 @@ This is where **all your customization** happens:
 │
 ├── styles/                # Theme CSS
 │   ├── globals.css        # Main theme styles
-│   ├── components.css     # Component overrides
 │   └── utilities.css      # Utility classes
 │
 └── config/                # All configuration files
@@ -972,37 +973,19 @@ open coverage/lcov-report/index.html
 
 ### 8.3 CI Workflow Setup
 
-**Install CI workflow templates:**
+**Install CI workflow templates** by copying them from core into your project:
 ```bash
-pnpm setup:ci
+mkdir -p .github/workflows
+cp node_modules/@nextsparkjs/core/templates/ci-workflows/github/*.yml .github/workflows/
 ```
 
 **What this installs:**
-- `validate-tags.yml` - Validates test tags on PR (opt-in)
-- `cypress-smoke.yml` - Critical path tests on PR (~20 tests)
-- `cypress-regression.yml` - Full test suite nightly (~300 tests)
+- `cypress-smoke.yml` - Critical path tests on PR
+- `cypress-regression.yml` - Full test suite nightly
 
-**Expected output:**
-```text
-🔍 CI Workflow Setup
+Tag validation runs during the registry build, so it needs no workflow of its own.
 
-Available workflows:
-  ✓ validate-tags.yml (Cypress tag validation)
-  ✓ cypress-smoke.yml (Smoke tests on PR)
-  ✓ cypress-regression.yml (Nightly regression)
-
-Installing to .github/workflows/...
-  ✓ Created validate-tags.yml
-  ✓ Created cypress-smoke.yml
-  ✓ Created cypress-regression.yml
-
-✅ CI workflows installed successfully!
-```
-
-**Force reinstall:**
-```bash
-pnpm setup:ci -- --force
-```
+**Reinstall:** run the same `cp` again; it overwrites the files, so keep your edits in another copy first.
 
 ### 8.4 Theme-Level Cypress Setup
 
@@ -1124,7 +1107,7 @@ Go through this checklist to verify everything is set up correctly:
 - [ ] E2E tests run (`pnpm cy:run` passes)
 - [ ] Test coverage acceptable (80%+ overall)
 - [ ] Cypress opens (`pnpm cy:open` works)
-- [ ] CI workflows installed (`pnpm setup:ci` run)
+- [ ] CI workflows installed (workflows copied into `.github/workflows/`)
 - [ ] Theme Cypress config exists (tests/cypress.config.ts)
 - [ ] Tag registry created (optional, for tag validation)
 
@@ -1320,7 +1303,7 @@ pnpm test:core -- path/to/test.test.ts
 - **Theme System:** CSS compilation + asset copying
 - **Testing Architecture:** Core provides infrastructure, themes provide specs
 - **Tag Validation:** Automatic during registry build
-- **CI Workflows:** Install via `pnpm setup:ci` for automated testing
+- **CI Workflows:** Copy them from `node_modules/@nextsparkjs/core/templates/ci-workflows/github/` into `.github/workflows/`
 - **Zero Tolerance:** No errors, warnings, or failing tests
 - **Development Workflow:** `pnpm dev` watches and regenerates registries; restart only for env changes
 

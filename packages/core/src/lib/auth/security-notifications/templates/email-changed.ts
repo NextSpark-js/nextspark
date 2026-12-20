@@ -33,7 +33,7 @@ const COPY = {
     newLabel: 'Nuevo correo',
     whenLabel: 'Fecha',
     reassurance:
-      'Si vos lo solicitaste, podés ignorar este mensaje. Si NO lo solicitaste, contactá a soporte de inmediato: esta dirección todavía puede controlar la cuenta hasta que se confirme el cambio.',
+      'Si tú lo solicitaste, puedes ignorar este mensaje. Si NO lo solicitaste, contacta a soporte de inmediato: esta dirección todavía puede controlar la cuenta hasta que se confirme el cambio.',
     footer: (app: string) =>
       `Este es un correo de seguridad automático de ${app}, enviado a tu dirección actual.`,
   },

@@ -90,8 +90,17 @@ description: SEO-friendly description for this page
 ---
 title: string           # Override auto-generated title
 description: string     # Page description (SEO, breadcrumbs)
+image: string           # Social image of the page (og:image, twitter:image)
 ---
 ```
+
+Without a `description` the page takes its first paragraph as plain text, cut near 160 characters at a word.
+
+`image` is an absolute URL (it starts with `https://`; `//cdn.example/a.png` is read as a path of your app) or a path of your app written without the `basePath` (`/docs/cover.png`, a file under `public/`). Link previews use it as the picture of the page: **1200 x 630 px** is the size Open Graph recommends. A page that declares none has no image. A value that is empty or not text is ignored.
+
+### Heading Ids and Anchors
+
+Every heading of a page, its title included, gets an id built the way GitHub builds one: lower case, punctuation removed, spaces as hyphens (`## Hello, World!` is `#hello-world`). A repeated heading takes `-1`, `-2`, and the page title counts first, so a `## Setup` under a page titled `Setup` is `#setup-1`. GitHub agrees when the page starts with `# Setup`; when the title is only in the frontmatter, GitHub does not see it and would give the `## Setup` the id `#setup`. A heading with no text is `#section`, which GitHub does not do. The ids are not prefixed: a heading called `Main content` takes the id `main-content`, which an element of your own layout may already have, so give such a heading another text.
 
 ### Title Fallback
 

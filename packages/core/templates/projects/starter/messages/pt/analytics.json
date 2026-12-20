@@ -5,13 +5,23 @@
     "totalTasks": "Total de Tarefas",
     "completedToday": "Concluídas Hoje",
     "overdue": "Atrasadas",
-    "avgCompletionTime": "Tempo Médio de Conclusão"
+    "avgCompletionTime": "Tempo Médio de Conclusão",
+    "fromLastPeriod": "em relação ao período anterior"
   },
   "chart": {
     "title": "Progresso Semanal",
     "completed": "Concluídas",
     "created": "Criadas",
-    "note": "Atividade de tarefas dos últimos 7 dias"
+    "note": "Atividade de tarefas dos últimos 7 dias",
+    "days": {
+      "0": "seg.",
+      "1": "ter.",
+      "2": "qua.",
+      "3": "qui.",
+      "4": "sex.",
+      "5": "sáb.",
+      "6": "dom."
+    }
   },
   "charts": {
     "weeklyProgress": "Progresso Semanal",
@@ -27,6 +37,32 @@
       "completed": "concluiu",
       "updated": "atualizou",
       "deleted": "excluiu"
+    },
+    "items": {
+      "1": {
+        "task": "Atualizar o fluxo de autenticação de usuários",
+        "time": "há 5 minutos"
+      },
+      "2": {
+        "task": "Projetar o novo layout do painel",
+        "time": "há 12 minutos"
+      },
+      "3": {
+        "task": "Corrigir o erro de navegação entre páginas nos relatórios",
+        "time": "há 28 minutos"
+      },
+      "4": {
+        "task": "Escrever a documentação da API",
+        "time": "há 1 hora"
+      },
+      "5": {
+        "task": "Implementar o alternador de modo escuro",
+        "time": "há 2 horas"
+      },
+      "6": {
+        "task": "Revisão de código da PR #42",
+        "time": "há 3 horas"
+      }
     }
   },
   "timeRanges": {

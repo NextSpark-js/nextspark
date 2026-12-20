@@ -15,6 +15,7 @@ import { registerFieldRenderer, type FieldRendererProps } from '@/core/component
 import { THEME_REGISTRY } from '@nextsparkjs/registries/theme-registry.client'
 import type { FieldDefinition } from '@/core/types/blocks'
 
+jest.mock('@/core/contexts/TeamContext', () => ({ useOptionalTeamContext: () => undefined })) // no TeamProvider: the relationship field does not wait (#587)
 jest.mock('@/core/hooks/useDisplayUrls', () => ({ useDisplayUrls: () => (url: string) => url, useSignedProps: (props: unknown) => props }))
 const mockT = (key: string) => key
 jest.mock('next-intl', () => ({ useTranslations: () => mockT, useLocale: () => 'en' }))

@@ -5,8 +5,21 @@
    Include this file in your theme's globals.css
    ============================================= */
 
+/* The column of a docs page does not count its content in its width, so a code block or a table cannot make it wider than the screen */
+.docs-main {
+  contain: inline-size;
+}
+
 .docs-content {
   @apply space-y-4;
+  /* A long word or URL wraps instead of widening the page */
+  overflow-wrap: break-word;
+}
+
+/* A heading reached by a #anchor link stops below the sticky bar of a narrow screen (about 4.6rem) */
+/* (the page title is the h1 of .docs-main, outside .docs-content) */
+:is(.docs-main, .docs-content) :is(h1, h2, h3, h4, h5, h6)[id] {
+  scroll-margin-top: 5rem;
 }
 
 .docs-content h2 {
@@ -59,6 +72,9 @@
 
 .docs-content table {
   @apply w-full border-collapse my-4;
+  /* A wide table scrolls on its own instead of widening the page */
+  display: block;
+  overflow-x: auto;
 }
 
 .docs-content thead {

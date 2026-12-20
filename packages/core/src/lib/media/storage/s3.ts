@@ -275,6 +275,10 @@ export class S3StorageDriver implements StorageDriver {
     return this.publicUrl(name)
   }
 
+  ownsUrl(url: string): boolean {
+    return this.ownName(url) !== null
+  }
+
   async delete(url: string): Promise<void> {
     const name = this.ownName(url)
     if (name) await this.deleteKey(this.key(UPLOADS, name))

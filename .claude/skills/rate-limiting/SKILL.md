@@ -77,7 +77,8 @@ The built-in tiers (`DEFAULT_TIERS` in `packages/core/src/lib/rate-limit-redis.t
 | Tier | Limit | Window | Use Case |
 |------|-------|--------|----------|
 | `auth` | 60 | 15 min | Authentication endpoints, per address |
-| `authIdentifier` | 5 | 15 min | Codes and passwords, counted per email |
+| `authIdentifier` | 5 | 15 min | Codes and passwords, counted per email and address |
+| `authAccount` | 20 | 15 min | The same sign-in requests, counted per email whatever the address |
 | `read` | 200 | 1 min | GET requests, read-only operations |
 | `write` | 50 | 1 min | POST, PUT, PATCH, DELETE operations |
 | `api` | 100 | 1 min | General API (default tier) |

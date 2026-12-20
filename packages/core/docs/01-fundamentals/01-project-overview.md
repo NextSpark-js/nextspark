@@ -218,12 +218,11 @@ pnpm build
 The plugin system enables feature extensions without modifying core code. Plugins can add entities, API routes, UI components, and integrate with lifecycle hooks.
 
 **Key Features:**
-- Plugin lifecycle hooks (onLoad, onActivate, onUnload, onError)
+- Plugin `onLoad` hook (the other lifecycle hooks are not called yet)
 - Plugin-specific entities
 - Custom API routes
 - UI component registration
 - Environment-specific configuration
-- Plugin dependencies
 - Server-only and client-safe registries
 
 **Plugin Structure:**

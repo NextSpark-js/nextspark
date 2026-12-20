@@ -30,7 +30,7 @@ const COPY = {
     deviceLabel: 'Dispositivo',
     whenLabel: 'Fecha',
     reassurance:
-      'Si fuiste vos, podés ignorar este correo. Si no reconocés esta actividad, cambiá tu contraseña de inmediato.',
+      'Si fuiste tú, puedes ignorar este correo. Si no reconoces esta actividad, cambia tu contraseña de inmediato.',
     footer: (app: string) => `Este es un correo de seguridad automático de ${app}.`,
   },
 } as const

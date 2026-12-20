@@ -110,7 +110,11 @@
         "metaKeywordsHint": "Mots-clés séparés par des virgules",
         "ogImage": "Image sociale (OG Image)",
         "ogImagePlaceholder": "https://exemple.com/image.jpg",
-        "ogImageHint": "Image affichée lors du partage sur les réseaux sociaux"
+        "ogImageHint": "Image affichée lors du partage sur les réseaux sociaux",
+        "noindex": "Masquer aux moteurs de recherche",
+        "noindexHint": "Demande aux moteurs de recherche de ne pas référencer cette page",
+        "nofollow": "Ne pas suivre les liens",
+        "nofollowHint": "Demande aux moteurs de recherche de ne pas suivre les liens de cette page"
       },
       "customFields": {
         "title": "Champs personnalisés",

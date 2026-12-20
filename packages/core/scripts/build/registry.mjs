@@ -61,9 +61,10 @@ import { generatePluginRegistry, generatePluginRegistryClient } from './registry
 import { generatePluginCatalog } from './registry/generators/plugin-catalog.mjs'
 import { generateEntityRegistry, generateEntityRegistryClient } from './registry/generators/entity-registry.mjs'
 import { generateEntityTypes } from './registry/generators/entity-types.mjs'
+import { loadClientAppConfig } from './registry/generators/client-app-config.mjs'
 import { generateThemeRegistry, generateThemeRegistryClient, generateAppConfigClient, generateDashboardConfigClient, generateDevKeyringClient } from './registry/generators/theme-registry.mjs'
 import { generateEmailRegistry } from './registry/generators/email-registry.mjs'
-import { generateBlockRegistry, generateBlockRegistryClient, generateBlockRegistryLazy, generateBlockSchemas } from './registry/generators/block-registry.mjs'
+import { generateBlockRegistry, generateBlockRegistryClient, generateBlockRegistryLazy, generateBlockSchemas, generateBlockTexts } from './registry/generators/block-registry.mjs'
 import { generateIconRegistry } from './registry/generators/icon-registry.mjs'
 import { generateMiddlewareRegistry } from './registry/generators/middleware-registry.mjs'
 import { generateRouteHandlersRegistry } from './registry/generators/route-handlers.mjs'
@@ -138,7 +139,7 @@ async function generateRegistryFiles(CONFIG, plugins, entities, themes, middlewa
       { name: 'entity-types.ts', content: generateEntityTypes(entities, CONFIG) },
       { name: 'theme-registry.ts', content: generateThemeRegistry(themes, CONFIG) },
       { name: 'theme-registry.client.ts', content: generateThemeRegistryClient(themes, CONFIG) },
-      { name: 'app-config.client.ts', content: generateAppConfigClient(themes, CONFIG) },
+      { name: 'app-config.client.ts', content: generateAppConfigClient(themes, CONFIG, await loadClientAppConfig(themes, CONFIG)) },
       { name: 'dashboard-config.client.ts', content: generateDashboardConfigClient(themes, CONFIG) },
       { name: 'dev-keyring.client.ts', content: generateDevKeyringClient(themes, CONFIG) },
       { name: 'providers-scope.ts', content: generateProvidersScope(providersScope) },
@@ -152,6 +153,7 @@ async function generateRegistryFiles(CONFIG, plugins, entities, themes, middlewa
       { name: 'block-registry.client.ts', content: generateBlockRegistryClient(blocks, CONFIG) },
       { name: 'block-registry.lazy.ts', content: generateBlockRegistryLazy(blocks) },
       { name: 'block-schemas.ts', content: generateBlockSchemas(blocks) },
+      { name: 'block-texts.ts', content: generateBlockTexts(blocks) },
       { name: 'icon-registry.ts', content: generateIconRegistry(iconNames, CONFIG) },
       { name: 'billing-registry.ts', content: await generateBillingRegistry(CONFIG) },
       { name: 'middleware-registry.ts', content: generateMiddlewareRegistry(middlewares, CONFIG) },

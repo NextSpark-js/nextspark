@@ -12,6 +12,7 @@
  */
 
 import { useRef, useCallback, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@nextsparkjs/core/lib/utils'
 import { Button } from '@nextsparkjs/core/components/ui/button'
 import { postHtmlHasUnsafeMarkup, sanitizePostHtml } from '@/lib/sanitize-post-html'
@@ -20,7 +21,6 @@ import {
   Italic,
   Underline,
   Strikethrough,
-  Heading1,
   Heading2,
   Heading3,
   List,
@@ -49,35 +49,34 @@ interface ToolbarButton {
   icon: React.ReactNode
   command: string
   value?: string
-  title: string
+  label: string
 }
 
 const TOOLBAR_GROUPS: ToolbarButton[][] = [
   [
-    { icon: <Undo className="h-4 w-4" />, command: 'undo', title: 'Undo' },
-    { icon: <Redo className="h-4 w-4" />, command: 'redo', title: 'Redo' },
+    { icon: <Undo className="h-4 w-4" />, command: 'undo', label: 'undo' },
+    { icon: <Redo className="h-4 w-4" />, command: 'redo', label: 'redo' },
   ],
   [
-    { icon: <Bold className="h-4 w-4" />, command: 'bold', title: 'Bold (Ctrl+B)' },
-    { icon: <Italic className="h-4 w-4" />, command: 'italic', title: 'Italic (Ctrl+I)' },
-    { icon: <Underline className="h-4 w-4" />, command: 'underline', title: 'Underline (Ctrl+U)' },
-    { icon: <Strikethrough className="h-4 w-4" />, command: 'strikeThrough', title: 'Strikethrough' },
+    { icon: <Bold className="h-4 w-4" />, command: 'bold', label: 'bold' },
+    { icon: <Italic className="h-4 w-4" />, command: 'italic', label: 'italic' },
+    { icon: <Underline className="h-4 w-4" />, command: 'underline', label: 'underline' },
+    { icon: <Strikethrough className="h-4 w-4" />, command: 'strikeThrough', label: 'strikeThrough' },
   ],
   [
-    { icon: <Heading1 className="h-4 w-4" />, command: 'formatBlock', value: 'h1', title: 'Heading 1' },
-    { icon: <Heading2 className="h-4 w-4" />, command: 'formatBlock', value: 'h2', title: 'Heading 2' },
-    { icon: <Heading3 className="h-4 w-4" />, command: 'formatBlock', value: 'h3', title: 'Heading 3' },
+    { icon: <Heading2 className="h-4 w-4" />, command: 'formatBlock', value: 'h2', label: 'heading2' },
+    { icon: <Heading3 className="h-4 w-4" />, command: 'formatBlock', value: 'h3', label: 'heading3' },
   ],
   [
-    { icon: <List className="h-4 w-4" />, command: 'insertUnorderedList', title: 'Bullet List' },
-    { icon: <ListOrdered className="h-4 w-4" />, command: 'insertOrderedList', title: 'Numbered List' },
-    { icon: <Quote className="h-4 w-4" />, command: 'formatBlock', value: 'blockquote', title: 'Quote' },
+    { icon: <List className="h-4 w-4" />, command: 'insertUnorderedList', label: 'bulletList' },
+    { icon: <ListOrdered className="h-4 w-4" />, command: 'insertOrderedList', label: 'numberedList' },
+    { icon: <Quote className="h-4 w-4" />, command: 'formatBlock', value: 'blockquote', label: 'quote' },
   ],
   [
-    { icon: <Code className="h-4 w-4" />, command: 'formatBlock', value: 'pre', title: 'Code Block' },
-    { icon: <LinkIcon className="h-4 w-4" />, command: 'createLink', title: 'Insert Link' },
-    { icon: <Image className="h-4 w-4" />, command: 'insertImage', title: 'Insert Image' },
-    { icon: <Minus className="h-4 w-4" />, command: 'insertHorizontalRule', title: 'Horizontal Line' },
+    { icon: <Code className="h-4 w-4" />, command: 'formatBlock', value: 'pre', label: 'codeBlock' },
+    { icon: <LinkIcon className="h-4 w-4" />, command: 'createLink', label: 'link' },
+    { icon: <Image className="h-4 w-4" />, command: 'insertImage', label: 'image' },
+    { icon: <Minus className="h-4 w-4" />, command: 'insertHorizontalRule', label: 'horizontalLine' },
   ],
 ]
 
@@ -100,11 +99,13 @@ function rangeAtPoint(x: number, y: number): Range | null {
 export function WysiwygEditor({
   value,
   onChange,
-  placeholder = 'Start writing...',
+  placeholder: placeholderProp,
   className,
   minHeight = '400px',
-  autoFocus = false
+  autoFocus = false,
 }: WysiwygEditorProps) {
+  const t = useTranslations('posts.dashboard.editor.toolbar')
+  const placeholder = placeholderProp ?? t('placeholder')
   const editorRef = useRef<HTMLDivElement>(null)
   const [isPreview, setIsPreview] = useState(false)
   const [isFocused, setIsFocused] = useState(false)
@@ -162,16 +163,42 @@ export function WysiwygEditor({
     document.execCommand('insertHTML', false, sanitizePostHtml(html))
   }, [])
 
+  const insertImage = useCallback((img: HTMLImageElement) => {
+    editorRef.current?.focus()
+    document.execCommand('insertHTML', false, img.outerHTML)
+    if (editorRef.current) onChange(editorRef.current.innerHTML)
+  }, [onChange])
+
   const execCommand = useCallback((command: string, value?: string) => {
     if (command === 'createLink') {
-      const url = prompt('Enter URL:')
+      const url = prompt(t('enterUrl'))
       if (url) {
         document.execCommand('createLink', false, url)
       }
     } else if (command === 'insertImage') {
-      const url = prompt('Enter image URL:')
-      if (url) {
-        document.execCommand('insertImage', false, url)
+      // an image without a description is not inserted: the alt text is what a search engine and a screen reader read
+      const url = prompt(t('enterImageUrl'))?.trim()
+      const alt = url ? prompt(t('enterImageAlt'))?.trim() : ''
+      if (url && alt) {
+        const img = document.createElement('img')
+        img.src = url
+        img.alt = alt
+        img.setAttribute('loading', 'lazy')
+        img.setAttribute('decoding', 'async')
+        // the size, when the browser can read it, so the page does not jump when the image arrives
+        const probe = new window.Image() // `Image` is the toolbar icon here
+        let inserted = false
+        const insert = () => {
+          if (inserted) return
+          inserted = true
+          if (probe.naturalWidth && probe.naturalHeight) { img.setAttribute('width', String(probe.naturalWidth)); img.setAttribute('height', String(probe.naturalHeight)) }
+          insertImage(img)
+        }
+        probe.onload = insert
+        probe.onerror = insert
+        setTimeout(insert, 3000) // a slow host does not hold the insertion back
+        probe.src = url
+        return
       }
     } else if (command === 'formatBlock' && value) {
       document.execCommand('formatBlock', false, `<${value}>`)
@@ -186,7 +213,7 @@ export function WysiwygEditor({
 
     // Keep focus on editor
     editorRef.current?.focus()
-  }, [onChange])
+  }, [onChange, t, insertImage])
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     // Keyboard shortcuts
@@ -227,11 +254,8 @@ export function WysiwygEditor({
         if (offset <= 3) {
           const line = text.substring(0, offset)
 
-          if (line === '#') {
-            e.preventDefault()
-            selection.anchorNode.textContent = text.substring(1)
-            execCommand('formatBlock', 'h1')
-          } else if (line === '##') {
+          // no `#` shortcut: the post's title is its only h1
+          if (line === '##') {
             e.preventDefault()
             selection.anchorNode.textContent = text.substring(2)
             execCommand('formatBlock', 'h2')
@@ -280,7 +304,7 @@ export function WysiwygEditor({
                 size="sm"
                 className="h-8 w-8 p-0"
                 onClick={() => execCommand(button.command, button.value)}
-                title={button.title}
+                title={t(button.label)}
                 data-cy={`wysiwyg-${button.command}${button.value ? `-${button.value}` : ''}`}
               >
                 {button.icon}
@@ -305,12 +329,12 @@ export function WysiwygEditor({
             {isPreview ? (
               <>
                 <EyeOff className="h-4 w-4 mr-1" />
-                Edit
+                {t('edit')}
               </>
             ) : (
               <>
                 <Eye className="h-4 w-4 mr-1" />
-                Preview
+                {t('preview')}
               </>
             )}
           </Button>
@@ -322,7 +346,7 @@ export function WysiwygEditor({
         <div
           className="flex-1 min-h-0 prose prose-sm max-w-none p-4 overflow-auto"
           style={{ minHeight }}
-          dangerouslySetInnerHTML={{ __html: sanitizePostHtml(value || '<p class="text-muted-foreground">Nothing to preview...</p>') }}
+          dangerouslySetInnerHTML={{ __html: sanitizePostHtml(value || `<p class="text-muted-foreground">${t('nothingToPreview')}</p>`) }}
           data-cy="wysiwyg-preview"
         />
       ) : (
@@ -376,10 +400,10 @@ export function WysiwygEditor({
       {/* Status Bar */}
       <div className="shrink-0 flex items-center justify-between px-4 py-2 border-t border-border bg-muted/30 text-xs text-muted-foreground" data-cy="wysiwyg-statusbar">
         <span data-cy="wysiwyg-shortcuts">
-          Shortcuts: # H1, ## H2, ### H3, - List, 1. Numbered, &gt; Quote
+          {t('shortcuts')}
         </span>
         <span data-cy="wysiwyg-wordcount">
-          {value.replace(/<[^>]*>/g, '').split(/\s+/).filter(Boolean).length} words
+          {t('words', { count: value.replace(/<[^>]*>/g, '').split(/\s+/).filter(Boolean).length })}
         </span>
       </div>
     </div>

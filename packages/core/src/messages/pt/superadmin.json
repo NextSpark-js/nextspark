@@ -259,8 +259,6 @@
     "subtitle": "Painel do sistema",
     "expand": "Expandir barra lateral",
     "collapse": "Recolher barra lateral",
-    "comingSoonTitle": "{title} (Em breve)",
-    "soon": "Em breve",
     "plugins": "Plugins",
     "items": {
       "dashboard": {
@@ -286,14 +284,6 @@
       "subscriptions": {
         "title": "Assinaturas",
         "description": "Gerenciamento de cobrança e assinaturas"
-      },
-      "analytics": {
-        "title": "Análises",
-        "description": "Estatísticas da plataforma"
-      },
-      "config": {
-        "title": "Configuração do sistema",
-        "description": "Configurações do aplicativo"
       }
     },
     "exit": {
@@ -380,10 +370,68 @@
         "delete": "Pode excluir arquivos de mídia permanentemente"
       }
     },
+    "corePermissionLabels": {
+      "teams": {
+        "invite": "Convidar membros",
+        "remove_member": "Remover membros",
+        "change_roles": "Alterar funções",
+        "settings": "Configurações da equipe",
+        "delete": "Excluir equipe"
+      },
+      "settings": {
+        "billing": "Faturamento",
+        "api_keys": "Chaves de API",
+        "integrations": "Integrações"
+      },
+      "media": {
+        "read": "Ver mídias",
+        "upload": "Enviar mídias",
+        "update": "Editar mídias",
+        "delete": "Excluir mídias"
+      }
+    },
     "coreCategories": {
       "Team": "Equipe",
       "Settings": "Configurações",
       "Media": "Mídia"
+    },
+    "entityActions": {
+      "create": {
+        "label": "Criar {entity}",
+        "description": "Pode criar {entity}"
+      },
+      "read": {
+        "label": "Ver {entity}",
+        "description": "Pode ver {entity}"
+      },
+      "list": {
+        "label": "Listar {entity}",
+        "description": "Pode ver a lista de {entity}"
+      },
+      "update": {
+        "label": "Editar {entity}",
+        "description": "Pode editar {entity}"
+      },
+      "delete": {
+        "label": "Excluir {entity}",
+        "description": "Pode excluir {entity}"
+      },
+      "publish": {
+        "label": "Publicar {entity}",
+        "description": "Pode publicar {entity}"
+      },
+      "unpublish": {
+        "label": "Cancelar a publicação de {entity}",
+        "description": "Pode cancelar a publicação de {entity}"
+      },
+      "assign": {
+        "label": "Atribuir {entity}",
+        "description": "Pode atribuir {entity} aos membros da equipe"
+      }
+    },
+    "generatedCategories": {
+      "Teams": "Equipes",
+      "Features": "Recursos"
     }
   },
   "planMatrix": {

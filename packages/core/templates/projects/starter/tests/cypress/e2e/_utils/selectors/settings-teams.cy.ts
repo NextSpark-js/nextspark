@@ -29,7 +29,7 @@ describe('Settings Teams Selectors Validation', { tags: ['@ui-selectors', '@sett
     loginAsDefaultDeveloper()
     cy.visit('/dashboard/settings/teams', { timeout: 60000 })
     // Wait for teams page to load - either main or loading should appear
-    cy.get('[data-cy="teams-settings-main"], [data-cy="teams-settings-loading"]', { timeout: 15000 }).should('exist')
+    cy.get('[data-cy="settings-teams"], [data-cy="teams-loading"]', { timeout: 15000 }).should('exist')
   })
 
   // ============================================
@@ -38,15 +38,15 @@ describe('Settings Teams Selectors Validation', { tags: ['@ui-selectors', '@sett
   describe('SEL_STMS_001: Teams Page Selectors', { tags: '@SEL_STMS_001' }, () => {
     it('should find teams main container', () => {
       // Wait for loading to finish
-      cy.get('[data-cy="teams-settings-main"]', { timeout: 15000 }).should('exist')
+      cy.get('[data-cy="settings-teams"]', { timeout: 15000 }).should('exist')
     })
 
     it('should find teams header', () => {
-      cy.get('[data-cy="teams-settings-header"]', { timeout: 15000 }).should('exist')
+      cy.get('[data-cy="teams-header"]', { timeout: 15000 }).should('exist')
     })
 
     it('should find teams list', () => {
-      cy.get('[data-cy="teams-settings-teams-list"]', { timeout: 15000 }).should('exist')
+      cy.get('[data-cy="teams-list"]', { timeout: 15000 }).should('exist')
     })
 
     it('should find team item in list', () => {
@@ -57,10 +57,9 @@ describe('Settings Teams Selectors Validation', { tags: ['@ui-selectors', '@sett
       // Click on first team to select it
       cy.get('[data-cy^="team-item-"]').first().click()
       // Team details should appear
-      cy.get('[data-cy="teams-settings-team-details"]', { timeout: 15000 }).should('exist')
+      cy.get('[data-cy^="team-details-"]', { timeout: 15000 }).should('exist')
     })
 
-    // Additional selectors implemented but not in CORE_SELECTORS.settings.teams
     it('should find create team button', () => {
       cy.get('[data-cy="create-team-button"]', { timeout: 15000 }).should('exist')
     })

@@ -295,14 +295,15 @@ Note: Cannot invite as `owner`.
     "email": "newmember@example.com",
     "role": "member",
     "status": "pending",
-    "token": "uuid-v4-token",
     "expiresAt": "2025-01-22T10:30:00Z"
   },
   "meta": {
-    "emailSent": true
+    "created": true
   }
 }
 ```
+
+The response lists the invitation's fields; the accept link goes in the email.
 
 **Error Responses:**
 
@@ -392,11 +393,13 @@ DELETE /api/v1/teams/:teamId/members/me
 
 ### List Pending Invitations (User)
 
-Get all pending invitations for the authenticated user.
+Get the invitations sent to the authenticated user's email (compared without regard to case), for an account whose email is verified; the list of an account that has not verified it is empty, and the link of the invitation email still accepts. Teams that were deleted are left out. An invitation that has passed its `expiresAt` stays in the list while its status is still `pending`; accepting it answers `INVITATION_EXPIRED`.
 
 ```http
 GET /api/v1/team-invitations
 ```
+
+**Query parameters:** `status` (`pending` by default, or `accepted`, `declined`, `expired`), `page` (1), `limit` (20).
 
 **Response:**
 
@@ -410,20 +413,24 @@ GET /api/v1/team-invitations
       "email": "user@example.com",
       "role": "member",
       "status": "pending",
+      "invitedBy": "user_xyz",
       "expiresAt": "2025-01-22T10:30:00Z",
-      "team": {
-        "id": "team_abc123",
-        "name": "Great Team",
-        "slug": "great-team"
-      },
-      "invitedByUser": {
-        "firstName": "John",
-        "lastName": "Doe"
-      }
+      "acceptedAt": null,
+      "declinedAt": null,
+      "createdAt": "2025-01-15T10:30:00Z",
+      "updatedAt": "2025-01-15T10:30:00Z",
+      "teamName": "Great Team",
+      "teamSlug": "great-team",
+      "inviterName": "John Doe",
+      "inviterEmail": "john@example.com",
+      "token": "..."
     }
-  ]
+  ],
+  "info": { "page": 1, "limit": 20, "total": 1, "totalPages": 1, "timestamp": "..." }
 }
 ```
+
+`token`, the value `/team-invitations/:token/accept` and `/decline` take, comes with a signed-in session only. A request with an API key gets the list without it: the key reads the invitations (`teams:read`), and accepting one takes `teams:write` and the link in the invitation email.
 
 ### Accept Invitation
 
@@ -476,15 +483,27 @@ POST /api/v1/team-invitations/:token/decline
 
 ### Cancel Invitation (Admin)
 
-Cancel a pending invitation. Requires `owner` or `admin` role.
+Cancel a pending invitation of a team. Requires the `team.members.invite` permission (owners and admins, and any role the project grants it).
 
 ```http
-DELETE /api/v1/team-invitations/:invitationId
+DELETE /api/v1/teams/:teamId/invitations?id=:invitationId
 ```
 
-**Response (204 No Content):**
+**Response (200):**
 
-Empty response on success.
+```json
+{ "success": true, "data": { "deleted": true, "id": "inv_123" } }
+```
+
+**Errors:** `400 MISSING_INVITATION_ID`, `403` (no permission), `404 INVITATION_NOT_FOUND` (not pending, or not an invitation of that team).
+
+### List a Team's Invitations
+
+```http
+GET /api/v1/teams/:teamId/invitations?status=pending
+```
+
+Requires `team.members.invite`. `status` is `pending` (default), `accepted`, `declined` or `expired`; any other value is `400 VALIDATION_ERROR`. The list carries no `token`.
 
 ---
 
@@ -528,7 +547,7 @@ This endpoint:
 
 ### Signup with Invitation
 
-Create account and automatically join team (skips email verification).
+Create account and automatically join team. The account is created verified and no verification email is sent: the invitation proves the address. The response sets no session; core's sign-up form then signs in with the password just typed and opens `redirectTo`, or opens `/login` with the email filled in when that sign-in fails or the account has no password. If the request fails after creating the account, the account can sign in and the invitation is still pending: opening its link again accepts it.
 
 ```http
 POST /api/v1/auth/signup-with-invite

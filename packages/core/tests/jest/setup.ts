@@ -18,6 +18,9 @@ class MockHeaders {
     if (init) {
       if (init instanceof MockHeaders) {
         init._headers.forEach((value, key) => this._headers.set(key, value))
+      } else if (!Array.isArray(init) && typeof (init as Headers).forEach === 'function') {
+        // a real Headers (the headers of a NextRequest)
+        ;(init as Headers).forEach((value, key) => this._headers.set(key.toLowerCase(), value))
       } else if (Array.isArray(init)) {
         init.forEach(([key, value]) => this._headers.set(key.toLowerCase(), value))
       } else {
@@ -36,6 +39,17 @@ class MockHeaders {
   values() { return this._headers.values() }
 }
 
+const isStream = (value: unknown): value is ReadableStream<Uint8Array> =>
+  typeof (value as { getReader?: unknown } | null)?.getReader === 'function'
+
+async function readStream(stream: ReadableStream<Uint8Array>): Promise<string> {
+  const reader = stream.getReader()
+  const decoder = new TextDecoder()
+  let text = ''
+  for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) text += decoder.decode(chunk.value, { stream: true })
+  return text + decoder.decode()
+}
+
 class MockRequest {
   url: string
   method: string
@@ -46,15 +60,25 @@ class MockRequest {
     this.url = typeof input === 'string' ? input : input.toString()
     this.method = init?.method || 'GET'
     this.headers = new MockHeaders(init?.headers as HeadersInit)
-    this._body = init?.body
+    // A request passed as RequestInit (`new Request(url, request)`) keeps its body; this environment's NextRequest
+    // keeps it in `_body` and has no `body`
+    this._body = init?.body ?? (init as { _body?: unknown } | undefined)?._body
+  }
+
+  // As on a real Request
+  get body() {
+    return this._body ?? null
   }
 
   async json() {
     if (!this._body) return {}
+    if (isStream(this._body)) return JSON.parse(await this.text())
     return typeof this._body === 'string' ? JSON.parse(this._body) : this._body
   }
 
   async text() {
+    // The body of a real request handed over as RequestInit is a stream
+    if (isStream(this._body)) this._body = await readStream(this._body)
     return this._body?.toString() || ''
   }
 

@@ -15,19 +15,27 @@ function isDarkMode(): boolean {
   return typeof window !== 'undefined' && document.documentElement.classList.contains('dark')
 }
 
-function applyColorVariables(colors: Record<string, unknown>): void {
-  const root = document.documentElement
-  for (const [key, value] of Object.entries(colors)) {
-    root.style.setProperty(`--${key}`, String(value))
-    root.style.setProperty(`--theme-color-${key}`, String(value))
-  }
-}
-
+/**
+ * Colors and shadows are the per-mode variables. In dark mode `config.darkColors` wins
+ * when the theme declares it; otherwise the property is cleared (`setProperty(name, '')`
+ * removes it), so the `.dark` block of `styles/globals.css` decides. Writing the light
+ * `config.colors` (or `config.shadows`) inline there would beat that block, and a page
+ * painted dark by the theme script would turn light on hydration. A theme whose
+ * `defaultMode` is 'dark' keeps writing its `colors` in dark: that palette is the dark one.
+ */
 function applyCurrentModeColors(theme: ThemeConfig): void {
-  const colors = isDarkMode() && theme.config?.darkColors
-    ? theme.config.darkColors
-    : theme.config?.colors
-  if (colors) applyColorVariables(colors)
+  const { colors, darkColors, shadows } = theme.config ?? {}
+  const { style } = document.documentElement
+  const dark = isDarkMode()
+  const own = theme.defaultMode === 'dark'
+  const palette = dark ? darkColors ?? (own ? colors : undefined) : colors
+  // setProperty(name, '') removes the property, so the key of the other mode is cleared on a switch
+  for (const key in { ...colors, ...darkColors }) {
+    const value = palette?.[key] ?? ''
+    style.setProperty(`--${key}`, value)
+    style.setProperty(`--theme-color-${key}`, value)
+  }
+  for (const key in shadows) style.setProperty(`--${key}`, dark && !own ? '' : shadows[key])
 }
 
 function setupDarkModeObserver(theme: ThemeConfig): void {
@@ -35,8 +43,6 @@ function setupDarkModeObserver(theme: ThemeConfig): void {
 
   darkModeObserver?.disconnect()
   darkModeObserver = null
-
-  if (!theme.config?.colors && !theme.config?.darkColors) return
 
   darkModeObserver = new MutationObserver((mutations) => {
     if (mutations.some(mutation => mutation.attributeName === 'class')) {
@@ -59,9 +65,6 @@ export function applyThemeStyles(theme: ThemeConfig): void {
       root.style.setProperty(`--theme-font-${key}`, String(value))
     }
     for (const [key, value] of Object.entries(theme.config?.spacing ?? {})) {
-      root.style.setProperty(`--${key}`, String(value))
-    }
-    for (const [key, value] of Object.entries(theme.config?.shadows ?? {})) {
       root.style.setProperty(`--${key}`, String(value))
     }
   } catch (error) {

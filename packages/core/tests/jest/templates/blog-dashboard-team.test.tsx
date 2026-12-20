@@ -12,9 +12,15 @@ let mockTeamId: string | undefined
 jest.mock('@nextsparkjs/core/contexts/TeamContext', () => ({
   useTeamContext: () => ({ currentTeam: mockTeamId ? { id: mockTeamId } : null }),
 }))
+jest.mock('@nextsparkjs/core/lib/permissions/hooks', () => ({ usePermissions: () => ({ canPublish: true, canDelete: true }) }))
+jest.mock('@/lib/published-at', () => jest.requireActual('../../../templates/projects/blog/lib/published-at'), { virtual: true })
+jest.mock('@/lib/post-actions', () => jest.requireActual('../../../templates/projects/blog/lib/post-actions'), { virtual: true })
+jest.mock('@/lib/post-taxonomy', () => jest.requireActual('../../../templates/projects/blog/lib/post-taxonomy'), { virtual: true })
+jest.mock('@/components/editor/TaxonomyFields', () => jest.requireActual('../../../templates/projects/blog/components/editor/TaxonomyFields'), { virtual: true })
 jest.mock('@nextsparkjs/core/hooks/useUserProfile', () => ({
   useUserProfile: () => ({ user: { id: 'u1' }, isLoading: false }),
 }))
+jest.mock('next-intl', () => jest.requireActual('./helpers/blog-intl').blogIntl('en'))
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('next/link', () => ({ __esModule: true, default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }))
 jest.mock('@/components/editor/WysiwygEditor', () => ({ WysiwygEditor: () => null }), { virtual: true })
@@ -84,9 +90,9 @@ describe('blog create', () => {
     render(<Create />)
     fireEvent.change(screen.getByPlaceholderText(/title/i), { target: { value: 'Hello' } })
     fireEvent.click(document.querySelector('[data-cy="post-create-save"]') as HTMLElement)
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
-    const [, init] = fetchMock.mock.calls[0]
-    expect(init.method).toBe('POST')
-    expect(init.headers['x-team-id']).toBe('team-1')
+    // the page also reads the team's categories when it opens: every request carries the team
+    await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true))
+    for (const [, init] of fetchMock.mock.calls) expect(init.headers['x-team-id']).toBe('team-1')
+    expect(String(fetchMock.mock.calls[0][0])).toContain('/api/v1/categories')
   })
 })

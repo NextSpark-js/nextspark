@@ -21,15 +21,14 @@
 
 import type { Metadata } from "next"
 import { Suspense } from "react"
-import { GeistSans } from "geist/font/sans"
-import { GeistMono } from "geist/font/mono"
+import { PageBoundary } from "./_internal/page-boundary"
 
 import { getBillingResourceHints } from "@nextsparkjs/core/lib/billing/gateways/factory"
 import { StaticIntlProvider } from "@nextsparkjs/core/providers/static-intl-provider"
 import { OPTIONAL_ROOT_NAMESPACES, selectMessages } from '@nextsparkjs/core/lib/i18n/client-messages'
 import { readCommonText } from '@nextsparkjs/core/lib/i18n/common-text'
 import { RootQueryProvider, RootToaster } from "@nextsparkjs/registries/root-providers"
-import { CONSENT_CONFIG } from "@nextsparkjs/core/lib/config/public-config-client"
+import { APP_NAME, CONSENT_CONFIG } from "@nextsparkjs/core/lib/config/public-config-client"
 import { LazyConsentManager } from "@nextsparkjs/core/components/consent/LazyConsentManager"
 import { SessionCookieRefresher } from "@nextsparkjs/core/components/auth/SessionCookieRefresher"
 import { ThemeProvider as NextThemeProvider } from "@nextsparkjs/core/providers/theme-provider"
@@ -37,9 +36,9 @@ import { ThemeProvider as CustomThemeProvider } from "@nextsparkjs/core/lib/them
 import { getThemeSettings, themeProviderProps } from "@nextsparkjs/core/lib/theme/get-default-theme-mode"
 import { DEFAULT_LOCALE, STATIC_MESSAGES } from '@nextsparkjs/registries/translation-registry'
 
-// Geist ships as files (next/font/local): the build makes no request to Google Fonts (#419)
+// Geist ships as files: the build makes no request to Google Fonts (#419). Its @font-face rules are in styles/fonts.css, inside the project's main stylesheet; the files are not preloaded, so a page downloads one only if its CSS uses the face (#560, #575)
 const defaultMetadata: Metadata = {
-  title: "NextSpark App",
+  title: APP_NAME,
   description: "Built with NextSpark",
 }
 
@@ -57,8 +56,9 @@ export default async function RootLayout({
   const content = (
     <>
       {/* The boundary every page falls back to when it reads runtime data (params, cookies, headers) and
-          no layout below has put one around it; the group layouts' own boundaries keep their shells. */}
-      <Suspense fallback={null}>{children}</Suspense>
+          no layout below has put one around it; the group layouts' own boundaries keep their shells. A page registered
+          with `renderInPlace` has none of these two (lib/render-in-place). */}
+      <PageBoundary>{children}</PageBoundary>
       <SessionCookieRefresher />
       {RootToaster && <Suspense><RootToaster position="bottom-left" containerAriaLabel={readCommonText(STATIC_MESSAGES, 'notifications', 'title')} /></Suspense>}
       {/* The banner reads the cookie in the browser, so it fits the static shell. A request nonce is not
@@ -78,7 +78,7 @@ export default async function RootLayout({
         ))}
       </head>
       <body
-        className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}
+        className="geist-fonts antialiased"
       >
         <StaticIntlProvider locale={DEFAULT_LOCALE} messages={selectMessages(STATIC_MESSAGES, 'root', CONSENT_CONFIG.enabled ? OPTIONAL_ROOT_NAMESPACES : [])}>
           <NextThemeProvider

@@ -166,7 +166,11 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
       cy.get(auth.selectors.signupSubmit).should('exist')
     })
 
-    it('should find Google signup button', () => {
+    it('should find Google signup button', function () {
+      // the button is there only when the server validated Google (`/api/auth/readiness`)
+      cy.request('/api/auth/readiness').its('body.availableMethods').then((methods: string[]) => {
+        if (!methods.includes('google')) this.skip()
+      })
       cy.get(auth.selectors.signupGoogle).should('exist')
     })
 
@@ -178,12 +182,13 @@ describe('Auth Selectors Validation', { tags: ['@ui-selectors', '@auth'] }, () =
       cy.get(auth.selectors.signupInviteBanner).should('exist')
     })
 
-    it('should find error message when email already exists', () => {
-      const existingEmail = Cypress.env('DEVELOPER_EMAIL') || 'developer@nextspark.dev'
-
+    // A sign-up for an email that has an account answers like a new one ("check your email"), so no real input gives
+    // this error without depending on the server's state: the server's refusal is stubbed
+    it('should find error message when the sign-up is refused', () => {
+      cy.intercept('POST', '/api/auth/sign-up/email', { statusCode: 400, body: { message: 'Sign-up refused' } })
       cy.get(auth.selectors.signupFirstName).type('Test')
       cy.get(auth.selectors.signupLastName).type('User')
-      cy.get(auth.selectors.signupEmail).type(existingEmail)
+      cy.get(auth.selectors.signupEmail).type('sign-up-refused@example.com')
       cy.get(auth.selectors.signupPassword).type('Test1234!')
       cy.get(auth.selectors.signupConfirmPassword).type('Test1234!')
       cy.get('[data-cy="signup-terms-checkbox"]').click()

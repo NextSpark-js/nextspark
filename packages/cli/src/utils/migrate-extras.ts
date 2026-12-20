@@ -765,3 +765,27 @@ export function missingTranspilePackages(source: string | null, packaged: readon
   const missing = packaged.filter(name => !listed.includes(name));
   return { missing, line: `transpilePackages: [${[...listed, ...missing].map(name => `'${name}'`).join(', ')}],` };
 }
+
+/**
+ * `styles/globals.css` with `@import "./components.css";` added, or null when it already imports that file. A 0.x build
+ * appended `components.css` to the theme's stylesheet; the root-first host loads `styles/globals.css` alone, so a moved
+ * `components.css` stays inactive until something imports it. The line goes after the last `@import` (an `@import` after a
+ * rule is invalid CSS), so the order of the other imports is untouched; a file with no `@import` gets it first, after an
+ * `@charset`. Comments, strings and `url(...)` are masked before the statements are found: a Google Fonts URL has `;` inside
+ * (`wght@400;700`), and a `;` there does not end the statement.
+ */
+export function importComponentsStylesheet(css: string): string | null {
+  const masked = css.replace(/\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|url\(\s*[^"')\s][^)]*\)/gi, part => 'x'.repeat(part.length));
+  const imports = [...masked.matchAll(/@import\b[^;]*;/g)];
+  // the file itself, not another one whose name ends the same (./ui-components.css)
+  if (imports.some(statement => /["'(/]components\.css["')\s]/.test(css.slice(statement.index, (statement.index as number) + statement[0].length)))) return null;
+  const last = imports.at(-1);
+  if (!last) {
+    const charset = /^\s*@charset\b[^;]*;/.exec(masked);
+    const at = charset ? charset[0].length : 0;
+    const rest = css.slice(at);
+    return `${css.slice(0, at)}${at ? '\n' : ''}@import "./components.css";\n${at ? rest.replace(/^\r?\n/, '') : rest}`;
+  }
+  const end = (last.index as number) + last[0].length;
+  return `${css.slice(0, end)}\n@import "./components.css";${css.slice(end)}`;
+}

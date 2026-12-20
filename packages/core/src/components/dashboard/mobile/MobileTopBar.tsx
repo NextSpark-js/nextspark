@@ -6,7 +6,6 @@ import { useAuth } from '../../../hooks/useAuth'
 import { Bell } from 'lucide-react'
 import { Button } from '../../ui/button'
 import { ThemeToggle } from '../../app/misc/ThemeToggle'
-import { NotificationsDropdown } from '../misc/NotificationsDropdown'
 import { sel } from '../../../lib/test'
 import { isTopbarFeatureEnabled } from '../../../lib/config/config-client'
 import { withBasePathIfInApp } from '../../../lib/base-path'
@@ -95,15 +94,8 @@ export function MobileTopBar({ prefetch }: MobileTopBarProps = {}) {
           </div>
         </Link>
 
-        {/* Right: Notifications + Theme Toggle */}
+        {/* Right: Theme Toggle */}
         <div className="flex items-center gap-2">
-          {/* Notifications */}
-          {isTopbarFeatureEnabled('notifications') && (
-            <div data-cy={sel('dashboard.mobile.topbar.notifications')}>
-              <NotificationsDropdown />
-            </div>
-          )}
-
           {/* Theme Toggle */}
           {isTopbarFeatureEnabled('themeToggle') && (
             <div data-cy={sel('dashboard.mobile.topbar.themeToggle')}>

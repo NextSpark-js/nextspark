@@ -355,14 +355,22 @@ describe('updateAvatar', () => {
     ['a protocol-relative address', form({ avatar: '//elsewhere.example/a.png' })],
     ['a URL over 2048 characters', form({ avatar: `https://files.example/${'a'.repeat(2100)}.png` })],
     ['a value with control characters', form({ avatar: 'https://files.example/a\u0000.png' })],
+    ['a URL on another host than the app', form({ avatar: 'https://elsewhere.example/a.png' })],
   ])('refuses %s with a fixed text and writes nothing', async (_label, data) => {
     expectRefused(await updateAvatar(asAny(data)) as Result)
     expect(mockUpdateUser).not.toHaveBeenCalled()
   })
 
-  test('accepts an http(s) URL and a path on this app', async () => {
-    for (const avatar of ['https://files.example/a.png', '/uploads/a.png']) {
-      expect(((await updateAvatar(form({ avatar }))) as Result).success).toBe(true)
+  test('accepts a URL on the app origin and a path on this app', async () => {
+    const previous = process.env.NEXT_PUBLIC_APP_URL
+    process.env.NEXT_PUBLIC_APP_URL = 'https://files.example'
+    try {
+      for (const avatar of ['https://files.example/a.png', '/uploads/a.png']) {
+        expect(((await updateAvatar(form({ avatar }))) as Result).success).toBe(true)
+      }
+    } finally {
+      if (previous === undefined) delete process.env.NEXT_PUBLIC_APP_URL
+      else process.env.NEXT_PUBLIC_APP_URL = previous
     }
   })
 })

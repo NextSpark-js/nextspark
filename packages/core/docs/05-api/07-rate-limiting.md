@@ -43,7 +43,8 @@ A tier is a limit and a window. These are built in (`DEFAULT_TIERS` in `lib/rate
 | Tier | Limit | Window | Counted by | Used for |
 |------|-------|--------|------------|----------|
 | `auth` | 60 | 15 minutes | Client address | The sign-in `POST`s of `/api/auth/*` |
-| `authIdentifier` | 5 | 15 minutes | Email | Asking for and verifying codes, password sign-in |
+| `authIdentifier` | 5 | 15 minutes | Email and client address | Asking for and verifying codes, password sign-in |
+| `authAccount` | 20 | 15 minutes | Email, whatever the address | The same sign-in requests: the ceiling for clients spread over many addresses |
 | `api` | 100 | 1 minute | Client address | General API endpoints; the default of `withRateLimitTier` |
 | `strict` | 10 | 1 hour | Client address | Sensitive operations |
 | `read` | 200 | 1 minute | Client address | Reads (`GET`) |

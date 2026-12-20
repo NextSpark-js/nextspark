@@ -1,6 +1,6 @@
 {
   "hero": {
-    "title": "Willkommen bei Starter",
+    "title": "Willkommen bei {appName}",
     "subtitle": "Ein minimalistisches NextSpark-Theme für den Start Ihres Projekts",
     "cta": "Loslegen"
   },

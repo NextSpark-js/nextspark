@@ -259,7 +259,7 @@ public/fonts/
 **Method 2: Using next/font**
 
 ```typescript
-// app/layout.tsx
+// templates/layout.tsx (src/app/layout.tsx is generated: do not edit it)
 import localFont from 'next/font/local'
 
 const customFont = localFont({
@@ -279,12 +279,27 @@ const customFont = localFont({
   display: 'swap',
 })
 
-export default function RootLayout({ children }) {
-  return (
-    <html lang="en" className={customFont.variable}>
-      <body>{children}</body>
-    </html>
-  )
+// The host's root layout already renders <html> and <body> around this one
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return <div className={`${customFont.variable} font-[family-name:var(--font-custom)]`}>{children}</div>
+}
+```
+
+Everything inside the layout uses the font. To make it the `font-sans` utility too, add `@theme inline { --font-sans: var(--font-custom); }` to `styles/globals.css`.
+
+`next/font` is the way to go for a font from Google Fonts too (`next/font/google`): it self-hosts the files, so no CSP change and no request to another host.
+
+**A font from a stylesheet URL (`@import url("https://fonts.googleapis.com/...")`)** needs two things:
+
+- The `@import url(...)` goes **above** `@import "tailwindcss"` in `styles/globals.css`. In CSS an `@import` after another rule is not valid, and Tailwind expands in the place of its own import, so below it the line does not reach the compiled CSS (the build prints a warning, `@import rules must precede all rules`, and the font never loads).
+- The default Content-Security-Policy allows neither the stylesheet nor the font files. Add the hosts in `next.config.extend.mjs`:
+
+```js
+export default {
+  csp: {
+    'style-src': ['https://fonts.googleapis.com'],
+    'font-src': ['https://fonts.gstatic.com'],
+  },
 }
 ```
 

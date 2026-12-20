@@ -16,7 +16,7 @@ export interface PostFormData {
   excerpt?: string
   featuredImage?: string
   categoryIds?: string[]
-  published?: boolean
+  status?: 'draft' | 'published'
   locale?: 'en' | 'es'
 }
 
@@ -287,7 +287,7 @@ export class PostEditorPOM {
     })
 
     // Publish or save
-    if (data.published) {
+    if (data.status === 'published') {
       this.publishPost()
     } else {
       this.savePost()

@@ -15,7 +15,6 @@ import {
   assertProductionSignInResultConsistent,
   describeProductionSignInReadiness,
   getDefaultProductionSignIn,
-  getProductionSignInChoices,
   type ProductionSignInResult,
 } from '../src/wizard/prompts/production-sign-in.js'
 import { writeProductionSignInEnv } from '../src/wizard/generators/production-sign-in-env.js'
@@ -193,20 +192,6 @@ test('parity: GOOGLE_CLIENT_SECRET — wizard verdict matches evaluateAuthReadin
     assert.equal(coreValid, expectValid, `core: ${label}`)
     assert.equal(wizardValid, coreValid, `parity: ${label}`)
   }
-})
-
-// ---------------------------------------------------------------------------
-// Choice builder — only offers Google when the wizard's own Step 8 enabled it
-// ---------------------------------------------------------------------------
-
-test('production sign-in choices exclude Google when Google OAuth is disabled, include it when enabled', () => {
-  const withoutGoogle = getProductionSignInChoices({ googleOAuth: false })
-  const values = withoutGoogle.map((choice) => choice.value)
-  assert.deepEqual(values, ['resend', 'postpone'])
-
-  const withGoogle = getProductionSignInChoices({ googleOAuth: true })
-  const valuesWithGoogle = withGoogle.map((choice) => choice.value)
-  assert.deepEqual(valuesWithGoogle, ['resend', 'google', 'both', 'postpone'])
 })
 
 // ---------------------------------------------------------------------------

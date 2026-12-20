@@ -175,7 +175,7 @@ const DATABASE_ROLLBACK = {
 # Practice rollback in staging:
 
 # 1. Deploy to staging
-pnpm vercel:deploy --staging
+vercel deploy --target=staging
 
 # 2. Note deployment URL
 # 3. Deploy again (new version)

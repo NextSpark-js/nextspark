@@ -1,8 +1,9 @@
 {
   "name": "@nextsparkjs/plugin-walkme",
-  "version": "0.1.0-beta.205",
+  "version": "0.1.0-beta.211",
   "description": "Guided tours and onboarding for NextSpark applications",
   "license": "MIT",
+  "author": "NextSpark <hello@nextspark.dev>",
   "homepage": "https://www.nextspark.dev",
   "repository": {
     "type": "git",
@@ -11,6 +12,15 @@
   },
   "bugs": {
     "url": "https://github.com/NextSpark-js/nextspark/issues"
+  },
+  "keywords": [
+    "nextspark",
+    "plugin",
+    "onboarding",
+    "walkthrough"
+  ],
+  "engines": {
+    "node": ">=22.14.0"
   },
   "files": [
     "plugin.config.ts",

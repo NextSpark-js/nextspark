@@ -65,6 +65,12 @@
     "helpInstructions": "Copiez et collez ce lien dans votre navigateur :",
     "copyright": "© {year} {appName}. Tous droits réservés.",
     "footerSentTo": "Cette invitation a été envoyée à {inviteeEmail}.",
-    "footerUnexpected": "Si vous n'attendiez pas cette invitation, vous pouvez ignorer cet e-mail."
+    "footerUnexpected": "Si vous n'attendiez pas cette invitation, vous pouvez ignorer cet e-mail.",
+    "roles": {
+      "owner": "propriétaire",
+      "admin": "administrateur",
+      "member": "membre",
+      "viewer": "lecteur"
+    }
   }
 }

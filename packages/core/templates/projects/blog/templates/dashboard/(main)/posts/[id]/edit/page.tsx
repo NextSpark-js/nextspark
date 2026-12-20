@@ -10,10 +10,10 @@
  * fixed right sidebar, and scrollable content editor only.
  */
 
-import { useState, useCallback, useEffect, use } from 'react'
+import { useState, useCallback, useEffect, useRef, use } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { formatLocaleDate } from '@nextsparkjs/core/lib/i18n/format'
 import { ArrowLeft, Save, Eye, Loader2, Check, X, Trash2, ExternalLink } from 'lucide-react'
 import { useTeamContext } from '@nextsparkjs/core/contexts/TeamContext'
@@ -43,6 +43,9 @@ import { Switch } from '@nextsparkjs/core/components/ui/switch'
 import { WysiwygEditor } from '@/components/editor/WysiwygEditor'
 import { FeaturedImageUpload } from '@/components/editor/FeaturedImageUpload'
 import { withBasePath } from '@nextsparkjs/core/lib/base-path'
+import { TaxonomyFields } from '@/components/editor/TaxonomyFields'
+import { fetchCategories, fetchPostCategoryIds, parseTags, sameIds, savePostCategoryIds, tagsToText, type CategoryOption } from '@/lib/post-taxonomy'
+import { publishedAtFor, displayStatus, toLocalInput, fromLocalInput, formatScheduled } from '@/lib/published-at'
 
 interface PostData {
   id: string
@@ -50,10 +53,12 @@ interface PostData {
   slug: string
   content: string
   excerpt: string
-  status: 'draft' | 'published'
+  status: 'draft' | 'published' | 'scheduled'
   featuredImage: string
   featured: boolean
   publishedAt: string | null
+  categoryIds: string[]
+  tagsText: string
   createdAt: string
   updatedAt: string
 }
@@ -80,12 +85,13 @@ function generateSlug(title: string): string {
     .replace(/[^a-z0-9\s-]/g, '')
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
-    .trim()
+    .replace(/^-|-$/g, '')
 }
 
 export default function EditPostPage({ params }: PageProps) {
   const { id } = use(params)
   const locale = useLocale()
+  const t = useTranslations('posts.dashboard.editor')
   const router = useRouter()
   const teamId = useTeamContext().currentTeam?.id
   const [post, setPost] = useState<PostData | null>(null)
@@ -96,6 +102,11 @@ export default function EditPostPage({ params }: PageProps) {
   const [error, setError] = useState<string | null>(null)
   const [showSidebar, setShowSidebar] = useState(true)
   const [hasChanges, setHasChanges] = useState(false)
+  // the team's categories to pick from, and the ones the post has in the database (null: not read, so none is written)
+  const [categories, setCategories] = useState<CategoryOption[] | null | Error>(null)
+  const linkedCategories = useRef<string[] | null>(null)
+  // the time zone is the browser's: the page renders after the post loads, in the browser
+  const timeZone = Intl.DateTimeFormat(locale).resolvedOptions().timeZone
 
   // Fetch post data
   useEffect(() => {
@@ -112,19 +123,26 @@ export default function EditPostPage({ params }: PageProps) {
         })
 
         if (!response.ok) {
-          throw new Error('Post not found')
+          throw new Error(t('notFound'))
         }
 
         const result = await response.json()
+        // the categories are a request of their own: a failure leaves them out of the save instead of emptying them
+        const linked = await fetchPostCategoryIds(withBasePath, teamId, id).catch(() => null)
+        linkedCategories.current = linked
+        if (!linked) setError(t('categoriesLoadFailed'))
+        fetchCategories(withBasePath, teamId).then(setCategories, () => setCategories(new Error('categories')))
         setPost({
           ...result.data,
+          categoryIds: linked ?? [],
+          tagsText: tagsToText(result.data.tags),
           content: result.data.content || '',
           excerpt: result.data.excerpt || '',
           featuredImage: result.data.featuredImage || '',
           featured: result.data.featured ?? false
         })
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load post')
+        setError(err instanceof Error ? err.message : t('loadFailed'))
       } finally {
         setLoading(false)
       }
@@ -139,34 +157,41 @@ export default function EditPostPage({ params }: PageProps) {
     setHasChanges(true)
   }, [])
 
-  // Auto-generate slug from title
+  // The slug follows the title only while it is the one the title makes (not edited by hand) and the post has never
+  // been published: the address of a published post does not change when its title does
   const handleTitleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const title = e.target.value
-    updatePost({
-      title,
-      slug: generateSlug(title)
+    setPost(prev => {
+      if (!prev) return prev
+      // a date that has not come is not public yet (a draft with one still follows the title)
+      const wasPublic = prev.status === 'published' || (!!prev.publishedAt && new Date(prev.publishedAt) <= new Date())
+      const followsTitle = prev.slug === generateSlug(prev.title) && !wasPublic
+      return { ...prev, title, slug: followsTitle ? generateSlug(title) : prev.slug }
     })
-  }, [updatePost])
+    setHasChanges(true)
+  }, [])
 
   // Auto-save draft every 30 seconds
   useEffect(() => {
     if (!post || !hasChanges || post.status !== 'draft') return
 
     const timer = setTimeout(async () => {
-      await handleSave(false)
-      setAutoSaved(true)
-      setTimeout(() => setAutoSaved(false), 2000)
+      // the check only shows when the save went through
+      if (await handleSave(false)) {
+        setAutoSaved(true)
+        setTimeout(() => setAutoSaved(false), 2000)
+      }
     }, 30000)
 
     return () => clearTimeout(timer)
   }, [post, hasChanges])
 
-  const handleSave = async (showFeedback = true, statusOverride?: 'draft' | 'published') => {
-    if (!post) return
+  const save = async (showFeedback: boolean, statusOverride?: 'draft' | 'published'): Promise<boolean> => {
+    if (!post) return false
 
     if (!post.title.trim()) {
-      setError('Title is required')
-      return
+      setError(t('titleRequired'))
+      return false
     }
 
     setSaving(true)
@@ -174,11 +199,9 @@ export default function EditPostPage({ params }: PageProps) {
 
     // Use status override if provided (for publish/unpublish), otherwise use current post status
     const statusToSave = statusOverride ?? post.status
-    const publishedAtToSave = statusToSave === 'published' && !post.publishedAt
-      ? new Date().toISOString()
-      : statusToSave === 'draft'
-        ? null
-        : post.publishedAt
+    // Published: the date the post has (a future one keeps it scheduled), else now. Unpublishing keeps the date (a draft is not
+    // public whatever its date), so the slug stays frozen
+    const publishedAtToSave = statusToSave === 'published' ? publishedAtFor(post) : post.publishedAt
 
     try {
       const headers = buildHeaders(teamId)
@@ -194,13 +217,25 @@ export default function EditPostPage({ params }: PageProps) {
           status: statusToSave,
           featuredImage: post.featuredImage || null,
           featured: post.featured,
+          tags: parseTags(post.tagsText),
           publishedAt: publishedAtToSave
         })
       })
 
+      if (response.status === 409) throw new Error(t('slugTaken'))
       if (!response.ok) {
         const result = await response.json()
-        throw new Error(result.error || 'Failed to save post')
+        throw new Error(result.error || t('saveFailed'))
+      }
+
+      // the entity API does not write the links to the categories: they have their own request
+      if (linkedCategories.current && !sameIds(post.categoryIds, linkedCategories.current)) {
+        try {
+          await savePostCategoryIds(withBasePath, teamId, id, post.categoryIds)
+          linkedCategories.current = post.categoryIds
+        } catch (err) {
+          throw new Error(t('categoriesSaveFailed', { error: err instanceof Error ? err.message : '' }))
+        }
       }
 
       // Update local state to match what was saved
@@ -211,10 +246,29 @@ export default function EditPostPage({ params }: PageProps) {
         setAutoSaved(true)
         setTimeout(() => setAutoSaved(false), 2000)
       }
+      return true
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save post')
+      setError(err instanceof Error ? err.message : t('saveFailed'))
+      return false
     } finally {
       setSaving(false)
+    }
+  }
+
+  // One save at a time: the auto-save and a manual Save or Publish never send two requests together (two PATCHes could land
+  // in the wrong order, two POSTs would create the post twice). A manual save waits for the one in flight; the auto-save skips.
+  const inflight = useRef<Promise<boolean> | null>(null)
+  const handleSave = async (showFeedback = true, statusOverride?: 'draft' | 'published') => {
+    while (inflight.current) {
+      if (showFeedback === false) return false
+      await inflight.current
+    }
+    const run = save(showFeedback, statusOverride)
+    inflight.current = run
+    try {
+      return await run
+    } finally {
+      inflight.current = null
     }
   }
 
@@ -243,12 +297,12 @@ export default function EditPostPage({ params }: PageProps) {
       })
 
       if (!response.ok) {
-        throw new Error('Failed to delete post')
+        throw new Error(t('deleteFailed'))
       }
 
       router.push('/dashboard/posts')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete post')
+      setError(err instanceof Error ? err.message : t('deleteFailed'))
       setDeleting(false)
     }
   }
@@ -264,13 +318,16 @@ export default function EditPostPage({ params }: PageProps) {
   if (!post) {
     return (
       <div className="h-[calc(100vh-7rem)] flex flex-col items-center justify-center gap-4" data-cy="post-edit-not-found">
-        <p className="text-muted-foreground">Post not found</p>
+        <p className="text-muted-foreground">{t('notFound')}</p>
         <Link href="/dashboard/posts">
-          <Button variant="outline">Back to Posts</Button>
+          <Button variant="outline">{t('backToPosts')}</Button>
         </Link>
       </div>
     )
   }
+
+  const scheduled = displayStatus(post) === 'scheduled'
+  const goesOutLater = !!post.publishedAt && new Date(post.publishedAt) > new Date()
 
   return (
     <div className="relative h-[calc(100vh-7rem)] flex flex-col" data-cy="post-edit-container">
@@ -281,33 +338,33 @@ export default function EditPostPage({ params }: PageProps) {
             <Link href="/dashboard/posts">
               <Button variant="ghost" size="sm" data-cy="post-edit-back">
                 <ArrowLeft className="h-4 w-4 mr-2" />
-                Posts
+                {t('back')}
               </Button>
             </Link>
             <span
               className="text-sm text-muted-foreground"
               data-cy="post-edit-status"
-              data-cy-status={post.status}
+              data-cy-status={scheduled ? 'scheduled' : post.status}
             >
-              {post.status === 'published' ? 'Published' : 'Draft'}
+              {scheduled ? t('scheduledFor', { date: formatScheduled(post.publishedAt!, locale) }) : post.status === 'published' ? t('statusPublished') : post.status === 'scheduled' ? t('statusScheduled') : t('statusDraft')}
               {hasChanges && (
-                <span data-cy="post-unsaved-indicator"> (unsaved changes)</span>
+                <span data-cy="post-unsaved-indicator"> {t('unsaved')}</span>
               )}
             </span>
             {autoSaved && (
               <span className="text-xs text-green-600 flex items-center gap-1" data-cy="post-edit-autosaved">
                 <Check className="h-3 w-3" />
-                Saved
+                {t('saved')}
               </span>
             )}
           </div>
 
           <div className="flex items-center gap-2">
-            {post.status === 'published' && (
+            {post.status === 'published' && !scheduled && (
               <Link href={`/posts/${post.slug || post.id}`} target="_blank">
                 <Button variant="ghost" size="sm" data-cy="post-edit-view-live">
                   <ExternalLink className="h-4 w-4 mr-2" />
-                  View
+                  {t('view')}
                 </Button>
               </Link>
             )}
@@ -317,7 +374,7 @@ export default function EditPostPage({ params }: PageProps) {
               onClick={() => setShowSidebar(!showSidebar)}
               data-cy="post-edit-settings-toggle"
             >
-              {showSidebar ? 'Hide' : 'Show'} Settings
+              {showSidebar ? t('hideSettings') : t('showSettings')}
             </Button>
             <Button
               variant="outline"
@@ -331,14 +388,14 @@ export default function EditPostPage({ params }: PageProps) {
               ) : (
                 <>
                   <Save className="h-4 w-4 mr-2" />
-                  Save
+                  {t('save')}
                 </>
               )}
             </Button>
-            {post.status === 'draft' ? (
+            {post.status !== 'published' ? (
               <Button size="sm" onClick={handlePublish} disabled={saving} data-cy="post-edit-publish">
                 <Eye className="h-4 w-4 mr-2" />
-                Publish
+                {goesOutLater ? t('schedule') : t('publish')}
               </Button>
             ) : (
               <Button
@@ -348,7 +405,7 @@ export default function EditPostPage({ params }: PageProps) {
                 disabled={saving}
                 data-cy="post-edit-unpublish"
               >
-                Unpublish
+                {t('unpublish')}
               </Button>
             )}
           </div>
@@ -374,7 +431,7 @@ export default function EditPostPage({ params }: PageProps) {
             <Input
               value={post.title}
               onChange={handleTitleChange}
-              placeholder="Post title..."
+              placeholder={t('titlePlaceholder')}
               className="text-3xl font-bold border-0 border-b rounded-none px-0 focus-visible:ring-0 focus-visible:border-primary"
               data-cy="post-edit-title"
             />
@@ -385,7 +442,7 @@ export default function EditPostPage({ params }: PageProps) {
             <WysiwygEditor
               value={post.content}
               onChange={(content) => updatePost({ content })}
-              placeholder="Start writing your post..."
+              placeholder={t('contentPlaceholder')}
               className="h-full flex flex-col"
             />
           </div>
@@ -397,12 +454,12 @@ export default function EditPostPage({ params }: PageProps) {
             <div className="p-4 space-y-4">
               <Card>
                 <CardHeader className="py-3">
-                  <CardTitle className="text-sm">Post Settings</CardTitle>
+                  <CardTitle className="text-sm">{t('settingsTitle')}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {/* Status */}
                   <div className="space-y-2">
-                    <Label>Status</Label>
+                    <Label>{t('status')}</Label>
                     <Select
                       value={post.status}
                       onValueChange={(value: 'draft' | 'published') =>
@@ -413,38 +470,62 @@ export default function EditPostPage({ params }: PageProps) {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="draft">Draft</SelectItem>
-                        <SelectItem value="published">Published</SelectItem>
+                        <SelectItem value="draft">{t('statusDraft')}</SelectItem>
+                        <SelectItem value="published">{t('statusPublished')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
+                  {/* Publish date: empty = now; a date that has not come keeps a published post hidden until then */}
+                  <div className="space-y-2">
+                    <Label htmlFor="post-edit-published-at">{t('publishDate')}</Label>
+                    <Input
+                      id="post-edit-published-at"
+                      type="datetime-local"
+                      value={toLocalInput(post.publishedAt)}
+                      onChange={(e) => updatePost({ publishedAt: fromLocalInput(e.target.value) })}
+                      data-cy="post-edit-published-at"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {t('publishDateHint')} {t('timeZone', { timeZone })}
+                    </p>
+                  </div>
+
                   {/* Slug */}
                   <div className="space-y-2">
-                    <Label>URL Slug</Label>
+                    <Label>{t('slug')}</Label>
                     <Input
                       value={post.slug}
                       onChange={(e) => updatePost({ slug: e.target.value })}
-                      placeholder="post-url-slug"
+                      placeholder={t('slugPlaceholder')}
                       data-cy="post-edit-slug"
                     />
                   </div>
 
                   {/* Excerpt */}
                   <div className="space-y-2">
-                    <Label>Excerpt</Label>
+                    <Label>{t('excerpt')}</Label>
                     <Textarea
                       value={post.excerpt}
                       onChange={(e) => updatePost({ excerpt: e.target.value })}
-                      placeholder="Brief description for previews..."
+                      placeholder={t('excerptPlaceholder')}
                       rows={3}
                       data-cy="post-edit-excerpt"
                     />
                   </div>
 
+                  <TaxonomyFields
+                    prefix="post-edit"
+                    categories={categories}
+                    selected={post.categoryIds}
+                    onSelect={(categoryIds) => updatePost({ categoryIds })}
+                    tags={post.tagsText}
+                    onTags={(tagsText) => updatePost({ tagsText })}
+                  />
+
                   {/* Featured Image */}
                   <div className="space-y-2" data-cy="post-edit-featured-image">
-                    <Label>Featured Image</Label>
+                    <Label>{t('featuredImage')}</Label>
                     <FeaturedImageUpload
                       value={post.featuredImage}
                       onChange={(url) => updatePost({ featuredImage: url })}
@@ -454,9 +535,9 @@ export default function EditPostPage({ params }: PageProps) {
                   {/* Featured Toggle */}
                   <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
-                      <Label htmlFor="featured">Featured Post</Label>
+                      <Label htmlFor="featured">{t('featuredPost')}</Label>
                       <p className="text-xs text-muted-foreground">
-                        Show on homepage
+                        {t('featuredPostHint')}
                       </p>
                     </div>
                     <Switch
@@ -472,7 +553,7 @@ export default function EditPostPage({ params }: PageProps) {
               {/* Danger Zone */}
               <Card className="border-destructive/50">
                 <CardHeader className="py-3">
-                  <CardTitle className="text-sm text-destructive">Danger Zone</CardTitle>
+                  <CardTitle className="text-sm text-destructive">{t('dangerZone')}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <Dialog>
@@ -489,26 +570,26 @@ export default function EditPostPage({ params }: PageProps) {
                         ) : (
                           <Trash2 className="h-4 w-4 mr-2" />
                         )}
-                        Delete Post
+                        {t('deletePost')}
                       </Button>
                     </DialogTrigger>
                     <DialogContent data-cy="post-edit-delete-dialog">
                       <DialogHeader>
-                        <DialogTitle>Delete Post</DialogTitle>
+                        <DialogTitle>{t('deletePost')}</DialogTitle>
                         <DialogDescription>
-                          Are you sure you want to delete &quot;{post.title}&quot;? This action cannot be undone.
+                          {t('deleteConfirm', { title: post.title })}
                         </DialogDescription>
                       </DialogHeader>
                       <DialogFooter>
                         <DialogClose asChild>
-                          <Button variant="outline" data-cy="post-edit-delete-cancel">Cancel</Button>
+                          <Button variant="outline" data-cy="post-edit-delete-cancel">{t('cancel')}</Button>
                         </DialogClose>
                         <Button
                           variant="destructive"
                           onClick={handleDelete}
                           data-cy="post-edit-delete-confirm"
                         >
-                          Delete
+                          {t('delete')}
                         </Button>
                       </DialogFooter>
                     </DialogContent>
@@ -518,10 +599,10 @@ export default function EditPostPage({ params }: PageProps) {
 
               {/* Meta Info */}
               <div className="text-xs text-muted-foreground space-y-1 pt-4">
-                <p>Created: {formatLocaleDate(post.createdAt, locale)}</p>
-                <p>Updated: {formatLocaleDate(post.updatedAt, locale)}</p>
+                <p>{t('created', { date: formatLocaleDate(post.createdAt, locale) })}</p>
+                <p>{t('updated', { date: formatLocaleDate(post.updatedAt, locale) })}</p>
                 {post.publishedAt && (
-                  <p>Published: {formatLocaleDate(post.publishedAt, locale)}</p>
+                  <p>{t(scheduled ? 'scheduledOn' : 'publishedOn', { date: formatLocaleDate(post.publishedAt, locale) })}</p>
                 )}
               </div>
             </div>

@@ -93,7 +93,7 @@ npx expo --version
 
 ```bash
 # Install pnpm (if missing)
-npm install -g pnpm
+corepack enable pnpm
 
 # Expo CLI is included via npx, no global install needed
 ```

@@ -14,7 +14,6 @@ interface UserMetadata {
   securityPreferences?: {
     loginAlertsEnabled?: boolean
   }
-  notificationsPreferences?: Record<string, boolean>
 }
 
 interface UserProfileWithMeta {
@@ -29,27 +28,6 @@ const DEFAULT_METADATA: UserMetadata = {
   },
   securityPreferences: {
     loginAlertsEnabled: true
-  },
-  notificationsPreferences: {
-    pushEnabled: true,
-    loginAlertsEmail: true,
-    loginAlertsPush: true,
-    passwordChangesEmail: true,
-    passwordChangesPush: true,
-    suspiciousActivityEmail: true,
-    suspiciousActivityPush: true,
-    mentionsEmail: true,
-    mentionsPush: true,
-    projectUpdatesEmail: true,
-    projectUpdatesPush: false,
-    teamInvitesEmail: true,
-    teamInvitesPush: true,
-    newsletterEmail: false,
-    newsletterPush: false,
-    promotionsEmail: false,
-    promotionsPush: false,
-    featureAnnouncementsEmail: true,
-    featureAnnouncementsPush: false
   }
 }
 
@@ -58,8 +36,7 @@ type MetadataBlock = keyof UserMetadata
 const METADATA_BLOCKS = Object.keys(DEFAULT_METADATA) as MetadataBlock[]
 
 /**
- * Returns the default blocks (uiPreferences, securityPreferences,
- * notificationsPreferences) that are still missing from the user's meta.
+ * Returns the default blocks (uiPreferences, securityPreferences) that are still missing from the user's meta.
  *
  * Each block is checked independently: other flows (onboarding progress, tours,
  * active team pointer, ...) write their own keys into `meta` early, so an

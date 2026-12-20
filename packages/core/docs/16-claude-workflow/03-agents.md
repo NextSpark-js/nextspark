@@ -131,7 +131,7 @@ Agents are specialized AI assistants with defined roles, tools, and responsibili
 **Purpose:** Scaffold new plugin using preset.
 
 **Responsibilities:**
-1. Run `pnpm create:plugin {name}` scaffolding
+1. Run `node node_modules/@nextsparkjs/core/scripts/create-plugin.mjs {name}` scaffolding
 2. Configure `plugin.config.ts` with lifecycle hooks
 3. Set up `lib/core.ts` with main logic
 4. Create API routes structure
@@ -319,7 +319,7 @@ Agents are specialized AI assistants with defined roles, tools, and responsibili
 **Type:** Quality Gate - BLOCKS if failed
 
 **Gate Conditions:**
-- [ ] `pnpm test:core -- --testPathPattern=api` passes
+- [ ] `pnpm test:core -- --testPathPatterns=api` passes
 - [ ] `pnpm build` successful
 - [ ] `pnpm --dir apps/dev exec tsc --noEmit` has no errors
 - [ ] `pnpm lint` passes

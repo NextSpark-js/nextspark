@@ -11,7 +11,6 @@ import {
   User,
   Lock,
   Shield,
-  Bell,
   CreditCard,
   Key,
   type LucideIcon
@@ -22,7 +21,6 @@ const SETTINGS_ICONS: Record<string, LucideIcon> = {
   profile: User,
   password: Lock,
   security: Shield,
-  notifications: Bell,
   'api-keys': Key,
   billing: CreditCard,
 }

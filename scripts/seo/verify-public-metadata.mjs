@@ -2,12 +2,15 @@
 /**
  * Requests the public pages of a running NextSpark app (the starter's /, /support, /docs and /blog by default) and
  * checks the metadata in the server-rendered HTML (#365): a <title> no other page shares, a <link rel="canonical">
- * that is an absolute URL whose path is the page's own, and an og:title and an og:description with text.
+ * that is an absolute URL whose path is the page's own, and an og:title and an og:description with text. It also checks that
+ * the page's <h1> is in its place in the document and not in React's hidden segment at the end of it (#724).
  *
- * Usage: node scripts/seo/verify-public-metadata.mjs --base-url http://localhost:3000 [--path /docs ...] [--json report.json]
+ * Usage: node scripts/seo/verify-public-metadata.mjs --base-url http://localhost:3000 [--path /docs ...] [--json report.json] [--app <project dir>]
  * Exits 1 when any page breaks the rules.
  */
+import { readFileSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const DEFAULT_PATHS = ['/', '/support', '/docs', '/blog']
@@ -30,6 +33,28 @@ export function readMetadata(html) {
     ogTitle: meta('og:title'),
     ogDescription: meta('og:description'),
   }
+}
+
+/**
+ * Whether the first <h1> is inside a hidden segment (`<div hidden id="S:N">`): React writes the content of a Suspense boundary
+ * over 12.8 kB there, at the end of the document, and a script moves it, so a reader without JavaScript does not see it. A small
+ * hidden segment before an <h1> that is in its place is not that.
+ */
+export const h1InHiddenSegment = html => {
+  const h1 = html.search(/<h1[\s>]/i)
+  if (h1 === -1) return false
+  for (let start = html.indexOf('<div hidden id="S:'); start !== -1; start = html.indexOf('<div hidden id="S:', start + 1)) {
+    let depth = 0
+    const tag = /<(\/?)div[\s>]/gi
+    tag.lastIndex = start
+    for (let match = tag.exec(html); match; match = tag.exec(html)) {
+      depth += match[1] ? -1 : 1
+      if (depth === 0) break
+    }
+    // the segment's end: its closing tag, or the end of the document when it is not closed
+    if (h1 > start && h1 < (depth === 0 ? tag.lastIndex : html.length)) return true
+  }
+  return false
 }
 
 /** The problems of the pages' metadata; `pages` is [{ path, ...readMetadata() }]. */
@@ -56,14 +81,27 @@ export function judge(pages) {
   return problems
 }
 
-export async function verifyPublicMetadata({ baseUrl, paths = DEFAULT_PATHS }) {
+/** `publicArchivesInPlace: true` in the project's config/app.config.ts (the option that puts a page's content in its place, off by default). */
+export const archivesInPlaceOn = appDir => {
+  try {
+    return /^\s*publicArchivesInPlace\s*:\s*true\b/m.test(readFileSync(join(appDir, 'config', 'app.config.ts'), 'utf8'))
+  } catch {
+    return false
+  }
+}
+
+/** `inPlace`: the project has the option on, so a page whose <h1> is in a hidden segment is a problem. With it off a large page is there by design. */
+export async function verifyPublicMetadata({ baseUrl, paths = DEFAULT_PATHS, inPlace = false }) {
   const pages = []
+  const hiddenPages = []
   for (const path of paths) {
     const res = await fetch(new URL(path, baseUrl))
     if (res.status !== 200) throw new Error(`GET ${path} answered ${res.status}`)
-    pages.push({ path, ...readMetadata(await res.text()) })
+    const html = await res.text()
+    pages.push({ path, ...readMetadata(html) })
+    if (inPlace && h1InHiddenSegment(html)) hiddenPages.push(path)
   }
-  const problems = judge(pages)
+  const problems = [...judge(pages), ...hiddenPages.map(path => `${path}: its <h1> is in a hidden segment at the end of the document, not in its place (a Suspense boundary around a large page, #724)`)]
   return { ok: problems.length === 0, pages, problems }
 }
 
@@ -74,6 +112,7 @@ async function main() {
     if (argv[i] === '--base-url') options.baseUrl = argv[i + 1]
     else if (argv[i] === '--path') options.paths.push(argv[i + 1])
     else if (argv[i] === '--json') options.json = argv[i + 1]
+    else if (argv[i] === '--app') options.inPlace = archivesInPlaceOn(argv[i + 1])
     else throw new Error(`Unknown argument ${argv[i]}`)
   }
   if (!options.baseUrl) throw new Error('--base-url is required')

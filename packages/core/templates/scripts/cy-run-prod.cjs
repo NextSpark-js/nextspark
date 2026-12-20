@@ -195,6 +195,8 @@ function runCypress(configFile) {
   const result = spawnPnpm(spawnSync, ['exec', ...cypressArgs], {
     stdio: 'inherit',
     cwd: process.cwd(),
+    // the specs for development-only screens (DevKeyring) read it from Cypress.env('PRODUCTION_BUILD')
+    env: { ...process.env, CYPRESS_PRODUCTION_BUILD: 'true' },
   })
 
   // A Cypress that died on a signal has no status: that is a failure, not a pass

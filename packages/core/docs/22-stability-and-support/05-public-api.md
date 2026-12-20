@@ -181,13 +181,14 @@ The reason in each row is one of `template-import` (a stable template imports it
 | Subpath | Why it is public |
 | --- | --- |
 | `./i18n` | template-import — Re-exported by the i18n.ts the scaffold writes. |
-| `./lib/i18n/client-messages` | template-import |
+| `./lib/i18n/client-messages` | documented — `selectMessages`, which the internationalization guide uses in a route group's layout to send extra namespaces to the browser. |
 
 ### Styles
 
 | Subpath | Why it is public |
 | --- | --- |
 | `./styles/utilities.css` | template-import — Imported by the starter globals.css. |
+| `./styles/fonts.css` | documented — The Geist @font-face rules and --font-geist-* variables. styles/utilities.css imports it; import it alone to get only the faces (#560). |
 | `./styles/docs.css` | template-import — Imported by the starter globals.css. |
 
 ### Testing selectors

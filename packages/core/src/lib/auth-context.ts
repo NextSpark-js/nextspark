@@ -30,6 +30,14 @@ export interface SignupContext {
   invitedTeamId?: string
 
   /**
+   * If true, the flow already proved the new account's address (signup-with-invite
+   * validated the invitation token): the account is created verified and the
+   * sign-up sends no verification email. One flag for both, so an account is never
+   * left unverified without the email that verifies it.
+   */
+  emailVerified?: boolean
+
+  /**
    * If true, this is the first user in single-tenant mode.
    * Should create the global work team.
    */

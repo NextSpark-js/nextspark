@@ -11,6 +11,7 @@ import { BuilderEditorView } from '@/core/components/dashboard/block-editor/buil
 import { DynamicForm } from '@/core/components/dashboard/block-editor/dynamic-form'
 import type { FieldDefinition } from '@/core/types/blocks'
 
+jest.mock('@/core/contexts/TeamContext', () => ({ useOptionalTeamContext: () => undefined })) // no TeamProvider: the relationship field does not wait (#587)
 jest.mock('uuid', () => ({ v4: () => 'uuid' }))
 jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn() } }))
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }))
@@ -23,7 +24,6 @@ jest.mock('@/core/lib/test', () => ({ sel: (path: string) => path.split('.').pop
 jest.mock('@/core/components/dashboard/block-editor/block-picker', () => new Proxy({}, { get: () => () => null }))
 jest.mock('@/core/components/dashboard/block-editor/block-canvas', () => new Proxy({}, { get: () => () => null }))
 jest.mock('@/core/components/dashboard/block-editor/batch-action-bar', () => new Proxy({}, { get: () => () => null }))
-jest.mock('@/core/components/dashboard/block-editor/page-settings-panel', () => new Proxy({}, { get: () => () => null }))
 jest.mock('@/core/components/dashboard/block-editor/entity-fields-sidebar', () => new Proxy({}, { get: () => () => null }))
 jest.mock('@/core/components/dashboard/block-editor/config-panel', () => new Proxy({}, { get: () => () => null }))
 // DynamicForm's widgets the text field does not use
@@ -31,7 +31,7 @@ jest.mock('@/core/components/ui/image-upload', () => ({ ImageUpload: () => null 
 jest.mock('@/core/components/ui/rich-text-editor', () => ({ RichTextEditor: () => null }))
 jest.mock('@/core/components/media/MediaLibrary', () => ({ MediaLibrary: () => null }))
 jest.mock('@/core/components/dashboard/block-editor/array-field', () => ({ ArrayField: () => null }))
-jest.mock('@/core/lib/api/entities', () => ({ fetchWithTeam: jest.fn() }))
+jest.mock('@/core/lib/api/entities', () => ({ fetchWithTeam: (url: string, init?: RequestInit) => global.fetch(url, init) }))
 // A button to select the stored block, and the real form inside a stand-in for the settings panel
 jest.mock('@/core/components/dashboard/block-editor/block-preview-canvas', () => ({
   BlockPreviewCanvas: ({ blocks, onSelectBlock }: { blocks: { id: string }[]; onSelectBlock: (id: string) => void }) => (

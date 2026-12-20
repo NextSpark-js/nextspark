@@ -20,6 +20,9 @@ export const ENTITY_MODULES = {
   detail: '@fixture-core/app/entity/detail-route',
   create: '@fixture-core/app/entity/create-route',
   edit: '@fixture-core/app/entity/edit-route',
+  // The fake core has no block editor: the pages of an entity without a builder (#586) are the same ones
+  createForm: '@fixture-core/app/entity/create-route',
+  editForm: '@fixture-core/app/entity/edit-route',
   publicItem: '@fixture-core/app/entity/unused-public-item',
   publicArchive: '@fixture-core/app/entity/unused-public-archive',
   listMetadata: '@fixture-core/app/entity/list-page',

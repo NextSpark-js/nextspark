@@ -105,7 +105,10 @@
     "you": "(Você)",
     "joined": "Entrou {date}",
     "sectionDescription": "Gerencie os membros da equipe e os convites",
-    "unknown": "Desconhecido"
+    "actions": "Ações do membro",
+    "name": "Nome",
+    "unknown": "Desconhecido",
+    "heading": "Membros ({count})"
   },
 
   "invitations": {
@@ -125,7 +128,22 @@
     "cancelConfirm": "Sim, Cancelar",
     "cancelSuccess": "Convite cancelado",
     "cancelError": "Erro ao cancelar o convite",
-    "fetchError": "Não foi possível obter os convites"
+    "fetchError": "Não foi possível obter os convites",
+    "received": {
+      "title": "Convites para entrar em uma equipe",
+      "description": "Aceite para entrar na equipe, ou recuse.",
+      "from": "Convidado por {name}",
+      "accept": "Aceitar",
+      "decline": "Recusar",
+      "acceptLabel": "Aceitar o convite para {team}",
+      "declineLabel": "Recusar o convite para {team}",
+      "declineTitle": "Recusar o convite para {team}?",
+      "declineDescription": "O convite será encerrado. Para entrar depois, um administrador da equipe terá de convidar você de novo.",
+      "declineConfirm": "Sim, recusar",
+      "expired": "Expirado. Peça um novo convite a um administrador da equipe.",
+      "acceptSuccess": "Você entrou em {team}",
+      "declineSuccess": "Você recusou o convite para {team}"
+    }
   },
 
   "invite": {

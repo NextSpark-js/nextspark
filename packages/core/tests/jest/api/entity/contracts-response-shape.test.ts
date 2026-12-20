@@ -62,7 +62,7 @@ function selectedColumns(sql: string, table: string): string[] {
 
 function rowFor(config: EntityConfig, columns: string[]): Record<string, unknown> {
   const fields = new Map(config.fields.map(field => [field.name, field]))
-  const system: Record<string, unknown> = { id: 'row-1', userId: 'user-1', teamId: 'team-1', createdAt: TIMESTAMP, updatedAt: TIMESTAMP, blocks: [{ id: 'b1', blockSlug: 'hero', props: {} }], deletedAt: null, deletedBy: null }
+  const system: Record<string, unknown> = { id: 'row-1', userId: 'user-1', teamId: 'team-1', createdAt: TIMESTAMP, updatedAt: TIMESTAMP, blocks: [{ id: 'b1', blockSlug: 'hero', props: {} }], seoTitle: 'Title', seoDescription: null, seoKeywords: null, ogImage: null, noindex: true, nofollow: false, deletedAt: null, deletedBy: null }
   const row: Record<string, unknown> = {}
   for (const column of columns) {
     if (fields.has(column)) row[column] = wireValue(fields.get(column) as never)

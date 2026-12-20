@@ -48,6 +48,10 @@ interface NextSparkConfigCache {
 
 const globalCache = globalThis as unknown as NextSparkConfigCache
 
+// The cache outlives a hot reload. In development a saved `config/app.config.ts` would never reach these exports (the app
+// name on `/` stayed the old one until a restart), so only a production server, which never reloads, reuses it
+const cached = process.env.NODE_ENV === 'production'
+
 // =============================================================================
 // APP CONFIG MERGE LOGIC
 // =============================================================================
@@ -115,7 +119,7 @@ function loadAppConfigInternal() {
  * Get app config with caching - prevents re-execution on each module import
  */
 function loadAppConfig() {
-  if (globalCache.__nextspark_app_config) {
+  if (cached && globalCache.__nextspark_app_config) {
     return globalCache.__nextspark_app_config
   }
   globalCache.__nextspark_app_config = loadAppConfigInternal()
@@ -164,7 +168,7 @@ function loadDashboardConfigInternal() {
  * Get dashboard config with caching
  */
 function loadDashboardConfig() {
-  if (globalCache.__nextspark_dashboard_config) {
+  if (cached && globalCache.__nextspark_dashboard_config) {
     return globalCache.__nextspark_dashboard_config
   }
   globalCache.__nextspark_dashboard_config = loadDashboardConfigInternal()
@@ -194,7 +198,7 @@ function loadDevConfigInternal() {
  */
 function loadDevConfig() {
   // Check for explicit undefined to allow null values in cache
-  if (globalCache.__nextspark_dev_config !== undefined) {
+  if (cached && globalCache.__nextspark_dev_config !== undefined) {
     return globalCache.__nextspark_dev_config
   }
   globalCache.__nextspark_dev_config = loadDevConfigInternal()

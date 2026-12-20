@@ -22,7 +22,7 @@ const COPY = {
     greeting: (name?: string) => `Hola${name ? ` ${name}` : ''},`,
     intro: (app: string) => `La contraseña de tu cuenta de ${app} se acaba de cambiar.`,
     reassurance:
-      'Si hiciste este cambio, no necesitás hacer nada. Si NO cambiaste tu contraseña, restablecela de inmediato y contactá a soporte.',
+      'Si hiciste este cambio, no necesitas hacer nada. Si NO cambiaste tu contraseña, restablécela de inmediato y contacta a soporte.',
     footer: (app: string) => `Este es un correo de seguridad automático de ${app}.`,
   },
 } as const

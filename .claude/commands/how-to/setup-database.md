@@ -179,14 +179,7 @@ pnpm db:migrate
 # Run migrations
 pnpm db:migrate
 
-# Create new migration
-pnpm db:migrate:create "description"
-
-# Rollback last migration
-pnpm db:migrate:rollback
-
-# Reset database (WARNING: destroys data)
-pnpm db:reset
+# Reset: drop and recreate the database (WARNING: destroys data), then run pnpm db:migrate
 
 # Seed sample data
 pnpm db:seed

@@ -6,6 +6,7 @@ import { connection } from 'next/server'
 import { StaticIntlProvider } from '@nextsparkjs/core/providers/static-intl-provider'
 import { AreaMessagesCheck } from '@nextsparkjs/core/providers/area-messages-check'
 import { HtmlLang } from '@nextsparkjs/core/providers/html-lang'
+import { PageBoundary } from './page-boundary'
 import { APP_CONFIG_MERGED } from '@nextsparkjs/core/lib/config/config-client'
 import { checkRequestLocale, isLocaleFixedFor } from '@nextsparkjs/core/lib/config/locale-detection'
 import { getConfiguredClientNamespaces, selectMessages, type ClientNamespaceArea } from '@nextsparkjs/core/lib/i18n/client-messages'
@@ -35,7 +36,8 @@ import { DEFAULT_LOCALE, STATIC_MESSAGES } from '@nextsparkjs/registries/transla
  *
  * The static wrappers also put the group's pages behind a Suspense boundary, inside the layout: a page that
  * reads `params`, `searchParams`, cookies or headers (a project's too) then streams in while the layout
- * around it (navbar, footer, sidebar) stays in the prerendered shell. Without one Next fails the build.
+ * around it (navbar, footer, sidebar) stays in the prerendered shell. Without one Next fails the build. A page that
+ * registered with `renderInPlace` (lib/render-in-place) has none, so a large page is not moved into a hidden segment.
  *
  * Every wrapper adds the namespaces the project lists for its area in `i18n.clientNamespaces` (#427), and puts the
  * area's content in AreaMessagesCheck, which names the namespace a client component's key is missing.
@@ -66,7 +68,7 @@ function staticMessagesWrapper(group: 'auth' | 'public') {
         <StaticIntlProvider locale={DEFAULT_LOCALE} messages={selectMessages(STATIC_MESSAGES, group, configuredNamespaces()[group])}>
           <AreaMessagesCheck area={group}>
             <ResolvedLayout {...props}>
-              <Suspense fallback={null}>{props.children}</Suspense>
+              <PageBoundary>{props.children}</PageBoundary>
             </ResolvedLayout>
           </AreaMessagesCheck>
         </StaticIntlProvider>

@@ -158,7 +158,7 @@ describe('Pages List - Admin UI', {
           title: `Delete Test ${timestamp}`,
           slug: `delete-test-${timestamp}`,
           locale: 'en',
-          published: false,
+          status: 'draft',
           blocks: []
         }
       }).then((response) => {
@@ -213,7 +213,7 @@ describe('Pages List - Admin UI', {
           title: `To Delete ${timestamp}`,
           slug: `to-delete-${timestamp}`,
           locale: 'en',
-          published: false,
+          status: 'draft',
           blocks: []
         }
       }).then((response) => {

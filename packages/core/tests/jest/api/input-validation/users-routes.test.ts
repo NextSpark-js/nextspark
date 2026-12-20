@@ -29,10 +29,25 @@ describe('POST /api/v1/users — values', () => {
     ['a last name given an array', { ...VALID_USER, lastName: ['Pérez'] }],
     ['a country of one character', { ...VALID_USER, country: 'A' }],
     ['an image that is not a URL', { ...VALID_USER, image: 'not a url' }],
+    // The avatar values of every other path that writes it (isOwnAvatar in lib/users/schema)
+    ['an image on another host', { ...VALID_USER, image: 'https://elsewhere.example/a.png' }],
+    ['an image on a scheme other than http(s)', { ...VALID_USER, image: 'javascript:alert(1)' }],
+    ['an image given as a protocol-relative address', { ...VALID_USER, image: '//elsewhere.example/a.png' }],
     ['a role outside the assignable roles', { ...VALID_USER, role: 'owner-of-everything' }],
     ['a role given a number', { ...VALID_USER, role: 7 }],
     ['language given an object', { ...VALID_USER, language: { code: 'es' } }],
+    // The limits of PATCH /api/v1/users/:id (updateProfileSchema)
+    ['a first name of 101 characters', { ...VALID_USER, firstName: 'a'.repeat(101) }],
+    ['a last name of 101 characters', { ...VALID_USER, lastName: 'a'.repeat(101) }],
+    ['a language that is not a language tag', { ...VALID_USER, language: 'x'.repeat(5000) }],
+    ['a timezone that is not one', { ...VALID_USER, timezone: 'Not/AZone' }],
   ], { code: 'VALIDATION_ERROR' })
+
+  test('a first and a last name of 100 characters are stored', async () => {
+    mocks.mutateWithRLS.mockImplementation(async (_sql: string, params: unknown[]) => ({ rows: [{ id: params[0] }], rowCount: 1 }))
+    const response = await invoke(asJson({ ...VALID_USER, firstName: 'a'.repeat(100), lastName: 'b'.repeat(100) }))
+    expect(response.status).toBe(201)
+  })
 
   test('extra fields are ignored and never written', async () => {
     const response = await invoke(asJson({ ...VALID_USER, id: 'forced-id', emailVerified: false, password: 'x', colour: 'brown' }))
@@ -59,6 +74,23 @@ describe('POST /api/v1/users — values', () => {
     const body = await response.json()
     expect(body.data.firstName).toBe(firstName)
     expect(body.data.lastName).toBe(lastName)
+  })
+
+  test('an image that is a path of the app, or a URL on its own origin, is stored', async () => {
+    const previous = process.env.NEXT_PUBLIC_APP_URL
+    process.env.NEXT_PUBLIC_APP_URL = 'https://app.example.test'
+    try {
+      for (const image of ['/uploads/a.png', 'https://app.example.test/uploads/a.png']) {
+        routeHarness.reset()
+        mocks.mutateWithRLS.mockImplementation(async (_sql: string, params: unknown[]) => ({ rows: [{ id: params[0], image: params[5] }], rowCount: 1 }))
+        const response = await invoke(asJson({ ...VALID_USER, image }))
+        expect(response.status).toBe(201)
+        expect(allWrites().some(([, params]) => params.includes(image))).toBe(true)
+      }
+    } finally {
+      if (previous === undefined) delete process.env.NEXT_PUBLIC_APP_URL
+      else process.env.NEXT_PUBLIC_APP_URL = previous
+    }
   })
 })
 
@@ -131,6 +163,11 @@ describe('/api/v1/users/[id]', () => {
 
     test('an object with nothing to update says so with 400 NO_FIELDS and writes nothing', async () => {
       await expectCleanRejection(await patch(asJson({})), { status: 400, code: 'NO_FIELDS' })
+      noWrites()
+    })
+
+    test('the avatar is not a field of this route: an image alone is nothing to update and is never written', async () => {
+      await expectCleanRejection(await patch(asJson({ image: 'https://elsewhere.example/a.png' })), { status: 400, code: 'NO_FIELDS' })
       noWrites()
     })
   })

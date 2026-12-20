@@ -1,4 +1,4 @@
-/** useSearch and useEntitySearch are public hooks: outside a TeamProvider they do not throw and hide billing. */
+/** useEntitySearch is a public hook: outside a TeamProvider they do not throw and hide billing. */
 import { renderHook, act } from '@testing-library/react'
 
 // a translator that stays the same across renders, as next-intl's does
@@ -12,10 +12,10 @@ jest.mock('@/core/lib/user-data-utils', () => ({ extractUserPlanData: () => ({ p
 jest.mock('@/core/lib/entities/registry.client', () => ({ getEnabledEntities: () => [] }))
 jest.mock('@/core/lib/entities/queries', () => ({ getEntityRegistry: () => ({}) }))
 
-import { useSearch } from '@/core/hooks/useSearch'
 import { useEntitySearch } from '@/core/hooks/useEntitySearch'
 
-it.each([['useSearch', useSearch], ['useEntitySearch', useEntitySearch]] as const)('%s', async (_n, hook) => {
+it('useEntitySearch', async () => {
+  const hook = useEntitySearch
   jest.useFakeTimers()
   const { result } = renderHook(() => hook())
   act(() => { result.current.setQuery('billing') })

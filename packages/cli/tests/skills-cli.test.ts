@@ -100,13 +100,11 @@ async function runSyntheticWizard(
   process.chdir(projectRoot)
   try {
     await runWizard({
-      mode: 'interactive',
       yes: true,
       name: 'Wizard test',
       slug: 'wizard-test',
       description: 'Synthetic wizard integration test',
       type: projectType,
-      theme: 'none',
       plugins: [],
     }, {
       async generateProject(config: WizardConfig) {
@@ -197,6 +195,14 @@ test('onboarding remains small, does not overwrite user rules, and does not inst
     assert.match(readFileSync(agents, 'utf8'), /pnpm nextspark skills get nextspark-blocks/)
     assert.match(readFileSync(agents, 'utf8'), /generated|Generated/i)
     assert.equal(existsSync(join(project, '.claude')), false)
+
+    // what an agent needs to add an entity and check its work, without guessing
+    const text = readFileSync(agents, 'utf8')
+    const tutorial = text.match(/https:\/\/raw\.githubusercontent\.com\/NextSpark-js\/nextspark\/main\/(\S+\.md)/)
+    assert.ok(tutorial, 'the raw URL of the tutorial, not the github.com page')
+    assert.ok(existsSync(join(fileURLToPath(new URL('../../..', import.meta.url)), tutorial[1])), 'the tutorial exists at that path')
+    for (const folder of ['entities/', 'config/', 'messages/', 'templates/', 'blocks/', 'plugins/', 'src/app/', '.nextspark/']) assert.ok(text.includes(folder), folder)
+    for (const command of ['nextspark doctor', 'pnpm build:registries', 'pnpm test', 'pnpm db:migrate', 'pnpm db:seed']) assert.ok(text.includes(command), command)
 
     writeFileSync(agents, 'user rules')
     const second = writeAiOnboarding(project)

@@ -27,10 +27,10 @@ import { BlockCanvas } from './block-canvas'
 import { BlockPreviewCanvas } from './block-preview-canvas'
 import { BlockSettingsPanel } from './block-settings-panel'
 import { BatchActionBar } from './batch-action-bar'
-import { PageSettingsPanel, type PageSettings } from './page-settings-panel'
 import { EntityFieldsSidebar } from './entity-fields-sidebar'
 import { StatusSelector, type StatusOption } from './status-selector'
 import { BlockService } from '../../../lib/services/block.service'
+import { useRoleHiddenFields } from '../../../hooks/useRoleHiddenFields'
 import { ViewportToggle, type ViewportMode } from './viewport-toggle'
 import { ConfigPanel as DefaultConfigPanel } from './config-panel'
 import {
@@ -41,6 +41,7 @@ import {
   type BuilderSavePayload,
   type EditorComponents,
   type EditorHooks,
+  type PageSettings,
 } from './editor-extensions'
 import { useSidebar } from '../../../contexts/sidebar-context'
 import { cn } from '../../../lib/utils'
@@ -48,6 +49,7 @@ import type { BlockInstance } from '../../../types/blocks'
 import { isPatternReference, type PatternReference } from '../../../types/pattern-reference'
 import type { ClientEntityConfig } from '@nextsparkjs/registries/entity-registry.client'
 import { withBasePath } from '../../../lib/base-path'
+import { fetchWithTeam } from '../../../lib/api/entities'
 import { validatePublicSlug, type SlugScope } from '../../../lib/entities/public-slug'
 import { BUILDER_SOURCE_HEADER, TEAM_ID_HEADER } from '../../../lib/api/client-headers'
 
@@ -108,6 +110,40 @@ export interface BuilderEditorViewProps {
    * to the hook of `components.builder` in the theme configuration.
    */
   hooks?: EditorHooks
+}
+
+/** The columns of the SEO panel: they travel with the sidebar fields (#613). */
+const SEO_COLUMNS = ['seoTitle', 'seoDescription', 'seoKeywords', 'ogImage', 'noindex', 'nofollow']
+
+/** The form fields that carry the terms of the entity's taxonomies (`categories`). */
+function taxonomyFieldsOf(config: ClientEntityConfig): string[] {
+  if (!config.taxonomies?.enabled) return []
+  return ((config.taxonomies.types ?? []) as unknown as Array<{ field: string }>).map(t => t.field)
+}
+
+/** The editor's page settings of a stored entity: its custom fields are the `customFields` meta (#614). */
+function pageSettingsOf(entity: Record<string, unknown>): PageSettings {
+  const stored = (entity.metas as { customFields?: unknown } | undefined)?.customFields
+  return { seo: {}, customFields: Array.isArray(stored) ? stored : [] }
+}
+
+/**
+ * What the sidebar shows of a stored entity: its sidebar fields as stored, and each taxonomy field
+ * (`categories`) as the list of term ids the sidebar's checkboxes and the save carry. The API returns
+ * the terms as objects, and the sidebar's fields are not the only ones the form holds.
+ */
+function sidebarValuesOf(entity: Record<string, unknown>, config: ClientEntityConfig): Record<string, unknown> {
+  const values: Record<string, unknown> = {}
+  // The SEO panel edits the SEO columns of the row (#613): they travel with the sidebar fields, so a save sends them
+  const seo = config.builder?.seo === false ? [] : SEO_COLUMNS
+  ;[...(config.builder?.sidebarFields ?? []), ...seo].forEach(field => {
+    if (entity[field] !== undefined) values[field] = entity[field]
+  })
+  for (const field of taxonomyFieldsOf(config)) {
+    const terms = entity[field]
+    if (Array.isArray(terms)) values[field] = terms.map(t => (t && typeof t === 'object' ? (t as { id: string }).id : t))
+  }
+  return values
 }
 
 export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntityFieldChange: onEntityFieldChangeProp, components, hooks: hooksProp }: BuilderEditorViewProps) {
@@ -179,7 +215,7 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
   const { data: entityData, isLoading } = useQuery({
     queryKey: [entitySlug, id],
     queryFn: async () => {
-      const response = await fetch(withBasePath(`/api/v1/${entitySlug}/${id}`), {
+      const response = await fetch(withBasePath(`/api/v1/${entitySlug}/${id}?metas=customFields`), {
         headers: buildApiHeaders(),
       })
       if (!response.ok) throw new Error(t('messages.fetchFailed', { entity: entitySlug }))
@@ -202,6 +238,17 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
   const appliedFor = useRef<string | null>(null)
   const appliedSnapshot = useRef<string | null>(null)
   const sentSnapshot = useRef<string | null>(null)
+  // The fields the API left out of the loaded record: it returns every column, null included, so an absent one is hidden
+  // from this role (access.fieldVisibility, #325) and the panel does not show it (#671)
+  // A create has no record: the rule of the role is read from the config, as the generic create form does (#677)
+  const roleHidden = useRoleHiddenFields(entityConfig)
+  const hiddenFields = mode === 'create' ? roleHidden : [...(entityConfig.builder?.sidebarFields ?? []), ...SEO_COLUMNS].filter(field => entityData?.data && !(field in entityData.data))
+  // The fields sent only when they changed: the taxonomies and the SEO columns (see sentFields)
+  const comparedFields = useMemo(() => new Set([...taxonomyFieldsOf(entityConfig), ...SEO_COLUMNS]), [entityConfig])
+  // The values the server holds since a save of this editor, until the entity is applied again (#650): `entityData` is the
+  // row from before the save until its refetch lands (or for good when the refetch fails), so a value set back to the
+  // loaded one after a save would otherwise pass for "unchanged" and never be sent
+  const savedFields = useRef<Record<string, unknown>>({})
 
   // Initialize form with entity data (edit mode). A refetch of the same entity (a fresher copy after the cache,
   // or the copy after a save) is applied only while the form has no edits of its own, so it never replaces
@@ -209,18 +256,13 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
   useEffect(() => {
     if (mode === 'edit' && entityData?.data) {
       const entity = entityData.data
-      const fields: Record<string, unknown> = {}
-      entityConfig.builder?.sidebarFields?.forEach(field => {
-        if (entity[field] !== undefined) {
-          fields[field] = entity[field]
-        }
-      })
+      const fields = sidebarValuesOf(entity, entityConfig)
       const values = {
         title: entity.title ?? '',
         slug: entity.slug ?? '',
         status: entity.status || 'draft',
         blocks: (entity.blocks || []) as BlockInstance[],
-        pageSettings: (entity.settings || { seo: {}, customFields: [] }) as PageSettings,
+        pageSettings: pageSettingsOf(entity),
         entityFields: fields,
       }
       const key = `${entitySlug}/${id}`
@@ -231,6 +273,7 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
       appliedFor.current = key
       appliedSnapshot.current = formSnapshot(values)
       sentSnapshot.current = null
+      savedFields.current = {}
       setTitle(values.title)
       setSlug(values.slug)
       setSlugManuallyEdited(true) // In edit mode, don't auto-generate slug
@@ -256,13 +299,8 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
       slug !== entity.slug ||
       status !== (entity.status || 'draft') ||
       JSON.stringify(blocks) !== JSON.stringify(entity.blocks || []) ||
-      JSON.stringify(pageSettings) !== JSON.stringify(entity.settings || { seo: {}, customFields: [] }) ||
-      JSON.stringify(entityFields) !== JSON.stringify(
-        entityConfig.builder?.sidebarFields?.reduce((acc, field) => {
-          if (entity[field] !== undefined) acc[field] = entity[field]
-          return acc
-        }, {} as Record<string, unknown>) || {}
-      )
+      JSON.stringify(pageSettings) !== JSON.stringify(pageSettingsOf(entity)) ||
+      JSON.stringify(entityFields) !== JSON.stringify(sidebarValuesOf(entity, entityConfig))
     setHasUnsavedChanges(hasChanges)
   }, [title, slug, status, blocks, pageSettings, entityFields, entityData, entityConfig, mode])
 
@@ -298,7 +336,7 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
         ? `/api/v1/${entitySlug}`
         : `/api/v1/${entitySlug}/${id}`
 
-      const response = await fetch(withBasePath(url), {
+      const response = await fetchWithTeam(url, {
         method: mode === 'create' ? 'POST' : 'PATCH',
         headers: buildApiHeaders(true),
         body: JSON.stringify(data),
@@ -306,15 +344,23 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
 
       if (!response.ok) {
         const error = await response.json()
-        const slugIssue = Array.isArray(error.details)
-          ? error.details.find((issue: { path?: unknown[] }) => issue.path?.[0] === 'slug')
-          : undefined
-        throw Object.assign(new Error(slugIssue?.message || error.error || t('messages.saveFailed', { entity: entitySlug })), { slugIssue: Boolean(slugIssue) })
+        const issues: Array<{ path?: unknown[]; message?: string; params?: { reason?: string } }> = Array.isArray(error.details) ? error.details : []
+        const slugIssue = issues.find(issue => issue.path?.[0] === 'slug')
+        // Any other field the server refused: its name and its message (#622); the ones with a catalog text are said from it (#622, #628).
+        // `details.fields` is only in the 403 of a field the role may not write (#633)
+        const fieldIssue = issues.find(issue => issue.path?.length && issue.message)
+        throw Object.assign(new Error(slugIssue?.message || (error.details?.fields ? t('messages.fieldDenied', { fields: error.details.fields.join(', ') })
+          : fieldIssue?.path?.[0] === 'ogImage' ? t('messages.invalidOgImage')
+          : fieldIssue?.path?.[0] === 'metas' ? t(fieldIssue.params?.reason === 'noMetaTable' ? 'messages.customFieldsUnsupported' : 'messages.customFieldsInvalid')
+          : fieldIssue ? `${fieldIssue.path!.join('.')}: ${fieldIssue.message}` : error.error) || t('messages.saveFailed', { entity: entitySlug })), { slugIssue: Boolean(slugIssue) })
       }
 
       return response.json()
     },
-    onSuccess: (response) => {
+    onSuccess: (response, sent) => {
+      if (mode === 'edit') {
+        for (const field of Object.keys(sent)) if (comparedFields.has(field)) savedFields.current[field] = sent[field]
+      }
       if (mode === 'create') {
         // Navigate to edit mode with new ID
         const newId = response.data?.id
@@ -403,14 +449,24 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
     }
   }, [hooks, saveMutation, mode, entitySlug, id, t])
 
+  // A taxonomy field is sent only when it differs from what was loaded: the API replaces every relation of the type
+  // with what it receives, and the form holds only the active terms it was given, so an untouched field would unlink the rest.
+  // The SEO columns follow the same rule (#633): sent untouched, a column denied to the role (#618) refused every save
+  const sentFields = useCallback(() => {
+    const loaded = entityData?.data ? { ...sidebarValuesOf(entityData.data, entityConfig), ...savedFields.current } : {}
+    return Object.fromEntries(Object.entries(entityFields).filter(([field, value]) =>
+      !comparedFields.has(field) || !(field in loaded) || JSON.stringify(value) !== JSON.stringify(loaded[field])))
+  }, [entityData, entityConfig, entityFields, comparedFields])
+
   const buildPayload = useCallback((nextStatus: string): BuilderSavePayload => ({
     title,
     ...(slugChanged ? { slug } : {}),
     blocks: latestBlocks(),
     status: nextStatus,
+    // The custom fields travel in `settings`: the API stores them as the `customFields` meta (#614)
     settings: pageSettings,
-    ...entityFields,
-  }), [title, slug, slugChanged, latestBlocks, pageSettings, entityFields])
+    ...sentFields(),
+  }), [title, slug, slugChanged, latestBlocks, pageSettings, sentFields])
 
   // Update of a page that is already published
   const handleSave = useCallback(() => {
@@ -1088,6 +1144,7 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
             <ConfigPanel
               entityConfig={entityConfig}
               entityFields={entityFields}
+              hiddenFields={hiddenFields}
               onEntityFieldChange={handleEntityFieldChange}
               pageSettings={pageSettings}
               onPageSettingsChange={setPageSettings}

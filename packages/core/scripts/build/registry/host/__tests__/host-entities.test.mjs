@@ -30,11 +30,15 @@ const CORE_MODULES = {
   [ENTITY_MODULES.detail]: ['core/entity-detail-route.tsx', factories('createEntityDetailRoute')],
   [ENTITY_MODULES.create]: ['core/entity-create-route.tsx', factories('createEntityCreateRoute')],
   [ENTITY_MODULES.edit]: ['core/entity-edit-route.tsx', factories('createEntityEditRoute')],
+  [ENTITY_MODULES.createForm]: ['core/entity-create-form-route.tsx', factories('createEntityCreateRoute')],
+  [ENTITY_MODULES.editForm]: ['core/entity-edit-form-route.tsx', factories('createEntityEditRoute')],
+  [ENTITY_MODULES.editFormCc]: ['core/entity-edit-form-route.cc.tsx', factories('createEntityEditRoute')],
   [ENTITY_MODULES.detailCc]: ['core/entity-detail-route.cc.tsx', factories('createEntityDetailRoute')],
   [ENTITY_MODULES.editCc]: ['core/entity-edit-route.cc.tsx', factories('createEntityEditRoute')],
   [ENTITY_MODULES.publicItem]: ['core/public-item-route.tsx', factories('createPublicItemRoute', 'createPublicItemMetadata', 'createPublicItemStaticParams')],
   [ENTITY_MODULES.publicItemCc]: ['core/public-item-route.cc.tsx', factories('createPublicItemRoute', 'createPublicItemRouteWithNotFound', 'createPublicItemMetadata', 'createPublicItemStaticParams')],
-  [ENTITY_MODULES.publicArchive]: ['core/public-archive-route.tsx', factories('createPublicArchiveRoute', 'createPublicArchiveMetadata')],
+  [ENTITY_MODULES.publicArchive]: ['core/public-archive-route.tsx', factories('createPublicArchiveRoute', 'createPublicArchiveMetadata', 'createPublicArchiveSearchRoute', 'createPublicArchiveSearchMetadata', 'createPublicArchivePageRoute', 'createPublicArchivePageMetadata', 'createPublicArchiveStaticParams')],
+  [ENTITY_MODULES.publicArchiveCc]: ['core/public-archive-route.cc.tsx', factories('createPublicArchiveRoute', 'createPublicArchiveMetadata', 'createPublicArchiveSearchRoute', 'createPublicArchiveSearchMetadata', 'createPublicArchivePageRoute', 'createPublicArchivePageMetadata', 'createPublicArchiveStaticParams')],
 }
 
 const config = (body, exportName = 'taskEntityConfig') => `export const ${exportName} = {\n${body}\n}\n`
@@ -148,13 +152,14 @@ test('a config file is found from its import specifier: the project\'s, a plugin
 // Dashboard routes
 // ---------------------------------------------------------------------------
 
-async function plan(w, entities, factsByName, { coreRoutes = [], plugins = [], modes = [], cacheComponents } = {}) {
+async function plan(w, entities, factsByName, { coreRoutes = [], plugins = [], modes = [], cacheComponents, archivesInPlace } = {}) {
   const { routes: entityRoutes, diagnostics: entityDiagnostics, notices: entityNotices = [], withheld } = planEntityRoutes({
     entities,
     facts: new Map(Object.entries(factsByName)),
     coreRoutes,
     resolveFile: w.resolveFile,
     cacheComponents,
+    archivesInPlace,
     modes,
   })
   const planned = planHost({ coreRoutes, entityRoutes, withheld, plugins, modes, project: { root: w.source } })
@@ -202,8 +207,8 @@ test('every entity the dashboard serves gets its own layout, error, loading, lis
     const modulesOf = path => [...at(result, path).matchAll(/from "(@nextsparkjs\/core\/routes\/_internal\/[^"]+)"/g)].map(match => match[1])
     assert.deepEqual(modulesOf('dashboard/(main)/tasks/page.tsx'), [ENTITY_MODULES.list, ENTITY_MODULES.listMetadata])
     assert.deepEqual(modulesOf('dashboard/(main)/tasks/[id]/page.tsx'), [ENTITY_MODULES.detail, ENTITY_MODULES.detailMetadata])
-    assert.deepEqual(modulesOf('dashboard/(main)/tasks/create/page.tsx'), [ENTITY_MODULES.create])
-    assert.deepEqual(modulesOf('dashboard/(main)/tasks/[id]/edit/page.tsx'), [ENTITY_MODULES.edit])
+    assert.deepEqual(modulesOf('dashboard/(main)/tasks/create/page.tsx'), [ENTITY_MODULES.createForm])
+    assert.deepEqual(modulesOf('dashboard/(main)/tasks/[id]/edit/page.tsx'), [ENTITY_MODULES.editForm])
     assert.deepEqual(modulesOf('dashboard/(main)/tasks/layout.tsx'), [ENTITY_MODULES.layout])
     // Every file passes the grammar gate, and none of them looks anything up by a key
     for (const file of result.files) {
@@ -327,7 +332,7 @@ test('a builder entity with a basePath gets an item route under it (nested slugs
   try {
     const { routes, diagnostics } = await plan(w, [entity('posts', 'postsEntityConfig')], { posts: await factsOf(BLOG) })
     assert.deepEqual(diagnostics, [])
-    assert.deepEqual(targets(routes).filter(target => target.startsWith('(public)')), ['(public)/blog/[...slug]/page.tsx', '(public)/blog/page.tsx'])
+    assert.deepEqual(targets(routes).filter(target => target.startsWith('(public)')), ['(public)/blog/[...slug]/page.tsx', '(public)/blog/page.tsx', '(public)/blog/page/[page]/page.tsx', '(public)/blog/page/search/page.tsx'])
     const result = await render(routes)
     assert.deepEqual(result.diagnostics, [])
     assert.equal(
@@ -345,7 +350,33 @@ test('a builder entity with a basePath gets an item route under it (nested slugs
     )
     assert.match(at(result, '(public)/blog/page.tsx'), new RegExp(`import \\{ createPublicArchiveMetadata, createPublicArchiveRoute \\} from "${ENTITY_MODULES.publicArchive}"`))
     assert.match(at(result, '(public)/blog/page.tsx'), /export default createPublicArchiveRoute\(postsEntityConfig\)/)
-    assert.doesNotMatch(at(result, '(public)/blog/page.tsx'), /revalidate/)
+    assert.match(at(result, '(public)/blog/page.tsx'), /export const revalidate = 3600/)
+    // Its pages (#724): page N, and the search variant, with the pages the host prerenders
+    assert.equal(
+      at(result, '(public)/blog/page/[page]/page.tsx'),
+      [
+        '// Generated by NextSpark for entities/posts (postsEntityConfig). Do not edit: regenerated on every build.',
+        'import { postsEntityConfig } from "@/entities/posts/posts.config"',
+        `import { createPublicArchivePageMetadata, createPublicArchivePageRoute, createPublicArchiveStaticParams } from "${ENTITY_MODULES.publicArchive}"`,
+        'export default createPublicArchivePageRoute(postsEntityConfig)',
+        'export const generateMetadata = createPublicArchivePageMetadata(postsEntityConfig)',
+        'export const generateStaticParams = createPublicArchiveStaticParams(postsEntityConfig)',
+        'export const revalidate = 3600',
+        '',
+      ].join('\n')
+    )
+    // The search variant reads the request: its own route, with no `revalidate` and no static params (an ISR host answers 500 otherwise)
+    assert.equal(
+      at(result, '(public)/blog/page/search/page.tsx'),
+      [
+        '// Generated by NextSpark for entities/posts (postsEntityConfig). Do not edit: regenerated on every build.',
+        'import { postsEntityConfig } from "@/entities/posts/posts.config"',
+        `import { createPublicArchiveSearchMetadata, createPublicArchiveSearchRoute } from "${ENTITY_MODULES.publicArchive}"`,
+        'export default createPublicArchiveSearchRoute(postsEntityConfig)',
+        'export const generateMetadata = createPublicArchiveSearchMetadata(postsEntityConfig)',
+        '',
+      ].join('\n')
+    )
     // The template was absorbed: no route of its own
     assert.ok(!targets(routes).includes('(public)/blog/[slug]/page.tsx'))
     for (const file of result.files) assert.deepEqual(validateGeneratedModule({ ts, source: file.content, file: file.path, grammar: file.grammar }), [], file.path)
@@ -421,7 +452,7 @@ test('a builder entity with a base path gets public routes only with `access.pub
     const names = Object.keys(shapes)
     const { routes, diagnostics, notices } = await plan(w, names.map(name => entity(name, `${name}EntityConfig`)), Object.fromEntries(await Promise.all(names.map(async name => [name, await factsOf(shapes[name])]))))
     assert.deepEqual(diagnostics, [])
-    assert.deepEqual(targets(routes).filter(target => target.startsWith('(public)')), ['(public)/blog/[...slug]/page.tsx', '(public)/blog/page.tsx'])
+    assert.deepEqual(targets(routes).filter(target => target.startsWith('(public)')), ['(public)/blog/[...slug]/page.tsx', '(public)/blog/page.tsx', '(public)/blog/page/[page]/page.tsx', '(public)/blog/page/search/page.tsx'])
     const notPublic = notices.filter(notice => notice.code === 'NS_HOST_ENTITY_NOT_PUBLIC')
     assert.deepEqual(notPublic.map(notice => notice.message.split(':')[0]), ['entities/hidden (hiddenEntityConfig)', 'entities/unset (unsetEntityConfig)', 'entities/legacy (legacyEntityConfig)', 'entities/home (homeEntityConfig)'])
     for (const notice of notPublic) assert.match(notice.message, /no public item or archive route was written.*`access\.public: true`/)
@@ -590,7 +621,7 @@ test('Cache Components hosts get no revalidate on public item pages (Next.js rej
   }
 })
 
-test('a public entity with an archive page and no builder basePath gets an archive at its own path, at any depth (as the catch-all served it)', async () => {
+test('a public entity with an archive page and no builder basePath gets an archive at its own path, and nothing below it', async () => {
   const w = world()
   try {
     const { routes } = await plan(
@@ -602,29 +633,92 @@ test('a public entity with an archive page and no builder basePath gets an archi
         noarchive: await factsOf("slug: 'noarchive', enabled: true, access: { public: true }"),
       }
     )
-    assert.deepEqual(targets(routes).filter(target => target.startsWith('(public)')), ['(public)/customers/[[...rest]]/page.tsx'])
+    assert.deepEqual(targets(routes).filter(target => target.startsWith('(public)')), ['(public)/customers/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'])
   } finally {
     w.cleanup()
   }
 })
 
-test('the archive is served at the entity URL only when the project has a dynamic page under it, so post URLs have one route (#540)', async () => {
+test('the archive of an entity with no base path is always at the entity URL, never a catch-all, so every URL has one route (#540, #724)', async () => {
   const customers = "slug: 'customers', enabled: true, access: { public: true }, ui: { public: { hasArchivePage: true } }"
   const publicRoutes = routes => targets(routes).filter(target => target.startsWith('(public)'))
   for (const [files, expected, why, codes] of [
-    [{ 'templates/(public)/customers/[slug]/page.tsx': PAGE }, ['(public)/customers/[slug]/page.tsx', '(public)/customers/page.tsx'], 'a dynamic page'],
-    [{ 'templates/(public)/customers/[...path]/page.tsx': PAGE }, ['(public)/customers/[...path]/page.tsx', '(public)/customers/page.tsx'], 'a catch-all page'],
-    [{ 'templates/(public)/customers/about/page.tsx': PAGE }, ['(public)/customers/[[...rest]]/page.tsx', '(public)/customers/about/page.tsx'], 'a static page keeps the catch-all'],
-    [{ 'templates/(public)/other/[slug]/page.tsx': PAGE }, ['(public)/customers/[[...rest]]/page.tsx', '(public)/other/[slug]/page.tsx'], 'a dynamic page elsewhere'],
-    [{ 'templates/(public)/@modal/customers/[slug]/page.tsx': PAGE, 'templates/(public)/@modal/default.tsx': PAGE }, ['(public)/@modal/customers/[slug]/page.tsx', '(public)/@modal/default.tsx', '(public)/customers/[[...rest]]/page.tsx'], 'a parallel-route slot does not serve the URL'],
-    [{ 'templates/(public)/(.)customers/[slug]/page.tsx': PAGE }, ['(public)/(.)customers/[slug]/page.tsx', '(public)/customers/[[...rest]]/page.tsx'], 'an intercepting route does not serve the URL'],
-    [{ 'templates/(public)/customers/page.tsx': PAGE, 'templates/(public)/customers/[slug]/page.tsx': PAGE }, ['(public)/customers/[[...rest]]/page.tsx', '(public)/customers/[slug]/page.tsx', '(public)/customers/page.tsx'], 'a page already at the URL keeps the catch-all, and the conflict is reported', ['NS_HOST_URL_CONFLICT']],
+    [{ 'templates/(public)/customers/[slug]/page.tsx': PAGE }, ['(public)/customers/[slug]/page.tsx', '(public)/customers/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'], 'a dynamic page'],
+    [{ 'templates/(public)/customers/[...path]/page.tsx': PAGE }, ['(public)/customers/[...path]/page.tsx', '(public)/customers/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'], 'a catch-all page'],
+    [{ 'templates/(public)/customers/about/page.tsx': PAGE }, ['(public)/customers/page.tsx', '(public)/customers/about/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'], 'a static page'],
+    [{ 'templates/(public)/other/[slug]/page.tsx': PAGE }, ['(public)/customers/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx', '(public)/other/[slug]/page.tsx'], 'a dynamic page elsewhere'],
+    [{ 'templates/(public)/@modal/customers/[slug]/page.tsx': PAGE, 'templates/(public)/@modal/default.tsx': PAGE }, ['(public)/@modal/customers/[slug]/page.tsx', '(public)/@modal/default.tsx', '(public)/customers/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'], 'a parallel-route slot does not serve the URL'],
+    [{ 'templates/(public)/(.)customers/[slug]/page.tsx': PAGE }, ['(public)/(.)customers/[slug]/page.tsx', '(public)/customers/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'], 'an intercepting route does not serve the URL'],
   ]) {
     const w = world(files)
     try {
       const { routes, diagnostics } = await plan(w, [entity('customers', 'customersEntityConfig')], { customers: await factsOf(customers) })
       assert.deepEqual([...new Set(diagnostics.map(d => d.code))], codes ?? [], why)
-      assert.deepEqual(publicRoutes(routes), expected, why)
+      assert.deepEqual(publicRoutes(routes).sort(), [...expected].sort(), why)
+    } finally {
+      w.cleanup()
+    }
+  }
+})
+
+test('two public entities with no base path, one of them a plugin\'s, each get their own archive at their URL on an ISR, a Cache Components and a mixed host (#724)', async () => {
+  const body = name => `slug: '${name}', enabled: true, access: { public: true }, ui: { public: { hasArchivePage: true } }`
+  const w = world()
+  try {
+    for (const options of [{ cacheComponents: true }, { cacheComponents: false }, {}, { cacheComponents: true, modes: ['isr', 'cc'] }]) {
+      const { routes, diagnostics } = await plan(
+        w,
+        [entity('customers', 'customersEntityConfig'), entity('notes', 'notesEntityConfig', { source: 'plugin', pluginContext: { pluginName: 'notes' } })],
+        { customers: await factsOf(body('customers')), notes: await factsOf(body('notes')) },
+        options
+      )
+      assert.deepEqual(diagnostics.map(d => d.code), [], JSON.stringify(options))
+      const publicTargets = targets(routes).filter(target => target.startsWith('(public)'))
+      assert.deepEqual(publicTargets.sort(), ['customers', 'notes'].flatMap(name => [`(public)/${name}/page.tsx`, `(public)/${name}/page/[page]/page.tsx`, `(public)/${name}/page/search/page.tsx`]).sort(), JSON.stringify(options))
+    }
+  } finally {
+    w.cleanup()
+  }
+})
+
+test("a project page at the URL of an entity's public archive replaces the archive, and the item pages and the archive's pages stay (#725)", async () => {
+  const customers = "slug: 'customers', enabled: true, access: { public: true }, ui: { public: { hasArchivePage: true } }"
+  const blog = "slug: 'customers', enabled: true, access: { public: true, basePath: '/blog' }, builder: { enabled: true }, ui: { public: { hasArchivePage: true } }"
+  const publicRoutes = routes => targets(routes).filter(target => target.startsWith('(public)'))
+  for (const cacheComponents of [true, false]) {
+    for (const [facts, files, expected, why] of [
+      // no base path: the archive is `customers/page.tsx`
+      [customers, { 'templates/(public)/customers/page.tsx': PAGE, 'templates/(public)/customers/[slug]/page.tsx': PAGE }, ['(public)/customers/[slug]/page.tsx', '(public)/customers/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'], 'with a dynamic page under it'],
+      [customers, { 'templates/(public)/customers/page.tsx': PAGE }, ['(public)/customers/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'], 'without one'],
+      // the page in another route group is the same URL
+      [customers, { 'templates/(site)/customers/page.tsx': PAGE, 'templates/(public)/customers/[slug]/page.tsx': PAGE }, ['(public)/customers/[slug]/page.tsx', '(public)/customers/page/[page]/page.tsx', '(public)/customers/page/search/page.tsx'], 'in another route group'],
+      // with a base path the archive is `(public)/blog/page.tsx`, and the project's page at it wins as before
+      [blog, { 'templates/(public)/blog/page.tsx': PAGE }, ['(public)/blog/[...slug]/page.tsx', '(public)/blog/page.tsx', '(public)/blog/page/[page]/page.tsx', '(public)/blog/page/search/page.tsx'], 'with a base path'],
+    ]) {
+      const w = world(files)
+      try {
+        const { routes, diagnostics } = await plan(w, [entity('customers', 'customersEntityConfig')], { customers: await factsOf(facts) }, { cacheComponents })
+        assert.deepEqual(diagnostics.map(d => d.code), [], `${why} (cacheComponents ${cacheComponents})`)
+        assert.deepEqual(publicRoutes(routes), expected, `${why} (cacheComponents ${cacheComponents})`)
+        const archive = routes.find(route => /^\(public\)\/(customers|blog)\/page\.tsx$/.test(route.target) || route.target === '(site)/customers/page.tsx')
+        assert.match(String(archive?.source), /templates\/\(\w+\)\/(customers|blog)\/page\.tsx/, `${why}: the page is the project's`)
+      } finally {
+        w.cleanup()
+      }
+    }
+  }
+})
+
+test('a conflict that is not the archive page still fails: two project pages at one URL, and a page at a URL the catch-all also matches in the same route', async () => {
+  const customers = "slug: 'customers', enabled: true, access: { public: true }, ui: { public: { hasArchivePage: true } }"
+  for (const files of [
+    { 'templates/(a)/about/page.tsx': PAGE, 'templates/(b)/about/page.tsx': PAGE },
+    { 'templates/(site)/customers/page.tsx': PAGE, 'templates/(other)/customers/page.tsx': PAGE },
+  ]) {
+    const w = world(files)
+    try {
+      const { diagnostics } = await plan(w, [entity('customers', 'customersEntityConfig')], { customers: await factsOf(customers) })
+      assert.ok(diagnostics.some(d => d.code === 'NS_HOST_URL_CONFLICT'), JSON.stringify(Object.keys(files)))
     } finally {
       w.cleanup()
     }
@@ -958,6 +1052,61 @@ test('a host that builds in Cache Components mode only imports the cached item s
     assert.equal(await moduleOf({ cacheComponents: false }), ENTITY_MODULES.publicItem)
     assert.equal(await moduleOf({}), ENTITY_MODULES.publicItem)
     assert.equal(await moduleOf({ cacheComponents: true, modes: ['isr', 'cc'] }), ENTITY_MODULES.publicItem)
+    // The archive pages follow the same rule: the cached source only on a Cache Components host (and no `revalidate` there, #724)
+    const archive = async options => at(await render((await plan(...args, options)).routes), '(public)/blog/page/[page]/page.tsx')
+    assert.equal(ENTITY_MODULES.publicArchiveCc, `${ENTITY_MODULES.publicArchive}.cc`)
+    assert.match(await archive({ cacheComponents: true }), new RegExp(`from "${ENTITY_MODULES.publicArchiveCc}"`))
+    assert.doesNotMatch(await archive({ cacheComponents: true }), /revalidate/)
+    assert.match(await archive({ cacheComponents: false }), new RegExp(`from "${ENTITY_MODULES.publicArchive}"`))
+    // The plain pages render in place there (lib/render-in-place), so a read left for request time blocks the route: `instant = false`, on a Cache Components host only (#724)
+    const instantOn = async (options, file) => /export const instant = false/.test(at(await render((await plan(...args, options)).routes), file))
+    const file = '(public)/blog/page.tsx'
+    assert.equal(await instantOn({ cacheComponents: true, archivesInPlace: true }, file), true, file)
+    // off by default: the archive keeps its boundary and its facade has neither the `true` nor `instant` (a layout of the project may not allow it)
+    assert.equal(await instantOn({ cacheComponents: true }, file), false, `${file}: publicArchivesInPlace is off by default`)
+    assert.equal(await instantOn({ cacheComponents: true, archivesInPlace: false }, file), false, file)
+    assert.equal(await instantOn({ cacheComponents: false }, file), false, `${file}: Next.js rejects \`instant\` without Cache Components`)
+    assert.equal(await instantOn({ cacheComponents: true, modes: ['isr', 'cc'] }, file), false, `${file}: a host that builds both ways writes what is valid in both`)
+    // only the first page asks to be registered (the `true`): the pages by number and the search variant keep their boundary
+    const asks = async (options, target) => /createPublicArchive(?:Page)?Route\([^)]*, true\)/.test(at(await render((await plan(...args, options)).routes), target))
+    assert.equal(await asks({ cacheComponents: true, archivesInPlace: true }, file), true)
+    assert.equal(await asks({ cacheComponents: true }, file), false)
+    // off, the generated page says so with an explicit false (development warns only then), on a Cache Components host only
+    const says = async (options, target) => /createPublicArchiveRoute\([^)]*, false\)/.test(at(await render((await plan(...args, options)).routes), target))
+    assert.equal(await says({ cacheComponents: true }, file), true)
+    assert.equal(await says({ cacheComponents: true, archivesInPlace: true }, file), false)
+    assert.equal(await says({ cacheComponents: false }, file), false)
+    assert.equal(await asks({ cacheComponents: false, archivesInPlace: true }, file), false)
+    // an archive without a base path is at `(public)/<entity>/page.tsx`: it asks like the one with a base path, and has no catch-all
+    const bare = await plan(w, [entity('customers', 'customersEntityConfig')], { customers: await factsOf("slug: 'customers', enabled: true, access: { public: true }, ui: { public: { hasArchivePage: true } }") }, { cacheComponents: true, archivesInPlace: true })
+    const barePage = at(await render(bare.routes), '(public)/customers/page.tsx')
+    assert.match(barePage, /createPublicArchiveRoute\([^)]*, true\)/, barePage)
+    assert.match(barePage, /export const instant = false/, barePage)
+    assert.ok(!targets(bare.routes).some(target => target.includes('[[...rest]]')), 'no optional catch-all')
+    for (const other of ['(public)/blog/page/[page]/page.tsx', '(public)/blog/page/search/page.tsx']) {
+      assert.equal(await instantOn({ cacheComponents: true, archivesInPlace: true }, other), false, `${other}: its addresses are not bounded, or it reads the request`)
+      assert.equal(await asks({ cacheComponents: true, archivesInPlace: true }, other), false, other)
+    }
+  } finally {
+    w.cleanup()
+  }
+})
+
+test('the create and edit pages of an entity import the block editor only when its config says `builder.enabled: true` (#586)', async () => {
+  const w = world()
+  try {
+    const pages = async body => {
+      const result = await render((await plan(w, [entity('tasks', 'taskEntityConfig')], { tasks: await factsOf(`slug: 'tasks', enabled: true, ui: { dashboard: { showInMenu: true } }${body}`) })).routes)
+      return ['create/page.tsx', '[id]/edit/page.tsx'].map(path => at(result, `dashboard/(main)/tasks/${path}`).match(/from "(@nextsparkjs\/core\/routes\/_internal\/[^"]+)"/)[1])
+    }
+    const plain = [ENTITY_MODULES.createForm, ENTITY_MODULES.editForm]
+    const capable = [ENTITY_MODULES.create, ENTITY_MODULES.edit]
+    assert.deepEqual(await pages(''), plain)
+    assert.deepEqual(await pages(', builder: { enabled: false }'), plain)
+    assert.deepEqual(await pages(', builder: { enabled: true }'), capable)
+    // A value the host cannot read keeps the pages that can render the editor
+    assert.deepEqual(await pages(', builder: { enabled: flags.builder }'), capable)
+    assert.deepEqual(await pages(', ...shared'), capable)
   } finally {
     w.cleanup()
   }
@@ -972,20 +1121,26 @@ test('a Cache Components host writes the detail and edit pages of an entity from
     assert.equal(ENTITY_MODULES.editCc, `${ENTITY_MODULES.edit}.cc`)
     const detail = options => moduleOf('dashboard/(main)/tasks/[id]/page.tsx', 'createEntityDetailRoute', options)
     const edit = options => moduleOf('dashboard/(main)/tasks/[id]/edit/page.tsx', 'createEntityEditRoute', options)
+    assert.equal(ENTITY_MODULES.editFormCc, `${ENTITY_MODULES.editForm}.cc`)
     assert.equal(await detail({ cacheComponents: true }), ENTITY_MODULES.detailCc)
-    assert.equal(await edit({ cacheComponents: true }), ENTITY_MODULES.editCc)
+    assert.equal(await edit({ cacheComponents: true }), ENTITY_MODULES.editFormCc)
     // An ISR host keeps the routes that redirect and answer notFound() before anything is sent; so does one that builds both, or does not know
     for (const options of [{ cacheComponents: false }, {}, { cacheComponents: true, modes: ['isr', 'cc'] }]) {
       assert.equal(await detail(options), ENTITY_MODULES.detail)
-      assert.equal(await edit(options), ENTITY_MODULES.edit)
+      assert.equal(await edit(options), ENTITY_MODULES.editForm)
     }
+    // An entity with a builder keeps the edit pages that render the editor
+    const builderArgs = [w, [entity('tasks', 'taskEntityConfig')], { tasks: await factsOf("slug: 'tasks', enabled: true, ui: { dashboard: { showInMenu: true } }, builder: { enabled: true }") }]
+    const builderEdit = async options => at(await render((await plan(...builderArgs, options)).routes), 'dashboard/(main)/tasks/[id]/edit/page.tsx').match(/import \{ createEntityEditRoute \} from "([^"]+)"/)[1]
+    assert.equal(await builderEdit({ cacheComponents: true }), ENTITY_MODULES.editCc)
+    assert.equal(await builderEdit({}), ENTITY_MODULES.edit)
   } finally {
     w.cleanup()
   }
 })
 
 test('every factory module the entity routes import is a known composition module, with the factories it exports (a real host fails facade validation otherwise)', () => {
-  const FACTORY_MODULES = ['layout', 'list', 'detail', 'create', 'edit', 'detailCc', 'editCc', 'publicItem', 'publicItemCc', 'publicArchive']
+  const FACTORY_MODULES = ['layout', 'list', 'detail', 'create', 'edit', 'createForm', 'editForm', 'detailCc', 'editCc', 'editFormCc', 'publicItem', 'publicItemCc', 'publicArchive', 'publicArchiveCc']
   for (const name of FACTORY_MODULES) {
     const wrappers = CORE_COMPOSITION_WRAPPERS[ENTITY_MODULES[name]]
     assert.ok(Array.isArray(wrappers) && wrappers.length > 0, `${name}: ${ENTITY_MODULES[name]} is missing from CORE_COMPOSITION_WRAPPERS`)

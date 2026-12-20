@@ -59,9 +59,6 @@ jest.mock('next-intl', () => ({
   },
 }))
 
-jest.mock('@/core/lib/i18n/AuthTranslationPreloader', () => ({
-  AuthTranslationPreloader: () => null,
-}))
 
 jest.mock('@/core/components/auth/DevKeyring', () => ({
   DevKeyring: ({ config }: { config: { enabled: boolean } }) =>
@@ -448,5 +445,19 @@ describe('LoginForm — theme overrides the preset', () => {
     expect(byCy('auth.login.passwordInput')).toBeInTheDocument()
     // ...but the signup link still follows the real preset (no password signup)
     expect(byCy('auth.login.signupLink')).not.toBeInTheDocument()
+  })
+
+  // #722: the form recognizes an unverified email by the message, in any wording with "verif"
+  test('"Email not verified" shows the text of the form for an unverified email', async () => {
+    setPreset(['email-password', 'google'])
+    mockSignIn.mockRejectedValueOnce(new Error('Email not verified'))
+    render(<LoginForm />)
+    fireEvent.click(byCy('auth.login.showEmail')!)
+    fireEvent.change(byCy('auth.login.emailInput')!, { target: { value: 'ada@example.com' } })
+    fireEvent.change(byCy('auth.login.passwordInput')!, { target: { value: 'Secret123!' } })
+    fireEvent.click(byCy('auth.login.submit')!)
+
+    await waitFor(() => expect(byCy('auth.login.errorAlert')).toHaveTextContent('login.errors.emailNotVerified'))
+    expect(byCy('auth.login.errorAlert')).not.toHaveTextContent('Email not verified')
   })
 })

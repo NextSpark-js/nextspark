@@ -75,10 +75,11 @@ function ResetPasswordContent() {
       const result = await updatePassword(data.password, token);
 
       if (!result.success) {
-        const errorMsg = result.error || t("errors.failed");
-        setError(errorMsg);
-        // The server's own answer for an expired or used link ("Invalid token") also offers a new link
-        setTokenError(/token/i.test(result.error ?? ''));
+        // The server's own answer for an expired or used link ("Invalid token") also offers a new link.
+        // Its texts are English: the page says it in its own language
+        const linkFailed = /token/i.test(result.error ?? '');
+        setError(t(linkFailed ? "errors.invalidToken" : "errors.failed"));
+        setTokenError(linkFailed);
       } else {
         setSuccess(true);
         if (process.env.NODE_ENV === 'development') console.log('Password updated successfully');
@@ -150,7 +151,7 @@ function ResetPasswordContent() {
               placeholder={t("passwordPlaceholder")}
               showRequirements={true}
               password={password || ""}
-              data-cy={sel('auth.resetPassword.passwordInput')}
+              data-cy={sel('auth.resetPassword.password')}
             />
             {errors.password && (
               <p className="text-sm text-destructive">{errors.password.message}</p>
@@ -164,7 +165,7 @@ function ResetPasswordContent() {
               id="confirmPassword"
               autoComplete="new-password"
               placeholder={t("confirmPlaceholder")}
-              data-cy={sel('auth.resetPassword.confirmInput')}
+              data-cy={sel('auth.resetPassword.confirmPassword')}
             />
             {errors.confirmPassword && (
               <p className="text-sm text-destructive">{errors.confirmPassword.message}</p>
@@ -175,7 +176,7 @@ function ResetPasswordContent() {
             type="submit"
             disabled={loading || !token}
             className="w-full"
-            data-cy={sel('auth.resetPassword.submit')}
+            data-cy={sel('auth.resetPassword.submitButton')}
           >
             {loading ? (
               <>
@@ -192,7 +193,7 @@ function ResetPasswordContent() {
           <Link
             href="/login"
             className="text-sm text-primary hover:underline"
-            data-cy={sel('auth.resetPassword.back')}
+            data-cy={sel('auth.resetPassword.backToLogin')}
           >
             {t("backToLogin")}
           </Link>

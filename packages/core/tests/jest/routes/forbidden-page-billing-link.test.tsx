@@ -31,11 +31,13 @@ jest.mock('@/core/lib/services/permission.service', () => {
 })
 
 import ForbiddenPage from '@/core/routes/403/page'
+import { clearQueryCaches } from '@/core/lib/auth/query-caches'
 
 const TEAM = { id: 'team-a', name: 'Team A', slug: 'team-a', description: null, owner_id: 'user-1', avatar_url: null, settings: {}, created_at: '2026-01-01', updated_at: '2026-01-01' }
 let fetchMock: jest.Mock
 
 beforeEach(() => {
+  clearQueryCaches() // each test is a new page: the query client the areas share starts empty
   localStorage.clear()
   fetchMock = jest.fn((url: string) =>
     Promise.resolve({

@@ -1,11 +1,12 @@
 /**
  * #422: the list pages of the crm template (and the sidebar, the table and the activity components they render), the top
- * bar and the opportunity and pipeline forms read their texts from the `crm.list`, `crm.topBar` and `crm.forms` namespaces
+ * bar and the opportunity and pipeline forms and the stage selector read their texts from the `crm.list`, `crm.topBar` and `crm.forms` namespaces
  * of the template catalogs, in every locale the template ships. The scan finds the texts written in the source; the catalog
  * checks compare the keys the sources read with the catalogs.
  */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { isRequired } from './required-locales'
 import { brokenMessages, fixedTexts, keysRead, lookupKey, parseSource, type NotTranslatable } from './fixed-text-scanner'
 
 const CRM = path.join(__dirname, '../../../templates/projects/crm')
@@ -19,6 +20,7 @@ const FILES = [
   'templates/shared/CRMDataTable.tsx',
   'templates/shared/CRMTopBar.tsx',
   'templates/shared/OpportunityForm.tsx',
+  'templates/shared/StageSelect.tsx',
   'templates/shared/PipelineForm.tsx',
 ]
 const LOCALES = ['en', 'es', 'de', 'pt', 'fr', 'it']
@@ -34,6 +36,7 @@ const STAYS: NotTranslatable = {
   'Failed to save opportunity': 'the message of an Error that is only logged to the console',
   'Failed to load pipeline': 'the message of an Error that is only logged to the console',
   'Failed to save pipeline': 'the message of an Error that is only logged to the console',
+  'Failed to fetch pipeline': 'the message of an Error that is only logged to the console',
   ...Object.fromEntries(
     PAGES.map(page => [`Failed to fetch ${page}`, 'the message of an Error that is only logged to the console']),
   ),
@@ -81,7 +84,8 @@ describe('the keys the list pages read are in every catalog', () => {
     expect(reads.length).toBeGreaterThan(150)
   })
 
-  test.each(LOCALES)('%s has each key', locale => {
+  // en and es hold every key; fr, de, it and pt may lag behind and read English (#637)
+  test.each(LOCALES.filter(isRequired))('%s has each key', locale => {
     const messages = catalog(locale)
     const missing = reads.filter(read => {
       const value = lookupKey(messages, read.key.replace(/\.$/, ''))
@@ -91,7 +95,7 @@ describe('the keys the list pages read are in every catalog', () => {
     expect(missing).toEqual([])
   })
 
-  test.each(LOCALES)('%s has the group of each template key complete', locale => {
+  test.each(LOCALES.filter(isRequired))('%s has the group of each template key complete', locale => {
     const groups = {
       'crm.list.activities.filters.': ['all', 'call', 'email', 'meeting', 'task', 'note'],
       'crm.list.activities.status.': ['scheduled', 'in_progress', 'completed', 'cancelled', 'overdue', 'unknown'],
@@ -115,9 +119,10 @@ describe('the keys the list pages read are in every catalog', () => {
 describe.each(['list', 'topBar', 'forms'])('the crm.%s catalogs', group => {
   const english = Object.keys(leaves(catalog('en').crm[group])).sort()
 
-  test.each(LOCALES)('%s has the keys of English, valid ICU', locale => {
+  test.each(LOCALES)('%s has the keys of English (a lagging language only some of them), valid ICU', locale => {
     const messages = leaves(catalog(locale).crm[group])
-    expect(Object.keys(messages).sort()).toEqual(english)
+    const keys = Object.keys(messages).sort()
+    expect(isRequired(locale) ? keys : keys.filter(key => !english.includes(key))).toEqual(isRequired(locale) ? english : [])
     expect(brokenMessages(messages, locale)).toEqual([])
   })
 

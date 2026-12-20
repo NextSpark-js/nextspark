@@ -113,7 +113,8 @@ test('documentation does not recommend removed pnpm scripts', () => {
       }
       assert.doesNotMatch(content, /npm install -g pnpm(?:@\S+)?/, `${file} installs pnpm through npm instead of Corepack`)
       assert.doesNotMatch(content, /pnpm --filter @nextsparkjs\/dev (?:dev|start)/, `${file} uses an app script whose undeclared dotenv CLI is unavailable when invoked directly`)
-      assert.doesNotMatch(content, /--testPathPatterns(?:=|\s)/, `${file} uses an unsupported Jest option name`)
+      // Jest 30 takes --testPathPatterns; the singular --testPathPattern is rejected
+      assert.doesNotMatch(content, /--testPathPattern(?:=|\s)/, `${file} uses an unsupported Jest option name`)
       assert.doesNotMatch(content, /node node_modules\/@nextspark(?:js)?\/core\/scripts\/build\/theme\.mjs/, `${file} invokes the packaged theme helper with an invalid project-root calculation`)
     }
   }

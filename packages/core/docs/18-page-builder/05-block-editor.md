@@ -54,14 +54,11 @@ PageEditor (page.tsx)
 │   └── BlockPreviewCanvas (preview mode)
 │       └── SelectableBlockPreview (per block)
 │
-├── BlockSettingsPanel (right panel)
-│   ├── BlockHeader
-│   ├── Tabs (Content/Design/Advanced)
-│   └── DynamicForm
-│       └── ArrayField (for repeaters)
-│
-└── PageSettingsPanel
-    └── SEO Fields
+└── BlockSettingsPanel (right panel)
+    ├── BlockHeader
+    ├── Tabs (Content/Design/Advanced)
+    └── DynamicForm
+        └── ArrayField (for repeaters)
 ```
 
 ## Component Details
@@ -338,26 +335,6 @@ interface ArrayFieldProps {
   ],
 }
 ```
-
-### PageSettingsPanel
-
-**Location**: `core/components/dashboard/block-editor/page-settings-panel.tsx`
-
-SEO and page-level settings.
-
-```typescript
-interface PageSettingsPanelProps {
-  settings: PageSettings
-  onChange: (settings: PageSettings) => void
-}
-```
-
-**Fields**:
-- SEO Title
-- SEO Description
-- SEO Keywords
-- Open Graph Image
-- Custom Fields
 
 ## State Management
 

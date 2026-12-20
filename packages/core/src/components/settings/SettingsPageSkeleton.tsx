@@ -78,21 +78,6 @@ export function SettingsPageSkeleton({
   )
 }
 
-// Skeleton for the notifications page
-export function NotificationsPageSkeleton() {
-  const t = useTranslations('settings.notifications')
-  const title = t('title')
-  const description = t('description')
-  return (
-    <SettingsPageSkeleton
-      title={title}
-      description={description}
-      sectionsCount={3}
-      itemsPerSection={3}
-    />
-  )
-}
-
 // Skeleton for the security page
 export function SecurityPageSkeleton() {
   const t = useTranslations('settings.security')
@@ -126,15 +111,6 @@ export function SecurityPageSkeleton() {
             </div>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* Two Factor Authentication */}
-            <div className="flex items-center justify-between p-4 border rounded-lg">
-              <div className="space-y-2">
-                <Skeleton className="h-5 w-48" />
-                <Skeleton className="h-4 w-72" />
-              </div>
-              <Skeleton className="h-6 w-12 rounded-full" />
-            </div>
-
             {/* Login Alerts */}
             <div className="flex items-center justify-between p-4 border rounded-lg">
               <div className="space-y-2">

@@ -8,22 +8,22 @@
     "companyName": {
       "label": "Nombre de Empresa",
       "description": "Nombre de la empresa prospecto",
-      "placeholder": "Ingrese nombre de empresa..."
+      "placeholder": "Ingresa nombre de empresa..."
     },
     "contactName": {
       "label": "Nombre de Contacto",
       "description": "Nombre de la persona de contacto",
-      "placeholder": "Ingrese nombre de contacto..."
+      "placeholder": "Ingresa nombre de contacto..."
     },
     "email": {
       "label": "Email",
       "description": "Dirección de correo electrónico",
-      "placeholder": "Ingrese email..."
+      "placeholder": "Ingresa email..."
     },
     "phone": {
       "label": "Teléfono",
       "description": "Número de teléfono",
-      "placeholder": "Ingrese teléfono..."
+      "placeholder": "Ingresa teléfono..."
     },
     "website": {
       "label": "Sitio Web",
@@ -68,7 +68,7 @@
     "industry": {
       "label": "Industria",
       "description": "Sector industrial",
-      "placeholder": "Ingrese industria..."
+      "placeholder": "Ingresa industria..."
     },
     "companySize": {
       "label": "Tamaño de Empresa",
@@ -95,7 +95,7 @@
     "notes": {
       "label": "Notas",
       "description": "Notas internas sobre el lead",
-      "placeholder": "Ingrese notas..."
+      "placeholder": "Ingresa notas..."
     },
     "createdAt": {
       "label": "Creado el",

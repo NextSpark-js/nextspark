@@ -18,7 +18,7 @@ import { join } from 'path'
 const GROUPS = ['auth', 'public']
 
 /** The source with its comments blanked (same offsets) and the ranges of its strings: a match inside one is text. */
-function scan(source) {
+export function scan(source) {
   const strings = []
   const code = source.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (match, string, offset) => {
     if (string) {

@@ -5,13 +5,23 @@
     "totalTasks": "Aufgaben Gesamt",
     "completedToday": "Heute Abgeschlossen",
     "overdue": "Überfällig",
-    "avgCompletionTime": "Durchschn. Bearbeitungszeit"
+    "avgCompletionTime": "Durchschn. Bearbeitungszeit",
+    "fromLastPeriod": "gegenüber dem Vorzeitraum"
   },
   "chart": {
     "title": "Wöchentlicher Fortschritt",
     "completed": "Abgeschlossen",
     "created": "Erstellt",
-    "note": "Aufgabenaktivität der letzten 7 Tage"
+    "note": "Aufgabenaktivität der letzten 7 Tage",
+    "days": {
+      "0": "Mo",
+      "1": "Di",
+      "2": "Mi",
+      "3": "Do",
+      "4": "Fr",
+      "5": "Sa",
+      "6": "So"
+    }
   },
   "charts": {
     "weeklyProgress": "Wöchentlicher Fortschritt",
@@ -27,6 +37,32 @@
       "completed": "hat abgeschlossen",
       "updated": "hat aktualisiert",
       "deleted": "hat gelöscht"
+    },
+    "items": {
+      "1": {
+        "task": "Authentifizierungsablauf der Benutzer aktualisieren",
+        "time": "vor 5 Minuten"
+      },
+      "2": {
+        "task": "Neues Dashboard-Layout entwerfen",
+        "time": "vor 12 Minuten"
+      },
+      "3": {
+        "task": "Paginierungsfehler in den Berichten beheben",
+        "time": "vor 28 Minuten"
+      },
+      "4": {
+        "task": "API-Dokumentation schreiben",
+        "time": "vor 1 Stunde"
+      },
+      "5": {
+        "task": "Umschalter für den Dunkelmodus implementieren",
+        "time": "vor 2 Stunden"
+      },
+      "6": {
+        "task": "Code-Review für PR #42",
+        "time": "vor 3 Stunden"
+      }
     }
   },
   "timeRanges": {

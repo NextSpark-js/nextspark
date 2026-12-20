@@ -18,15 +18,6 @@ export const productivityThemeConfig: ThemeConfig = {
 
   styles: {
     globals: 'globals.css',
-    components: 'components.css',
-    variables: {
-      '--spacing-xs': '0.125rem',
-      '--spacing-sm': '0.25rem',
-      '--spacing-md': '0.5rem',
-      '--spacing-lg': '1rem',
-      '--spacing-xl': '1.5rem',
-      '--spacing-2xl': '2rem'
-    }
   },
 
   // Modern, clean productivity aesthetic

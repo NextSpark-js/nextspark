@@ -29,7 +29,6 @@
     "accessSuperAdminArea": "Accedi a Super Admin - Area amministratore",
     "actions": "Azioni",
     "actionsAndSettings": "Azioni e impostazioni",
-    "allNotificationsMarkedRead": "Tutte le notifiche contrassegnate come lette",
     "avatarForName": "Avatar di {name}",
     "breadcrumb": "Percorso di navigazione",
     "clearFilter": "Cancella filtro {name}",
@@ -38,7 +37,6 @@
     "collapseSidebar": "Comprimi la barra laterale",
     "currentPageSuffix": " (pagina corrente)",
     "dashboardNavigation": "Navigazione principale della dashboard",
-    "deleteNotification": "Elimina notifica: {title}",
     "developerArea": "Area sviluppatori",
     "developerAreaTitle": "DevTools - Area sviluppatori",
     "expandSidebar": "Espandi la barra laterale",
@@ -59,7 +57,6 @@
     "loadingUserInfo": "Caricamento delle informazioni utente",
     "logoOf": "Logo di {appName}",
     "mainNavigation": "Navigazione principale",
-    "markNotificationAsRead": "Segna come letta: {title}",
     "maximumValue": "Valore massimo",
     "menuClosedAnnouncement": "Menu chiuso",
     "minimumValue": "Valore minimo",
@@ -171,16 +168,7 @@
     "changeToSystem": "Cambia a tema di sistema"
   },
   "notifications": {
-    "title": "Notifiche",
-    "unread": "non lette",
-    "unreadStatus": "non letta",
-    "new": "nuova",
-    "markAllAsRead": "Segna tutte le notifiche come lette",
-    "markAll": "Segna tutte",
-    "empty": "Non hai notifiche",
-    "configure": "Configura notifiche",
-    "read": "letta",
-    "markAsRead": "Segna come letta"
+    "title": "Notifiche"
   },
   "search": {
     "placeholder": "Cerca pagine, impostazioni...",

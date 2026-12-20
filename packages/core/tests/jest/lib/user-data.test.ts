@@ -128,7 +128,7 @@ describe('User Plan & Flag Data Integration', () => {
     it('should provide consistent interface for API generator', () => {
       const result = extractUserPlanData(mockUser)
       
-      // These are the exact fields expected by api-generator.ts
+      // The exact fields the user data reader returns
       expect(result).toHaveProperty('plan')
       expect(result).toHaveProperty('flags')
       expect(typeof result.plan).toBe('string')

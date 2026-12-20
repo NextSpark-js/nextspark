@@ -11,6 +11,7 @@ import { DynamicForm } from '@/core/components/dashboard/block-editor/dynamic-fo
 import { resolveMediaUrl, type FieldDefinition } from '@/core/types/blocks'
 
 const mockT = (key: string) => key
+jest.mock('@/core/contexts/TeamContext', () => ({ useOptionalTeamContext: () => undefined })) // no TeamProvider: the relationship field does not wait (#587)
 jest.mock('next-intl', () => ({ useTranslations: () => mockT, useLocale: () => 'en' }))
 jest.mock('@/core/lib/test', () => ({ sel: (path: string) => path }))
 // Shows what the field was given and lets the test pick, replace or clear an upload

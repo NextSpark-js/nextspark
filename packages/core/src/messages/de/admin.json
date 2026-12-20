@@ -110,7 +110,11 @@
         "metaKeywordsHint": "Durch Komma getrennte Schlüsselwörter",
         "ogImage": "Social-Media-Bild (OG Image)",
         "ogImagePlaceholder": "https://beispiel.de/bild.jpg",
-        "ogImageHint": "Bild, das beim Teilen in sozialen Netzwerken angezeigt wird"
+        "ogImageHint": "Bild, das beim Teilen in sozialen Netzwerken angezeigt wird",
+        "noindex": "Vor Suchmaschinen verbergen",
+        "noindexHint": "Bittet Suchmaschinen, diese Seite nicht aufzulisten",
+        "nofollow": "Links nicht folgen",
+        "nofollowHint": "Bittet Suchmaschinen, den Links dieser Seite nicht zu folgen"
       },
       "customFields": {
         "title": "Benutzerdefinierte Felder",
@@ -242,12 +246,16 @@
       "saved": "Erfolgreich gespeichert",
       "created": "Erfolgreich erstellt",
       "saveBlocked": "Die Seite wurde nicht gespeichert",
+      "customFieldsUnsupported": "Dieser Inhaltstyp kann keine benutzerdefinierten Felder speichern. Entfernen Sie sie, um zu speichern.",
+      "customFieldsInvalid": "Die benutzerdefinierten Felder sind ungültig. Prüfen Sie Schlüssel und Werte.",
       "hookFailed": "Die Seite wurde nicht gespeichert: {message}",
       "blockCopied": "Block in die Zwischenablage kopiert",
       "blockPasted": "Block eingefügt",
       "fetchPatternsFailed": "Die Muster konnten nicht abgerufen werden",
       "fetchFailed": "{entity} konnte nicht abgerufen werden",
-      "saveFailed": "{entity} konnte nicht gespeichert werden"
+      "saveFailed": "{entity} konnte nicht gespeichert werden",
+      "fieldDenied": "Sie dürfen Folgendes nicht ändern: {fields}",
+      "invalidOgImage": "Social-Media-Bild: muss eine http(s)-URL oder ein Pfad dieser Anwendung sein"
     },
     "canvas": {
       "editingBadge": "Wird bearbeitet",

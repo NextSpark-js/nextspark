@@ -124,7 +124,7 @@ And deberia encontrar el boton toggle del sidebar
 ```
 
 ### Expected Results
-- `dashboard.sidebar.main` selector exists ✅
+- `dashboard.sidebar.container` selector exists ✅
 - `dashboard.topnav.sidebarToggle` selector exists ✅
 
 ---
@@ -241,7 +241,7 @@ And deberia encontrar el team switcher movil dentro del sheet
 
 ### Expected Results
 - `dashboard.mobile.bottomNav.item` with id `more` exists ✅
-- `dashboard.mobile.moreSheet.content` exists when opened ✅
+- `dashboard.mobile.moreSheet.container` exists when opened ✅
 - `dashboard.mobile.moreSheet.teamSwitcher` exists in sheet ✅
 
 ### Notes

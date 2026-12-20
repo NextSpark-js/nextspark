@@ -28,6 +28,16 @@ describe('Tasks CRUD', { tags: ['@uat', '@tasks', '@crud'] }, () => {
   const tasks = new TasksPOM()
   let createdTaskIds: string[] = []
 
+  // A task saved through the form is only known by the detail page the save lands on: take its id from the URL so the
+  // afterEach removes it. Left behind, it is a row the next run of the suite finds in the list
+  const rememberCreatedTask = () => {
+    cy.url()
+      .should('match', /\/dashboard\/tasks\/[0-9a-f-]{36}$/)
+      .then((url) => {
+        createdTaskIds.push(url.split('/').pop() as string)
+      })
+  }
+
   beforeEach(() => {
     // Login as owner before each test
     cy.loginAsOwner()
@@ -66,6 +76,7 @@ describe('Tasks CRUD', { tags: ['@uat', '@tasks', '@crud'] }, () => {
 
       // Saving lands on the detail page, so reaching the list is a separate
       // visit. What this test is about is the task existing and showing there.
+      rememberCreatedTask()
       tasks.visitList()
       tasks.waitForList()
       tasks.assertTaskInList(taskData.title)
@@ -84,6 +95,7 @@ describe('Tasks CRUD', { tags: ['@uat', '@tasks', '@crud'] }, () => {
       tasks.fillTaskForm(taskData)
       tasks.submitForm()
 
+      rememberCreatedTask()
       tasks.visitList()
       tasks.waitForList()
       tasks.assertTaskInList(taskData.title)
@@ -353,6 +365,10 @@ describe('Tasks CRUD', { tags: ['@uat', '@tasks', '@crud'] }, () => {
       // The filter travels in the URL, and waiting on that is what settles the
       // list — a fixed wait counts rows mid-refetch and sees a partial table.
       cy.url().should('include', 'status=todo')
+      // The filters reach the URL through a debounce, and the router then hands the new query back to the hook: a clear
+      // clicked while that round trip is in flight is overwritten by it. The list shows the filter before the URL does,
+      // so the rows are no signal; give the round trip time to land
+      cy.wait(1000)
 
       tasks.clearStatusFilter()
       cy.url().should('not.include', 'status=')

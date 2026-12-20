@@ -42,11 +42,36 @@
     "navigationHeading": "Navegación"
   },
   "mobileNav": {
-    "superAdminPanel": "Panel de superadministrador"
+    "superAdminPanel": "Panel de Super Admin"
   },
   "meta": {
     "title": "Panel",
     "listDescription": "Administra las entidades de tu panel",
     "detailDescription": "Ver los detalles de la entidad"
+  },
+  "search": {
+    "pages": {
+      "dashboard": {
+        "title": "Panel",
+        "description": "Panel principal con estadísticas y acciones rápidas"
+      },
+      "profile": {
+        "title": "Ajustes del perfil",
+        "description": "Actualiza tu información personal y tus preferencias"
+      },
+      "security": {
+        "title": "Ajustes de seguridad",
+        "description": "Sesiones activas y avisos de inicio de sesión"
+      },
+      "billing": {
+        "title": "Facturación",
+        "description": "Planes, métodos de pago e historial de facturación"
+      }
+    },
+    "categories": {
+      "navigation": "Navegación",
+      "settings": "Ajustes",
+      "entities": "Entidades"
+    }
   }
 }

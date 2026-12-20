@@ -7,8 +7,8 @@ import { isPublicSignupRestricted } from "@nextsparkjs/core/lib/teams/helpers";
 // Domain validation happens in the registration guard plugin (code sends, email sign-up) and auth.ts databaseHooks
 import { TeamService } from "@nextsparkjs/core/lib/services";
 import { wrapAuthHandlerWithCors, handleCorsPreflightRequest, addCorsHeaders } from "@nextsparkjs/core/lib/api/helpers";
-import { checkDistributedRateLimit } from "@nextsparkjs/core/lib/api/rate-limit";
-import { getClientIp } from "@nextsparkjs/core/lib/api/client-ip";
+import { checkDistributedRateLimit, resetDistributedRateLimit } from "@nextsparkjs/core/lib/api/rate-limit";
+import { getClientIp, withAuthClientIp } from "@nextsparkjs/core/lib/api/client-ip";
 import { withSignupContext } from "@nextsparkjs/core/lib/auth-context";
 import { dispatchSecurityNotificationsForRequest } from "@nextsparkjs/core/lib/auth/security-notifications";
 import { verifyEmailPageUrl } from "@nextsparkjs/core/lib/auth/verify-email-link";
@@ -16,7 +16,7 @@ import { magicLinkFailurePage } from "@nextsparkjs/core/lib/auth/magic-link";
 import { withBasePathRequest } from "@nextsparkjs/core/lib/base-path";
 import { getAuthReadinessResponse } from "@nextsparkjs/core/lib/auth/runtime-readiness";
 import { withCodeSendOutcome } from "@nextsparkjs/core/lib/auth/code-send";
-import { authChargeFor, authIdentifierKey, readRequestEmail } from "@nextsparkjs/core/lib/auth/auth-rate-limit";
+import { authChargeFor, authIdentifierKey, readRequestEmail, refundsOnSuccess } from "@nextsparkjs/core/lib/auth/auth-rate-limit";
 import { isDemoMode } from "@nextsparkjs/core/lib/demo/mode";
 
 const handlers = toNextJsHandler(auth);
@@ -30,6 +30,15 @@ export async function OPTIONS(req: NextRequest) {
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function GET(req: NextRequest, context: { params: Promise<{ all: string[] }> }) {
   const pathname = req.nextUrl.pathname;
+
+  // Better Auth's session list is not served: GET /api/v1/users/me/sessions replaces it (#711).
+  if (pathname.endsWith('/list-sessions')) {
+    return wrapAuthHandlerWithCors(
+      async () => NextResponse.json({ error: 'Not found', message: 'Use GET /api/v1/users/me/sessions to list your sessions.', code: 'NOT_FOUND' }, { status: 404 }),
+      req
+    );
+  }
+
   // A sign-in link is opened in a browser: whatever refuses it ends on the error page, not in JSON
   const isMagicLinkVerify = pathname.includes('/api/auth/magic-link/verify');
 
@@ -66,8 +75,8 @@ export async function GET(req: NextRequest, context: { params: Promise<{ all: st
     ? (req.cookies.get('signup-intent')?.value || undefined)
     : undefined;
 
-  // Better Auth matches its routes with the base path in the URL
-  const authReq = withBasePathRequest(req);
+  // Better Auth matches its routes with the base path in the URL, and keys its own limiter by the address core resolved
+  const authReq = withAuthClientIp(withBasePathRequest(req), req.headers);
 
   // Wrap with CORS headers for cross-origin requests (mobile apps, etc.)
   const response = await wrapAuthHandlerWithCors(
@@ -86,13 +95,25 @@ export async function POST(req: NextRequest) {
   // A listed route is charged to the `auth` tier per client address (lib/api/client-ip, set by NEXTSPARK_CLIENT_IP_SOURCE)
   // and, when it asks for or tries a code or a password, also to the `authIdentifier` tier per email, so the per-address
   // budget can be wide enough for a shared network while one mailbox stays tightly limited.
+  // The per-email budget is counted per email and client address (5 per 15 minutes, `authIdentifier`) under a ceiling per email from every
+  // address (20, `authAccount`): one client can no longer lock an account for everyone, and a correct password or code clears both.
   const charge = authChargeFor(req.nextUrl.pathname)
+  const emailBudgets: Array<[string, 'authIdentifier' | 'authAccount']> = []
   if (charge) {
-    const checks = [await checkDistributedRateLimit(`auth:ip:${getClientIp(req.headers)}`, 'auth')]
+    const clientIp = getClientIp(req.headers)
+    const checks = [await checkDistributedRateLimit(`auth:ip:${clientIp}`, 'auth')]
     // A demo's accounts are shared by every visitor: a per-email budget would let a handful of them lock the rest out
     if (charge.by && checks[0].allowed && !isDemoMode()) {
       const email = await readRequestEmail(req)
-      if (email !== undefined) checks.push(await checkDistributedRateLimit(authIdentifierKey(charge.by, email), 'authIdentifier'))
+      if (email !== undefined) {
+        emailBudgets.push([authIdentifierKey(charge.by, email, clientIp), 'authIdentifier'], [authIdentifierKey(charge.by, email), 'authAccount'])
+        // A client already over its own budget does not use up the email's ceiling
+        for (const [key, tier] of emailBudgets) {
+          const result = await checkDistributedRateLimit(key, tier)
+          checks.push(result)
+          if (!result.allowed) break
+        }
+      }
     }
     const blocked = checks.find((result) => !result.allowed)
     if (blocked) {
@@ -203,8 +224,8 @@ export async function POST(req: NextRequest) {
   // handlers.POST(req) reads req's body exactly once.
   const securityReq = req.clone() as NextRequest;
 
-  // Better Auth matches its routes with the base path in the URL
-  const authReq = withBasePathRequest(req);
+  // Better Auth matches its routes with the base path in the URL, and keys its own limiter by the address core resolved
+  const authReq = withAuthClientIp(withBasePathRequest(req), req.headers);
 
   // Wrap with CORS headers for cross-origin requests (mobile apps, etc.)
   // A sign-in code that could not be emailed answers EMAIL_SEND_FAILED instead of Better Auth's 200
@@ -216,6 +237,11 @@ export async function POST(req: NextRequest) {
     ),
     req
   );
+
+  // A correct password or code is not a failure: it clears what that email used of its budgets
+  if (response.ok && refundsOnSuccess(charge?.by)) {
+    await Promise.all(emailBudgets.map(([key, tier]) => resetDistributedRateLimit(key, tier)))
+  }
 
   // Built-in security email notifications (issue #75): after a successful
   // sign-in / change-password / change-email, queue the matching security

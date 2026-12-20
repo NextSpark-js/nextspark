@@ -105,7 +105,10 @@
     "you": "(Tu)",
     "joined": "Iscritto {date}",
     "sectionDescription": "Gestisci i membri del team e gli inviti",
-    "unknown": "Sconosciuto"
+    "actions": "Azioni del membro",
+    "name": "Nome",
+    "unknown": "Sconosciuto",
+    "heading": "Membri ({count})"
   },
 
   "invitations": {
@@ -125,7 +128,22 @@
     "cancelConfirm": "Sì, Annulla",
     "cancelSuccess": "Invito annullato",
     "cancelError": "Errore nell'annullamento dell'invito",
-    "fetchError": "Impossibile recuperare gli inviti"
+    "fetchError": "Impossibile recuperare gli inviti",
+    "received": {
+      "title": "Inviti a unirti a un team",
+      "description": "Accetta per unirti al team, oppure rifiuta.",
+      "from": "Invitato da {name}",
+      "accept": "Accetta",
+      "decline": "Rifiuta",
+      "acceptLabel": "Accetta l’invito a {team}",
+      "declineLabel": "Rifiuta l’invito a {team}",
+      "declineTitle": "Rifiutare l’invito a {team}?",
+      "declineDescription": "L’invito viene chiuso. Per unirti in seguito, un amministratore del team dovrà invitarti di nuovo.",
+      "declineConfirm": "Sì, rifiuta",
+      "expired": "Scaduto. Chiedi un nuovo invito a un amministratore del team.",
+      "acceptSuccess": "Ti sei unito a {team}",
+      "declineSuccess": "Hai rifiutato l’invito a {team}"
+    }
   },
 
   "invite": {

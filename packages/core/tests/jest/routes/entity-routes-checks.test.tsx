@@ -16,11 +16,15 @@ jest.mock('@nextsparkjs/core/components/entities/wrappers/EntityListWrapper', ()
 jest.mock('@nextsparkjs/core/components/entities/wrappers/EntityDetailWrapper', () => ({ EntityDetailWrapper: () => null }))
 jest.mock('../../../src/routes/_internal/entity-create-view', () => ({ EntityCreateView: () => null }))
 jest.mock('../../../src/routes/_internal/entity-edit-view', () => ({ EntityEditView: () => null }))
+jest.mock('../../../src/routes/_internal/entity-create-form-view', () => ({ EntityCreateFormView: () => null }))
+jest.mock('../../../src/routes/_internal/entity-edit-form-view', () => ({ EntityEditFormView: () => null }))
 
 import { createEntityListRoute } from '../../../src/routes/_internal/entity-list-route'
 import { createEntityDetailRoute } from '../../../src/routes/_internal/entity-detail-route'
 import { createEntityCreateRoute } from '../../../src/routes/_internal/entity-create-route'
 import { createEntityEditRoute } from '../../../src/routes/_internal/entity-edit-route'
+import { createEntityCreateRoute as createEntityCreateFormRoute } from '../../../src/routes/_internal/entity-create-form-route'
+import { createEntityEditRoute as createEntityEditFormRoute } from '../../../src/routes/_internal/entity-edit-form-route'
 import type { EntityConfig } from '../../../src/lib/entities/types'
 
 const config = (extra: Record<string, unknown> = {}) =>
@@ -43,6 +47,9 @@ describe.each([
   ['detail', (c: EntityConfig) => createEntityDetailRoute(c, [], Template as never)],
   ['create', (c: EntityConfig) => createEntityCreateRoute(c, Template as never)],
   ['edit', (c: EntityConfig) => createEntityEditRoute(c, Template as never)],
+  // the routes of an entity without a builder (#586) repeat the checks of the two above
+  ['create (form, no builder)', (c: EntityConfig) => createEntityCreateFormRoute(c, Template as never)],
+  ['edit (form, no builder)', (c: EntityConfig) => createEntityEditFormRoute(c, Template as never)],
 ])('%s route with a project template', (_name, make) => {
   it.each([['disabled', DISABLED], ['hidden from the dashboard', HIDDEN]])('answers notFound() for an entity that is %s, without reaching the template', async (_label, entity) => {
     const route = make(entity) as unknown as (props: { params: Promise<{ id: string }>; searchParams: Promise<unknown> }) => Promise<unknown>
@@ -82,6 +89,15 @@ describe('what each route renders without a template', () => {
     expect(edit.props).toMatchObject({ entity: 'tasks', id: '7' })
   })
 
+  it('the routes of an entity without a builder render the form views, which hold no editor (#586)', async () => {
+    const create = await run(createEntityCreateFormRoute(config()))
+    expect((create.type as { name?: string }).name).toBe('EntityCreateFormView')
+    expect(create.props).toMatchObject({ entity: 'tasks' })
+    const edit = await run(createEntityEditFormRoute(config()))
+    expect((edit.type as { name?: string }).name).toBe('EntityEditFormView')
+    expect(edit.props).toMatchObject({ entity: 'tasks', id: '7' })
+  })
+
   it('detail redirects builder entities to edit only after the checks, and the template still wins over the redirect', async () => {
     const builder = config({ builder: { enabled: true } })
     await expect(run(createEntityDetailRoute(builder, []))).rejects.toThrow('NEXT_REDIRECT:/dashboard/tasks/7/edit')
@@ -94,6 +110,8 @@ describe('what each route renders without a template', () => {
     const bare = { slug: 'tasks' } as unknown as EntityConfig
     await expect(run(createEntityCreateRoute(bare, Template as never))).resolves.toBeTruthy()
     await expect(run(createEntityEditRoute(bare, Template as never))).resolves.toBeTruthy()
+    await expect(run(createEntityCreateFormRoute(bare, Template as never))).resolves.toBeTruthy()
+    await expect(run(createEntityEditFormRoute(bare, Template as never))).resolves.toBeTruthy()
     await expect(run(createEntityListRoute(bare, Template as never))).rejects.toThrow('NEXT_NOT_FOUND')
     await expect(run(createEntityDetailRoute(bare, [], Template as never))).rejects.toThrow('NEXT_NOT_FOUND')
   })

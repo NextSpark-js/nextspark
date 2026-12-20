@@ -3,10 +3,20 @@ import { createApiError, readJsonObject } from '@nextsparkjs/core/lib/api/error-
 import { getAuthorizationSession } from '@nextsparkjs/core/lib/auth/authorization-session'
 import { queryOneWithRLS, mutateWithRLS, queryOne } from '@nextsparkjs/core/lib/db'
 import { profileSchema } from '@nextsparkjs/core/lib/validation'
+import { updateProfileSchema } from '@nextsparkjs/core/lib/users/schema'
+
+// The form's rules, with the upper bounds of PATCH /api/v1/users/:id: the names go into the session cookie. Kept here,
+// on the server, so the client schema the auth pages share stays the same size.
+const profileUpdateSchema = profileSchema.extend({
+  firstName: profileSchema.shape.firstName.max(updateProfileSchema.shape.firstName.unwrap().maxLength ?? 100),
+  lastName: profileSchema.shape.lastName.max(updateProfileSchema.shape.lastName.unwrap().maxLength ?? 100),
+})
 import { MetaService, MetaValueTooLargeError } from '@nextsparkjs/core/lib/services/meta.service'
 import { accountThemeCookie, toAccountTheme } from '@nextsparkjs/core/lib/theme/account-theme-cookie'
 import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit'
 import { corsPreflight } from '@nextsparkjs/core/lib/api/cors-response'
+import { AUTH_CONFIG } from '@nextsparkjs/core/lib/config'
+import { isPasswordLoginEnabled } from '@nextsparkjs/core/lib/auth/auth-methods'
 
 export const GET = withRateLimitTier(async (request: NextRequest) => {
   const url = new URL(request.url)
@@ -40,9 +50,19 @@ export const GET = withRateLimitTier(async (request: NextRequest) => {
       ? account.providerId === 'credential' ? 'Email' : 'Google'
       : 'Email'
     
+    // A sign-in by password needs a credential account with a password: a user who signed up with an email code or
+    // Google has none, and can set a first one (#644) when the app serves password sign-in
+    const credential = await queryOne<{ hasPassword: boolean }>(
+      `SELECT EXISTS (SELECT 1 FROM "account" WHERE "userId" = $1 AND "providerId" = 'credential' AND password IS NOT NULL) AS "hasPassword"`,
+      [session.user.id]
+    )
+    const hasPassword = credential?.hasPassword === true
+
     let result: Record<string, unknown> = { 
       ...user,
-      authMethod
+      authMethod,
+      hasPassword,
+      canSetPassword: !hasPassword && isPasswordLoginEnabled(AUTH_CONFIG)
     }
 
     // Include metadata if requested
@@ -101,7 +121,7 @@ export const PATCH = withRateLimitTier(async (request: NextRequest) => {
     // Handle profile data updates
     if (Object.keys(profileData).length > 0) {
       // Validate the request body
-      const validationResult = profileSchema.safeParse(profileData)
+      const validationResult = profileUpdateSchema.safeParse(profileData)
       if (!validationResult.success) {
         return createApiError('Invalid data', 400, validationResult.error.issues, 'VALIDATION_ERROR')
       }

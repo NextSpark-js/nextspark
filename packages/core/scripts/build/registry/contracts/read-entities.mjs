@@ -438,6 +438,7 @@ export async function readEntityContract({ file, exportName, projectRoot, source
   }
 
   const builder = read(object, configFile, ['builder', 'enabled'], sources, 'boolean')
+  const builderSeo = read(object, configFile, ['builder', 'seo'], sources, 'boolean')
   const softDelete = read(object, configFile, ['table', 'softDelete'], sources, 'boolean')
   if (builder.state === 'unknown') warn('`builder.enabled` is not a literal, so the entity is treated as not builder-enabled')
   if (softDelete.state === 'unknown') warn('`table.softDelete` is not a literal, so the entity is treated as having no soft delete')
@@ -478,6 +479,8 @@ export async function readEntityContract({ file, exportName, projectRoot, source
       singular: singular.state === 'value' && typeof singular.value === 'string' ? singular.value : null,
       shared: shared_.state === 'value' && shared_.value === true,
       builder: builder.state === 'value' && builder.value === true,
+      // the SEO panel's columns are part of a builder entity unless `builder.seo` is false (the handlers' own rule)
+      builderSeo: !(builderSeo.state === 'value' && builderSeo.value === false),
       softDelete: softDelete.state === 'value' && softDelete.value === true,
       taxonomies,
       childEntities: childEntities.value,

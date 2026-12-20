@@ -259,8 +259,6 @@
     "subtitle": "Panel del sistema",
     "expand": "Expandir barra lateral",
     "collapse": "Contraer barra lateral",
-    "comingSoonTitle": "{title} (Próximamente)",
-    "soon": "Pronto",
     "plugins": "Plugins",
     "items": {
       "dashboard": {
@@ -286,14 +284,6 @@
       "subscriptions": {
         "title": "Suscripciones",
         "description": "Gestión de facturación y suscripciones"
-      },
-      "analytics": {
-        "title": "Analítica",
-        "description": "Estadísticas de la plataforma"
-      },
-      "config": {
-        "title": "Configuración del sistema",
-        "description": "Ajustes de la aplicación"
       }
     },
     "exit": {
@@ -380,10 +370,68 @@
         "delete": "Puede eliminar archivos multimedia de forma permanente"
       }
     },
+    "corePermissionLabels": {
+      "teams": {
+        "invite": "Invitar miembros",
+        "remove_member": "Quitar miembros",
+        "change_roles": "Cambiar roles",
+        "settings": "Configuración del equipo",
+        "delete": "Eliminar equipo"
+      },
+      "settings": {
+        "billing": "Facturación",
+        "api_keys": "Claves de API",
+        "integrations": "Integraciones"
+      },
+      "media": {
+        "read": "Ver medios",
+        "upload": "Subir medios",
+        "update": "Editar medios",
+        "delete": "Eliminar medios"
+      }
+    },
     "coreCategories": {
       "Team": "Equipo",
       "Settings": "Configuración",
       "Media": "Medios"
+    },
+    "entityActions": {
+      "create": {
+        "label": "Crear {entity}",
+        "description": "Puede crear {entity}"
+      },
+      "read": {
+        "label": "Ver {entity}",
+        "description": "Puede ver {entity}"
+      },
+      "list": {
+        "label": "Listar {entity}",
+        "description": "Puede ver el listado de {entity}"
+      },
+      "update": {
+        "label": "Editar {entity}",
+        "description": "Puede editar {entity}"
+      },
+      "delete": {
+        "label": "Eliminar {entity}",
+        "description": "Puede eliminar {entity}"
+      },
+      "publish": {
+        "label": "Publicar {entity}",
+        "description": "Puede publicar {entity}"
+      },
+      "unpublish": {
+        "label": "Despublicar {entity}",
+        "description": "Puede despublicar {entity}"
+      },
+      "assign": {
+        "label": "Asignar {entity}",
+        "description": "Puede asignar {entity} a miembros del equipo"
+      }
+    },
+    "generatedCategories": {
+      "Teams": "Equipos",
+      "Features": "Funciones"
     }
   },
   "planMatrix": {

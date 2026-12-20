@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import * as z from 'zod'
 import { auth } from '@nextsparkjs/core/lib/auth'
-import { queryOneWithRLS, mutateWithRLS, getTransactionClient } from '@nextsparkjs/core/lib/db'
+import { queryOneWithRLS, getTransactionClient } from '@nextsparkjs/core/lib/db'
 import {
   createApiResponse,
   createApiError,
@@ -17,6 +17,7 @@ import { withSignupContext } from '@nextsparkjs/core/lib/auth-context'
 import { isRegistrationRefusal } from '@nextsparkjs/core/lib/auth/registration-errors'
 import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit'
 import { withBasePath } from '@nextsparkjs/core/lib/base-path'
+import { withAuthClientIp } from '@nextsparkjs/core/lib/api/client-ip'
 import { resolveAppUrl } from '@nextsparkjs/core/lib/utils/base-url'
 
 // Handle CORS preflight
@@ -29,8 +30,9 @@ const signupWithInviteSchema = z.object({
   email: z.string().max(254).optional(),
   /** Ignored when password login is off: the account then signs in with an email code. */
   password: z.string().optional(),
-  firstName: z.string().optional(),
-  lastName: z.string().optional(),
+  // The upper bounds of PATCH /api/v1/users/:id: the names go into the session cookie
+  firstName: z.string().max(100).optional(),
+  lastName: z.string().max(100).optional(),
   inviteToken: z.string().optional(),
 })
 
@@ -127,10 +129,26 @@ export const POST = withRateLimitTier(withApiLogging(
       }
 
       // Step 2: Create the user. Wrapped in the signup context to skip automatic
-      // team creation (the user is added to the invited team instead).
+      // team creation (the user is added to the invited team instead) and to create
+      // the account verified, without a verification email: the invitation proves
+      // email ownership. If a later step fails, the account can already sign in and
+      // accept the invitation, which is still pending.
       let userId: string | undefined
-      const signupContext = { skipTeamCreation: true, invitedTeamId: invitation.teamId }
+      const signupContext = { skipTeamCreation: true, invitedTeamId: invitation.teamId, emailVerified: true }
       const name = firstName && lastName ? `${firstName} ${lastName}` : firstName || ''
+      // An address that already has an account signs in and accepts the invitation from there. Asked before any
+      // sign-up: with email verification on, Better Auth answers a sign-up for an existing address with a stand-in user
+      // that has no row, and nothing here may touch the existing account.
+      const { internalAdapter } = await auth.$context
+      if (await internalAdapter.findUserByEmail(email.toLowerCase())) {
+        const response = createApiError(
+          'An account with this email already exists. Please sign in instead.',
+          409,
+          null,
+          'USER_ALREADY_EXISTS'
+        )
+        return addCorsHeaders(response, req)
+      }
       if (passwordLogin) {
         // Better Auth's sign-up creates the user and its password account
         const signUpRequest = new Request(`${resolveAppUrl()}${withBasePath('/api/auth/sign-up/email')}`, {
@@ -148,7 +166,7 @@ export const POST = withRateLimitTier(withApiLogging(
           }),
         })
 
-        const signUpResponse = await withSignupContext(signupContext, () => auth.handler(signUpRequest)) as Response
+        const signUpResponse = await withSignupContext(signupContext, () => auth.handler(withAuthClientIp(signUpRequest, req.headers))) as Response
 
         if (!signUpResponse.ok) {
           const errorData = await signUpResponse.json() as { message?: string; code?: string }
@@ -178,16 +196,6 @@ export const POST = withRateLimitTier(withApiLogging(
         userId = signUpData.user?.id
       } else {
         // The user row only, as the email-otp plugin creates it on a first code sign-in
-        const { internalAdapter } = await auth.$context
-        if (await internalAdapter.findUserByEmail(email.toLowerCase())) {
-          const response = createApiError(
-            'An account with this email already exists. Please sign in instead.',
-            409,
-            null,
-            'USER_ALREADY_EXISTS'
-          )
-          return addCorsHeaders(response, req)
-        }
         let user: { id: string } | null
         try {
           user = await withSignupContext(signupContext, () => internalAdapter.createUser({
@@ -235,7 +243,7 @@ export const POST = withRateLimitTier(withApiLogging(
         return addCorsHeaders(response, req)
       }
 
-      // Steps 3-4 run via the service pool (RLS bypass). This is a trusted
+      // Step 3 runs via the service pool (RLS bypass). This is a trusted
       // server flow: the invite token was validated above and the account was
       // just created, so there is no invitee session to drive RLS — and a
       // `SET LOCAL app.user_id` context does not reliably propagate to the
@@ -243,15 +251,7 @@ export const POST = withRateLimitTier(withApiLogging(
       // team_members self-join policy intermittently reject it. Writing as the
       // service role sidesteps that; every row carries explicit ids.
 
-      // Step 3: Mark email as verified (skip email verification since invitation proves email ownership)
-      await mutateWithRLS(
-        'UPDATE "users" SET "emailVerified" = true, "updatedAt" = CURRENT_TIMESTAMP WHERE id = $1',
-        [userId],
-        undefined,
-        { service: true }
-      )
-
-      // Step 4: Accept the invitation (add user to team)
+      // Step 3: Accept the invitation (add user to team)
       const tx = await getTransactionClient(userId, { service: true })
 
       try {
@@ -289,7 +289,7 @@ export const POST = withRateLimitTier(withApiLogging(
 
         await tx.commit()
 
-        // Step 5: Return success with user info and redirect URL
+        // Step 4: Return success with user info and redirect URL
         const response = createApiResponse(
           {
             user: {

@@ -1,124 +1,70 @@
 # NextSpark Project Wizard
 
-> **Experimental:** The blog, crm and productivity templates (starter is stable) — not part of the stable 1.0 surface and may change without a deprecation period.
+> **Experimental:** The blog, crm and productivity templates (starter is stable), the first-party plugins, billing and the web-and-mobile project type — not part of the stable 1.0 surface and may change without a deprecation period.
 
-The NextSpark CLI wizard helps you create a new project with a customized starter theme. It provides an interactive experience to configure your project's settings.
+The NextSpark CLI wizard creates a new project from the starter template. It asks three questions and takes the rest from fixed defaults.
 
 ## Running the Wizard
 
 ```bash
-pnpm exec nextspark init
+pnpm dlx create-nextspark-app@latest my-app      # creates the directory, installs, runs the wizard
+pnpm exec nextspark init              # the wizard alone, in a directory that already has the packages
 ```
 
-Or with options:
+The project's name is the directory's (`my-app`), its slug is derived from it, and its description is `<name> - built with NextSpark`.
+
+## The three questions
+
+| Question | Choices (default first) | Flag | What it changes |
+|----------|-------------------------|------|-----------------|
+| **Languages** | English pre-checked; Spanish, French, German, Italian and Portuguese. The default language is asked only when you pick more than one. | `--locales en,es` (and `--default-locale es`) | `i18n.supportedLocales` and `defaultLocale` in `config/app.config.ts`; the other languages' messages are not generated |
+| **Team mode** | `multi-tenant`, `single-tenant`, `single-user`; the default (the prompt's preselected choice, and what `--yes` takes) is the template's own: `blog` single-user, `crm` single-tenant, the starter and `productivity` multi-tenant | `--teams <mode>` | `teams.mode` in `config/app.config.ts`, for every template. The roles follow the mode: owner, admin, member and viewer, or only the owner for `single-user` |
+| **Billing** | `free`, `freemium` (experimental), `paid` (experimental) | `--billing <model>` | The plans in `config/billing.config.ts`. `free` leaves the billing routes and the Stripe variables out; `freemium` and `paid` turn them on, so the two cannot contradict each other. The currency is USD; change it in `billing.config.ts` |
+
+A flag answers its question and the wizard does not ask it. `--yes` (`-y`) answers every question that has no flag with its default (English, the template's team mode, free) and skips the confirmation, so a run with flags and `--yes` never prompts. An unknown value is an error that lists the valid ones; with `create-nextspark-app` the flags are checked before anything is installed.
 
 ```bash
-# Quick mode (fewer questions)
-pnpm exec nextspark init --quick
+# Nothing is asked: a single-user project in English and Spanish, free
+pnpm dlx create-nextspark-app@latest my-app -y --teams single-user --locales en,es
 
-# Expert mode (all options)
-pnpm exec nextspark init --expert
-
-# Use a preset
-pnpm exec nextspark init --preset saas
-pnpm exec nextspark init --preset blog
-pnpm exec nextspark init --preset crm
-
-# Choose the languages without prompts (with --yes or a preset)
-pnpm exec nextspark init --yes --locales en,es
+# Asks the languages and the team mode, not billing
+pnpm dlx create-nextspark-app@latest my-app --billing free
 ```
 
-## Wizard Steps (10 Steps)
+The locales are read in the catalog's order, once each; the default language is `en` when selected, else the first, unless `--default-locale` names another one of the list. `--preset` no longer exists: `--teams` and `--billing` replace it.
 
-### Step 1: Project Type
-- **Web only**: Standard flat Next.js project
-- **Web + Mobile**: pnpm monorepo with a Next.js web app and an Expo mobile app sharing the same backend
+## Everything else
 
-### Step 2: Project Info
-- **Project Name**: Display name for your project
-- **Project Slug**: URL-friendly identifier (e.g., `my-app`)
-- **Project Description**: Brief description of your project
+These are not asked. They are flags, or fixed to the values the starter has always had.
 
-### Step 3: Team Configuration
-- **Team Mode**: `multi-tenant` | `single-tenant` | `single-user`
-- **Team Roles**: Select roles (owner, admin, member, viewer, or custom)
-
-### Step 4: Internationalization
-- **Default Locale**: Primary language (en, es, fr, de, it, pt)
-- **Supported Locales**: Additional languages
-
-A non-interactive run (`--yes` or a preset) takes the languages from `--locales en,es` (and `--default-locale es`), with the same result as choosing them here: the default is `en` when selected, else the first, and the list is read in the catalog's order, once each. An unknown locale, an empty list or a default outside the list is an error that lists the valid values. In a fully interactive run `--locales` is ignored with a warning. With `create-nextspark-app` the flags are checked before the install.
-
-### Step 5: Billing Configuration
-- **Billing Model**: `free` (default) | `freemium` | `paid`. `freemium` and `paid` are experimental and print a notice; `free` has no billing, no notice and no plan limits.
-- **Currency**: USD, EUR, GBP, CAD, AUD
-
-### Step 6: Features
-- Analytics Dashboard
-- Team Management
-- Billing & Subscriptions (experimental, off by default)
-- API Access
-- Documentation Site
-
-### Step 7: Content Features (NEW)
-- **Pages with Page Builder**: Adds the `page` entity with full page builder support
-- **Blog**: Adds the `post` entity with the Post Content block
-
-### Step 8: Authentication
-- Email & Password
-- Google OAuth
-- Email Verification
-
-### Step 9: Dashboard Features
-- Global Search
-- Notifications
-- Theme Toggle
-- Support/Help Menu
-- Quick Create
-- Superadmin Access
-- DevTools Access
-
-### Step 10: Dev Tools
-- Dev Keyring (development credentials)
-- Debug Mode
+| Setting | How |
+|---------|-----|
+| Project type | `--type web` (default) or `--type web-mobile` (a pnpm monorepo with a Next.js web app and an Expo mobile app sharing the same backend; experimental) |
+| Name, slug, description | `--name`, `--slug`, `--description`; the directory's name when absent |
+| Template | `--theme starter` (default, stable). `blog`, `crm` and `productivity` are experimental and only available through `--theme` |
+| Plugins | `--plugins ai,langchain,social-media-publisher` (experimental), not offered in the prompts |
+| Content | Pages with the page builder and the blog (posts), as the starter ships them |
+| Sign-in | An email code and Google (passwordless), open registration. Change `auth` in `config/app.config.ts` |
+| Dashboard | Search, theme toggle, support menu, quick create, superadmin and devtools access; the sidebar starts expanded |
+| Dev tools | The dev keyring (development credentials; it only works in development) |
 
 ## Production Sign-In Provider
 
 Login is passwordless by default (an emailed one-time code, plus Google
-OAuth) — neither path works in production without a provider, and a
-password is never used as an automatic fallback. After Theme & Plugin
-Selection, a genuinely interactive run (not `--yes`, not `--quick`, not a
-`--preset` run) asks how to handle it:
+OAuth). Neither path works in production without a provider, and a
+password is never used as an automatic fallback. The wizard does not ask for
+credentials: every project is generated **LOCAL-ONLY / not production-ready
+for sign-in**, marked so in `.env` and in the wizard's final next steps. To
+make it ready, set in `.env`:
 
-- **Resend** — a masked prompt for `RESEND_API_KEY` and the sender address
-  (`EMAIL_FROM`). Values are validated against the same shape core's
-  auth readiness check expects (e.g. `re_...` keys, no `@resend.dev` /
-  `@yourdomain.com` sender).
-- **Google OAuth** — a masked prompt for `GOOGLE_CLIENT_ID` and
-  `GOOGLE_CLIENT_SECRET`. Only offered when Step 8 (Authentication) enabled Google OAuth.
-- **Both**, or **configure later** — postpones setup. The project still
-  generates, but is marked **LOCAL-ONLY / not production-ready for
-  sign-in** in `.env` and in the wizard's final summary, with instructions
-  to either set the variables above or declare runtime-only injection
-  (`NEXTSPARK_AUTH_RUNTIME_ONLY=email,google`) before `nextspark prepare
-  --production` / `nextspark build`.
+- **Resend**: `RESEND_API_KEY` and the sender address `EMAIL_FROM` (keys of the
+  form `re_...`; not an `@resend.dev` or `@yourdomain.com` sender). It delivers
+  the sign-in code. Without it the emails are printed in the dev server log.
+- **Google OAuth** (optional): `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 
-Anything entered here is written only to the project's local `.env` — never
-to `.env.example`, never to the console, and never to the wizard summary.
-`--yes`, `--quick`, and `--preset` runs always postpone this step rather
-than prompting, so a non-interactive run never blocks on it.
-
-## Presets
-
-Presets pre-configure all settings for common use cases:
-
-| Preset | Team Mode | Billing | Content Features |
-|--------|-----------|---------|------------------|
-| **saas** (`--yes` default) | multi-tenant | free | pages: false, blog: false |
-| **blog** | single-user | free | pages: false, blog: true |
-| **crm** | single-tenant | paid | pages: true, blog: false |
-
-A preset is configuration only: `--preset crm` sets a single-tenant, paid configuration on the starter template, and the wizard says so. The CRM and blog templates are `--theme crm` and `--theme blog` (experimental), which combine with the preset (`--preset crm --theme crm`).
+Or declare that your host injects them at runtime
+(`NEXTSPARK_AUTH_RUNTIME_ONLY=email,google`) before `nextspark prepare
+--production` / `nextspark build`. `pnpm dev` needs none of this.
 
 ## Generated Structure
 
@@ -152,15 +98,8 @@ The wizard creates `nextspark.config.ts` at the project root, extracts the selec
 
 ## DX Features
 
-### Demo Theme Installation
-Before starting the wizard, you can optionally install a demo theme to explore NextSpark features:
-
-```
-Would you like to install the demo theme first? (recommended for exploration)
-```
-
 ### Interactive Preview
-After configuration, the wizard shows a preview of files to be created before generation.
+After the answers, the wizard shows a summary and a preview of the files to be created, and asks for confirmation (`--yes` skips it).
 
 ### Environment Setup
 The wizard can automatically:
@@ -174,30 +113,6 @@ Optionally initialize a Git repository with an initial commit.
 
 ### Doctor Command
 `nextspark doctor` checks dependencies, configuration, `DATABASE_URL` and imports. On a newly generated project all four checks pass; `tsconfig.json` is read as JSONC, so the comments the generated file carries are valid.
-
-## What's New
-
-### Recent Improvements
-
-1. **Content Features Step (Step 7)**
-   - Optional Pages with Page Builder support
-   - Optional Blog with Posts entity
-   - Intelligent entity/block copying based on selection
-
-2. **Dashboard Features**
-   - All 7 topbar features now configurable
-   - Support, Quick Create, Superadmin Access, DevTools Access
-
-3. **DX Improvements**
-   - Demo theme installation
-   - Interactive config preview
-   - Environment auto-setup
-   - Git initialization
-   - Doctor diagnostics
-
-4. **Empty Directory Support**
-   - Wizard can now run from an empty directory
-   - Automatically creates `package.json` if missing
 
 ## Pending Improvements
 

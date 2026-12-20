@@ -11,10 +11,17 @@ interface SyncAIOptions {
   force?: boolean;
 }
 
-const VALID_EDITORS = ['claude', 'cursor', 'antigravity', 'all'];
+const VALID_EDITORS = ['claude', 'all']; // all: the editors available today, which is claude
+const PLANNED_EDITORS = ['cursor', 'antigravity'];
 
 export async function syncAICommand(options: SyncAIOptions): Promise<void> {
   const editor = options.editor || 'claude';
+
+  if (PLANNED_EDITORS.includes(editor)) {
+    console.log(chalk.red(`  Editor "${editor}" is not supported yet. Only claude is available.`));
+    console.log(chalk.gray('  Run: nextspark sync:ai --editor claude'));
+    process.exit(1);
+  }
 
   if (!VALID_EDITORS.includes(editor)) {
     console.log(chalk.red(`  Unknown editor: ${editor}`));
@@ -29,7 +36,7 @@ export async function syncAICommand(options: SyncAIOptions): Promise<void> {
   console.log('');
 
   // 1. Verify .claude/ exists (must have been set up already)
-  const editorDir = editor === 'cursor' ? '.cursor' : '.claude';
+  const editorDir = '.claude';
   const editorDirPath = join(process.cwd(), editorDir);
 
   if (!existsSync(editorDirPath)) {

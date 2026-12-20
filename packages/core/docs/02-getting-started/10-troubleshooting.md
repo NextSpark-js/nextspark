@@ -1,6 +1,6 @@
 # Troubleshooting
 
-> **Registry commands in this guide** run in the NextSpark monorepo, from the repository root. In a generated project, build the registries with `pnpm build:registries` and watch them with `pnpm exec nextspark prepare --watch`.
+> **Registry commands in this guide** run in a generated project, from its root. In the NextSpark monorepo, run `cd apps/dev && node ../../packages/cli/dist/cli.js prepare` (add `--watch` to watch).
 
 ## Introduction
 
@@ -189,7 +189,7 @@ brew install libpq  # macOS
 sudo apt install postgresql-client  # Linux
 
 # Test connection
-psql "$(grep DATABASE_URL .env.local | cut -d'=' -f2-)"
+(set -a; . ./.env; psql "$DATABASE_URL")
 
 # Should connect without errors
 ```
@@ -202,14 +202,14 @@ psql "$(grep DATABASE_URL .env.local | cut -d'=' -f2-)"
 
 ---
 
-### Port 3010 already in use
+### Port 3000 already in use
 
-**Problem:** Another process is using port 3010
+**Problem:** Another process is using port 3000
 
 **Find process:**
 ```bash
 # macOS/Linux: capture the listener PID and inspect it
-pid=$(lsof -tiTCP:3010 -sTCP:LISTEN)
+pid=$(lsof -tiTCP:3000 -sTCP:LISTEN)
 ps -o command= -p "$pid"
 
 # Output shows:
@@ -225,15 +225,11 @@ kill "$pid"
 
 **Use different port:**
 ```bash
-# Temporary (one-time)
-PORT=3000 pnpm dev
+pnpm dev -p 3001
 
-# Or edit .env.local
-PORT=3000
-
-# Remember to update:
-# BETTER_AUTH_URL=http://localhost:3000
-# NEXT_PUBLIC_APP_URL=http://localhost:3000
+# Then set the same port in .env:
+# NEXT_PUBLIC_APP_URL=http://localhost:3001
+# (BETTER_AUTH_URL defaults to NEXT_PUBLIC_APP_URL; a Google redirect URI uses the same port)
 ```
 
 ---
@@ -288,7 +284,7 @@ PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm install
 
 ### Registry Build Fails
 
-**Problem:** `cd apps/dev && node ../../packages/cli/dist/cli.js prepare` fails with errors
+**Problem:** `pnpm build:registries` fails with errors
 
 **Common Causes:**
 
@@ -306,10 +302,10 @@ Error in: entities/tasks/tasks.config.ts
 code entities/tasks/tasks.config.ts
 
 # Run TypeScript checker
-pnpm --dir apps/dev exec tsc --noEmit
+pnpm exec tsc --noEmit
 
 # Fix syntax errors and rebuild
-cd apps/dev && node ../../packages/cli/dist/cli.js prepare
+pnpm build:registries
 ```
 
 **Common syntax errors:**
@@ -338,7 +334,7 @@ code plugins/ai/plugin.config.ts
 # - enabled (boolean)
 
 # Fix and rebuild
-cd apps/dev && node ../../packages/cli/dist/cli.js prepare
+pnpm build:registries
 ```
 
 #### 3. Missing required fields
@@ -375,7 +371,7 @@ Error: Circular dependency detected in entity configs
 **Debug verbose:**
 ```bash
 # Run with debug output
-cd apps/dev && node ../../packages/core/scripts/build/registry.mjs --verbose
+node node_modules/@nextsparkjs/core/scripts/build/registry.mjs --verbose
 
 # Check which entity/plugin is causing the issue
 ```
@@ -454,7 +450,7 @@ Invalid CSS variable definition
 
 **Check errors:**
 ```bash
-pnpm --dir apps/dev exec tsc --noEmit
+pnpm exec tsc --noEmit
 
 ```
 
@@ -557,7 +553,7 @@ ls entities/tasks/
 
 ```bash
 # Registry may be out of sync
-cd apps/dev && node ../../packages/cli/dist/cli.js prepare
+pnpm build:registries
 
 # Restart dev server
 pnpm dev
@@ -591,7 +587,7 @@ Module not found: .nextspark/registries/entity-registry
 
 ```bash
 # Registries may not have been built
-cd apps/dev && node ../../packages/cli/dist/cli.js prepare
+pnpm build:registries
 ```
 
 #### 2. Check registries directory
@@ -614,7 +610,7 @@ ls .nextspark/registries/
 rm -rf .next
 
 # Rebuild registries
-cd apps/dev && node ../../packages/cli/dist/cli.js prepare
+pnpm build:registries
 
 # Restart dev server
 pnpm dev
@@ -642,7 +638,7 @@ console.log('DATABASE_URL:', process.env.DATABASE_URL ? 'SET' : 'NOT SET');
 ```
 
 **If NOT SET:**
-- Verify `.env.local` exists
+- Verify `.env` exists
 - Restart dev server (env vars loaded at startup)
 - Check no typos in variable name
 
@@ -687,7 +683,7 @@ Error: BETTER_AUTH_SECRET is required
 # Generate secret
 openssl rand -base64 32
 
-# Add to .env.local
+# Add to .env
 BETTER_AUTH_SECRET="generated-secret-here"
 
 # Restart server
@@ -703,10 +699,10 @@ Error: redirect_uri_mismatch
 **Solution:**
 ```bash
 # Check BETTER_AUTH_URL matches current URL
-BETTER_AUTH_URL="http://localhost:3010"
+BETTER_AUTH_URL="http://localhost:3000"
 
 # For Google OAuth, update redirect URI in Google Console:
-# http://localhost:3010/api/auth/callback/google
+# http://localhost:3000/api/auth/callback/google
 ```
 
 #### 3. Email verification not sending
@@ -714,10 +710,10 @@ BETTER_AUTH_URL="http://localhost:3010"
 **Check Resend configuration:**
 ```bash
 # Verify API key is set
-grep RESEND_API_KEY .env.local
+grep RESEND_API_KEY .env
 
 # Verify email is verified in Resend dashboard
-grep -E '^(EMAIL_FROM|RESEND_FROM_EMAIL)=' .env.local
+grep -E '^(EMAIL_FROM|RESEND_FROM_EMAIL)=' .env
 ```
 
 **Test email sending:**
@@ -743,7 +739,7 @@ ResendError: Invalid API key
 
 ```bash
 # Verify key is set and correct
-grep RESEND_API_KEY .env.local
+grep RESEND_API_KEY .env
 
 # Test key in Resend dashboard
 # API Keys → Test API Key
@@ -753,7 +749,7 @@ grep RESEND_API_KEY .env.local
 
 ```bash
 # Check sender email is verified
-grep -E '^(EMAIL_FROM|RESEND_FROM_EMAIL)=' .env.local
+grep -E '^(EMAIL_FROM|RESEND_FROM_EMAIL)=' .env
 
 # In Resend dashboard:
 # Domains → Verify your domain
@@ -848,7 +844,7 @@ rm -rf node_modules/.cache
 rm -rf .nextspark/registries
 
 # Rebuild
-cd apps/dev && node ../../packages/cli/dist/cli.js prepare
+pnpm build:registries
 pnpm dev
 ```
 
@@ -895,7 +891,7 @@ JavaScript heap out of memory
 
 ```bash
 # Use Node.js profiler
-cd apps/dev && node ../../packages/cli/dist/cli.js prepare
+pnpm build:registries
 
 # Open chrome://inspect in Chrome
 # Take heap snapshots to identify leaks
@@ -951,7 +947,7 @@ Type error: ...
 **Solution:**
 ```bash
 # Fix TypeScript errors locally first
-pnpm --dir apps/dev exec tsc --noEmit
+pnpm exec tsc --noEmit
 
 # Ensure all errors are fixed
 # Commit and redeploy
@@ -1015,7 +1011,7 @@ const tasks = await db.query(
 
 **Server-side:**
 ```typescript
-// Add to .env.local
+// Add to .env
 DEBUG=*
 
 // Or specific module
@@ -1108,7 +1104,7 @@ vercel logs <deployment-url> --follow
    - Vercel logs (if deployed)
 
 5. **Configuration:**
-   - `.env.local` (without secrets)
+   - `.env` (without secrets)
    - `package.json` versions
    - project name
 

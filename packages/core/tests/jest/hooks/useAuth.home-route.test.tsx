@@ -4,13 +4,15 @@
  */
 import { renderHook, act } from '@testing-library/react'
 
-const mockPush = jest.fn()
+const mockLoadPage = jest.fn()
 const mockSignInEmail = jest.fn()
 const mockSignInEmailOtp = jest.fn()
 const mockConfig: { dashboard: { homeRoute?: unknown } | undefined } = { dashboard: undefined }
 
-jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush, refresh: jest.fn() }),
+// the sign-in leaves with a full page load (#624), not a client navigation
+jest.mock('@/core/lib/auth/load-login-page', () => ({
+  loadAppPage: (...args: unknown[]) => mockLoadPage(...args),
+  loadLoginPage: jest.fn(),
 }))
 
 jest.mock('@/core/lib/auth-client', () => ({
@@ -42,13 +44,13 @@ function signInAs(role: string) {
 }
 
 async function destinations(redirectTo?: string) {
-  mockPush.mockReset()
+  mockLoadPage.mockReset()
   const { result } = renderHook(() => useAuth())
   await act(async () => {
     await result.current.signIn({ email: 'a@example.com', password: 'secret-1234', redirectTo })
     await result.current.signInWithOtp({ email: 'a@example.com', otp: '123456', redirectTo })
   })
-  return mockPush.mock.calls.map((c) => c[0])
+  return mockLoadPage.mock.calls.map((c) => c[0])
 }
 
 beforeEach(() => {

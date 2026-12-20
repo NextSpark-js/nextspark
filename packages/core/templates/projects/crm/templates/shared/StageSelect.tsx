@@ -6,6 +6,7 @@
 'use client'
 
 import React, { useState, useEffect, useCallback } from 'react'
+import { useTranslations } from 'next-intl'
 import { fetchWithTeam } from '@nextsparkjs/core/lib/api/entities'
 import {
     Select,
@@ -43,20 +44,21 @@ export function StageSelect({
     onChange,
     pipelineId,
     disabled = false,
-    placeholder = 'Select stage...',
+    placeholder,
     label,
     required = false,
     className,
     dataCy,
 }: StageSelectProps) {
+    const t = useTranslations('crm.forms.opportunity')
     const [stages, setStages] = useState<Stage[]>([])
     const [isLoading, setIsLoading] = useState(false)
-    const [error, setError] = useState<string | null>(null)
+    const [hasError, setHasError] = useState(false)
 
     // Fetch stages when pipelineId changes
     const fetchStages = useCallback(async (id: string) => {
         setIsLoading(true)
-        setError(null)
+        setHasError(false)
 
         try {
             const response = await fetchWithTeam(`/api/v1/pipelines/${id}`)
@@ -76,7 +78,7 @@ export function StageSelect({
             }
         } catch (err) {
             console.error('Error fetching pipeline stages:', err)
-            setError('Failed to load stages')
+            setHasError(true)
             setStages([])
         } finally {
             setIsLoading(false)
@@ -131,22 +133,22 @@ export function StageSelect({
                     {isLoading ? (
                         <div className="flex items-center gap-2">
                             <Loader2 className="w-4 h-4 animate-spin" />
-                            <span className="text-muted-foreground">Loading stages...</span>
+                            <span className="text-muted-foreground">{t('stageSelect.loading')}</span>
                         </div>
                     ) : (
                         <SelectValue placeholder={
                             !pipelineId
-                                ? 'Select pipeline first'
-                                : error
-                                    ? 'Error loading stages'
-                                    : placeholder
+                                ? t('stageSelect.pipelineFirst')
+                                : hasError
+                                    ? t('stageSelect.loadError')
+                                    : placeholder ?? t('fields.stagePlaceholder')
                         } />
                     )}
                 </SelectTrigger>
                 <SelectContent>
                     {stages.length === 0 ? (
                         <div className="p-2 text-sm text-muted-foreground text-center">
-                            {error || 'No stages available'}
+                            {hasError ? t('stageSelect.loadError') : t('stageSelect.empty')}
                         </div>
                     ) : (
                         stages.map((stage) => (
@@ -167,8 +169,8 @@ export function StageSelect({
                 </SelectContent>
             </Select>
 
-            {error && (
-                <p className="text-xs text-destructive">{error}</p>
+            {hasError && (
+                <p className="text-xs text-destructive">{t('stageSelect.loadError')}</p>
             )}
         </div>
     )

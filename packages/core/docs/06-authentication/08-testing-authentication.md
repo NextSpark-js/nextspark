@@ -645,7 +645,7 @@ Congratulations! You've completed the authentication documentation. For more inf
 
 1. **[Overview](./01-overview.md)** - Authentication system overview
 2. **[Better Auth Integration](./02-better-auth-integration.md)** - Better Auth setup
-3. **[API Documentation](/docs/api)** - External API reference
+3. **[API Introduction](../05-api/01-introduction.md)** - External API reference
 
 ---
 

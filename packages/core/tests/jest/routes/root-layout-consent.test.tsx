@@ -15,7 +15,7 @@ let mockNonce: string | null = null
 let mockCspNonce = true
 const mockHeaders = jest.fn(async () => new Headers(mockNonce ? { 'x-nonce': mockNonce } : {}))
 
-jest.mock('@nextsparkjs/core/lib/config/config-client', () => ({
+jest.mock('@nextsparkjs/core/lib/config/config-sync', () => ({
   get APP_CONFIG_MERGED() {
     return { security: { cspNonce: mockCspNonce } }
   },
@@ -24,8 +24,6 @@ jest.mock('@nextsparkjs/core/lib/config/config-client', () => ({
 jest.mock('next/headers', () => ({
   headers: () => mockHeaders(),
 }))
-jest.mock('geist/font/sans', () => ({ GeistSans: { variable: 'geist-sans' } }))
-jest.mock('geist/font/mono', () => ({ GeistMono: { variable: 'geist-mono' } }))
 jest.mock('next-intl', () => ({
   NextIntlClientProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))

@@ -401,7 +401,8 @@ export function BlockPicker({
               <button
                 className="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer"
                 onClick={onPasteBlock}
-                data-cy={sel('blockEditor.blockPicker.pasteBlock')}
+                // Not a registry entry: the registry ships in the dashboard shell, so an entry costs bytes on every route.
+                data-cy="block-picker-paste"
               >
                 <ClipboardPaste className="h-4 w-4" />
                 {clipboardCount > 1

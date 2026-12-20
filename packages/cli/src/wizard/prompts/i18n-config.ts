@@ -1,30 +1,22 @@
 /**
- * Internationalization Prompts (Step 4)
- *
- * Collects language and locale configuration.
+ * Languages question: which languages the project supports, and the default one when there is more than one.
  */
 
 import { select, checkbox } from '@inquirer/prompts'
 import { showSection, showInfo } from '../banner.js'
-import type { WizardConfig } from '../types.js'
+import type { LocaleSelection } from '../defaults.js'
 import { AVAILABLE_LOCALES } from '../types.js'
 
-/**
- * Locale options for selection
- */
+/** All six languages, in the catalog's order (en first, es second); English is pre-checked. */
 const LOCALE_OPTIONS = Object.entries(AVAILABLE_LOCALES).map(([value, name]) => ({
   name: `${name} (${value})`,
   value,
-  checked: value === 'en', // English selected by default
+  checked: value === 'en',
 }))
 
-/**
- * Run i18n configuration prompts
- */
-export async function promptI18nConfig(): Promise<Pick<WizardConfig, 'defaultLocale' | 'supportedLocales'>> {
-  showSection('Internationalization', 4, 10)
+export async function promptI18nConfig(step: number, total: number): Promise<LocaleSelection> {
+  showSection('Languages', step, total)
 
-  // Select supported languages
   const supportedLocales = await checkbox({
     message: 'Which languages do you want to support?',
     choices: LOCALE_OPTIONS,
@@ -37,26 +29,21 @@ export async function promptI18nConfig(): Promise<Pick<WizardConfig, 'defaultLoc
     supportedLocales.push('en')
   }
 
-  // Select default language from the selected ones
-  let defaultLocale: string = 'en'
-
+  // The default is asked only when there is a choice to make
   if (supportedLocales.length === 1) {
-    defaultLocale = supportedLocales[0]
-    showInfo(`Default language set to ${AVAILABLE_LOCALES[defaultLocale]}`)
-  } else {
-    console.log('')
-    defaultLocale = await select({
-      message: 'Which should be the default language?',
-      choices: supportedLocales.map(locale => ({
-        name: `${AVAILABLE_LOCALES[locale]} (${locale})`,
-        value: locale,
-      })),
-      default: supportedLocales.includes('en') ? 'en' : supportedLocales[0],
-    })
+    showInfo(`Default language set to ${AVAILABLE_LOCALES[supportedLocales[0]]}`)
+    return { defaultLocale: supportedLocales[0], supportedLocales }
   }
 
-  return {
-    defaultLocale,
-    supportedLocales,
-  }
+  console.log('')
+  const defaultLocale = await select({
+    message: 'Which should be the default language?',
+    choices: supportedLocales.map(locale => ({
+      name: `${AVAILABLE_LOCALES[locale]} (${locale})`,
+      value: locale,
+    })),
+    default: supportedLocales.includes('en') ? 'en' : supportedLocales[0],
+  })
+
+  return { defaultLocale, supportedLocales }
 }

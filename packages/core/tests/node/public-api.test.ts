@@ -220,3 +220,15 @@ test('docs: report the @nextsparkjs/core subpaths the guides import that are not
   const lines = [...unlisted].sort(([a], [b]) => a.localeCompare(b)).map(([subpath, count]) => `${subpath} (${count})`)
   t.diagnostic(`${lines.length} subpath(s) named in packages/core/docs are not public; code samples importing them use internal APIs: ${lines.join(', ')}`)
 })
+
+test('the placeholder hooks and components are not exported from the barrels (#712)', () => {
+  const read = (file: string) => fs.readFileSync(path.join(CORE_DIR, file), 'utf8')
+  const hooks = read('src/hooks/index.ts')
+  const entities = read('src/components/entities/index.ts')
+  for (const name of ['useEntity', 'useSearch']) assert.doesNotMatch(hooks, new RegExp(`'\\./${name}'`), `${name} is back in the hooks barrel`)
+  for (const name of ['EntityNavigation', 'EntitySearch']) {
+    assert.doesNotMatch(entities, new RegExp(`\\b${name}\\b`), `${name} is back in the entities barrel`)
+    assert.equal(fs.existsSync(path.join(CORE_DIR, `src/components/entities/${name}.tsx`)), false, `${name}.tsx is back`)
+  }
+  for (const name of ['useEntity', 'useSearch']) assert.equal(fs.existsSync(path.join(CORE_DIR, `src/hooks/${name}.ts`)), false, `${name}.ts is back`)
+})

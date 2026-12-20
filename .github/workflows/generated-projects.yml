@@ -83,13 +83,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { theme: starter, preset: saas, page: /, node: 22.14.0 }
-          - { theme: blog, preset: blog, page: /authors, node: 22.14.0 }
-          - { theme: crm, preset: crm, page: /dashboard, node: 22.14.0 }
-          - { theme: productivity, preset: saas, page: /dashboard, node: 22.14.0 }
-          - { theme: starter, preset: saas, page: /, node: '24' }
+          - { theme: starter, page: /, node: 22.14.0 }
+          - { theme: blog, teams: single-user, page: /authors, node: 22.14.0 }
+          - { theme: crm, teams: single-tenant, billing: paid, page: /dashboard, node: 22.14.0 }
+          # Two languages on a project with core's default public layout: its footer must not read the request's language, or /blog is rendered on each request (#724)
+          - { theme: productivity, page: '/dashboard /blog', node: 22.14.0, locales: 'en,es', blogPrerendered: true }
+          # A public entity with an archive page and no base path (the tasks entity, made public below): the build with a database must pass (#724)
+          - { theme: starter, page: '/ /tasks', node: '24', publicArchive: true }
           # Two languages through --locales (#443): the same build, plus the check below
-          - { theme: starter, preset: saas, page: /, node: '24', locales: 'en,es' }
+          - { theme: starter, page: /, node: '24', locales: 'en,es' }
     services:
       postgres:
         image: postgres:15
@@ -117,8 +119,18 @@ jobs:
         uses: ./.github/actions/create-project
         with:
           theme: ${{ matrix.theme }}
-          preset: ${{ matrix.preset }}
+          teams: ${{ matrix.teams }}
+          billing: ${{ matrix.billing }}
           locales: ${{ matrix.locales }}
+
+      # The starter's tasks entity has no public page: make it a public archive at /tasks, with no base path
+      - name: Make the tasks entity a public archive with no base path
+        if: matrix.publicArchive
+        working-directory: ${{ runner.temp }}/project/app
+        run: |
+          sed -i 's#public: false, // If accessible#public: true, // If accessible#; s#hasArchivePage: false#hasArchivePage: true#' entities/tasks/tasks.config.ts
+          grep -q 'public: true, // If accessible' entities/tasks/tasks.config.ts
+          grep -q 'hasArchivePage: true' entities/tasks/tasks.config.ts
 
       # --locales en,es must give what choosing both in the prompts gives: the es catalogs next to the en ones, both
       # in supportedLocales, en the default. The build below then runs with the two languages.
@@ -135,6 +147,27 @@ jobs:
         with:
           pages: ${{ matrix.page }}
           probes: ${{ matrix.theme == 'starter' }}
+          # one public row for the archive to list: anonymous reads see only published rows, which the starter's tasks do not allow (status check), so the fixture lifts it; foreign keys are off for the session
+          after-migrate: ${{ matrix.publicArchive && 'PGPASSWORD=postgres psql -h localhost -U dbuser -d app -v ON_ERROR_STOP=1 -c "SET session_replication_role = replica; ALTER TABLE tasks DROP CONSTRAINT tasks_status_check; INSERT INTO tasks (\"userId\", \"teamId\", title, status) VALUES (''u'', ''t'', ''CI task'', ''published'')"' || '' }}
+
+      - name: Check /blog is prerendered
+        if: matrix.blogPrerendered
+        run: grep -E '^[├└┌] ○ /blog( |$)' "$RUNNER_TEMP/build.log"
+
+      # The archive is a page of its own at /tasks (prerendered, not rendered on each request) and nothing is served below it
+      - name: Check the archive with no base path
+        if: matrix.publicArchive
+        run: |
+          grep -E '^[├└┌] [○◐] /tasks( |$)' "$RUNNER_TEMP/build.log"
+          test ! -e "$PROJECT/app/src/app/(public)/tasks/[[...rest]]"
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:3100/tasks/anything)" = 404
+          # the row is listed, and no link of the page answers 404 (tasks has no item page, so its card is not a link)
+          curl -s -o "$PROJECT/tasks.html" localhost:3100/tasks
+          grep -q 'CI task' "$PROJECT/tasks.html"
+          for href in $(grep -o 'href="/tasks/[^"]*"' "$PROJECT/tasks.html" | cut -d'"' -f2 | sort -u); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "localhost:3100$href"); echo "$href -> $code"
+            [ "$code" != 404 ] || { echo "::error::$href is linked and answers 404"; exit 1; }
+          done
 
       - name: Check per-route client JavaScript against the budget
         if: matrix.theme == 'starter' && matrix.node == env.NODE_OLDEST
@@ -219,7 +252,6 @@ jobs:
         uses: ./.github/actions/create-project
         with:
           theme: starter
-          preset: saas
 
       # Only example.com may register: the check asks for a code at another domain and expects a 403 and no mail
       - name: Allow only example.com to register (domain-open)
@@ -277,7 +309,6 @@ jobs:
         uses: ./.github/actions/create-project
         with:
           theme: starter
-          preset: saas
           pnpm: ${{ matrix.pnpm }}
 
       - name: Check the project used pnpm ${{ matrix.pnpm }}
@@ -321,7 +352,6 @@ jobs:
         uses: ./.github/actions/create-project
         with:
           theme: starter
-          preset: saas
 
       - name: Migrate, build and serve the project with cacheComponents off
         uses: ./.github/actions/build-project
@@ -410,7 +440,6 @@ jobs:
         uses: ./.github/actions/create-project
         with:
           theme: starter
-          preset: saas
 
       - name: Check the plugin matrix
         run: node scripts/plugins/verify-plugin-matrix.mjs --app "$PROJECT/app" --packages "$PROJECT/.packages" --logs "$RUNNER_TEMP/plugin-matrix-logs" --serve
@@ -421,7 +450,7 @@ jobs:
       - name: Create a second project for the first-party plugins
         run: |
           rm -rf "$PROJECT/app"
-          node "$GITHUB_WORKSPACE/packages/create-nextspark-app/dist/index.js" app --preset saas --theme starter --type web --name app --slug app --description "Template build" -y < /dev/null
+          node "$GITHUB_WORKSPACE/packages/create-nextspark-app/dist/index.js" app --theme starter --type web --name app --slug app --description "Template build" -y < /dev/null
         working-directory: ${{ runner.temp }}/project
         env:
           CYPRESS_INSTALL_BINARY: '0'
@@ -440,22 +469,34 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The migrations of every template against the PostgreSQL versions beyond the one the builds use (15).
+  # The migrations of every template against the PostgreSQL versions beyond the one the builds use (15), and, on the
+  # newest one, the answers of the wizard that change what the project migrates: single-user, a paid model, and a
+  # project without the pages entity (#706).
   migrate:
-    name: migrate (${{ matrix.theme }}, postgres ${{ matrix.postgres }})
+    name: migrate (${{ matrix.scenario }}, postgres ${{ matrix.postgres }})
     needs: pack
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        theme: [starter, blog, crm, productivity]
+        scenario: [starter, blog, crm, productivity, starter-single-user, starter-paid, starter-without-pages]
         postgres: ['16', '17', '18']
+        exclude:
+          - { scenario: starter-single-user, postgres: '16' }
+          - { scenario: starter-single-user, postgres: '17' }
+          - { scenario: starter-paid, postgres: '16' }
+          - { scenario: starter-paid, postgres: '17' }
+          - { scenario: starter-without-pages, postgres: '16' }
+          - { scenario: starter-without-pages, postgres: '17' }
         include:
-          - { theme: starter, preset: saas }
-          - { theme: blog, preset: blog }
-          - { theme: crm, preset: crm }
-          - { theme: productivity, preset: saas }
+          - { scenario: starter, theme: starter }
+          - { scenario: blog, theme: blog, teams: single-user }
+          - { scenario: crm, theme: crm, teams: single-tenant, billing: paid }
+          - { scenario: productivity, theme: productivity }
+          - { scenario: starter-single-user, theme: starter, teams: single-user }
+          - { scenario: starter-paid, theme: starter, billing: paid }
+          - { scenario: starter-without-pages, theme: starter, without-pages: true }
     services:
       postgres:
         image: postgres:${{ matrix.postgres }}
@@ -483,7 +524,13 @@ jobs:
         uses: ./.github/actions/create-project
         with:
           theme: ${{ matrix.theme }}
-          preset: ${{ matrix.preset }}
+          teams: ${{ matrix.teams }}
+          billing: ${{ matrix.billing }}
+
+      # Posts without pages: the posts migrations must not need the pages table
+      - name: Remove the pages entity
+        if: matrix.without-pages
+        run: rm -rf "$PROJECT/app/entities/pages"
 
       - name: Migrate the project
         uses: ./.github/actions/build-project

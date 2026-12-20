@@ -9,6 +9,14 @@ import { withBasePath, withBasePathIfInApp } from '../base-path'
 import { resolveAppUrl } from '../utils/base-url'
 import { BUILDER_SOURCE_HEADER, TEAM_ID_HEADER } from './client-headers'
 
+/**
+ * Entity mutations that succeeded in this tab (create, update, delete, bulk operation, and any other write through
+ * `fetchWithTeam`). A dashboard list keeps its rows in state and loads them once, and Cache Components keeps the list
+ * the user left in a hidden `<Activity>`: coming back shows the same state. The list compares this count with the one
+ * it loaded at (its effects run again when it is shown) and loads only if an entity changed meanwhile.
+ */
+export let entityMutations = 0
+
 export interface EntityData {
   id?: string
   [key: string]: unknown
@@ -20,6 +28,9 @@ export interface EntityListParams {
   userId?: string
   filters?: Record<string, string>
   includeMeta?: boolean
+  /** A field of the entity (or a base column) to order by; the list API validates it */
+  sortBy?: string
+  sortOrder?: 'asc' | 'desc'
 }
 
 export interface EntityListResponse {
@@ -107,6 +118,12 @@ function buildHeaders(additionalHeaders: Record<string, string> = {}): Record<st
 }
 
 /**
+ * The error of a failed entity request (#722). Built in a module of its own, loaded when a request fails: the texts and
+ * codes are not part of the JavaScript of every dashboard page.
+ */
+const failed = (...args: Parameters<typeof import('./entity-error').entityError>) => import('./entity-error').then(({ entityError }) => entityError(...args))
+
+/**
  * Generic entity API client
  */
 export class EntityApiClient {
@@ -167,7 +184,11 @@ export class EntityApiClient {
     if (params.limit) url.searchParams.set('limit', params.limit.toString())
     if (params.userId) url.searchParams.set('userId', params.userId)
     if (params.includeMeta) url.searchParams.set('includeMeta', 'true')
-    
+    if (params.sortBy) {
+      url.searchParams.set('sortBy', params.sortBy)
+      url.searchParams.set('sortOrder', params.sortOrder ?? 'asc')
+    }
+
     // Add filters
     if (params.filters) {
       Object.entries(params.filters).forEach(([key, value]) => {
@@ -184,16 +205,7 @@ export class EntityApiClient {
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
 
-      // Create user-friendly error messages
-      let userMessage = `Failed to load ${entityType}`
-
-      if (response.status === 401) {
-        userMessage = 'You do not have permission to access this data. Please sign in again.'
-      } else if (response.status === 403) {
-        userMessage = 'You do not have the necessary permissions to perform this action.'
-      } else if (response.status === 404) {
-        userMessage = 'The requested data was not found.'
-      } else if (response.status === 400 && errorData.code === 'TEAM_CONTEXT_REQUIRED') {
+      if (response.status === 400 && errorData.code === 'TEAM_CONTEXT_REQUIRED') {
         // Team context not yet loaded - this is expected during initial load
         // Return empty response to allow UI to show loading state
         console.warn('[EntityApiClient] Team context not ready yet, returning empty list')
@@ -210,13 +222,9 @@ export class EntityApiClient {
             hasPrevPage: false
           }
         } as EntityListResponse
-      } else if (response.status >= 500) {
-        userMessage = 'Internal server error. Please try again later.'
-      } else if (errorData.message && !errorData.message.includes('API key')) {
-        userMessage = errorData.message
       }
 
-      throw new Error(userMessage)
+      throw await failed(response, errorData, entityType, 'list')
     }
 
     return response.json()
@@ -241,23 +249,7 @@ export class EntityApiClient {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
-      
-      // Create user-friendly error messages
-      let userMessage = `Failed to load ${entityType}`
-
-      if (response.status === 401) {
-        userMessage = 'You do not have permission to access this data. Please sign in again.'
-      } else if (response.status === 403) {
-        userMessage = 'You do not have the necessary permissions to perform this action.'
-      } else if (response.status === 404) {
-        userMessage = 'The requested item was not found.'
-      } else if (response.status >= 500) {
-        userMessage = 'Internal server error. Please try again later.'
-      } else if (errorData.message && !errorData.message.includes('API key')) {
-        userMessage = errorData.message
-      }
-
-      throw new Error(userMessage)
+      throw await failed(response, errorData, entityType, 'get')
     }
 
     const result = await response.json()
@@ -278,25 +270,10 @@ export class EntityApiClient {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
-      
-      // Create user-friendly error messages
-      let userMessage = `Failed to create ${entityType}`
-
-      if (response.status === 401) {
-        userMessage = 'You do not have permission to create this item. Please sign in again.'
-      } else if (response.status === 403) {
-        userMessage = 'You do not have the necessary permissions to create this item.'
-      } else if (response.status === 400) {
-        userMessage = 'The provided data is not valid. Please review the form.'
-      } else if (response.status >= 500) {
-        userMessage = 'Internal server error. Please try again later.'
-      } else if (errorData.message && !errorData.message.includes('API key')) {
-        userMessage = errorData.message
-      }
-
-      throw new Error(userMessage)
+      throw await failed(response, errorData, entityType, 'create')
     }
 
+    entityMutations++
     const result = await response.json()
     return result.data
   }
@@ -315,27 +292,10 @@ export class EntityApiClient {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
-      
-      // Create user-friendly error messages
-      let userMessage = `Failed to update ${entityType}`
-
-      if (response.status === 401) {
-        userMessage = 'You do not have permission to update this item. Please sign in again.'
-      } else if (response.status === 403) {
-        userMessage = 'You do not have the necessary permissions to update this item.'
-      } else if (response.status === 404) {
-        userMessage = 'The item you are trying to update was not found.'
-      } else if (response.status === 400) {
-        userMessage = 'The provided data is not valid. Please review the form.'
-      } else if (response.status >= 500) {
-        userMessage = 'Internal server error. Please try again later.'
-      } else if (errorData.message && !errorData.message.includes('API key')) {
-        userMessage = errorData.message
-      }
-
-      throw new Error(userMessage)
+      throw await failed(response, errorData, entityType, 'update')
     }
 
+    entityMutations++
     const result = await response.json()
     return result.data
   }
@@ -353,25 +313,10 @@ export class EntityApiClient {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
-      
-      // Create user-friendly error messages
-      let userMessage = `Failed to delete ${entityType}`
-
-      if (response.status === 401) {
-        userMessage = 'You do not have permission to delete this item. Please sign in again.'
-      } else if (response.status === 403) {
-        userMessage = 'You do not have the necessary permissions to delete this item.'
-      } else if (response.status === 404) {
-        userMessage = 'The item you are trying to delete was not found.'
-      } else if (response.status >= 500) {
-        userMessage = 'Internal server error. Please try again later.'
-      } else if (errorData.message && !errorData.message.includes('API key')) {
-        userMessage = errorData.message
-      }
-
-      throw new Error(userMessage)
+      throw await failed(response, errorData, entityType, 'delete')
     }
 
+    entityMutations++
     const result = await response.json()
     return result.data
   }
@@ -549,6 +494,7 @@ export class EntityApiClient {
       throw new Error(errorData.message || `Error executing operation ${operationId}`)
     }
 
+    entityMutations++
     const result = await response.json()
     return result.data
   }
@@ -706,9 +652,12 @@ export async function fetchWithTeam(
     headers.set(TEAM_ID_HEADER, activeTeamId)
   }
 
-  return fetch(withBasePathIfInApp(url), {
+  const response = await fetch(withBasePathIfInApp(url), {
     ...options,
     headers,
     credentials: 'include',
   })
+  // The transport of the typed entity clients' child rows and of useEntityMutations: a write that succeeded counts too
+  if (response.ok && options.method && options.method !== 'GET') entityMutations++
+  return response
 }

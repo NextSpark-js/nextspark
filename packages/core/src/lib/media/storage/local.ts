@@ -37,10 +37,13 @@ export class LocalStorageDriver implements StorageDriver {
     return this.urlPrefix + name
   }
 
+  ownsUrl(url: string): boolean {
+    return url.startsWith(this.urlPrefix) && this.accepts(url.slice(this.urlPrefix.length))
+  }
+
   async delete(url: string): Promise<void> {
-    if (!url.startsWith(this.urlPrefix)) return
+    if (!this.ownsUrl(url)) return
     const name = url.slice(this.urlPrefix.length)
-    if (!this.accepts(name)) return
     await unlink(join(this.root, name)).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'ENOENT') throw error
     })

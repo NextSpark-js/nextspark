@@ -81,7 +81,8 @@ export class TeamsAPI {
 
     if (!response.ok) {
       const error = await response.json()
-      throw new Error(error.error || 'Failed to create team')
+      // `code` lets the caller say it in the language of the interface
+      throw Object.assign(new Error(error.error || 'Failed to create team'), { code: error.code as string | undefined })
     }
 
     const result = await response.json()

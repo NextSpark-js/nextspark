@@ -224,6 +224,21 @@ describe('DevTools Selectors Validation', { tags: ['@ui-selectors', '@devtools']
       cy.url().should('include', '/devtools/tests')
     })
 
+    // The files sit inside nested folders (a project's tests are grouped by area): open every folder, once each, then pick a file
+    const expandFolders = (opened = new Set<string>()) => {
+      cy.get(dev.selectors.testsTree).then(($tree) => {
+        const next = $tree.find('[data-cy*="folder"]').toArray().find((element) => !opened.has(element.getAttribute('data-cy') ?? ''))
+        if (!next) return
+        opened.add(next.getAttribute('data-cy') ?? '')
+        cy.wrap(next).click()
+        expandFolders(opened)
+      })
+    }
+    const selectFirstFile = () => {
+      expandFolders()
+      cy.get(dev.selectors.testsTree).find('[data-cy*="file"]').first().click()
+    }
+
     it('should find dashboard container (no file selected)', () => {
       cy.get(dev.selectors.testsDashboard).should('exist')
     })
@@ -253,19 +268,14 @@ describe('DevTools Selectors Validation', { tags: ['@ui-selectors', '@devtools']
     })
 
     it('should find dashboard button when file selected', () => {
-      // First expand a folder to reveal files
-      cy.get(dev.selectors.testsTree).find('[data-cy*="folder"]').first().click()
-      // Then select a file
-      cy.get(dev.selectors.testsTree).find('[data-cy*="file"]').first().click()
+      selectFirstFile()
       cy.get(dev.selectors.testsDashboardButton).should('exist')
     })
 
     it('should return to dashboard when button clicked', () => {
-      // Expand folder and select a file
-      cy.get(dev.selectors.testsTree).find('[data-cy*="folder"]').first().click()
-      cy.get(dev.selectors.testsTree).find('[data-cy*="file"]').first().click()
+      selectFirstFile()
       // Click dashboard button
-      cy.get(dev.selectors.testsDashboardButton).click()
+      cy.get(dev.selectors.testsDashboardButton).filter(':visible').first().click()
       // Dashboard should be visible again
       cy.get(dev.selectors.testsDashboard).should('exist')
     })

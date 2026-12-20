@@ -31,8 +31,11 @@ export interface ThemeConfig {
   dependencies?: string[]
   plugins?: string[]
   styles?: {
+    /** Any value marks the theme as styled: the browser then applies `config.colors`, `fonts`, `spacing` and `shadows`. The stylesheet is always `styles/globals.css`, imported by the root layout. */
     globals?: string
+    /** @deprecated No effect: no file is loaded from this key. `@import` the file from `styles/globals.css`. */
     components?: string
+    /** @deprecated No effect: declare custom properties in `styles/globals.css`. */
     variables?: Record<string, string>
   }
   colors?: ThemeColors

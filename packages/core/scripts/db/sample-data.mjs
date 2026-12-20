@@ -1,12 +1,16 @@
 // Which migrations are sample data, and whether a db:migrate run applies them.
 //
 // Sample data is applied only when the run asks for it -- `--sample-data`
-// (what `nextspark db:seed` passes) or NEXTSPARK_SEED_SAMPLE_DATA=1, in the
+// (what `nextspark db:seed` passes to the runner; `nextspark db:migrate` has no
+// such option) or NEXTSPARK_SEED_SAMPLE_DATA=1, in the
 // environment or the project .env -- and never when NODE_ENV is production in
 // either (a demo reset is the one exception, see sampleDataPolicy): its accounts
 // have a documented development password. A sample-data
 // file that is not applied is not recorded either, so a later run that asks
 // for it still applies it.
+
+import fs from 'fs';
+import path from 'path';
 
 export const SAMPLE_DATA_FLAG = '--sample-data';
 export const SAMPLE_DATA_VARIABLE = 'NEXTSPARK_SEED_SAMPLE_DATA';
@@ -47,5 +51,18 @@ export function sampleDataPolicy({ argv = [], env = {}, fileEnv = {} }) {
   if (requested) {
     return { apply: true, notice: 'Sample data is applied (development). Its accounts share a documented password: use this only on a local database, and never use a database seeded this way in production (its sample accounts are kept, and later migrations do not disable them).' };
   }
-  return { apply: false, notice: `Sample data is not applied. For a local development database, run \`pnpm db:seed\` (or pass ${SAMPLE_DATA_FLAG}, or set ${SAMPLE_DATA_VARIABLE}=1).` };
+  return { apply: false, notice: `Sample data is not applied. For a local development database, run \`pnpm db:seed\` (or set ${SAMPLE_DATA_VARIABLE}=1).` };
+}
+
+/**
+ * The language the sample users take: the project's `i18n.defaultLocale` (config/app.config.ts), 'en' when the
+ * file or the value is missing. The runner hands it to the sample-data migrations as `nextspark.default_locale`.
+ */
+export function sampleDataLocale(projectRoot) {
+  try {
+    const content = fs.readFileSync(path.join(projectRoot, 'config', 'app.config.ts'), 'utf8');
+    return content.match(/defaultLocale\s*:\s*['"]([a-zA-Z]{2,3}(?:-[a-zA-Z0-9]+)*)['"]/)?.[1] ?? 'en';
+  } catch {
+    return 'en';
+  }
 }

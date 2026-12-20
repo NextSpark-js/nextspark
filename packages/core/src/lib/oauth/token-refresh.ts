@@ -16,6 +16,7 @@
 import { createPool } from '../db-pool';
 import { parseSSLConfig } from '../db';
 import { TokenEncryption } from './encryption';
+import { debugLog } from '../utils/debug-log';
 import {
   OAuthProvider,
   OAuthTokens,
@@ -51,12 +52,9 @@ const REFRESH_CONFIG = {
  * Note: In production, this would use the same pool as Better Auth
  */
 const databaseUrl = process.env.DATABASE_URL!;
-const connectionString = databaseUrl.includes('?')
-  ? `${databaseUrl}&pgbouncer=true`
-  : `${databaseUrl}?pgbouncer=true`;
 
 const pool = createPool('oauth-token-refresh', {
-  connectionString,
+  connectionString: databaseUrl,
   ssl: parseSSLConfig(databaseUrl),
 });
 
@@ -199,7 +197,7 @@ export class TokenRefreshService {
 
       // Check if refresh is needed
       if (!this.needsRefresh(account.accessTokenExpiresAt)) {
-        console.log(`Token for account ${accountId} does not need refresh`);
+        debugLog(`Token for account ${accountId} does not need refresh`);
         return true;
       }
 
@@ -272,7 +270,7 @@ export class TokenRefreshService {
         ]
       );
 
-      console.log(`Successfully refreshed tokens for account ${accountId}`);
+      debugLog(`Successfully refreshed tokens for account ${accountId}`);
       return true;
     } catch (error) {
       console.error(`Error refreshing tokens for account ${accountId}:`, error);
@@ -355,7 +353,7 @@ export class TokenRefreshService {
         await new Promise((resolve) => setTimeout(resolve, REFRESH_CONFIG.retryDelayMs));
       }
 
-      console.log(`Refreshed ${refreshedCount} accounts out of ${accountsResult.rows.length}`);
+      debugLog(`Refreshed ${refreshedCount} accounts out of ${accountsResult.rows.length}`);
       return refreshedCount;
     } finally {
       client.release();

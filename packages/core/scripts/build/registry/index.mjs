@@ -57,19 +57,3 @@ export {
 
 // Validation
 export { validateEntityConfigurations } from './validation/entity-validator.mjs'
-
-/**
- * Build all registries
- *
- * Main build function that orchestrates the entire process:
- * 1. Discover content
- * 2. Validate configurations
- * 3. Generate registry files
- * 4. Run post-build tasks
- *
- * @returns {Promise<void>}
- */
-export async function buildRegistries() {
-  // TODO: Migrate from registry.mjs lines 4224-4353 (buildRegistries)
-  throw new Error('buildRegistries() not yet migrated - use registry.mjs directly')
-}

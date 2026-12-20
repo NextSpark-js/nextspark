@@ -46,7 +46,7 @@ describe('Block CRUD - Admin UI', {
         title: `Block CRUD Test ${timestamp}`,
         slug: `block-crud-test-${timestamp}`,
         locale: 'en',
-        published: false,
+        status: 'draft',
         blocks: []
       }
     }).then((response) => {

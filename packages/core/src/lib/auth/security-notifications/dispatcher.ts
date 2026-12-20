@@ -107,8 +107,29 @@ async function queueNotification(
 }
 
 /**
+ * Has the user kept the new-device alert on? It is the "login alerts" switch of Security settings
+ * (`users_metas`, `securityPreferences.loginAlertsEnabled`): off only when it was saved as `false`, so a user who never
+ * saved it, or whose meta cannot be read, still gets the alert. Only this event has a switch: password-changed and
+ * email-changed alerts are always sent (#711).
+ */
+async function loginAlertsEnabled(userId: string): Promise<boolean> {
+  try {
+    const rows = await queryWithRLS<{ enabled: string | null }>(
+      `SELECT "metaValue"->>'loginAlertsEnabled' AS enabled FROM "users_metas"
+        WHERE "userId" = $1 AND "metaKey" = 'securityPreferences'
+        LIMIT 1`,
+      [userId],
+      null,
+    )
+    return rows[0]?.enabled !== 'false'
+  } catch {
+    return true
+  }
+}
+
+/**
  * New-device login: record the login, decide if the fingerprint is new, and
- * (only if new) queue the alert.
+ * (only if new, and the user has not turned the alert off) queue the alert.
  */
 async function handleNewDeviceLogin(
   req: NextRequest,
@@ -151,6 +172,7 @@ async function handleNewDeviceLogin(
   )
 
   if (!isNew) return // known device → logged, no email
+  if (!(await loginAlertsEnabled(user.id))) return // the user turned the alert off → logged, no email
 
   await queueNotification(user.id, {
     type: 'newDeviceLogin',

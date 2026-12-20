@@ -67,7 +67,6 @@ Scenario: Dashboard topnav has all action buttons
 Given I am logged in as a valid user
 And I navigate to the dashboard
 Then I should find the sidebar toggle button
-And I should find the notifications trigger
 And I should find the help button
 And I should find the theme toggle button
 ```
@@ -78,7 +77,6 @@ Scenario: Topnav del dashboard tiene todos los botones de accion
 Given estoy logueado como usuario valido
 And navego al dashboard
 Then deberia encontrar el boton de toggle del sidebar
-And deberia encontrar el trigger de notificaciones
 And deberia encontrar el boton de ayuda
 And deberia encontrar el boton de cambio de tema
 ```
@@ -87,7 +85,6 @@ And deberia encontrar el boton de cambio de tema
 | Selector Path | POM Accessor | data-cy Value | Status |
 |---------------|--------------|---------------|--------|
 | dashboard.topnav.sidebarToggle | dashboard.selectors.topnavSidebarToggle | topnav-sidebar-toggle | Implemented |
-| dashboard.topnav.notificationsTrigger | dashboard.selectors.topnavNotificationsTrigger | topnav-notifications | Implemented |
 | dashboard.topnav.help | dashboard.selectors.topnavHelp | topnav-help | Implemented |
 | dashboard.topnav.themeToggle | dashboard.selectors.topnavThemeToggle | topnav-theme-toggle | Implemented |
 
@@ -315,7 +312,7 @@ And deberia encontrar links del menu de configuracion (ej. patrones)
 | Component | File | Selectors |
 |-----------|------|-----------|
 | Topnav | `packages/core/src/components/dashboard/Topnav.tsx` | topnav-header, topnav-actions, topnav-search-section |
-| TopnavActions | `packages/core/src/components/dashboard/TopnavActions.tsx` | topnav-sidebar-toggle, topnav-notifications, topnav-help, topnav-theme-toggle |
+| TopnavActions | `packages/core/src/components/dashboard/TopnavActions.tsx` | topnav-sidebar-toggle, topnav-help, topnav-theme-toggle |
 | TopnavUserMenu | `packages/core/src/components/dashboard/TopnavUserMenu.tsx` | topnav-user-menu-trigger, topnav-user-menu, topnav-menu-item-*, topnav-menu-action-* |
 | TopnavQuickCreate | `packages/core/src/components/dashboard/TopnavQuickCreate.tsx` | topnav-quick-create-trigger, topnav-quick-create-content, topnav-quick-create-* |
 

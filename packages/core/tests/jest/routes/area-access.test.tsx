@@ -31,6 +31,7 @@ jest.mock('@nextsparkjs/core/providers/DashboardProviders', () => ({ DashboardPr
 // a client component with hooks; the areas mount it (#495, #510)
 jest.mock('@nextsparkjs/core/providers/theme-area', () => ({ ThemeArea: ({ children }: { children: React.ReactNode }) => children }))
 jest.mock('@nextsparkjs/core/components/superadmin/layouts/SuperadminSidebar', () => ({ SuperadminSidebar: () => null }))
+jest.mock('@nextsparkjs/core/components/superadmin/layouts/SuperadminMobileHeader', () => ({ SuperadminMobileHeader: () => null }))
 jest.mock('@nextsparkjs/core/components/devtools/DevtoolsSidebar', () => ({ DevtoolsSidebar: () => null }))
 jest.mock('@nextsparkjs/core/components/devtools/DevtoolsMobileHeader', () => ({ DevtoolsMobileHeader: () => null }))
 jest.mock('@nextsparkjs/core/lib/plugins/nav-items', () => ({ getAllPluginNavItems: () => [] }))

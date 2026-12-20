@@ -26,11 +26,12 @@ import { registryBuildCommand, registryWatchCommand } from './commands/registry.
 import { initCommand } from './commands/init.js';
 import { PROJECT_TEMPLATE_OPTIONS } from './wizard/generators/theme-plugins-installer.js';
 import { AVAILABLE_LOCALES } from './wizard/types.js';
+import { TEAM_MODES, BILLING_MODELS, PROJECT_TYPES } from './wizard/defaults.js';
 import { addPluginCommand } from './commands/add-plugin.js';
 import { addThemeCommand } from './commands/add-theme.js';
 import { addMobileCommand } from './commands/add-mobile.js';
 import { doctorCommand } from './commands/doctor.js';
-import { dbMigrateCommand, dbSeedCommand, dbDemoResetCommand, mcpRevokeScopeCommand, type DbRunOptions } from './commands/db.js';
+import { dbMigrateCommand, dbSeedCommand, dbDemoResetCommand, mcpRevokeScopeCommand, authOtpCommand, type DbRunOptions } from './commands/db.js';
 import { setupAICommand } from './commands/setup-ai.js';
 import { syncAICommand } from './commands/sync-ai.js';
 import { skillsGetCommand, skillsListCommand } from './commands/skills.js';
@@ -141,23 +142,23 @@ program
   .action(registryWatchCommand);
 
 // Init command
-const LOCALES_HELP = `Languages of the project, comma-separated (${Object.keys(AVAILABLE_LOCALES).join(', ')}); applies to --yes and --preset runs, the prompts ask otherwise (default: en)`;
+const LOCALES_HELP = `Languages of the project, comma-separated (${Object.keys(AVAILABLE_LOCALES).join(', ')}); asked in the prompts when absent (default with --yes: en)`;
 program
   .command('init')
   .description('Initialize NextSpark project')
   .option('-f, --force', 'Overwrite existing configuration')
-  .option('--wizard', 'Run full project wizard')
-  .option('--quick', 'Quick wizard mode (essential steps only)')
-  .option('--expert', 'Expert wizard mode (all options)')
-  .option('--preset <name>', 'Use preset configuration (saas, blog, crm); a preset sets configuration only, the template comes from --theme')
-  .option('--theme <name>', `Pre-select project template (${PROJECT_TEMPLATE_OPTIONS.join(', ')}); blog, crm and productivity are experimental`)
-  .option('--plugins <list>', 'Pre-select plugins (starter, ai, langchain, social-media-publisher; comma-separated; all but starter are experimental)')
-  .option('-y, --yes', 'Skip confirmations')
+  .option('--wizard', 'Run the project wizard in an existing project')
+  .option('--teams <mode>', `Team mode (${TEAM_MODES.join(', ')}); asked in the prompts when absent; the default is the template's own: blog single-user, crm single-tenant, else multi-tenant`)
+  .option('--billing <model>', `Billing model (${BILLING_MODELS.join(', ')}); anything but free turns the billing routes on and is experimental; asked in the prompts when absent (default with --yes: free)`)
+  .addOption(new Option('--preset <name>').hideHelp())
+  .option('--theme <name>', `Project template (${PROJECT_TEMPLATE_OPTIONS.join(', ')}; default: starter); blog, crm and productivity are experimental and not offered in the prompts`)
+  .option('--plugins <list>', 'Experimental: install first-party plugins (ai, langchain, social-media-publisher; comma-separated); not offered in the prompts')
+  .option('-y, --yes', 'Take the default of every question without a flag, and skip the confirmation: nothing is asked')
   .option('--registries-only', 'Only create registries (no wizard)')
   .option('--name <name>', 'Project name (non-interactive mode)')
   .option('--slug <slug>', 'Project slug (non-interactive mode)')
   .option('--description <desc>', 'Project description (non-interactive mode)')
-  .option('--type <type>', 'Project type: web or web-mobile (non-interactive mode)')
+  .option('--type <type>', `Project type (${PROJECT_TYPES.join(', ')}; default: web)`)
   .option('--locales <list>', LOCALES_HELP)
   .option('--default-locale <locale>', 'Default language, one of --locales (default: en when selected, else the first)')
   .action(initCommand);
@@ -263,6 +264,12 @@ program
   .option('--no-env-file', 'Ignore the project .env; use only the exported environment')
   .action((scope: string, opts: { yes?: boolean; envFile: boolean }) => mcpRevokeScopeCommand(scope, { yes: opts.yes, envFile: opts.envFile }));
 
+program
+  .command('auth:otp <email>')
+  .description('Print the current email code of an address, for testing (reads the database, decrypts with the project secret)')
+  .option('--no-env-file', 'Ignore the project .env; use only the exported environment')
+  .action((email: string, opts: { envFile: boolean }) => authOtpCommand(email, { envFile: opts.envFile }));
+
 // Optional pg-boss worker (a second process; off unless jobs.enabled)
 program
   .command('worker')
@@ -272,15 +279,15 @@ program
 // Setup AI workflow
 program
   .command('setup:ai')
-  .description('Setup AI workflow for your editor (Claude Code, Cursor, Antigravity) (experimental)')
-  .option('-e, --editor <editor>', 'Editor to setup (claude, cursor, antigravity, all)', 'claude')
+  .description('Setup AI workflow for Claude Code (experimental; Cursor and Antigravity are not supported yet)')
+  .option('-e, --editor <editor>', 'Editor to setup (claude; all is an alias of claude)', 'claude')
   .action(setupAICommand);
 
 // Sync AI workflow
 program
   .command('sync:ai')
   .description('Sync AI workflow files from @nextsparkjs/ai-workflow (experimental)')
-  .option('-e, --editor <editor>', 'Editor to sync (claude, cursor, antigravity, all)', 'claude')
+  .option('-e, --editor <editor>', 'Editor to sync (claude; all is an alias of claude)', 'claude')
   .option('-f, --force', 'Skip confirmation prompt')
   .action(syncAICommand);
 

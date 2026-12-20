@@ -17,6 +17,7 @@
 
 'use client'
 
+import { hasPublicItemPage } from '../../lib/entities/public-item-page'
 import { useLocale, useTranslations } from 'next-intl'
 import { entityNameInText } from '../../lib/entities/entity-text'
 import { useState, useCallback, useMemo, useRef } from 'react'
@@ -74,7 +75,7 @@ import {
   ExternalLink,
   Loader2,
 } from 'lucide-react'
-import { SkeletonEntityList } from '../ui/skeleton-list'
+import { SkeletonEntityList, SkeletonTable } from '../ui/skeleton-list'
 import { EntityFieldRenderer } from './EntityFieldRenderer'
 import { sel } from '../../lib/test'
 import { usePermission } from '../../lib/permissions/hooks'
@@ -205,12 +206,12 @@ export function EntityTable<T extends { id: string } = { id: string }>({
   const getPublicUrlForItem = useCallback((item: T): string | null => {
     // Use custom getPublicUrl if provided, otherwise auto-detect
     if (getPublicUrl) return getPublicUrl(item)
-    if (!publicBasePath) return null
+    if (!publicBasePath || !hasPublicItemPage(entityConfig)) return null
     const itemSlug = (item as Record<string, unknown>).slug as string
     if (!itemSlug) return null
     // Handle root basePath (/) vs subpath (/blog)
     return publicBasePath === '/' ? `/${itemSlug}` : `${publicBasePath}/${itemSlug}`
-  }, [getPublicUrl, publicBasePath])
+  }, [getPublicUrl, publicBasePath, entityConfig])
 
   // Check if item is published (for public view visibility)
   const isPublished = useCallback((item: T): boolean => {
@@ -522,7 +523,9 @@ export function EntityTable<T extends { id: string } = { id: string }>({
 
   // Loading state
   if (loading) {
-    return <SkeletonEntityList rowCount={pageSize} columnCount={columns.length} />
+    // A list that draws its own header (showHeader={false}) reserves only the table's place, not a second header
+    const Skeleton = showHeader ? SkeletonEntityList : SkeletonTable
+    return <Skeleton rowCount={pageSize} columnCount={columns.length} />
   }
 
   // Check if we have actions column
@@ -645,6 +648,7 @@ export function EntityTable<T extends { id: string } = { id: string }>({
                         key={column.key}
                         className={cn('min-w-[100px]', column.headerClassName)}
                         style={column.width ? { width: column.width } : undefined}
+                        aria-sort={currentSort?.field === column.key ? (currentSort.direction === 'asc' ? 'ascending' : 'descending') : undefined}
                       >
                         {column.sortable && onSort ? (
                           <Button
@@ -659,6 +663,7 @@ export function EntityTable<T extends { id: string } = { id: string }>({
                             className="-ml-3 h-8 font-medium"
                           >
                             {column.header}
+                            {currentSort?.field === column.key && (currentSort.direction === 'asc' ? ' ↑' : ' ↓')}
                           </Button>
                         ) : (
                           <span className="font-medium">{column.header}</span>

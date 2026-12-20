@@ -166,6 +166,7 @@ test('composed-facade accepts exactly the compositions of core wrappers over imp
     `import { taskEntityConfig } from '@/entities/tasks/tasks.config'\n${imp('createEntityDetailRoute', 'entity-detail-route')}export default createEntityDetailRoute(taskEntityConfig, ['comments', 'notes'])`,
     `import Template from '@/t'\n${imp('withRootLayout', 'root-layout')}${imp('withPublicMessages', 'public-layout')}export default withRootLayout(withPublicMessages(Template))`,
     `import { stripeWebhookExtensions } from '@/lib/billing/stripe-webhook-extensions'\n${imp('createStripeWebhookRoute', 'billing-webhooks')}export const POST = createStripeWebhookRoute(stripeWebhookExtensions)`,
+    `import { c } from '@/c'\n${imp('createPublicArchiveRoute', 'public-archive-route.cc')}export default createPublicArchiveRoute(c, true)\nexport const instant = false`,
     `import { c } from '@/c'\n${imp('createPublicItemMetadata', 'public-item-route')}export const generateMetadata = createPublicItemMetadata(c)\nexport const revalidate = 3600`,
     `${imp('createSitemapRoute', 'sitemap-route')}export default createSitemapRoute({"staticPaths":["/support"],"urls":[],"exclude":["/legal/*"]})`,
     `${imp('createRobotsRoute', 'robots-route')}export default createRobotsRoute({"sitemap":false})`,

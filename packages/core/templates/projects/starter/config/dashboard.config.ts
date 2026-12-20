@@ -20,13 +20,6 @@ export const DASHBOARD_CONFIG = {
     },
 
     /**
-     * Notifications
-     */
-    notifications: {
-      enabled: true,
-    },
-
-    /**
      * Theme mode toggle (light/dark)
      */
     themeToggle: {
@@ -68,9 +61,9 @@ export const DASHBOARD_CONFIG = {
     },
 
     /**
-     * Admin access button (Super Admin area)
+     * Superadmin access button (Super Admin area)
      */
-    adminAccess: {
+    superadminAccess: {
       enabled: true,
       showToDevelopers: true,
     },
@@ -365,16 +358,6 @@ export const DASHBOARD_CONFIG = {
   // ACCESSIBILITY
   // =============================================================================
   accessibility: {
-    keyboard: {
-      enabled: true,
-      showShortcuts: true,
-      customShortcuts: {
-        'Ctrl+K': 'openSearch',
-        'Ctrl+Shift+N': 'quickCreate',
-        'Ctrl+B': 'toggleSidebar',
-        Esc: 'closeModals',
-      },
-    },
     screenReader: {
       announceNavigation: true,
       announceActions: true,

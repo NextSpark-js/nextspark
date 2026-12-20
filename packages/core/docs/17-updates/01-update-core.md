@@ -24,6 +24,10 @@ pnpm update-core --help                     # Help
 
 `update-core` is a command of `@nextsparkjs/core` itself, so `pnpm update-core` works in any project that installs a release of core that ships it, whether or not its `package.json` has an `update-core` script.
 
+`update-core` goes straight to the target: it does not stop at the versions in between. A project that skips versions (`0.1.0-beta.205` to `0.1.0-beta.207`, say) applies the "Upgrading from" section of every version in between, oldest first, from the `CHANGELOG.md` of `@nextsparkjs/core` (`node_modules/@nextsparkjs/core/CHANGELOG.md`), after the update and before the build.
+
+The rewrites of project code (the "Project code" row below) of every version in between run by themselves: `update-core` applies each code migration of the releases it crosses, so those do not need to be done by hand. That holds when the installed version is 0.1.0-beta.200 or later: the updater that runs is the installed one, and an older one has no such step (run `code-migrations.mjs` as that row says).
+
 Run it where the `package.json` that depends on `@nextsparkjs/core` is: the project root, or `web/` in a web-mobile project. `pnpm install` runs where `pnpm-lock.yaml` is, which in a web-mobile project is the directory above `web/`.
 
 In a web-mobile project `update-core` writes `web/package.json` and, for the floors, the project's other workspace packages (see the table below), not their `@nextsparkjs` pins. `@nextsparkjs` pins in `mobile/package.json` or in the workspace root's `package.json` (`@nextsparkjs/ai-workflow`, say) stay where they were; the run ends by listing each one that is not at the target, and the `pnpm install` to run after you set them.
@@ -230,15 +234,18 @@ Registry lookups go through `pnpm view`, so they use the registry your project's
   New core migrations: 1
 
   Next steps:
-    1. Review: git status && git diff
-    2. Test: pnpm build && pnpm dev
+    1. Read the upgrade notes before db:migrate and the build: node_modules/@nextsparkjs/core/CHANGELOG.md, "Upgrading from 0.1.0-beta.188"
+    2. Review: git status && git diff
     3. Migrate: pnpm db:migrate
-    4. Commit the update, with core.version.json
+    4. Test: pnpm build && pnpm dev
+    5. Commit the update, with core.version.json
 
   Roll back: git reset --hard 1a2b3c4d5e6f && git clean -fd && rm -rf node_modules && pnpm install --frozen-lockfile
 ```
 
-`New core migrations` and the `db:migrate` step only appear when the new core brings migrations the previous one didn't have.
+`New core migrations` and the `db:migrate` step only appear when the new core brings migrations the previous one didn't have. The first step, the upgrade notes, appears only when the `CHANGELOG.md` of the core just installed has an "Upgrading from" section for the version the project started from or for one in between (every one of them is named, oldest first, when versions are skipped); a project whose core has no `CHANGELOG.md`, or none of those sections, does not see it. A run that finishes an interrupted update names the sections from the version `core.version.json` records. The step is printed by the `update-core` that is already installed, so an update to the release that introduced it (`0.1.0-beta.211`) does not show it; it shows from the update after that. If you update from an earlier release, read the "Upgrading from" sections of every release between yours and the new one yourself, in `node_modules/@nextsparkjs/core/CHANGELOG.md`, after the update and before the build.
+
+The steps are printed in the order of this guide and of the upgrade notes: notes, backup, `pnpm db:migrate`, then build (the backup is yours to take before `db:migrate`).
 
 When core raises the version line of a dependency your project also declares, the update raises it for core's peer dependencies (`next`, `react`, `react-dom`, and the optional ones the project declares) and for `better-auth` and `zod`, because `nextspark prepare` stops on a `next` below what core supports and a second copy of those two cannot work. The new core is only known once it is installed, so after the first `pnpm install` the update compares your declared ranges with core's, writes core's range for each of those below it, and runs `pnpm install` again before `prepare`. It never adds a dependency the project does not declare, never lowers one, and leaves `workspace:`, `catalog:`, git and tag specs alone:
 
@@ -248,7 +255,7 @@ When core raises the version line of a dependency your project also declares, th
      zod ^4.1.5 -> ^4.5.4
 ```
 
-Review them in `git diff` with the rest. A range at or above core's is left as it is. Any other dependency below core's range (`stripe`, `lucide-react`, `sonner`, ...) is not written, because core uses its own copy and a major version of yours is yours to change: it is listed at the end, with the `pnpm add` that moves it. A `pnpm.overrides` entry or a `pnpm-workspace.yaml` that pins `next` wins over `package.json`, and `prepare` then fails again with no hint; `eslint-config-next` and `@better-fetch/fetch` are not dependencies of core, so they are not raised: pin `@better-fetch/fetch` yourself to the version `better-auth` requires: `1.3.3` with the `better-auth@~1.7.27` core needs now, `1.3.2` with the `better-auth@~1.7.7` of `0.1.0-beta.199` through `0.1.0-beta.205` (see [Better Auth 1.7.27, migration 049 and MCP browser sign-in](./07-better-auth-1-7-27-mcp-browser-sign-in.md)). The example above and the one below are the output of the update to `0.1.0-beta.199`, so they show that release's range, `~1.7.7`; an update to a release after `0.1.0-beta.205` prints `~1.7.27`. This applies from `0.1.0-beta.199`: the updater that runs is the one installed in your project, so an update that starts on `0.1.0-beta.198` or earlier runs that release's updater, which neither raises nor lists them (see [Updating from 0.1.0-beta.198 or earlier](#updating-from-010-beta198-or-earlier)).
+Review them in `git diff` with the rest. A range at or above core's is left as it is. Any other dependency below core's range (`stripe`, `lucide-react`, `sonner`, ...) is not written, because core uses its own copy and a major version of yours is yours to change: it is listed at the end, with the `pnpm add` that moves it. A `pnpm.overrides` entry or a `pnpm-workspace.yaml` that pins `next` wins over `package.json`, and `prepare` then fails again with no hint; `eslint-config-next` and `@better-fetch/fetch` are not dependencies of core, so they are not raised: pin `@better-fetch/fetch` yourself to the exact version the installed `better-auth` depends on (`1.3.3` from `better-auth` 1.7.13, `1.3.2` up to 1.7.12; a `~1.7.7` range installs the latest 1.7 release, so it needs `1.3.3` too). The examples above and below are the output of the update to `0.1.0-beta.199`, so they show that release's range, `~1.7.7`; an update to a release after `0.1.0-beta.211` prints `~1.7.27`, the range core needs for MCP browser sign-in (see [Better Auth 1.7.27, migration 052 and MCP browser sign-in](./07-better-auth-1-7-27-mcp-browser-sign-in.md)). This applies from `0.1.0-beta.199`: the updater that runs is the one installed in your project, so an update that starts on `0.1.0-beta.198` or earlier runs that release's updater, which neither raises nor lists them (see [Updating from 0.1.0-beta.198 or earlier](#updating-from-010-beta198-or-earlier)).
 
 With `--no-dependency-floors` the update raises none of them, and the run ends by listing every one left below what the new core needs, with the `pnpm add` that moves them:
 
@@ -278,7 +285,7 @@ The comparison is between the lowest version your declared range allows and the 
 `pnpm update-core` runs the updater installed in your project. An update that starts on `0.1.0-beta.198` or earlier therefore runs that release's updater, which sets the `@nextsparkjs` pins and installs but neither raises nor lists the third-party versions the new core needs, and its `nextspark prepare` stops (`NS_HOST_UNSUPPORTED_NEXT_VERSION` for `next`). Raise them yourself first, then update:
 
 1. Read what the target needs: `pnpm view @nextsparkjs/core@<target> dependencies peerDependencies`. It declares many dependencies; the ones that stop a build or a start are the ones in the command below.
-2. For `0.1.0-beta.199`, run `pnpm add next@~16.4.2 better-auth@~1.7.7 @better-fetch/fetch@1.3.2 zod@^4.5.4 @vercel/blob@^2.8.2` and `pnpm add -D eslint-config-next@~16.4.2` (the same command as the `0.1.0-beta.199` release notes, "Upgrading from 0.1.0-beta.198"), For `0.1.0-beta.204` or later, use `next@~16.4.5` and `eslint-config-next@~16.4.5` in those two commands instead (an earlier 16.4 patch makes `nextspark prepare` stop with `NS_HOST_UNSUPPORTED_NEXT_VERSION`). For a release after `0.1.0-beta.205`, also use `better-auth@~1.7.27` and `@better-fetch/fetch@1.3.3`: core moved to that Better Auth range after `0.1.0-beta.205`, and step 1 prints what your target needs. Then commit: `update-core` starts only from a clean git tree.
+2. For `0.1.0-beta.199`, run `pnpm add next@~16.4.2 better-auth@~1.7.13 @better-fetch/fetch@1.3.3 zod@^4.5.4 @vercel/blob@^2.8.2` and `pnpm add -D eslint-config-next@~16.4.2` (the `0.1.0-beta.199` release notes, "Upgrading from 0.1.0-beta.198", give `better-auth@~1.7.7` and `@better-fetch/fetch@1.3.2`; a `~1.7.7` range installs the latest 1.7 release, whose Better Auth depends on `@better-fetch/fetch` 1.3.3, so use the pair above), For `0.1.0-beta.204` or later, use `next@~16.4.5` and `eslint-config-next@~16.4.5` in those two commands instead (an earlier 16.4 patch makes `nextspark prepare` stop with `NS_HOST_UNSUPPORTED_NEXT_VERSION`). For a release after `0.1.0-beta.211`, use `better-auth@~1.7.27` in that command: core moved to that Better Auth range after `0.1.0-beta.211`, and step 1 prints what your target needs. Then commit: `update-core` starts only from a clean git tree.
 3. `pnpm update-core --version <target>`.
 
 From the target onward, later updates raise these themselves, and no manual step is needed.

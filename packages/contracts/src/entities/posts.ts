@@ -36,6 +36,12 @@ export const postSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   blocks: z.array(builderBlockSchema).nullish(),
+  seoTitle: z.string().nullish(),
+  seoDescription: z.string().nullish(),
+  seoKeywords: z.string().nullish(),
+  ogImage: z.string().nullish(),
+  noindex: z.boolean().nullish(),
+  nofollow: z.boolean().nullish(),
   title: z.string(),
   slug: z.string(),
   status: postStatusSchema,
@@ -57,6 +63,12 @@ const postCreateShape = z.object({
   featuredImage: z.union([z.string(), z.array(fileObjectSchema)]).nullish(),
   blocks: z.unknown().optional(),
   settings: z.unknown().optional(),
+  seoTitle: z.string().nullish(),
+  seoDescription: z.string().nullish(),
+  seoKeywords: z.string().nullish(),
+  ogImage: z.string().nullish(),
+  noindex: z.boolean().nullish(),
+  nofollow: z.boolean().nullish(),
 })
 const postUpdateShape = z.object({
   title: z.string().optional(),
@@ -66,6 +78,12 @@ const postUpdateShape = z.object({
   featuredImage: z.union([z.string(), z.array(fileObjectSchema)]).nullish(),
   blocks: z.unknown().optional(),
   settings: z.unknown().optional(),
+  seoTitle: z.string().nullish(),
+  seoDescription: z.string().nullish(),
+  seoKeywords: z.string().nullish(),
+  ogImage: z.string().nullish(),
+  noindex: z.boolean().nullish(),
+  nofollow: z.boolean().nullish(),
 })
 
 export type CreatePostInput = z.input<typeof postCreateShape>

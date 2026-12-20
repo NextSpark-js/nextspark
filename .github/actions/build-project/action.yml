@@ -18,6 +18,9 @@ inputs:
       Build once with webpack (`next build --webpack`) before the build that is served. Its type check runs on the
       `.next/types` Next generates for webpack, which flags a layout that takes a prop Next does not declare (#291).
     default: 'false'
+  after-migrate:
+    description: A shell command to run in the project after db:migrate and before the build (a row the build should read)
+    default: ''
   probes:
     description: Run the security probes against the build and the server
     default: 'false'
@@ -38,6 +41,12 @@ runs:
       shell: bash
       working-directory: ${{ runner.temp }}/project/app
       run: pnpm db:migrate
+
+    - name: After the migration
+      if: inputs.after-migrate != '' && inputs.migrate-only != 'true'
+      shell: bash
+      working-directory: ${{ runner.temp }}/project/app
+      run: ${{ inputs.after-migrate }}
 
     - name: Turn Cache Components off (legacy ISR)
       if: inputs.legacy-isr == 'true' && inputs.migrate-only != 'true'
@@ -60,9 +69,21 @@ runs:
       if: inputs.migrate-only != 'true'
       shell: bash
       working-directory: ${{ runner.temp }}/project/app
-      run: pnpm build
+      run: |
+        set -o pipefail
+        pnpm build 2>&1 | tee "$RUNNER_TEMP/build.log"
       env:
         NEXTSPARK_AUTH_RUNTIME_ONLY: email,google
+
+    # This action builds with a database. A read left for request time (core's build-phase-read, #724) would pass the build
+    # and the status checks below, so it fails here: a bug in a read must not go unnoticed.
+    - name: Check no read was left for request time
+      if: inputs.migrate-only != 'true'
+      shell: bash
+      run: |
+        if grep -q 'the data could not be read while building' "$RUNNER_TEMP/build.log"; then
+          echo '::error::a read failed while building, with a database available'; grep '\[build\]' "$RUNNER_TEMP/build.log"; exit 1
+        fi
 
     - name: Serve the project and request a page of the template
       if: inputs.migrate-only != 'true'
@@ -88,7 +109,7 @@ runs:
         node scripts/security/verify-no-dev-credentials.mjs "$PROJECT/app"
         node scripts/security/verify-protected-areas.mjs --base-url http://localhost:3100 --json "$PROJECT/protected-areas.json"
         # The starter's public pages carry their own title, a canonical link and og:title / og:description (#365)
-        node scripts/seo/verify-public-metadata.mjs --base-url http://localhost:3100 --json "$PROJECT/public-metadata.json"
+        node scripts/seo/verify-public-metadata.mjs --base-url http://localhost:3100 --app "$PROJECT/app" --json "$PROJECT/public-metadata.json"
 
     - name: Print the server log
       if: failure() && inputs.migrate-only != 'true'

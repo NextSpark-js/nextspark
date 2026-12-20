@@ -105,7 +105,10 @@
     "you": "(Vous)",
     "joined": "A rejoint le {date}",
     "sectionDescription": "Gérez les membres de l'équipe et les invitations",
-    "unknown": "Inconnu"
+    "actions": "Actions du membre",
+    "name": "Nom",
+    "unknown": "Inconnu",
+    "heading": "Membres ({count})"
   },
 
   "invitations": {
@@ -125,7 +128,22 @@
     "cancelConfirm": "Oui, Annuler",
     "cancelSuccess": "Invitation annulée",
     "cancelError": "Erreur lors de l'annulation de l'invitation",
-    "fetchError": "Impossible de récupérer les invitations"
+    "fetchError": "Impossible de récupérer les invitations",
+    "received": {
+      "title": "Invitations à rejoindre une équipe",
+      "description": "Acceptez pour rejoindre l’équipe, ou refusez.",
+      "from": "Invité par {name}",
+      "accept": "Accepter",
+      "decline": "Refuser",
+      "acceptLabel": "Accepter l’invitation à {team}",
+      "declineLabel": "Refuser l’invitation à {team}",
+      "declineTitle": "Refuser l’invitation à {team} ?",
+      "declineDescription": "L’invitation est close. Pour rejoindre plus tard, un administrateur de l’équipe devra vous inviter à nouveau.",
+      "declineConfirm": "Oui, refuser",
+      "expired": "Expirée. Demandez une nouvelle invitation à un administrateur de l’équipe.",
+      "acceptSuccess": "Vous avez rejoint {team}",
+      "declineSuccess": "Vous avez refusé l’invitation à {team}"
+    }
   },
 
   "invite": {

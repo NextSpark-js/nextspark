@@ -22,6 +22,8 @@ class MemoryCache<T> {
     // Cleanup cada 5 minutos solo en production
     if (process.env.NODE_ENV !== 'test') {
       this.cleanupInterval = setInterval(() => this.cleanup(), 300000);
+      // Ensure interval doesn't prevent process exit (a `next dev` static-paths worker, a script)
+      this.cleanupInterval.unref?.();
     }
   }
 

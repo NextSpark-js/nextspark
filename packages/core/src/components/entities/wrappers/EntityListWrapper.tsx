@@ -18,6 +18,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
+import { hookErrorMessage } from '../../../hooks/hook-error-message'
 import { entityNameInText } from '../../../lib/entities/entity-text'
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Link from 'next/link'
@@ -32,26 +33,39 @@ import { SearchInput } from '../../shared/SearchInput'
 import { MultiSelectFilter } from '../../shared/MultiSelectFilter'
 import { useEntityConfig } from '../../../hooks/useEntityConfig'
 import { useAuth } from '../../../hooks/useAuth'
+import { useDebounce } from '../../../hooks/useDebounce'
 import { useUrlFilters, type FilterSchema, type EntityFiltersReturn } from '../../../hooks/useUrlFilters'
-import { listEntityData, deleteEntityData, duplicateEntityData } from '../../../lib/api/entities'
+import { listEntityData, deleteEntityData, duplicateEntityData, entityMutations } from '../../../lib/api/entities'
 import { useTeam } from '../../../hooks/useTeam'
 import { usePermission } from '../../../lib/permissions/hooks'
 import type { Permission } from '../../../lib/permissions/types'
 import { sel } from '../../../lib/test'
 import { toast } from 'sonner'
+import { listPageSize } from '../../../lib/api/pagination'
+import type { EntityListFirstPage } from '../../../lib/api/entity/list-first-page'
+
+/** The server-read first pages this document has shown, by key: one seen again comes from the router cache (back/forward). */
+const usedFirstPages = new Set<string>()
 
 export interface EntityListWrapperProps {
   entityType: string
   className?: string
   headerActions?: React.ReactNode // Additional actions to display in the header
+  /** The first page the list route read on the server for a document request (#574): shown instead of requested again. */
+  initialPage?: EntityListFirstPage | null
+  /** Heading and skeleton only, requesting nothing: what the list route shows while its server read streams in. */
+  placeholder?: boolean
 }
 
 export function EntityListWrapper({
   entityType,
   className,
-  headerActions
+  headerActions,
+  initialPage,
+  placeholder
 }: EntityListWrapperProps) {
   const text = useTranslations('entities.wrapper')
+  const errorTexts = useTranslations('entities')
   const ui = useTranslations('entities.ui')
   const locale = useLocale()
   // Nothing is requested while there is no user: during a sign-out the session store empties before the page is left,
@@ -61,7 +75,7 @@ export function EntityListWrapper({
   const router = useRouter()
 
   // Use the new centralized hook for entity configuration
-  const { config: entityConfig, isLoading, error: configError, isOverride } = useEntityConfig(entityType)
+  const { config: entityConfig, isLoading, error: configError } = useEntityConfig(entityType, { eager: true })
 
   // Get current team for relation resolution
   // The list is requested once the team is chosen: before that the request carries no team (400) or a stale one (403)
@@ -94,12 +108,26 @@ export function EntityListWrapper({
   // EntityFiltersReturn provides documented type interface for runtime-built schemas
   // The 'as unknown as' is required because TypeScript cannot verify runtime-built schema types
   const { filters, setFilter } = useUrlFilters(filterSchema) as unknown as EntityFiltersReturn
+  // The rows follow the search once its typing pauses, like the URL write does, not every key (#667); the other filters at once
+  const search = useDebounce(filters.search, 300)
+
+  // The server's first page, once: the route reads it only for a document request (never for a client navigation or a
+  // prefetch), and a page this document already showed comes back only from the router cache, possibly old
+  const [firstPage] = useState(() => (initialPage && !usedFirstPages.has(initialPage.key) ? initialPage : null))
+  useEffect(() => { if (firstPage) usedFirstPages.add(firstPage.key) }, [firstPage])
 
   // Data loading states
-  const [data, setData] = useState<Record<string, unknown>[]>([])
-  const [isInitialLoad, setIsInitialLoad] = useState(true) // Only true for first load
+  const [data, setData] = useState<Record<string, unknown>[]>(firstPage?.data ?? [])
+  const [isInitialLoad, setIsInitialLoad] = useState(!firstPage) // Only true for first load
   const [isSearching, setIsSearching] = useState(false) // Subtle indicator for search
   const [dataError, setDataError] = useState<string | null>(null)
+
+  // Pager and order (#642): the API reads one page at a time, whatever the rows the entity has
+  const [page, setPage] = useState(1)
+  const [chosenPageSize, setChosenPageSize] = useState<number | null>(null)
+  const pageSize = chosenPageSize ?? listPageSize(entityConfig?.ui.dashboard.pageSize)
+  const [total, setTotal] = useState(firstPage?.total ?? 0)
+  const [sort, setSort] = useState<{ field: string; direction: 'asc' | 'desc' } | null>(null)
 
   // Selection state for bulk actions
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
@@ -109,8 +137,8 @@ export function EntityListWrapper({
     const apiFilters: Record<string, string> = {}
 
     // Add search filter
-    if (filters.search && typeof filters.search === 'string' && filters.search.trim()) {
-      apiFilters.search = filters.search
+    if (typeof search === 'string' && search.trim()) {
+      apiFilters.search = search
     }
 
     // Add field filters from entity config
@@ -125,7 +153,13 @@ export function EntityListWrapper({
     })
 
     return apiFilters
-  }, [filters, entityConfig?.ui.dashboard.filters])
+  }, [filters, search, entityConfig?.ui.dashboard.filters])
+
+  // Entity mutations seen when the rows were requested: the list Next keeps hidden is not unmounted, and when it is
+  // shown again (this effect runs again) it loads only if something was created, edited or deleted meanwhile
+  const loadedAtMutationRef = useRef(entityMutations)
+  // The last request sent: a slower answer to an earlier one (quick clicks on the pager, the order or the search) is dropped (#642)
+  const lastRequestRef = useRef(0)
 
   // Load entity data function
   const loadData = useCallback(async (isInitial = false) => {
@@ -135,6 +169,8 @@ export function EntityListWrapper({
       return
     }
 
+    loadedAtMutationRef.current = entityMutations
+    const request = ++lastRequestRef.current
     try {
       // Only show skeleton on initial load, not on filter changes
       if (isInitial) {
@@ -145,29 +181,41 @@ export function EntityListWrapper({
       setDataError(null)
 
       const apiFilters = buildApiFilters()
-      if (process.env.NODE_ENV === 'development') console.log(`[EntityListWrapper] Loading data for "${entityType}" (override: ${isOverride}, filters:`, apiFilters, ')')
+      if (process.env.NODE_ENV === 'development') console.log(`[EntityListWrapper] Loading data for "${entityType}" (filters:`, apiFilters, ')')
 
       const result = await listEntityData(entityType, {
-        limit: 50,
+        page,
+        limit: pageSize,
         includeMeta: true,
+        ...(sort && { sortBy: sort.field, sortOrder: sort.direction }),
         ...(Object.keys(apiFilters).length > 0 && { filters: apiFilters })
       })
 
       if (process.env.NODE_ENV === 'development') console.log(`[EntityListWrapper] Loaded ${result.data.length} items for "${entityType}"`)
+      if (request !== lastRequestRef.current) return
       setData(result.data as Record<string, unknown>[])
+      const loadedTotal = result.info?.total ?? result.data.length
+      setTotal(loadedTotal)
       setDataError(null)
+      // The last row of the last page was deleted: that page is gone, show the new last one
+      if (result.data.length === 0 && page > 1 && loadedTotal > 0) setPage(Math.ceil(loadedTotal / pageSize))
     } catch (err) {
+      if (request !== lastRequestRef.current) return
       console.error(`[EntityListWrapper] Error loading data for "${entityType}":`, err)
-      setDataError(text('errorLoading', { message: err instanceof Error ? err.message : text('unknownError') }))
+      setDataError(text('errorLoading', { message: hookErrorMessage(err, errorTexts, text('unknownError')) }))
       setData([])
     } finally {
-      setIsInitialLoad(false)
-      setIsSearching(false)
+      if (request === lastRequestRef.current) {
+        setIsInitialLoad(false)
+        setIsSearching(false)
+      }
     }
-  }, [entityConfig, entityType, isOverride, buildApiFilters, text])
+  }, [entityConfig, entityType, buildApiFilters, text, errorTexts, page, pageSize, sort])
 
   // Track previous filters and schema to detect changes
-  const filtersKey = JSON.stringify(filters)
+  const filtersKey = JSON.stringify({ ...filters, search })
+  // What the rows are asked for: the filters, the page, its size and the order
+  const queryKey = `${filtersKey}|${page}|${pageSize}|${sort?.field}|${sort?.direction}`
   const prevFiltersKeyRef = useRef<string>('')
   const hasLoadedRef = useRef(false)
 
@@ -190,6 +238,10 @@ export function EntityListWrapper({
       return false // Wait for next render
     }
 
+    // Once the rows have loaded, a filter the URL has and the state lacks is the user's change on its way to the URL
+    // (the hook writes it after a debounce), not a sync still pending (#664)
+    if (hasLoadedRef.current) return true
+
     const urlParams = new URLSearchParams(window.location.search)
 
     // Check each filter field defined in entity config
@@ -207,26 +259,30 @@ export function EntityListWrapper({
 
   // Load data when config is ready AND filters are synced with URL
   useEffect(() => {
-    if (!entityConfig?.slug || !signedIn || !teamReady) return
+    if (!entityConfig?.slug || !signedIn || !teamReady || placeholder) return
 
     // Wait for filters to sync with URL params before loading
     if (!filtersMatchUrl) return
 
     const isInitial = !hasLoadedRef.current
-    const filtersChanged = prevFiltersKeyRef.current !== filtersKey
+    const filtersChanged = prevFiltersKeyRef.current !== queryKey
+    // A new search or filter starts again at the first page: the page it was on may not exist in the new rows
+    if (!isInitial && page !== 1 && !prevFiltersKeyRef.current.startsWith(`${filtersKey}|`)) {
+      setPage(1)
+      return
+    }
 
-    // Load on initial render or when filters change
-    if (isInitial || filtersChanged) {
-      prevFiltersKeyRef.current = filtersKey
+    const changedMeanwhile = loadedAtMutationRef.current !== entityMutations
+
+    // Load on initial render, when filters change, or when an entity changed while the list was away
+    if (isInitial || filtersChanged || changedMeanwhile) {
+      prevFiltersKeyRef.current = queryKey
       hasLoadedRef.current = true
+      // The server's first page is this load when it was read in the team this page acts in; another team's is not shown
+      if (isInitial && firstPage && firstPage.teamId === teamId) return
       loadData(isInitial)
     }
-  }, [entityConfig?.slug, filtersKey, filtersMatchUrl, loadData, signedIn, teamReady])
-
-  // Handle search input change
-  const handleSearch = useCallback((query: string) => {
-    setFilter('search', query)
-  }, [setFilter])
+  }, [entityConfig?.slug, queryKey, filtersKey, page, filtersMatchUrl, loadData, signedIn, teamReady, firstPage, teamId, placeholder])
 
   // Handle single item delete - deletes item and reloads data
   const handleDelete = useCallback(async (id: string) => {
@@ -243,10 +299,10 @@ export function EntityListWrapper({
       await loadData(false)
     } catch (err) {
       console.error(`[EntityListWrapper] Error deleting ${entityType}:`, err)
-      toast.error(text('deleteError', { message: err instanceof Error ? err.message : text('unknownError') }))
+      toast.error(text('deleteError', { message: hookErrorMessage(err, errorTexts, text('unknownError')) }))
       throw err
     }
-  }, [entityType, entityConfig?.names.singular, loadData, text])
+  }, [entityType, entityConfig?.names.singular, loadData, text, errorTexts])
 
   // Handle bulk delete
   const handleBulkDelete = useCallback(async (ids: string[]) => {
@@ -258,10 +314,10 @@ export function EntityListWrapper({
       await loadData(false)
     } catch (err) {
       console.error(`[EntityListWrapper] Error bulk deleting ${entityType}:`, err)
-      toast.error(text('deleteError', { message: err instanceof Error ? err.message : text('unknownError') }))
+      toast.error(text('deleteError', { message: hookErrorMessage(err, errorTexts, text('unknownError')) }))
       throw err
     }
-  }, [entityType, entityConfig?.names.singular, entityConfig?.names.plural, loadData, text])
+  }, [entityType, entityConfig?.names.singular, entityConfig?.names.plural, loadData, text, errorTexts])
 
   const handleDuplicate = useCallback(async (id: string) => {
     try {
@@ -275,10 +331,10 @@ export function EntityListWrapper({
       }
     } catch (err) {
       console.error(`[EntityListWrapper] Error duplicating ${entityType}:`, err)
-      toast.error(text('duplicateError', { message: err instanceof Error ? err.message : text('unknownError') }))
+      toast.error(text('duplicateError', { message: hookErrorMessage(err, errorTexts, text('unknownError')) }))
       throw err
     }
-  }, [entityType, entityConfig?.names.singular, loadData, router, text])
+  }, [entityType, entityConfig?.names.singular, loadData, router, text, errorTexts])
 
   // Handle select all (for bulk actions bar)
   const handleSelectAll = useCallback(() => {
@@ -289,11 +345,6 @@ export function EntityListWrapper({
   // Handle clear selection
   const handleClearSelection = useCallback(() => {
     setSelectedIds(new Set())
-  }, [])
-
-  // Get item name for confirmations
-  const getItemName = useCallback((item: Record<string, unknown>): string => {
-    return String(item.name || item.title || item.id)
   }, [])
 
   if (isLoading) {
@@ -361,7 +412,7 @@ export function EntityListWrapper({
             <SearchInput
               placeholder={ui('searchEntities', { entities: entityNameInText(entityConfig.names.plural, locale) })}
               value={searchValue}
-              onChange={(e) => handleSearch(e.target.value)}
+              onChange={(e) => setFilter('search', e.target.value)}
               containerClassName="flex-1 max-w-md"
               data-cy={sel('entities.list.search.container', { slug: entityConfig.slug })}
             />
@@ -401,24 +452,32 @@ export function EntityListWrapper({
       <EntityTable
         entityConfig={entityConfig}
         data={data as Array<{ id: string }>}
-        loading={isInitialLoad}
+        // The server's rows show only once this page's team is known and is the one they were read in (another team's: the
+        // effect requests this team's), so rows of another team are never committed. No team is known on the server or while
+        // hydrating (TeamProvider chooses it in an effect, after the session store's pending server snapshot), so the HTML
+        // and its hydration keep the skeleton for rows, whose date cells are formatted in the time zone of whoever renders
+        loading={isInitialLoad || (data.length > 0 && data === firstPage?.data && firstPage.teamId !== teamId)}
         selectable={bulkOperationsEnabled}
         selectedIds={selectedIds}
         onSelectionChange={setSelectedIds}
         enableSearch={false}
         searchQuery={searchValue}
-        onSearch={handleSearch}
         onDelete={handleDelete}
         onDuplicate={entityConfig.builder ? handleDuplicate : undefined}
-        getItemName={getItemName}
         className={className}
         teamId={teamId}
         useDefaultActions={true}
         showHeader={false}
+        currentSort={sort ?? undefined}
+        onSort={(field, direction) => { setSort({ field, direction }); setPage(1) }}
         pagination={{
-          pageSize: 10,
+          pageSize,
+          currentPage: page,
+          totalItems: total,
+          onPageChange: setPage,
+          onPageSizeChange: (size) => { setChosenPageSize(size); setPage(1) },
           showPageSizeSelector: true,
-          pageSizeOptions: [10, 20, 50, 100],
+          pageSizeOptions: [...new Set([10, 20, 50, 100, pageSize])].sort((a, b) => a - b),
         }}
       />
 
