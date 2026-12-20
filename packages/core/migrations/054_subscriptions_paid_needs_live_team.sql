@@ -1,4 +1,4 @@
--- Migration: 052_subscriptions_paid_needs_live_team.sql
+-- Migration: 054_subscriptions_paid_needs_live_team.sql
 -- Description: A paid subscription cannot be inserted, or moved into active, trialing or past_due, on a team that is deleted (#738).
 --
 -- TeamService.delete refuses a team whose paid subscription still bills, and soft-deletes the team in a transaction that
