@@ -7,7 +7,7 @@ on:
   # A pull request runs it only when it can change how a route's client JavaScript is measured. The measurement of a
   # starter project itself (the template-build job of the Generated projects workflow) has its own path filters.
   pull_request:
-    branches: [main]
+    branches: [main, 'integration/**']
     paths:
       - 'scripts/performance/**'
       - '.github/workflows/route-js-budget.yml'
