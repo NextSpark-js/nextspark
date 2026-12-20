@@ -246,7 +246,7 @@ describe('TeamService', () => {
 
     it('creates team with owner membership and subscription', async () => {
       const mockUser = { id: 'user-123', email: 'test@test.com', name: 'Test User' }
-      const mockFreePlan = { id: 'plan-free' }
+      const mockFreePlan = { id: 'plan-free', type: 'free' }
 
       mockQueryOneWithRLS.mockResolvedValue(mockUser) // Get user
       mockTx.queryOne

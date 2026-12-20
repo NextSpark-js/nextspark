@@ -94,8 +94,14 @@ export interface BillingConfig {
   /** Default currency (ISO 4217) */
   currency: string
 
-  /** Default plan slug for new teams */
-  defaultPlan: string
+  /**
+   * Plan a new team starts on, and the one a team falls back to when its paid subscription ends (canceled, expired).
+   * `null` (the `paid` model): without payment there is no plan, so a new team has none and nothing is created
+   * when a subscription ends. A slug must be one of `plans` and that plan must have `type: 'free'` (`prepare` and
+   * `build` fail otherwise): a string default is the free floor, and an app whose plans are all paid uses `null`.
+   * With `plans: []` (the free model) any slug is accepted.
+   */
+  defaultPlan: string | null
 
   /** Feature definitions */
   features: Record<string, FeatureDefinition>

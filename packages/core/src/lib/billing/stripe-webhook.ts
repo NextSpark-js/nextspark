@@ -26,6 +26,7 @@ import { builtInWebhookRouteClosed } from './gateways/webhook-routes'
 import { getBillingGateway } from './gateways/factory'
 import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
 import { query, queryOne } from '../db'
+import { fallbackToDefaultPlan } from './default-plan'
 import { processWebhookEventOnce, webhookOutcomeResponse, isPaidSubscriptionOnDeletedTeamError } from './webhook-events'
 import { subscriptionRowForNewSubscription } from './subscription-binding'
 import type Stripe from 'stripe'
@@ -232,18 +233,40 @@ async function handleCheckoutCompleted(
   })
 }
 
+/** A Stripe subscription reference: the id, or the expanded object. */
+type SubscriptionRef = string | { id?: string } | null | undefined
+
+const refId = (ref: SubscriptionRef) => (typeof ref === 'string' ? ref : ref?.id) || null
+
+/**
+ * The subscription an invoice belongs to. With the pinned `2025-08-27.basil` API it is
+ * `invoice.parent.subscription_details.subscription`; the pre-basil `invoice.subscription` is still accepted, and
+ * the lines (`parent.subscription_item_details.subscription`) are the last resort. Each is an id or an object.
+ */
+function invoiceSubscriptionId(invoice: Stripe.Invoice): string | null {
+  const loose = invoice as unknown as {
+    parent?: { subscription_details?: { subscription?: SubscriptionRef } | null } | null
+    subscription?: SubscriptionRef
+    lines?: { data?: Array<{
+      subscription?: SubscriptionRef
+      parent?: { subscription_item_details?: { subscription?: SubscriptionRef } | null } | null
+    }> }
+  }
+  const direct = refId(loose.parent?.subscription_details?.subscription) ?? refId(loose.subscription)
+  if (direct) return direct
+  for (const line of loose.lines?.data ?? []) {
+    const id = refId(line.parent?.subscription_item_details?.subscription) ?? refId(line.subscription)
+    if (id) return id
+  }
+  return null
+}
+
 /**
  * Handle invoice.paid
  * Subscription payment succeeded, update period dates and sync invoice
  */
 async function handleInvoicePaid(invoice: Stripe.Invoice) {
-  const expandedInvoice = invoice as Stripe.Invoice & {
-    subscription?: string | Stripe.Subscription | null
-  }
-
-  const subscriptionId = typeof expandedInvoice.subscription === 'string'
-    ? expandedInvoice.subscription
-    : expandedInvoice.subscription?.id
+  const subscriptionId = invoiceSubscriptionId(invoice)
 
   if (!subscriptionId) {
     console.log('[stripe-webhook] Invoice has no subscription ID, skipping')
@@ -281,13 +304,7 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
  * Payment failed, mark subscription as past_due and sync invoice
  */
 async function handlePaymentFailed(invoice: Stripe.Invoice) {
-  const expandedInvoice = invoice as Stripe.Invoice & {
-    subscription?: string | Stripe.Subscription | null
-  }
-
-  const subscriptionId = typeof expandedInvoice.subscription === 'string'
-    ? expandedInvoice.subscription
-    : expandedInvoice.subscription?.id
+  const subscriptionId = invoiceSubscriptionId(invoice)
 
   if (!subscriptionId) {
     console.log('[stripe-webhook] Invoice has no subscription ID, skipping')
@@ -329,14 +346,11 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
     `[stripe-webhook] Subscription updated ${subscription.id}, status: ${subscription.status} -> ${ourStatus}`
   )
 
-  // Stripe API v2026+ may not include current_period_end directly on the subscription object.
-  // Handle both old and new API versions gracefully.
-  const expandedSubscription = subscription as Stripe.Subscription & {
-    current_period_end?: number
-    current_period_start?: number
-  }
+  // basil moved the period from the subscription to its items; the pre-basil field is the fallback.
+  const expandedSubscription = subscription as Stripe.Subscription & { current_period_end?: number }
+  const firstItem = subscription.items.data[0] as (Stripe.SubscriptionItem & { current_period_end?: number }) | undefined
 
-  const periodEnd = expandedSubscription.current_period_end ?? null
+  const periodEnd = firstItem?.current_period_end ?? expandedSubscription.current_period_end ?? null
   const priceId = subscription.items.data[0]?.price.id
 
   // Build dynamic SET clause and params
@@ -350,7 +364,7 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
     subscription.cancel_at_period_end,
   ]
 
-  // Only update currentPeriodEnd if available (removed in Stripe API v2026)
+  // Only update currentPeriodEnd if available (basil keeps it on the items)
   if (periodEnd !== null) {
     setClauses.push(`"currentPeriodEnd" = to_timestamp($${paramIdx++})`)
     params.push(periodEnd)
@@ -391,19 +405,18 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
 
 /**
  * Handle customer.subscription.deleted
- * Subscription was canceled
+ * Subscription was canceled: the team goes back to the default plan (none in the paid model, #739)
  */
 async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
   console.log(`[stripe-webhook] Subscription deleted ${subscription.id}`)
 
-  await query(
-    `UPDATE subscriptions
-     SET status = 'canceled',
-         "canceledAt" = NOW(),
-         "updatedAt" = NOW()
-     WHERE "externalSubscriptionId" = $1`,
+  const ended = await query<{ id: string; teamId: string }>(
+    `SELECT id, "teamId" FROM subscriptions WHERE "externalSubscriptionId" = $1`,
     [subscription.id]
   )
+  for (const row of ended.rows) {
+    await fallbackToDefaultPlan(row.teamId, { endSubscriptionId: row.id, endStatus: 'canceled' })
+  }
 }
 
 /**
@@ -437,13 +450,7 @@ async function logBillingEvent(params: {
  * Uses direct query (bypasses RLS) since webhooks have no user context
  */
 async function syncInvoiceToDatabase(invoice: Stripe.Invoice, status: InvoiceStatus) {
-  const expandedInvoice = invoice as Stripe.Invoice & {
-    subscription?: string | Stripe.Subscription | null
-  }
-
-  const subscriptionId = typeof expandedInvoice.subscription === 'string'
-    ? expandedInvoice.subscription
-    : expandedInvoice.subscription?.id
+  const subscriptionId = invoiceSubscriptionId(invoice)
 
   if (!subscriptionId) {
     console.warn('[stripe-webhook] Invoice has no subscription, cannot sync to invoices table')
