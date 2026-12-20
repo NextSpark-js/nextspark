@@ -8,7 +8,7 @@ name: Upgrade from 0.1.0-beta.183
 on:
   # a pull request that changes this workflow or its script runs it, since a schedule and a dispatch only exist on main
   pull_request:
-    branches: [main]
+    branches: [main, 'integration/**']
     paths:
       - '.github/workflows/upgrade-183.yml'
       - 'scripts/upgrade/**'
