@@ -5,13 +5,15 @@
  * Features:
  * - Controlled parallelism with configurable concurrency limit
  * - Lock-group based locking to prevent race conditions on same resource
- * - SELECT FOR UPDATE SKIP LOCKED for safe concurrent processing
+ * - One atomic claim (UPDATE ... WHERE id IN (SELECT ... FOR UPDATE SKIP LOCKED) RETURNING *) so overlapping runs never
+ *   execute the same row, nor two rows of one lockGroup, at once
+ * - A lease persisted at claim time, and a reaper that recovers running rows whose lease has passed
  * - Timeout protection per action
  */
 
-import { queryWithRLS, mutateWithRLS } from '../db'
+import { mutateWithRLS } from '../db'
 import { APP_CONFIG_MERGED } from '../config'
-import { getActionHandler } from './registry'
+import { getActionHandler, getAllRegisteredActions } from './registry'
 import { registerCoreHandlers } from './handlers'
 import { scheduleAction } from './scheduler'
 import type { ScheduledAction, ProcessResult } from './types'
@@ -21,14 +23,17 @@ const DEFAULT_BATCH_SIZE = 10
 const DEFAULT_TIMEOUT = 30000 // 30 seconds
 const DEFAULT_CONCURRENCY_LIMIT = 1 // Sequential by default for backward compatibility
 
+/** Added to the timeout when a row is claimed: how long past its timeout a running row is given before it is presumed dead. */
+export const LEASE_MARGIN_MS = 30000
+
 /**
  * Process pending actions with parallel execution
- * Uses SELECT FOR UPDATE SKIP LOCKED for safe concurrent processing
+ * Claims actions atomically (FOR UPDATE SKIP LOCKED inside one UPDATE) for safe concurrent processing
  *
  * Lock Group Behavior:
  * - Actions with same lockGroup are processed sequentially
  * - Actions with NULL lockGroup can run in parallel with any other action
- * - Uses PostgreSQL row-level locking to prevent race conditions
+ * - Holds across overlapping runs: a lockGroup with a running row is not claimed by any run
  *
  * @param batchSize - Maximum number of actions to process (uses config default if not provided)
  * @returns Result with counts and errors
@@ -57,11 +62,13 @@ export async function processPendingActions(
   }
 
   try {
-    // Fetch and lock pending actions using FOR UPDATE SKIP LOCKED
-    // This ensures:
-    // 1. Multiple cron instances don't grab the same action
-    // 2. Actions with same lockGroup are processed one at a time
-    const actions = await fetchAndLockPendingActions(effectiveBatchSize)
+    // Recover the rows an earlier run left in `running` (its process died mid-handler) before claiming new ones
+    await reapExpiredActions()
+
+    // Claim the pending actions in one statement (the rows are `running` and ours when it returns), so
+    // 1. overlapping runs never get the same action
+    // 2. actions with the same lockGroup are processed one at a time, across runs too
+    const actions = await claimPendingActions(effectiveBatchSize)
 
     if (actions.length === 0) {
       console.log('[ScheduledActions] No pending actions to process')
@@ -114,41 +121,113 @@ export async function processPendingActions(
 }
 
 /**
- * Fetch and lock pending actions with row-level locking
- * Uses SELECT FOR UPDATE SKIP LOCKED to:
- * 1. Lock selected rows so other processes can't grab them
- * 2. Skip rows already locked by other processes
- * 3. Ensure only one action per lockGroup is fetched (DISTINCT ON)
+ * Claim pending actions: select, lock and mark them `running` in ONE statement.
+ *
+ * The selection takes `FOR UPDATE SKIP LOCKED` on the rows it picks, and the UPDATE that marks them runs in the same
+ * statement, so no other run can pick a row between the two (the old code read the rows in one transaction and marked
+ * them in another). `AND status = 'pending'` makes the UPDATE re-check each row after any lock wait.
+ *
+ * lockGroup: of a group's due rows only the oldest is selected, and a group that has a `running` row is not selected at
+ * all, so a group never has two rows running, across runs too. A row with no lockGroup is always eligible.
+ * (The selection cannot use a window function: `FOR UPDATE` is not allowed with one.)
+ *
+ * The lease ("leaseExpiresAt") is fixed here, from the timeout in force now: the handler's own timeout, else the
+ * configured default, plus LEASE_MARGIN_MS. The reaper only ever reads it back; it is never recomputed.
  */
-async function fetchAndLockPendingActions(batchSize: number): Promise<ScheduledAction[]> {
-  // Strategy: Fetch actions ensuring no two actions with same non-NULL lockGroup are selected
-  // - For actions with NULL lockGroup: All can be selected (parallel execution safe)
-  // - For actions with same non-NULL lockGroup: Only pick the oldest one (sequential execution)
-  const actions = await queryWithRLS<ScheduledAction>(
-    `WITH ranked_actions AS (
-      SELECT *,
-        ROW_NUMBER() OVER (
-          PARTITION BY "lockGroup"
-          ORDER BY "scheduledAt" ASC
-        ) as rn
-      FROM "scheduled_actions"
-      WHERE status = 'pending'
-        AND "scheduledAt" <= NOW()
-    )
-    SELECT id, "actionType", status, payload, "teamId", "scheduledAt",
-           "startedAt", "completedAt", "errorMessage", attempts,
-           "recurringInterval", "recurrenceType", "lockGroup", "maxRetries",
-           "createdAt", "updatedAt"
-    FROM ranked_actions
-    WHERE rn = 1 OR "lockGroup" IS NULL
-    ORDER BY "scheduledAt" ASC
-    LIMIT $1
-    FOR UPDATE SKIP LOCKED`,
-    [batchSize],
+async function claimPendingActions(batchSize: number): Promise<ScheduledAction[]> {
+  // Core handlers live in this process's registry only once registered; the lease needs their timeouts
+  registerCoreHandlers()
+  const defaultTimeout = getConfigDefaultTimeout()
+  const timeouts: Record<string, number> = {}
+  for (const name of getAllRegisteredActions()) {
+    const timeout = getActionHandler(name)?.timeout
+    if (timeout !== undefined) timeouts[name] = timeout
+  }
+
+  const { rows } = await mutateWithRLS<ScheduledAction>(
+    `UPDATE "scheduled_actions" AS sa
+     SET status = 'running',
+         "startedAt" = NOW(),
+         attempts = sa.attempts + 1,
+         "leaseExpiresAt" = NOW() + (COALESCE(($2::jsonb ->> sa."actionType")::numeric, $3::numeric) + $4::numeric) * INTERVAL '1 millisecond',
+         "updatedAt" = NOW()
+     WHERE sa.id IN (
+       SELECT c.id
+       FROM "scheduled_actions" c
+       WHERE c.status = 'pending'
+         AND c."scheduledAt" <= NOW()
+         AND (
+           c."lockGroup" IS NULL
+           OR (
+             NOT EXISTS (
+               SELECT 1 FROM "scheduled_actions" r
+               WHERE r."lockGroup" = c."lockGroup" AND r.status = 'running'
+             )
+             AND NOT EXISTS (
+               SELECT 1 FROM "scheduled_actions" o
+               WHERE o."lockGroup" = c."lockGroup"
+                 AND o.status = 'pending'
+                 AND o."scheduledAt" <= NOW()
+                 AND (o."scheduledAt", o.id) < (c."scheduledAt", c.id)
+             )
+           )
+         )
+       ORDER BY c."scheduledAt" ASC, c.id ASC
+       LIMIT $1
+       FOR UPDATE OF c SKIP LOCKED
+     )
+     AND sa.status = 'pending'
+     RETURNING sa.*`,
+    [batchSize, JSON.stringify(timeouts), defaultTimeout, LEASE_MARGIN_MS],
     null // System operation
   )
 
-  return actions
+  // RETURNING gives no order
+  return rows.sort((a, b) =>
+    new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime() || (a.id < b.id ? -1 : 1))
+}
+
+/**
+ * Recover the actions left in `running` by a process that died (a serverless timeout, a deploy, a crash).
+ *
+ * A running row is expired once its persisted "leaseExpiresAt" has passed; a legacy running row with no lease (claimed
+ * before migration 053) is expired at "startedAt" + the configured default timeout + LEASE_MARGIN_MS. The lease is
+ * never recomputed from the handler registry, so a rolling deploy that changes or removes a handler's timeout cannot
+ * expire a row an older instance is still running.
+ *
+ * An expired row with attempts left (attempts < maxRetries, the same rule as a handler failure) goes back to `pending`,
+ * due now; one without is marked `failed`. The UPDATE re-checks `status = 'running'` after any lock wait, so two runs
+ * recovering at once recover a row once.
+ *
+ * @returns the number of rows recovered
+ */
+export async function reapExpiredActions(): Promise<number> {
+  const result = await mutateWithRLS(
+    `UPDATE "scheduled_actions"
+     SET status = CASE WHEN attempts < "maxRetries" THEN 'pending' ELSE 'failed' END::scheduled_action_status,
+         "scheduledAt" = CASE WHEN attempts < "maxRetries" THEN NOW() ELSE "scheduledAt" END,
+         "completedAt" = CASE WHEN attempts < "maxRetries" THEN NULL ELSE NOW() END,
+         "startedAt" = CASE WHEN attempts < "maxRetries" THEN NULL ELSE "startedAt" END,
+         "leaseExpiresAt" = NULL,
+         "errorMessage" = 'Lease expired while running (attempt ' || attempts || ' of ' || "maxRetries" || '): the process running it stopped before it finished',
+         "updatedAt" = NOW()
+     WHERE status = 'running'
+       AND COALESCE(
+             "leaseExpiresAt",
+             COALESCE("startedAt", "updatedAt") + ($1::numeric + $2::numeric) * INTERVAL '1 millisecond'
+           ) < NOW()`,
+    [getConfigDefaultTimeout(), LEASE_MARGIN_MS],
+    null // System operation
+  )
+
+  if (result.rowCount > 0) {
+    console.warn(`[ScheduledActions] Recovered ${result.rowCount} action(s) left running past their lease`)
+  }
+  return result.rowCount
+}
+
+function getConfigDefaultTimeout(): number {
+  return APP_CONFIG_MERGED.scheduledActions?.defaultTimeout ?? DEFAULT_TIMEOUT
 }
 
 /**
@@ -208,9 +287,7 @@ export async function executeAction(action: ScheduledAction): Promise<void> {
 
   console.log(`[ScheduledActions] Executing action ${action.id} (${action.actionType})${action.lockGroup ? ` [lockGroup: ${action.lockGroup}]` : ''}`)
 
-  // Mark as running
-  await markActionRunning(action.id)
-
+  // The claim already marked it `running` and counted the attempt: `action.attempts` is the attempt in progress
   try {
     // Core handlers live in this process's registry only once registered: do it here, where the action runs
     registerCoreHandlers()
@@ -222,6 +299,23 @@ export async function executeAction(action: ScheduledAction): Promise<void> {
 
     // Execute with timeout protection (action-specific timeout > config default > fallback)
     const timeout = actionDef.timeout ?? configDefaultTimeout
+
+    // A batch is claimed at once but run one action (or `concurrencyLimit`) at a time, so this row may have waited for
+    // its turn past the lease it was claimed with. Start the lease from now, and only if the claim is still ours: when
+    // another run already recovered the row (its lease had passed) it is no longer `running` with this attempt, and
+    // running it here would be a second execution.
+    const stillOurs = await mutateWithRLS(
+      `UPDATE "scheduled_actions"
+       SET "leaseExpiresAt" = NOW() + ($3::numeric + $4::numeric) * INTERVAL '1 millisecond'
+       WHERE id = $1 AND status = 'running' AND attempts = $2`,
+      [action.id, action.attempts, timeout, LEASE_MARGIN_MS],
+      null
+    )
+    if (stillOurs.rowCount === 0) {
+      console.warn(`[ScheduledActions] Action ${action.id} was recovered by another run before it started: not executing it here`)
+      return
+    }
+
     await executeWithTimeout(
       actionDef.handler(action.payload, action),
       timeout,
@@ -247,7 +341,7 @@ export async function executeAction(action: ScheduledAction): Promise<void> {
     // Check if we should retry based on action's maxRetries setting
     if (action.attempts < action.maxRetries) {
       // Calculate retry delay with linear backoff: 5min, 10min, 15min...
-      // Note: action.attempts was incremented in markActionRunning, so we use attempts value directly
+      // Note: action.attempts comes from the claim's RETURNING, already counting this attempt, so we use it directly
       // After 1st attempt (attempts=1): 1*5 = 5min
       // After 2nd attempt (attempts=2): 2*5 = 10min
       const retryDelayMinutes = action.attempts * 5
@@ -283,22 +377,6 @@ export async function executeWithTimeout<T>(
 }
 
 /**
- * Mark action as running
- */
-async function markActionRunning(actionId: string): Promise<void> {
-  await mutateWithRLS(
-    `UPDATE "scheduled_actions"
-     SET status = 'running',
-         "startedAt" = NOW(),
-         attempts = attempts + 1,
-         "updatedAt" = NOW()
-     WHERE id = $1`,
-    [actionId],
-    null
-  )
-}
-
-/**
  * Mark action as completed
  */
 async function markActionCompleted(actionId: string): Promise<void> {
@@ -306,6 +384,7 @@ async function markActionCompleted(actionId: string): Promise<void> {
     `UPDATE "scheduled_actions"
      SET status = 'completed',
          "completedAt" = NOW(),
+         "leaseExpiresAt" = NULL,
          "updatedAt" = NOW()
      WHERE id = $1`,
     [actionId],
@@ -322,6 +401,7 @@ async function markActionFailed(actionId: string, errorMessage: string): Promise
      SET status = 'failed',
          "completedAt" = NOW(),
          "errorMessage" = $2,
+         "leaseExpiresAt" = NULL,
          "updatedAt" = NOW()
      WHERE id = $1`,
     [actionId, errorMessage],
@@ -348,6 +428,7 @@ async function rescheduleFailedAction(
          "errorMessage" = $3,
          "startedAt" = NULL,
          "completedAt" = NULL,
+         "leaseExpiresAt" = NULL,
          "updatedAt" = NOW()
      WHERE id = $1`,
     [action.id, nextAttemptTime, errorMessage],
