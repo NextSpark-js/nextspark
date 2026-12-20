@@ -105,13 +105,14 @@ export class PlanService {
    * Get the default plan (typically 'free')
    * Uses the defaultPlan from billing registry configuration
    *
-   * @returns Default plan or null if not found
+   * @returns Default plan, or null if it is not found or the model has none (`defaultPlan: null`, the paid model)
    *
    * @example
    * const freePlan = await PlanService.getDefault()
    */
   static async getDefault(): Promise<Plan | null> {
-    const defaultSlug = BILLING_REGISTRY.defaultPlan || 'free'
+    const defaultSlug = BILLING_REGISTRY.defaultPlan
+    if (!defaultSlug) return null
     return this.getBySlug(defaultSlug)
   }
 

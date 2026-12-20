@@ -229,6 +229,12 @@ export async function updateBillingConfig(config: WizardConfig): Promise<void> {
     `currency: '${config.currency}'`
   )
 
+  // The paid model has no plan without payment (#739); free and freemium start on the free plan
+  content = content.replace(
+    /defaultPlan:\s*(?:'[^']*'|"[^"]*"|null)/,
+    `defaultPlan: ${config.billingModel === 'paid' ? 'null' : "'free'"}`
+  )
+
   // Generate plans based on billing model
   const plansContent = generateBillingPlans(config.billingModel, config.currency)
 
