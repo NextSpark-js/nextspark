@@ -82,7 +82,7 @@ When the development server starts, Next.js prints its local URL (port 3000 by d
 
 Then open `/login` (for example <http://localhost:3000/login>). There are two ways in:
 
-- **Dev Keyring:** in development the login page shows a **Dev Keyring** that fills in `superadmin@nextspark.dev` or `developer@nextspark.dev` (created by `pnpm db:seed`); use **Sign in with a password instead**.
+- **Dev Keyring:** in development, open the **Dev Keyring** on the login page and pick `superadmin@nextspark.dev` or `developer@nextspark.dev` (created by `pnpm db:seed`): it switches the form to the password form and fills in the email and password, then click **Sign in**.
 - **Email code:** enter any email and click **Email me a sign-in code**. Without an email provider the code is printed in the terminal where `pnpm dev` runs, as the subject of the email (`550991 is your verification code`).
 
 Templates whose registration is `invitation-only` (for example `--theme blog`) do not let anyone sign up, so after `pnpm db:migrate` alone nobody can sign in: run `pnpm db:seed` and sign in with the Dev Keyring users.
