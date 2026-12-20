@@ -293,6 +293,49 @@ test('scheduled actions processor against a real PostgreSQL', { skip: (!HAS_POST
     assert.equal((await s.row('q-2')).status, 'completed')
   })
 
+  for (const outcome of ['succeeds', 'fails'] as const) {
+    await t.test(`an old attempt that ${outcome} after another run reclaimed the row changes nothing and is not reported as a success`, { timeout: 60000 }, async () => {
+      await reset()
+      const attemptGates = new Map<number, ReturnType<typeof gate>>([[1, gate()], [2, gate()]])
+      const started: number[] = []
+      s.registry.registerScheduledAction('test:suspended', async (_payload, action) => {
+        started.push(action.attempts)
+        await attemptGates.get(action.attempts)!.opened
+        if (action.attempts === 1 && outcome === 'fails') throw new Error('old attempt failed')
+      })
+      await s.insert('own-1', { type: 'test:suspended', maxRetries: 3 })
+      await s.owner.query(`UPDATE scheduled_actions SET "recurringInterval" = 'daily', "recurrenceType" = 'fixed' WHERE id = 'own-1'`)
+      const rowsOfType = async () => (await s.owner.query(`SELECT count(*)::int AS n FROM scheduled_actions WHERE "actionType" = 'test:suspended'`)).rows[0].n as number
+
+      const oldRun = processPendingActions(50) // attempt 1, held inside its handler (the process is "suspended")
+      await until(() => started.length === 1, 'attempt 1 to be in its handler')
+      await s.owner.query(`UPDATE scheduled_actions SET "leaseExpiresAt" = now() - interval '1 second' WHERE id = 'own-1'`)
+      const newRun = processPendingActions(50) // recovers the row, reclaims it: attempt 2
+      await until(() => started.length === 2, 'attempt 2 to be in its handler')
+      const before = await s.row('own-1')
+      assert.equal(before.status, 'running')
+      assert.equal(before.attempts, 2)
+
+      attemptGates.get(1)!.open() // the old attempt resumes
+      const oldResult = await oldRun
+
+      const after = await s.row('own-1')
+      assert.equal(after.status, 'running', 'the new attempt is still running')
+      assert.equal(after.attempts, 2)
+      assert.equal(after.leaseExpiresAt.getTime(), before.leaseExpiresAt.getTime(), 'its lease is untouched')
+      assert.equal(after.errorMessage, before.errorMessage)
+      assert.equal(after.completedAt, null)
+      assert.equal(await rowsOfType(), 1, 'no recurrence was scheduled by the old attempt')
+      assert.deepEqual(oldResult, { processed: 0, succeeded: 0, failed: 0, errors: [] }, 'the old run reports nothing for it')
+
+      attemptGates.get(2)!.open()
+      const newResult = await newRun
+      assert.equal(newResult.succeeded, 1)
+      assert.equal((await s.row('own-1')).status, 'completed')
+      assert.equal(await rowsOfType(), 2, 'the attempt that owned the row scheduled the one recurrence')
+    })
+  }
+
   await t.test('a legacy running row (no lease) is recovered from startedAt + defaultTimeout + margin', { timeout: 60000 }, async () => {
     await reset()
     register('test:action')

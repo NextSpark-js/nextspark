@@ -81,11 +81,13 @@ export async function processPendingActions(
     if (concurrencyLimit === 1) {
       // Sequential processing (backward compatible)
       for (const action of actions) {
-        result.processed++
         try {
-          await executeAction(action)
+          // false: the row was no longer ours (another run recovered it), so this run did not process it
+          if (!(await executeAction(action))) continue
+          result.processed++
           result.succeeded++
         } catch (error) {
+          result.processed++
           result.failed++
           result.errors.push({
             actionId: action.id,
@@ -98,6 +100,7 @@ export async function processPendingActions(
       const results = await processWithConcurrencyLimit(actions, concurrencyLimit)
 
       for (const r of results) {
+        if (r.status === 'skipped') continue
         result.processed++
         if (r.status === 'fulfilled') {
           result.succeeded++
@@ -235,7 +238,7 @@ function getConfigDefaultTimeout(): number {
  */
 interface ParallelResult {
   actionId: string
-  status: 'fulfilled' | 'rejected'
+  status: 'fulfilled' | 'rejected' | 'skipped'
   reason?: Error
 }
 
@@ -253,8 +256,8 @@ async function processWithConcurrencyLimit(
   for (const action of actions) {
     // Create a promise for this action
     const promise = executeAction(action)
-      .then(() => {
-        results.push({ actionId: action.id, status: 'fulfilled' })
+      .then((ran) => {
+        results.push({ actionId: action.id, status: ran ? 'fulfilled' : 'skipped' })
       })
       .catch((error) => {
         results.push({ actionId: action.id, status: 'rejected', reason: error })
@@ -281,13 +284,14 @@ async function processWithConcurrencyLimit(
  * Execute a single action
  * Handles the full lifecycle of action execution
  */
-export async function executeAction(action: ScheduledAction): Promise<void> {
+export async function executeAction(action: ScheduledAction): Promise<boolean> {
   const startTime = Date.now()
   const configDefaultTimeout = APP_CONFIG_MERGED.scheduledActions?.defaultTimeout ?? DEFAULT_TIMEOUT
 
   console.log(`[ScheduledActions] Executing action ${action.id} (${action.actionType})${action.lockGroup ? ` [lockGroup: ${action.lockGroup}]` : ''}`)
 
   // The claim already marked it `running` and counted the attempt: `action.attempts` is the attempt in progress
+  let completed = false
   try {
     // Core handlers live in this process's registry only once registered: do it here, where the action runs
     registerCoreHandlers()
@@ -313,7 +317,7 @@ export async function executeAction(action: ScheduledAction): Promise<void> {
     )
     if (stillOurs.rowCount === 0) {
       console.warn(`[ScheduledActions] Action ${action.id} was recovered by another run before it started: not executing it here`)
-      return
+      return false
     }
 
     await executeWithTimeout(
@@ -326,13 +330,23 @@ export async function executeAction(action: ScheduledAction): Promise<void> {
     console.log(`[ScheduledActions] Action ${action.id} completed in ${executionTime}ms`)
 
     // Mark as completed
-    await markActionCompleted(action.id)
+    // Only the attempt that still owns the row (status 'running', same attempts) may finish it. If this process was
+    // suspended past its lease and another run reclaimed the row, that run owns it now: write nothing, schedule nothing.
+    if (!(await markActionCompleted(action))) {
+      console.warn(`[ScheduledActions] Action ${action.id} (attempt ${action.attempts}) finished after another run took it over: result discarded`)
+      return false
+    }
+    completed = true
 
     // Reschedule if recurring
     if (action.recurringInterval) {
       await rescheduleRecurringAction(action)
     }
+    return true
   } catch (error) {
+    // The row is already completed (a later step failed): there is no attempt left to fail or retry, report the error
+    if (completed) throw error
+
     const executionTime = Date.now() - startTime
     const errorMessage = error instanceof Error ? error.message : 'Unknown error'
 
@@ -347,16 +361,22 @@ export async function executeAction(action: ScheduledAction): Promise<void> {
       const retryDelayMinutes = action.attempts * 5
       console.log(`[ScheduledActions] Will retry action ${action.id} in ${retryDelayMinutes} minutes (attempt ${action.attempts}/${action.maxRetries})`)
 
-      await rescheduleFailedAction(action, errorMessage, retryDelayMinutes)
+      if (!(await rescheduleFailedAction(action, errorMessage, retryDelayMinutes))) return lostOwnership(action)
     } else {
       // Max retries reached
       console.error(`[ScheduledActions] Max retries (${action.maxRetries}) reached for action ${action.id}`)
-      await markActionFailed(action.id, errorMessage)
+      if (!(await markActionFailed(action, errorMessage))) return lostOwnership(action)
     }
 
     // Re-throw so caller can track failures
     throw error
   }
+}
+
+/** The attempt failed, but the row belongs to another run now: its outcome is not this run's to record or report. */
+function lostOwnership(action: ScheduledAction): false {
+  console.warn(`[ScheduledActions] Action ${action.id} (attempt ${action.attempts}) failed after another run took it over: result discarded`)
+  return false
 }
 
 /**
@@ -379,34 +399,36 @@ export async function executeWithTimeout<T>(
 /**
  * Mark action as completed
  */
-async function markActionCompleted(actionId: string): Promise<void> {
-  await mutateWithRLS(
+async function markActionCompleted(action: ScheduledAction): Promise<boolean> {
+  const result = await mutateWithRLS(
     `UPDATE "scheduled_actions"
      SET status = 'completed',
          "completedAt" = NOW(),
          "leaseExpiresAt" = NULL,
          "updatedAt" = NOW()
-     WHERE id = $1`,
-    [actionId],
+     WHERE id = $1 AND status = 'running' AND attempts = $2`,
+    [action.id, action.attempts],
     null
   )
+  return result.rowCount > 0
 }
 
 /**
  * Mark action as failed with error message
  */
-async function markActionFailed(actionId: string, errorMessage: string): Promise<void> {
-  await mutateWithRLS(
+async function markActionFailed(action: ScheduledAction, errorMessage: string): Promise<boolean> {
+  const result = await mutateWithRLS(
     `UPDATE "scheduled_actions"
      SET status = 'failed',
          "completedAt" = NOW(),
          "errorMessage" = $2,
          "leaseExpiresAt" = NULL,
          "updatedAt" = NOW()
-     WHERE id = $1`,
-    [actionId, errorMessage],
+     WHERE id = $1 AND status = 'running' AND attempts = $3`,
+    [action.id, errorMessage, action.attempts],
     null
   )
+  return result.rowCount > 0
 }
 
 /**
@@ -418,10 +440,10 @@ async function rescheduleFailedAction(
   action: ScheduledAction,
   errorMessage: string,
   delayMinutes: number
-): Promise<void> {
+): Promise<boolean> {
   const nextAttemptTime = new Date(Date.now() + delayMinutes * 60 * 1000)
 
-  await mutateWithRLS(
+  const result = await mutateWithRLS(
     `UPDATE "scheduled_actions"
      SET status = 'pending',
          "scheduledAt" = $2,
@@ -430,12 +452,14 @@ async function rescheduleFailedAction(
          "completedAt" = NULL,
          "leaseExpiresAt" = NULL,
          "updatedAt" = NOW()
-     WHERE id = $1`,
-    [action.id, nextAttemptTime, errorMessage],
+     WHERE id = $1 AND status = 'running' AND attempts = $4`,
+    [action.id, nextAttemptTime, errorMessage, action.attempts],
     null
   )
+  if (result.rowCount === 0) return false
 
   console.log(`[ScheduledActions] Rescheduled action ${action.id} for ${nextAttemptTime.toISOString()}`)
+  return true
 }
 
 /**
