@@ -110,7 +110,7 @@ The wizard can automatically:
 The `DATABASE_URL` in `.env` is a placeholder: set it yourself ([Quick Start](./00-quick-start.md#2-connect-the-database)).
 
 ### Git Integration
-`create-nextspark-app` runs `git init` and makes a first commit, unless you pass `--no-git`. `nextspark init` alone does not touch git.
+`create-nextspark-app` tries to run `git init` and make a first commit, unless you pass `--no-git`. It is best-effort: it is skipped when git is not installed or the project directory is already inside another git repository, and it initializes the repository without committing when the project has no `.gitignore` or the commit fails. `nextspark init` alone does not touch git.
 
 ### Doctor Command
 `nextspark doctor` checks dependencies, configuration, `DATABASE_URL` and imports. On a newly generated project all four checks pass; `tsconfig.json` is read as JSONC, so the comments the generated file carries are valid.

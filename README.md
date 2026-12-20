@@ -85,7 +85,7 @@ Then open `/login` (for example <http://localhost:3000/login>). There are two wa
 - **Dev Keyring:** in development, open the **Dev Keyring** on the login page and pick `superadmin@nextspark.dev` or `developer@nextspark.dev` (created by `pnpm db:seed`): it switches the form to the password form and fills in the email and password, then click **Sign in**.
 - **Email code:** enter any email and click **Email me a sign-in code**. Without an email provider the code is printed in the terminal where `pnpm dev` runs, as the subject of the email (`550991 is your verification code`).
 
-Templates whose registration is `invitation-only` (for example `--theme blog`) do not let anyone sign up, so after `pnpm db:migrate` alone nobody can sign in: run `pnpm db:seed` and sign in with the Dev Keyring users.
+Templates whose registration is `invitation-only` (for example `--theme blog`) let the first user sign up and bootstrap their team while no team exists; after that registration is closed to everyone else. Run `pnpm db:seed` and the Dev Keyring users (`superadmin@nextspark.dev`, `developer@nextspark.dev`) can sign in.
 
 The full walkthrough, with requirements and the first change, is the [Quick Start guide](./packages/core/docs/02-getting-started/00-quick-start.md).
 

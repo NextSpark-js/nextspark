@@ -30,6 +30,9 @@ test('README Quick Start says what invitation-only templates need', () => {
   const qs = quickStart()
   assert.match(qs, /invitation-only/)
   assert.match(qs, /--theme blog/)
+  assert.match(qs, /first user/i)
+  assert.match(qs, /bootstrap/i)
+  assert.doesNotMatch(qs, /nobody can sign in/i)
 })
 
 test('README Quick Start links the canonical quick-start guide', () => {
@@ -42,5 +45,6 @@ test('wizard page describes only what the wizard does', () => {
   const doc = read('packages/core/docs/02-getting-started/03-project-wizard.md')
   assert.doesNotMatch(doc, /Configure database URL/)
   assert.match(doc, /--no-git/)
+  assert.match(doc, /tries to/)
   assert.doesNotMatch(doc, /Pending Improvements/)
 })
