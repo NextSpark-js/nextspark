@@ -1,7 +1,7 @@
 /**
  * The owner role is the team's superuser by design: it receives every declared permission,
  * including one declared with `roles: []` (listed by no role). Documented in
- * docs/14-permissions/03-permission-service.md (#380).
+ * docs/25-permissions/03-permission-service.md (#380).
  */
 
 import { PermissionService } from '@/core/lib/services/permission.service'
