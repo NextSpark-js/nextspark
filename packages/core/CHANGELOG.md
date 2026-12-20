@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A plugin's `onLoad` runs once at server start with `cacheComponents: true` too (#743).** The PPR root layout never called `PluginService.initializeAll()`, so a third-party plugin that set up in `onLoad` did nothing in a default project. `register()` in `instrumentation.ts` now awaits it, and `initializeAll()` shares one Promise, so overlapping calls run each `onLoad` once; after a failure of the initialization itself (not of one plugin's `onLoad`, which is logged and skipped) a later call retries. `layout.ppr.tsx` and the docs say where `onLoad` runs.
+
 - **The guide to custom fonts says where a font stylesheet goes and what the default CSP needs.** An `@import url("https://fonts.googleapis.com/...")` below `@import "tailwindcss"` in `styles/globals.css` is dropped from the compiled CSS (the build only prints a warning), and above it the browser still refuses the stylesheet, because the default `style-src` and `font-src` do not list the host. The guide names both steps (the hosts go in `csp` of `next.config.extend.mjs`) and recommends `next/font`, which needs neither; the four templates' `globals.css` carry a short comment.
 
 - **The starter's `auth.cy.ts` runs clean with Google configured or not, and with demo mode on or off.** The Google sign-up button test now runs only when `/api/auth/readiness` lists `google`, and fails if it does and the button is missing. The test for the sign-up error no longer signs up with an existing email: such a sign-up answers "check your email", like a new one, so it stubs the refusal of the server instead. The copy under `apps/dev` gets the same two changes.

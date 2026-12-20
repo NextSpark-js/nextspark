@@ -77,6 +77,15 @@ export async function register(): Promise<void> {
     // Production only, not awaited: one warning when DATABASE_URL's role skips RLS, or applies RLS with no DATABASE_SERVICE_URL (#492), never a delay or an error at start
     void import('../lib/rls-runtime').then(({ logRlsBypassAtStartup }) => logRlsBypassAtStartup()).catch(() => {})
 
+    // Plugin onLoad hooks run here, once per server: the root layout of a cacheComponents project (layout.ppr.tsx)
+    // never calls initializeAll() (#743). Idempotent and shared with layout.tsx, which still calls it.
+    try {
+      const { PluginService } = await import('../lib/services/plugin.service')
+      await PluginService.initializeAll()
+    } catch (error) {
+      console.error(`[Instrumentation] Failed to initialize plugins: ${error instanceof Error ? error.message : error}`)
+    }
+
     console.log('[Instrumentation] Initializing scheduled actions system...')
 
     // A project whose work depends on the recurring actions sets scheduledActions.requireRecurringSeed: the server
