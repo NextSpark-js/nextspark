@@ -11,7 +11,7 @@ import {
 import { authenticateRequest, createAuthFailureResponse } from '@nextsparkjs/core/lib/api/auth/dual-auth'
 import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit'
 import { updateTeamSchema } from '@nextsparkjs/core/lib/teams/schema'
-import { TeamService, TeamDeleteVetoedError, MembershipService } from '@nextsparkjs/core/lib/services'
+import { TeamService, TeamDeleteVetoedError, TeamHasPaidSubscriptionError, MembershipService } from '@nextsparkjs/core/lib/services'
 import { TEAM_COLUMNS_SQL, canSeeTeamMetadata, withTeamMetadata } from '@nextsparkjs/core/lib/teams/response'
 import type { Team, TeamRole } from '@nextsparkjs/core/lib/teams/types'
 
@@ -274,6 +274,11 @@ export const DELETE = withRateLimitTier(withApiLogging(
         }
 
         if (error instanceof TeamDeleteVetoedError) {
+          const response = createApiError(error.message, 409, null, error.code)
+          return addCorsHeaders(response, req)
+        }
+
+        if (error instanceof TeamHasPaidSubscriptionError) {
           const response = createApiError(error.message, 409, null, error.code)
           return addCorsHeaders(response, req)
         }

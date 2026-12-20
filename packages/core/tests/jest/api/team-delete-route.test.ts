@@ -17,14 +17,18 @@ jest.mock('@nextsparkjs/core/lib/services', () => {
   class TeamDeleteVetoedError extends Error {
     readonly code = 'TEAM_DELETE_VETOED'
   }
+  class TeamHasPaidSubscriptionError extends Error {
+    readonly code = 'TEAM_HAS_PAID_SUBSCRIPTION'
+  }
   return {
     TeamService: { delete: (...args: unknown[]) => mockDelete(...args) },
     TeamDeleteVetoedError,
+    TeamHasPaidSubscriptionError,
     MembershipService: {},
   }
 })
 
-import { TeamDeleteVetoedError } from '@nextsparkjs/core/lib/services'
+import { TeamDeleteVetoedError, TeamHasPaidSubscriptionError } from '@nextsparkjs/core/lib/services'
 import { DELETE } from '../../../src/routes/api/v1/teams/[teamId]/route'
 
 const call = () =>
@@ -56,6 +60,17 @@ describe('DELETE /api/v1/teams/:teamId', () => {
     expect(response.status).toBe(409)
     expect(body.error).toBe('Cancel the active contract first')
     expect(body.code).toBe('TEAM_DELETE_VETOED')
+  })
+
+  it('answers 409 TEAM_HAS_PAID_SUBSCRIPTION when the team has a paid subscription', async () => {
+    mockDelete.mockRejectedValue(new TeamHasPaidSubscriptionError('Cancel the subscription first'))
+
+    const response = await call()
+    const body = await response.json()
+
+    expect(response.status).toBe(409)
+    expect(body.error).toBe('Cancel the subscription first')
+    expect(body.code).toBe('TEAM_HAS_PAID_SUBSCRIPTION')
   })
 
   it.each([

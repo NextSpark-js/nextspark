@@ -62,6 +62,9 @@ describeWithPostgres('billing webhook deduplication', () => {
       INSERT INTO plans (id, slug, name) VALUES ('plan-1', 'pro', 'Pro');
       INSERT INTO subscriptions (id, "teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd", "externalSubscriptionId")
         VALUES ('sub-1', 'team-1', 'plan-1', 'active', now(), now() + interval '30 days', 'sub_stripe_1');
+      INSERT INTO teams (id, name, slug, "ownerId", "deletedAt") VALUES ('team-gone', 'Gone', 'team-gone', 'u1', now());
+      INSERT INTO subscriptions (id, "teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd", "externalSubscriptionId")
+        VALUES ('sub-gone', 'team-gone', 'plan-1', 'canceled', now(), now() + interval '30 days', 'sub_stripe_gone');
       INSERT INTO teams (id, name, slug, "ownerId") VALUES ('team-2', 'Team 2', 'team-2', 'u1');
       INSERT INTO subscriptions (id, "teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd", "externalCustomerId")
         VALUES ('sub-2', 'team-2', 'plan-1', 'trialing', now(), now() + interval '30 days', 'cus_polar_1');
@@ -501,6 +504,61 @@ describeWithPostgres('billing webhook deduplication', () => {
       expect((await handleStripeWebhook(stripeRequest(event))).status).toBe(200)
       expect(errors).toHaveBeenCalledWith(expect.stringContaining('Event evt_stripe_no_row: team team-no-row has no subscription row'))
       expect((await db.query(`SELECT (SELECT count(*) FROM subscriptions)::int + (SELECT count(*) FROM billing_events)::int AS n`)).rows[0].n).toBe(before)
+    })
+  })
+
+  describe('a late event for a deleted team (#738)', () => {
+    const claimOf = async (id: string) => (await db.query(`SELECT status FROM billing_webhook_events WHERE "eventId" = $1`, [id])).rows
+    const reactivation = (id: string) => ({
+      id,
+      type: 'customer.subscription.updated',
+      data: { object: { id: 'sub_stripe_gone', status: 'active', cancel_at_period_end: false, items: { data: [] } } },
+    })
+
+    test('the refusal of the trigger answers 200, records the claim as processed and keeps the subscription canceled', async () => {
+      const event = reactivation('evt_gone_1')
+
+      expect(await responseOf(await handleStripeWebhook(stripeRequest(event), {}))).toEqual({ status: 200, body: { received: true } })
+
+      expect(await claimOf(event.id)).toEqual([{ status: 'processed' }])
+      expect((await db.query(`SELECT status FROM subscriptions WHERE id = 'sub-gone'`)).rows).toEqual([{ status: 'canceled' }])
+      // redelivered: a duplicate, not another refusal
+      expect(await responseOf(await handleStripeWebhook(stripeRequest(event), {})))
+        .toEqual({ status: 200, body: { received: true, status: 'duplicate' } })
+    })
+
+    test('the warning names the event and carries neither the payload nor the error text', async () => {
+      const warn = jest.spyOn(console, 'warn')
+      warn.mockClear()
+      await handleStripeWebhook(stripeRequest(reactivation('evt_gone_warn')), {})
+      const lines = warn.mock.calls.map(args => args.map(String).join(' ')).filter(l => l.includes('evt_gone_warn'))
+      expect(lines).toHaveLength(1)
+      expect(lines[0]).not.toMatch(/sub_stripe_gone|team-gone|u1@example/)
+    })
+
+    test.each([
+      ['another check violation', "UPDATE subscriptions SET status = 'bogus' WHERE id = 'sub-1'", '23514'],
+      ['any other error', 'SELECT 1 FROM no_such_table', '42P01'],
+    ])('%s still rethrows and deletes the claim', async (_name, sql, code) => {
+      const { query } = require('@nextsparkjs/core/lib/db')
+      const id = `evt_not_terminal_${code}`
+
+      const error = await webhookEvents
+        .processWebhookEventOnce('stripe', id, 'x', async () => { await query(sql) }, webhookEvents.isPaidSubscriptionOnDeletedTeamError)
+        .catch((e: unknown) => e)
+
+      expect((error as { code?: string }).code).toBe(code)
+      expect(await claimOf(id)).toEqual([])
+    })
+
+    test('without a classifier the refusal is an error like any other', async () => {
+      const { query } = require('@nextsparkjs/core/lib/db')
+      await expect(
+        webhookEvents.processWebhookEventOnce('stripe', 'evt_gone_plain', 'x', async () => {
+          await query(`UPDATE subscriptions SET status = 'active' WHERE id = 'sub-gone'`)
+        })
+      ).rejects.toMatchObject({ code: '23514', constraint: 'subscriptions_paid_needs_live_team' })
+      expect(await claimOf('evt_gone_plain')).toEqual([])
     })
   })
 })
