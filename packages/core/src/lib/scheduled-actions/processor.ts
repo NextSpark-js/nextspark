@@ -16,7 +16,8 @@ import { APP_CONFIG_MERGED } from '../config'
 import { getActionHandler, getAllRegisteredActions } from './registry'
 import { registerCoreHandlers } from './handlers'
 import { scheduleAction } from './scheduler'
-import type { ScheduledAction, ProcessResult } from './types'
+import { RECURRING_INTERVALS, isRecurringInterval } from './types'
+import type { ScheduledAction, ProcessResult, RecurringInterval } from './types'
 
 // Fallback defaults if config is not available
 const DEFAULT_BATCH_SIZE = 10
@@ -361,6 +362,18 @@ export async function executeAction(action: ScheduledAction): Promise<boolean> {
 
   console.log(`[ScheduledActions] Executing action ${action.id} (${action.actionType})${action.lockGroup ? ` [lockGroup: ${action.lockGroup}]` : ''}`)
 
+  // A row stored with an interval the scheduler does not support (older versions accepted any string) is validated
+  // BEFORE the handler runs: it would run now and then be rescheduled at a time nobody asked for. It fails for good,
+  // with no retry, because running it again cannot make the interval valid.
+  if (action.recurringInterval && !isRecurringInterval(action.recurringInterval)) {
+    const errorMessage =
+      `Unsupported recurring interval ${JSON.stringify(action.recurringInterval)}: expected one of ${RECURRING_INTERVALS.join(', ')}. ` +
+      `The handler was not run; reschedule the action with a supported interval`
+    console.error(`[ScheduledActions] Action ${action.id} not executed: ${errorMessage}`)
+    if (!(await markActionFailed(action, errorMessage))) return lostOwnership(action)
+    throw new Error(errorMessage)
+  }
+
   // The claim already marked it `running` and counted the attempt: `action.attempts` is the attempt in progress
   let completed = false
   try {
@@ -392,7 +405,7 @@ export async function executeAction(action: ScheduledAction): Promise<boolean> {
     }
 
     await executeWithTimeout(
-      actionDef.handler(action.payload, action),
+      (signal) => actionDef.handler(action.payload, action, { signal }),
       timeout,
       `Action ${action.actionType} exceeded timeout of ${timeout}ms`
     )
@@ -451,20 +464,45 @@ function lostOwnership(action: ScheduledAction): false {
 }
 
 /**
- * Execute a promise with timeout
+ * Run `run` with a timeout. The AbortController is created before `run` is invoked, so the handler gets its signal
+ * from the first line; when the time is up the controller is aborted and the call rejects with `timeoutMessage`.
+ *
+ * Aborting is cooperative: it tells the handler to stop, it cannot force it to. A handler that ignores the signal
+ * keeps running after the timeout (see `ScheduledActionContext.signal`).
  */
 export async function executeWithTimeout<T>(
-  promise: Promise<T>,
+  run: (signal: AbortSignal) => Promise<T>,
   timeoutMs: number,
   timeoutMessage: string
 ): Promise<T> {
+  const controller = new AbortController()
+  const timeoutError = new Error(timeoutMessage)
+  let timedOut = false
   let timer: ReturnType<typeof setTimeout>
   const timeoutPromise = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs)
+    timer = setTimeout(() => {
+      timedOut = true // set first: an abort listener that settles the handler's promise must not win the race below
+      controller.abort(timeoutError) // listeners run now, before the caller sees the rejection and schedules the retry
+      reject(timeoutError)
+    }, timeoutMs)
   })
 
   // Clear the timer once the action settles, or a one-off cron/script process stays alive until timeoutMs
-  return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timer))
+  let attempt: Promise<T>
+  try {
+    attempt = run(controller.signal)
+  } catch (error) { // a handler that throws synchronously
+    clearTimeout(timer!)
+    throw error
+  }
+  // Once the timer has fired the attempt is over, whatever the handler does next: a handler whose abort listener
+  // resolves the promise it returned (not an async function, so no extra tick) must not turn the timeout into a success.
+  // The race attaches to this wrapper, so a late rejection of the handler is handled too.
+  const guarded = attempt.then(
+    (value) => { if (timedOut) throw timeoutError; return value },
+    (error) => { throw timedOut ? timeoutError : error }
+  )
+  return Promise.race([guarded, timeoutPromise]).finally(() => clearTimeout(timer))
 }
 
 /**
@@ -538,8 +576,13 @@ async function rescheduleFailedAction(
  * Creates a new action for the next occurrence, preserving the lockGroup and recurrenceType
  */
 async function rescheduleRecurringAction(action: ScheduledAction): Promise<void> {
-  if (!action.recurringInterval) {
+  const interval = action.recurringInterval
+  if (!interval) {
     return
+  }
+  // executeAction validated it before running; this keeps the narrowed type honest for the calls below
+  if (!isRecurringInterval(interval)) {
+    throw new Error(`Unsupported recurring interval ${JSON.stringify(interval)}`)
   }
 
   // Calculate next scheduled time based on recurrence type
@@ -548,11 +591,11 @@ async function rescheduleRecurringAction(action: ScheduledAction): Promise<void>
   if (action.recurrenceType === 'rolling') {
     // Rolling: Calculate from NOW (actual completion time)
     // This ensures intervals are measured from when action finishes, not from scheduled time
-    nextScheduledAt = calculateNextScheduledTime(action.recurringInterval, new Date())
+    nextScheduledAt = calculateNextScheduledTime(interval, new Date())
   } else {
     // Fixed (default): Calculate from original scheduledAt to prevent drift
     // This maintains exact schedule times (e.g., daily at 12:00)
-    nextScheduledAt = calculateNextScheduledTime(action.recurringInterval, action.scheduledAt)
+    nextScheduledAt = calculateNextScheduledTime(interval, action.scheduledAt)
   }
 
   // Schedule the next occurrence (preserving all recurring settings)
@@ -562,7 +605,7 @@ async function rescheduleRecurringAction(action: ScheduledAction): Promise<void>
     {
       scheduledAt: nextScheduledAt,
       teamId: action.teamId ?? undefined,
-      recurringInterval: action.recurringInterval ?? undefined,
+      recurringInterval: interval,
       recurrenceType: action.recurrenceType ?? undefined,
       lockGroup: action.lockGroup ?? undefined
     }
@@ -582,7 +625,7 @@ async function rescheduleRecurringAction(action: ScheduledAction): Promise<void>
  * @param baseTime - The original scheduled time to calculate from
  * @returns The next scheduled time
  */
-function calculateNextScheduledTime(interval: string, baseTime: Date): Date {
+function calculateNextScheduledTime(interval: RecurringInterval, baseTime: Date): Date {
   const base = new Date(baseTime)
 
   switch (interval) {
@@ -598,10 +641,10 @@ function calculateNextScheduledTime(interval: string, baseTime: Date): Date {
     case 'weekly':
       return new Date(base.getTime() + 7 * 24 * 60 * 60 * 1000)
 
-    default:
-      // For custom intervals, default to 1 hour from base time
-      // In future versions, parse cron expressions here
-      console.warn(`[ScheduledActions] Unknown interval '${interval}', defaulting to 1 hour`)
-      return new Date(base.getTime() + 60 * 60 * 1000)
+    default: {
+      // No silent fallback: an interval nobody validated must not become "every hour"
+      const unsupported: never = interval
+      throw new Error(`Unsupported recurring interval ${JSON.stringify(unsupported)}`)
+    }
   }
 }

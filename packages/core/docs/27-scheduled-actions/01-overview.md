@@ -167,6 +167,8 @@ Supported intervals:
 - `daily` - Every day
 - `weekly` - Every week
 
+Nothing else is accepted, and there are no cron expressions: `scheduleRecurringAction` (and `scheduleAction` with `recurringInterval`) throws on any other value. A row already stored with an unsupported interval is not run: the processor marks it `failed`, without retrying, and names the interval in `errorMessage`.
+
 Recurrence types:
 - `fixed` (default) - Next run calculated from `scheduledAt` to prevent drift
 - `rolling` - Next run calculated from actual completion time
@@ -232,6 +234,8 @@ registerScheduledAction('content:publish', handler, {
 ```
 
 Priority: handler timeout > config `defaultTimeout` > 30000ms fallback.
+
+On timeout the handler's `AbortSignal` (third argument) is aborted. Aborting is cooperative: see [Action Handlers](./03-action-handlers.md#automatic-timeout-protection).
 
 ## Core/Theme Separation
 

@@ -32,7 +32,8 @@ export function registerMyAction() {
 ```typescript
 type ScheduledActionHandler = (
   payload: unknown,
-  action: ScheduledAction
+  action: ScheduledAction,
+  context: { signal: AbortSignal } // optional to declare: a handler of two arguments keeps working
 ) => Promise<void>
 ```
 
@@ -55,7 +56,7 @@ interface ScheduledAction {
   errorMessage: string | null
   attempts: number              // Current attempt count
   maxRetries: number            // Max attempts before marking failed (default: 3)
-  recurringInterval: string | null
+  recurringInterval: string | null  // 'every-30-minutes' | 'hourly' | 'daily' | 'weekly' (older rows may hold another value: the processor fails them)
   recurrenceType: 'fixed' | 'rolling' | null
   lockGroup: string | null
   createdAt: Date
@@ -315,14 +316,16 @@ The processor wraps every handler execution with a timeout. You do **not** need 
 
 ```typescript
 // Handler timeout is set at registration time
-registerScheduledAction('slow:api-call', async (payload) => {
-  // If this takes longer than 60 seconds, the processor
-  // will abort it and throw a timeout error automatically
-  await callSlowExternalAPI(payload)
+registerScheduledAction('slow:api-call', async (payload, _action, { signal }) => {
+  // If this takes longer than 60 seconds, the processor fails the attempt with a
+  // timeout error and aborts `signal`. Pass the signal on so the work really stops.
+  await callSlowExternalAPI(payload, { signal })
 }, {
   timeout: 60000  // 60 seconds
 })
 ```
+
+**Aborting is cooperative.** On timeout the processor stops waiting, records the failure (the attempt may be retried) and aborts the `signal` it gave the handler. It cannot stop code that ignores the signal: a handler that does not pass `signal` to what it calls (`fetch(url, { signal })`) or check `signal.aborted` between steps keeps running in the background, and its side effect can happen a second time when the retry runs. Handlers with side effects should honour the signal, or be idempotent.
 
 ## Testing Handlers
 
