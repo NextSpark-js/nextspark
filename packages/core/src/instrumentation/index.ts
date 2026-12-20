@@ -78,12 +78,17 @@ export async function register(): Promise<void> {
     void import('../lib/rls-runtime').then(({ logRlsBypassAtStartup }) => logRlsBypassAtStartup()).catch(() => {})
 
     // Plugin onLoad hooks run here, once per server: the root layout of a cacheComponents project (layout.ppr.tsx)
-    // never calls initializeAll() (#743). Idempotent and shared with layout.tsx, which still calls it.
-    try {
-      const { PluginService } = await import('../lib/services/plugin.service')
-      await PluginService.initializeAll()
-    } catch (error) {
-      console.error(`[Instrumentation] Failed to initialize plugins: ${error instanceof Error ? error.message : error}`)
+    // never calls initializeAll() (#743). Idempotent and shared with layout.tsx, which still calls it. Not during
+    // next build: onLoad is server runtime setup. A failure of the initialization itself (one plugin's onLoad error
+    // is caught inside the service) stops the server: nothing else would initialize the plugins.
+    if (process.env.NEXT_PHASE !== 'phase-production-build') {
+      try {
+        const { PluginService } = await import('../lib/services/plugin.service')
+        await PluginService.initializeAll()
+      } catch (error) {
+        console.error(`[Instrumentation] Failed to initialize plugins (#743): ${error instanceof Error ? error.message : error}. The server will not start.`)
+        throw error
+      }
     }
 
     console.log('[Instrumentation] Initializing scheduled actions system...')

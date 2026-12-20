@@ -15,7 +15,7 @@ jest.mock('@/core/lib/scheduled-actions', () => ({
 }))
 
 const env = process.env as Record<string, string | undefined>
-const saved = { NEXT_RUNTIME: env.NEXT_RUNTIME, STORAGE_DRIVER: env.STORAGE_DRIVER }
+const saved = { NEXT_RUNTIME: env.NEXT_RUNTIME, STORAGE_DRIVER: env.STORAGE_DRIVER, NEXT_PHASE: env.NEXT_PHASE }
 
 describe('register() and the plugins onLoad hooks (#743)', () => {
   let register: () => Promise<void>
@@ -24,6 +24,7 @@ describe('register() and the plugins onLoad hooks (#743)', () => {
     ;({ register } = await import('@/core/instrumentation'))
     env.NEXT_RUNTIME = 'nodejs'
     delete env.STORAGE_DRIVER
+    delete env.NEXT_PHASE
     initializeAll.mockClear()
     jest.spyOn(console, 'log').mockImplementation(() => {})
   })
@@ -53,5 +54,19 @@ describe('register() and the plugins onLoad hooks (#743)', () => {
     env.NEXT_RUNTIME = 'edge'
     await register()
     expect(initializeAll).not.toHaveBeenCalled()
+  })
+
+  test('does not call it during next build', async () => {
+    env.NEXT_PHASE = 'phase-production-build'
+    await register()
+    expect(initializeAll).not.toHaveBeenCalled()
+  })
+
+  test('rejects when the initialization itself fails, after logging it', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+    initializeAll.mockImplementationOnce(() => Promise.reject(new Error('registry broke')))
+
+    await expect(register()).rejects.toThrow('registry broke')
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('#743'))
   })
 })
