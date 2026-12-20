@@ -10,9 +10,10 @@ import {
   addCorsHeaders,
   readJsonObject,
 } from '@nextsparkjs/core/lib/api/helpers'
+import { canInviteMembers } from '@nextsparkjs/core/lib/teams/helpers'
 import { lockTeamForSeats, checkSeatCapacity, seatLimitRefusal } from '@nextsparkjs/core/lib/teams/seat-capacity'
 import type { TeamInvitation, TeamMember } from '@nextsparkjs/core/lib/teams/types'
-import { AUTH_CONFIG, I18N_CONFIG } from '@nextsparkjs/core/lib/config'
+import { AUTH_CONFIG, I18N_CONFIG, TEAMS_CONFIG } from '@nextsparkjs/core/lib/config'
 import { isPasswordLoginEnabled } from '@nextsparkjs/core/lib/auth/auth-methods'
 import { withSignupContext } from '@nextsparkjs/core/lib/auth-context'
 import { isRegistrationRefusal } from '@nextsparkjs/core/lib/auth/registration-errors'
@@ -108,6 +109,12 @@ export const POST = withRateLimitTier(withApiLogging(
           null,
           'EMAIL_MISMATCH'
         )
+        return addCorsHeaders(response, req)
+      }
+
+      // single-user is a team of one: an invitation sent before the mode changed does not add a second member
+      if (!canInviteMembers(TEAMS_CONFIG?.mode)) {
+        const response = createApiError('Invitations are not available in single-user mode', 403, null, 'INVITATIONS_DISABLED')
         return addCorsHeaders(response, req)
       }
 

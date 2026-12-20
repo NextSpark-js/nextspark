@@ -136,3 +136,20 @@ test('single-user mode refuses invitations at the API', { skip, timeout: 300000 
   assert.deepEqual([refused.status, refused.body.code], [403, 'INVITATIONS_DISABLED'], JSON.stringify(refused.body))
   assert.equal((await owner.query(`SELECT count(*)::int AS n FROM team_invitations`)).rows[0].n, 0)
 })
+
+test('single-user mode refuses to accept an invitation created before, by accept and by signup-with-invite', { skip, timeout: 300000 }, async t => {
+  const { invite, tokenOf, run, keys, membersOf, owner } = await seed(t, 'starter')
+  assert.equal((await invite('ui@example.test')).status, 201)
+  assert.equal((await invite('new@example.test')).status, 201)
+  const single = teamsConfig({ mode: 'single-user' })
+  const [accept] = run([{ method: 'POST', path: `/api/v1/team-invitations/${await tokenOf('ui@example.test')}/accept`, key: keys.ui }], single)
+  assert.deepEqual([accept.status, accept.body.code], [403, 'INVITATIONS_DISABLED'], JSON.stringify(accept.body))
+  const [signup] = run(
+    [{ method: 'POST', path: '/api/v1/auth/signup-with-invite', anon: true, body: { email: 'new@example.test', password: 'Passw0rd!long', firstName: 'N', inviteToken: await tokenOf('new@example.test') } }],
+    single,
+  )
+  assert.deepEqual([signup.status, signup.body.code], [403, 'INVITATIONS_DISABLED'], JSON.stringify(signup.body))
+  assert.deepEqual(await membersOf(), ['uo'])
+  assert.equal((await owner.query(`SELECT count(*)::int AS n FROM users WHERE email = 'new@example.test'`)).rows[0].n, 0, 'refused before the account is created')
+  assert.equal((await owner.query(`SELECT count(*)::int AS n FROM team_invitations WHERE status = 'pending'`)).rows[0].n, 2)
+})
