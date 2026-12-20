@@ -11,7 +11,7 @@
  * - Timeout protection per action
  */
 
-import { mutateWithRLS } from '../db'
+import { mutateWithRLS, queryWithRLS, withServiceTransaction } from '../db'
 import { APP_CONFIG_MERGED } from '../config'
 import { getActionHandler, getAllRegisteredActions } from './registry'
 import { registerCoreHandlers } from './handlers'
@@ -199,8 +199,8 @@ async function claimPendingActions(batchSize: number): Promise<ScheduledAction[]
  * while a row of its group is `running` or while an OLDER DUE pending row of the group exists (older: "scheduledAt", then
  * id; due: "scheduledAt" <= NOW(), the rows the batch claim considers). The oldest due row of the group is the one that
  * can be run, and the row lock on it serializes the manual run with cron. A not-yet-due row that is older does not block.
- * Known limit: two manual runs at the same moment on two different not-yet-due rows of one group, with no due row in
- * it, can both start, because neither row is visible to the other's check.
+ * Manual runs on a row of a group take a per-group advisory lock first (in a transaction), so two of them at the same
+ * moment on different rows of the group are serialized and the second is refused.
  *
  * @returns the claimed row (now `running`, to hand to executeAction), or null when it is not pending, another run holds
  * it, or its lockGroup has a running row
@@ -213,7 +213,7 @@ export async function claimActionById(actionId: string): Promise<ScheduledAction
     if (timeout !== undefined) timeouts[name] = timeout
   }
 
-  const { rows } = await mutateWithRLS<ScheduledAction>(
+  const claim = () => mutateWithRLS<ScheduledAction>(
     `UPDATE "scheduled_actions" AS sa
      SET status = 'running',
          "startedAt" = NOW(),
@@ -248,7 +248,17 @@ export async function claimActionById(actionId: string): Promise<ScheduledAction
     [actionId, JSON.stringify(timeouts), getConfigDefaultTimeout(), LEASE_MARGIN_MS],
     null // System operation
   )
-  return rows[0] ?? null
+
+  // Two manual runs on different rows of one group: each UPDATE would see no running row and no older due row for the
+  // other, so both could start. Within a transaction that first takes a per-group advisory lock they are serialized:
+  // the second one waits, then sees the first as `running` and is refused. A row with no lockGroup needs no lock.
+  const group = (await queryWithRLS<{ lockGroup: string | null }>(
+    `SELECT "lockGroup" FROM "scheduled_actions" WHERE id = $1`, [actionId], null))[0]?.lockGroup
+  if (!group) return (await claim()).rows[0] ?? null
+  return withServiceTransaction(async () => {
+    await queryWithRLS(`/* scheduled_actions lockGroup claim */ SELECT pg_advisory_xact_lock(hashtext($1))`, [`scheduled_actions:lockGroup:${group}`], null)
+    return (await claim()).rows[0] ?? null
+  })
 }
 
 /**

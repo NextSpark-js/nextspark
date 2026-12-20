@@ -417,6 +417,25 @@ test('scheduled actions processor against a real PostgreSQL', { skip: (!HAS_POST
     assert.equal((await s.row('mx-y')).status, 'pending')
   })
 
+  await t.test('two manual runs at once on two not-yet-due rows of one lockGroup: at most one runs', { timeout: 60000 }, async () => {
+    await reset()
+    register('test:action', { delay: 100 })
+    await s.insert('mm-1', { lockGroup: 'mm', scheduledAt: new Date(Date.now() + 3600000).toISOString() })
+    await s.insert('mm-2', { lockGroup: 'mm', scheduledAt: new Date(Date.now() + 7200000).toISOString() })
+
+    const lock = await holdTable(s.owner, s.ownerUrl, fn => t.after(fn))
+    const first = manualRun('mm-1')
+    const second = manualRun('mm-2')
+    await until(async () => (await lock.waiting()) >= 2, 'both manual claims to be blocked')
+    await lock.release()
+    const results = await Promise.all([first, second])
+
+    assert.equal(results.filter(r => r.executed).length, 1, 'exactly one ran')
+    assert.equal(results.filter(r => !r.claimed).length, 1, 'the other was refused')
+    assert.equal(maxConcurrent('mm'), 1)
+    assert.equal(audit.filter(e => e.event === 'start').length, 1)
+  })
+
   await t.test('a manual run on the oldest row of a group works, a not-yet-due older row does not block it', { timeout: 60000 }, async () => {
     await reset()
     register('test:action')
