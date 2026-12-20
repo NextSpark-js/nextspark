@@ -26,6 +26,10 @@ type OAuthCalls = {
   consent: (input: { accept: boolean; scope?: string }) => Promise<{ data: { url?: string; redirect_uri?: string } | null; error: { message?: string } | null }>
 }
 
+// Read where it is called, never held from a render: the auth client hands a new object on every read of `.oauth2`,
+// so as the dependency of an effect it would run that effect again after every render
+const oauthCalls = () => (authClient as unknown as { oauth2: OAuthCalls }).oauth2
+
 export function OAuthConsent() {
   const t = useTranslations('auth.oauthConsent')
   const params = useSearchParams()
@@ -46,12 +50,16 @@ export function OAuthConsent() {
   const [connected, setConnected] = useState(false)
   const [pending, setPending] = useState<'accept' | 'deny' | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const oauth2 = (authClient as unknown as { oauth2: OAuthCalls }).oauth2
 
   useEffect(() => {
     if (!clientId) return
-    oauth2.publicClient({ query: { client_id: clientId } }).then(({ data }) => setClient(data)).catch(() => setClient(null))
-  }, [clientId, oauth2])
+    // An answer that arrives after the application changed is not this screen's
+    let current = true
+    oauthCalls().publicClient({ query: { client_id: clientId } })
+      .then(({ data }) => { if (current) setClient(data) })
+      .catch(() => { if (current) setClient(null) })
+    return () => { current = false }
+  }, [clientId])
 
   // The team this connection is for, and what the user's role in it can hold
   useEffect(() => {
@@ -92,7 +100,7 @@ export function OAuthConsent() {
     setError(null)
     // What stays ticked, with the scopes that are not entity permissions as they were asked for
     const granted = scopes.filter(scope => !entityScope(scope) || chosen.has(scope))
-    const { data, error: failure } = await oauth2.consent(accept ? { accept, scope: granted.join(' ') } : { accept })
+    const { data, error: failure } = await oauthCalls().consent(accept ? { accept, scope: granted.join(' ') } : { accept })
     const next = data?.url ?? data?.redirect_uri
     if (failure || !next) {
       setError(t('error'))

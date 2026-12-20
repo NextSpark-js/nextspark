@@ -12,11 +12,15 @@ const SEARCH = new URLSearchParams({
 })
 jest.mock('next/navigation', () => ({ useSearchParams: () => SEARCH }))
 const consent = jest.fn()
+const publicClient = jest.fn()
 jest.mock('@/core/lib/auth-client', () => ({
   authClient: {
-    oauth2: {
-      publicClient: jest.fn().mockResolvedValue({ data: { client_name: 'Client' } }),
-      consent: (...args: unknown[]) => consent(...args),
+    // As the real client does: every read of `.oauth2` hands a new object
+    get oauth2() {
+      return {
+        publicClient: (...args: unknown[]) => publicClient(...args),
+        consent: (...args: unknown[]) => consent(...args),
+      }
     },
   },
 }))
@@ -39,9 +43,20 @@ const teamResponse = (allowed: string[], granted: string[] | null = null, offere
 beforeEach(() => {
   jest.clearAllMocks()
   consent.mockResolvedValue({ data: null, error: { message: 'stay on the page' } })
+  // A new answer each time, as a response read off the network is
+  publicClient.mockImplementation(async () => ({ data: { client_name: 'Client' } }))
 })
 
 describe('OAuthConsent', () => {
+  it('asks for the application once, though the auth client hands a new `oauth2` on every read', async () => {
+    global.fetch = jest.fn().mockResolvedValue(teamResponse(['tasks:read'])) as never
+    render(<OAuthConsent />)
+    await waitFor(() => expect(allow().disabled).toBe(false))
+    // time for a request that each answer set off again to show
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)) })
+    expect(publicClient).toHaveBeenCalledTimes(1)
+  })
+
   it('reading and writing come ticked, deleting does not, and what the role cannot hold cannot be ticked', async () => {
     global.fetch = jest.fn().mockResolvedValue(teamResponse(['tasks:read', 'tasks:write', 'tasks:delete'])) as never
     render(<OAuthConsent />)
