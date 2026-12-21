@@ -855,6 +855,12 @@ by the triggers and row locks of migration `052_oauth_provider.sql` (see `mcp-se
 Before adding a Better Auth plugin or option that writes `oauthConsent` or `oauthRefreshToken`, or upgrading
 Better Auth, check the new write path against those triggers.
 
+Jest maps Better Auth and its OAuth packages to mocks, so the unit suites pass with the real library broken. After
+a change to the OAuth plugins or a Better Auth upgrade, run the end-to-end check of the feature
+(`scripts/auth/mcp-oauth-runtime-check.mjs`: a built starter project, one MCP connection over HTTP, row-level
+security applied), locally or with `gh workflow run generated-projects.yml --ref <branch>`, and remind whoever you
+are working for to do it before review. The steps are in `mcp-server`, *How to test*.
+
 ### Other behaviour to know
 
 - A client set to skip consent (`skipConsent`) is refused: `refuseConsentSkippingClient`.

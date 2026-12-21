@@ -531,6 +531,11 @@ Details (Redis, fail-open, `DISABLE_RATE_LIMITING`): see the `rate-limiting` ski
   `tests/node/oauth-connections-pg.test.ts`. A Jest test with mocked queries proves nothing about it.
 - **A Better Auth upgrade**: re-read the column list at the top of migration 052 against the new version's
   schema, and run both node suites below.
+- **Before asking for review of a change to this code**, run the end-to-end check (see *How to test*), locally or
+  dispatched by hand on the branch, and say in the pull request that you did. This applies to anything under
+  `lib/mcp`, the auth plugins, the consent and team pages, the routes of the feature, migration 052 and a Better
+  Auth upgrade. When you work on this code for someone, remind them of it: the unit suites pass with the seams
+  between Better Auth, Next and the database broken.
 
 ## How to test
 
@@ -548,26 +553,49 @@ pnpm test:node          # every node test
 
 # The generator of mcp-scopes.ts: from the repository root
 node --test packages/core/scripts/build/registry/__tests__/mcp-scopes.test.mjs
+
+# One connection end to end against a built starter project: from the repository root (see below)
+node scripts/auth/mcp-oauth-runtime-check.mjs --app <built project> --port 3990 --rls-database-url <nextspark_app URL>
 ```
 
 - **Jest suites**: `tests/jest/lib/mcp/**` (engine, audit, tool generator, executor, and `oauth/`:
   allowed-clients, config, connections, consent-plugin, credentials, plugins, production-gate, purge,
   resource-server, revocation, scopes, sign-in-continuation, team-selection, tool-scopes), plus the route, consent screen, rate limit and principal suites
   above. The Better Auth OAuth packages are mocked (`tests/jest/__mocks__/better-auth-oauth.js`).
-- **`tests/node/oauth-connections-pg.test.ts`** (28 cases) starts a throwaway cluster
+- **`tests/node/oauth-connections-pg.test.ts`** (29 cases) starts a throwaway cluster
   (`tests/node/_pg-cutover.ts`, `scripts/test/throwaway-postgres.cjs`), applies every core migration from
   nothing, and loads the real `connection-store.ts` and `purge.ts` against it. It needs `initdb`, `pg_ctl`
   and `postgres` on the PATH (`HAS_POSTGRES`) and is skipped otherwise: a skipped run is not a pass. It uses
   two clients and a `stillWaiting` helper to prove lock ordering (which statement waits for which). It also runs
   `revoke_oauth_scope` as the owner and as the app role, and `scripts/db/revoke-oauth-scope.mjs` as a process.
 - **`tests/node/mcp-oauth-sign-in.test.ts`** runs real Better Auth and the real auth route in a child process
-  against a throwaway cluster: an authorization goes on after password, Google and magic-link sign-in.
-- **End to end** there is no automated suite in the repo. A pass against a running host goes: `POST /api/mcp`
-  with no credential (401 and its challenge) -> the two discovery documents -> authorize with PKCE -> login ->
-  team picker -> consent -> token -> `tools/list` and a `tools/call` -> a call outside the granted scopes
-  (403 `insufficient_scope`) -> refresh -> disconnect and confirm the next call is refused. From Claude Code:
-  `claude mcp add --transport http <name> <app-url>/api/mcp`, then `/mcp` to sign in. Better Auth's own
-  limiter answers 429 to a bulk run of authorizations from one address.
+  against a throwaway cluster: an authorization goes on after password, Google and magic-link sign-in, and in
+  production mode the discovery documents follow the database half of the gate. No server listens and no token
+  reaches `/api/mcp`.
+- **End to end: `scripts/auth/mcp-oauth-runtime-check.mjs`.** It starts a built starter project installed from
+  the packed packages (`next start`, production mode, `features: { mcpOAuth: true }`) and walks one connection
+  over HTTP: the two discovery documents -> `POST /api/mcp` with no credential (401 and its challenge) -> sign-in
+  by email OTP -> a client registered by the signed-in user -> authorize with PKCE -> consent with one permission
+  unticked -> token and its claims -> `tools/list`, a read and a write -> the tool of the unticked permission
+  (403 `insufficient_scope`) -> refresh -> the connection in the settings API -> disconnect and confirm the token
+  and the refresh token are refused. With `--rls-database-url` the server connects as `nextspark_app`, so
+  row-level security applies to every request. It is the only layer that builds the feature as an installed
+  project gets it.
+  - **In CI**: the `mcp-oauth-runtime` job of the *Generated projects* workflow, on every pull request that
+    changes a package.
+  - **By hand on a branch**: `gh workflow run generated-projects.yml --ref <branch>`.
+  - **Locally**: `pnpm setup:local` (a starter project in `../projects/test-local-packages`), set
+    `features: { mcpOAuth: true }` in its `nextspark.config.ts`, a throwaway `DATABASE_URL` and
+    `NEXT_PUBLIC_APP_URL=http://localhost:3990` in its `.env`, then `pnpm db:migrate`,
+    `NEXTSPARK_AUTH_RUNTIME_ONLY=email,google pnpm build`, `ALTER ROLE nextspark_app LOGIN PASSWORD '...'` in
+    that database, and from the repository
+    `node scripts/auth/mcp-oauth-runtime-check.mjs --app ../projects/test-local-packages --port 3990 --rls-database-url <the nextspark_app URL>`.
+    Never against a database other people use: it signs a user up and writes a task.
+  - Its own tests: `node --test scripts/auth/mcp-oauth-runtime-check.test.mjs` (a stand-in server with one
+    behaviour broken at a time).
+- **A real client** is in no suite: Claude and ChatGPT register with a metadata document and renew and reconnect
+  in their own ways. From Claude Code: `claude mcp add --transport http <name> <app-url>/api/mcp`, then `/mcp`
+  to sign in. Better Auth's own limiter answers 429 to a bulk run of authorizations from one address.
 
 ## Known limits
 
