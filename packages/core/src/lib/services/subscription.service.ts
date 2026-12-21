@@ -837,19 +837,26 @@ export class SubscriptionService {
   /**
    * Check if team has a specific feature
    *
+   * The plan is the team's, not the caller's: the subscription is read on the service connection. On the connection
+   * row-level security applies to, the subscriptions policy shows a subscription to the owners and admins of its
+   * team only, so read as a member, an editor or a viewer it came back empty and every feature was refused to them.
+   * Who may ask is decided before this is called (`canPerformAction` checks the membership; a route checks its own
+   * permission).
+   *
    * @param teamId - Team ID
    * @param featureSlug - Feature slug to check
+   * @param _userId - Not used: kept so existing callers compile
    * @returns True if team has access to feature
    *
    * @example
    * const hasAnalytics = await SubscriptionService.hasFeature('team-123', 'advanced_analytics')
    */
-  static async hasFeature(teamId: string, featureSlug: string, userId?: string): Promise<boolean> {
+  static async hasFeature(teamId: string, featureSlug: string, _userId?: string): Promise<boolean> {
     if (!teamId || !featureSlug) {
       return false
     }
 
-    const subscription = await this.getActive(teamId, userId)
+    const subscription = await this.getActive(teamId)
     if (!subscription || !isSubscriptionActive(subscription.status)) {
       return false
     }
@@ -864,8 +871,13 @@ export class SubscriptionService {
   /**
    * Check quota for a specific limit
    *
+   * The quota is the team's, not the caller's: the subscription is read on the service connection, as its usage
+   * already was. See `hasFeature` for why: read as a member of the team, the subscription came back empty on the
+   * connection row-level security applies to, and every create the plan limits was refused to them as over quota.
+   *
    * @param teamId - Team ID
    * @param limitSlug - Limit slug to check
+   * @param _userId - Not used: kept so existing callers compile
    * @returns Quota information including allowed status
    *
    * @example
@@ -874,7 +886,7 @@ export class SubscriptionService {
    *   console.log('Quota exceeded:', quota.current, '/', quota.max)
    * }
    */
-  static async checkQuota(teamId: string, limitSlug: string, userId?: string): Promise<QuotaInfo> {
+  static async checkQuota(teamId: string, limitSlug: string, _userId?: string): Promise<QuotaInfo> {
     if (!teamId || !limitSlug) {
       return {
         allowed: false,
@@ -885,7 +897,7 @@ export class SubscriptionService {
       }
     }
 
-    const subscription = await this.getActive(teamId, userId)
+    const subscription = await this.getActive(teamId)
 
     if (!subscription || !isSubscriptionActive(subscription.status)) {
       return {

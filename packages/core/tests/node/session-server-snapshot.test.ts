@@ -10,7 +10,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
-import { authClient } from '../../src/lib/auth-client'
+import { register } from 'node:module'
+
+// The auth client reads one generated registry (whether MCP browser sign-in was built, #541); it is stubbed here
+register('./fixtures/features-registry/hooks.mjs', import.meta.url)
+const { authClient } = await import('../../src/lib/auth-client')
 
 type SessionState = { data: unknown; isPending: boolean }
 type Atom = { get(): SessionState; set(value: SessionState): void }
