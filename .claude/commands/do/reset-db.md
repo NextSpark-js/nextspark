@@ -23,6 +23,17 @@ Read `.claude/skills/database-migrations/SKILL.md` for migration patterns.
 pnpm db:migrate
 ```
 
+In the NextSpark monorepo itself, for the database of `apps/dev`:
+
+```bash
+pnpm db:reset          # says what it would drop, and changes nothing
+pnpm db:reset --yes    # empties the public schema, then migrations and sample data
+```
+
+It refuses `NODE_ENV=production`, and a database that is not on this machine unless `--expect-host <host>` names
+it. A database on another host may be one other people use: adding `--expect-host` is the user's decision, never
+an agent's.
+
 ### Migration Only (Safe)
 
 ```bash
