@@ -37,6 +37,52 @@ const STATEMENT = new RegExp(
 const unquote = name => (name.startsWith('"') ? name.slice(1, -1).replace(/""/g, '"') : name.toLowerCase())
 const withoutComments = sql => sql.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ')
 
+// The one loop that is read: a DO block that is only a FOREACH over an array of string literals, whose body is only
+// EXECUTE format('...', args), each argument the loop variable or the variable || 'literal'. The whole block has to match.
+const LITERAL = String.raw`'(?:[^']|'')*'`
+const ARGUMENT = String.raw`\s*,\s*(${IDENT})(?:\s*\|\|\s*(${LITERAL}))?`
+const EXECUTE = String.raw`\s*EXECUTE\s+format\s*\(\s*(${LITERAL})((?:${ARGUMENT})*)\s*\)\s*;`
+const STATIC_LOOP = new RegExp(
+  [
+    String.raw`\bDO\s+(\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$)\s*DECLARE\s+(${IDENT})\s+TEXT\s*;\s*BEGIN\s+`,
+    String.raw`FOREACH\s+\2\s+IN\s+ARRAY\s+ARRAY\s*\[\s*(${LITERAL}(?:\s*,\s*${LITERAL})*)\s*\]\s*LOOP\b`,
+    String.raw`((?:${EXECUTE})+)\s*END\s+LOOP\s*;\s*END\s*;?\s*\1`,
+  ].join(''),
+  'gi'
+)
+
+const unquoteLiteral = literal => literal.slice(1, -1).replace(/''/g, "'")
+const quoteIdent = name => `"${name.replace(/"/g, '""')}"`
+
+/** `sql` with each static loop replaced, in its place, by the statements it runs. A loop of any other form stays as it is. */
+function withLoopsExpanded(sql) {
+  return sql.replace(STATIC_LOOP, (block, _tag, variable, list, body) => {
+    const statements = [...body.matchAll(new RegExp(EXECUTE, 'gi'))].map(([, template, args]) => ({
+      template: unquoteLiteral(template),
+      args: [...args.matchAll(new RegExp(ARGUMENT, 'gi'))].map(([, name, suffix]) => ({ name, suffix: suffix ? unquoteLiteral(suffix) : '' })),
+    }))
+    // of format() only %I and %% are read, with one argument for each %I
+    const readable = statements.every(({ template, args }) => {
+      const specifiers = template.match(/%[\s\S]?/g) ?? []
+      return (
+        specifiers.every(item => item === '%I' || item === '%%') &&
+        specifiers.filter(item => item === '%I').length === args.length &&
+        args.every(({ name }) => unquote(name) === unquote(variable))
+      )
+    })
+    if (!readable) return block
+    const values = [...list.matchAll(new RegExp(LITERAL, 'g'))].map(([literal]) => unquoteLiteral(literal))
+    return values
+      .flatMap(value =>
+        statements.map(({ template, args }) => {
+          let next = 0
+          return `${template.replace(/%[I%]/g, item => (item === '%%' ? '%' : quoteIdent(value + args[next++].suffix)))};`
+        })
+      )
+      .join('\n')
+  })
+}
+
 /** Migration files of core in the order the runner applies them (sample data is not a policy). */
 export function coreMigrationFiles(dir = MIGRATIONS) {
   return fs.readdirSync(dir).filter(file => /^\d+_.*\.sql$/.test(file) && !/^09\d_/.test(file)).sort()
@@ -49,7 +95,7 @@ export function coreMigrationFiles(dir = MIGRATIONS) {
 export function corePolicies(files) {
   const policies = new Map()
   for (const { file, sql } of files) {
-    for (const match of withoutComments(sql).matchAll(STATEMENT)) {
+    for (const match of withLoopsExpanded(withoutComments(sql)).matchAll(STATEMENT)) {
       const [, dropTable, dropPolicy, dropOn, createPolicy, createOn, command] = match
       if (dropTable) {
         for (const [key, value] of policies) if (value.table === unquote(dropTable)) policies.delete(key)

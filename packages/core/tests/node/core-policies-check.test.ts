@@ -94,6 +94,71 @@ test('it says nothing for a half migrated database, a table that is not there, o
   assert.deepEqual(check(), { status: 0, lines: ['Not checked: the database has no _migrations ledger'] })
 })
 
+// the form of the loop in 052, with other names
+const LOOP = `DO $$
+DECLARE
+  t TEXT;
+BEGIN
+  FOREACH t IN ARRAY ARRAY[
+    'zebra', 'camelCase', -- a comment
+    'it''s'
+  ] LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', t || ' old', t);
+    EXECUTE format(
+      'CREATE POLICY %I ON public.%I FOR SELECT TO authenticated USING (true)',
+      t || ' read', t
+    );
+  END LOOP;
+END $$;`
+const read = (...sql: string[]) => corePolicies(sql.map((text, index) => ({ file: `${index}.sql`, sql: text }))) as (Policy & { file: string })[]
+
+test('the policies of a static FOREACH loop are read from its array, in order', () => {
+  assert.deepEqual(read(LOOP), [
+    { table: 'zebra', policy: 'zebra read', command: 'SELECT', file: '0.sql' },
+    { table: 'camelCase', policy: 'camelCase read', command: 'SELECT', file: '0.sql' },
+    { table: "it's", policy: "it's read", command: 'SELECT', file: '0.sql' },
+  ])
+})
+
+test('a static FOREACH loop takes its place among the statements around it', () => {
+  const before = 'CREATE POLICY "zebra old" ON zebra; CREATE POLICY "zebra read" ON zebra FOR DELETE;'
+  const after = 'DROP POLICY "camelCase read" ON "camelCase"; CREATE POLICY last ON zebra FOR INSERT;'
+  assert.deepEqual(read(`${before}\n${LOOP}\n${after}`).map(item => [item.policy, item.command]), [['zebra read', 'SELECT'], ["it's read", 'SELECT'], ['last', 'INSERT']])
+  assert.deepEqual(read(LOOP, 'DROP TABLE zebra;').map(item => item.table), ['camelCase', "it's"])
+})
+
+test('a FOREACH loop of any other form is not read, and hides nothing around it', () => {
+  const change = (from: string, to: string) => {
+    assert.ok(LOOP.includes(from), from)
+    return LOOP.replace(from, () => to)
+  }
+  const others = {
+    'an array that is not of literals': LOOP.replace(/ARRAY ARRAY\[[^\]]*\]/, 'ARRAY some_tables'),
+    'an element that is not a literal': change("'zebra',", 'current_user,'),
+    'a condition in the body': change('    EXECUTE format(\n', "    IF t <> 'zebra' THEN CONTINUE; END IF;\n    EXECUTE format(\n"),
+    'an argument that is not the loop variable': change("t || ' read', t", "t || ' read', other"),
+    'a specifier other than %I': change('CREATE POLICY %I', 'CREATE POLICY %s'),
+    'an argument missing': change("t || ' read', t", "t || ' read'"),
+    'the body of a function, which does not run': change('DO $$', 'CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql AS $$'),
+    'a loop commented out': `/* ${LOOP} */`,
+  }
+  for (const [name, loop] of Object.entries(others)) {
+    assert.notEqual(loop, LOOP, name)
+    assert.deepEqual(read(`CREATE POLICY one ON a;\n${loop}\nCREATE POLICY two ON b;`).map(item => item.policy), ['one', 'two'], name)
+  }
+})
+
+test('every table 052 creates has its service policy among the ones read', () => {
+  const migration = files().find((item: { file: string }) => item.file === '052_oauth_provider.sql')
+  assert.ok(migration)
+  const tables = [...migration.sql.matchAll(/^CREATE TABLE IF NOT EXISTS public\."(\w+)"/gm)].map(match => match[1])
+  assert.ok(tables.length > 1)
+  const policies = corePolicies([migration]) as Policy[]
+  assert.deepEqual(policies.map(key).sort(), tables.map(table => key({ table, policy: `${table} service all` })).sort())
+  assert.ok(policies.every(item => item.command === 'ALL'))
+})
+
 test('missingPolicies only looks at tables that are there', () => {
   const expected = [{ table: 'a', policy: 'p', command: 'ALL' }, { table: 'b', policy: 'q', command: 'SELECT' }]
   assert.deepEqual(missingPolicies(expected, [], new Set(['a'])), [expected[0]])
