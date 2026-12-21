@@ -1,6 +1,6 @@
 # MCP Browser Sign-In Deployment
 
-> **Experimental and opt-in.** MCP browser sign-in (#541) is off unless a project turns it on. It has been run against Claude (web, desktop and mobile) and ChatGPT (web); other clients have not been run. **In production the framework enforces two items of this checklist**, Redis (item 5) and the database role (item 6): sign-in does not serve without them unless `MCP_OAUTH_ACCEPT_RISKS` names what the deployment accepts. Nothing checks the other items.
+> **Experimental and opt-in.** MCP browser sign-in (#541) is off unless a project turns it on. It has been run against Claude (web, desktop and mobile), Claude Code and ChatGPT (web); other clients have not been run. **In production the framework enforces two items of this checklist**, Redis (item 5) and the database role (item 6): sign-in does not serve without them unless `MCP_OAUTH_ACCEPT_RISKS` names what the deployment accepts. Nothing checks the other items.
 
 ## Introduction
 

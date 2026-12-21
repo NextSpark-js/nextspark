@@ -84,6 +84,8 @@ While it runs (seconds), requests fail and visitors are signed out. Recurring sc
 
 The reset refuses to run, and changes nothing, without `NEXTSPARK_DEMO_MODE=true`, next to a real service, or on a database that has tables and no mark from an earlier reset. In `UPLOADS_DIR` it deletes only files with a name the server generates.
 
+"Has tables" counts every schema, not only `public`. A database a provider hands over is not always empty: the one Vercel's Marketplace creates for Neon comes with a `neon_auth` schema of nine tables, and the first reset refuses it. Create a database of its own for the demo in that project (`CREATE DATABASE demo;`) and point `DATABASE_URL` and `MIGRATE_DATABASE_URL` at it.
+
 ### Last reset time
 
 ```bash

@@ -524,8 +524,8 @@ connection. For a connection, read "API key" as "connection".
   is refused when it is made.
 - **A hand-written tool that declares no `meta.requiredScopes` cannot be called through browser sign-in.** It is
   refused to every connection and still works with an API key. See [Scopes a tool needs](#scopes-a-tool-needs).
-- **Browser sign-in has been run against Claude** (web, desktop and mobile) **and ChatGPT** (web). Other clients
-  have not been run; see [what was seen with each](../06-authentication/14-mcp-browser-sign-in.md#known-limits).
+- **Browser sign-in has been run against Claude** (web, desktop and mobile), **Claude Code and ChatGPT** (web).
+  Other clients have not been run; see [what was seen with each](../06-authentication/14-mcp-browser-sign-in.md#known-limits).
 - **Browser sign-in has a production gate.** In production it does not start without Redis, and it serves no OAuth
   request while the database role skips row-level security, unless `MCP_OAUTH_ACCEPT_RISKS` names what the
   deployment accepts. The API key path has no such gate. See

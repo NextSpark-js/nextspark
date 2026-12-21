@@ -576,10 +576,12 @@ node --test packages/core/scripts/build/registry/__tests__/mcp-scopes.test.mjs
 - A retired scope stays in the consents until the operator runs `nextspark mcp:revoke-scope`; nothing runs it.
 - The values the scope list is generated from must be literals; a computed one stops the build of a project with
   the feature on.
-- Run against Claude (web, desktop, mobile) and ChatGPT (web). ChatGPT differs: `private_key_jwt` client
-  authentication, asks for all of `scopes_supported` and keeps the list of the day the connector was created,
-  renews before almost every call, and shows a 403 for a missing scope as "connection expired, reconnect".
-  Step-up completed with Claude only.
+- Run against Claude (web, desktop, mobile), Claude Code and ChatGPT (web). ChatGPT differs: `private_key_jwt`
+  client authentication, asks for all of `scopes_supported` and keeps the list of the day the connector was
+  created, renews before almost every call, shows a 403 for a missing scope as "connection expired, reconnect"
+  and repeats the call by itself once the user reconnects with the missing permission. Claude Code: on a 403 its
+  next sign-in asks for what it holds plus what was refused; it revokes its previous tokens when a new sign-in
+  starts; removing the server from its config does not tell the server. Step-up completed with all three.
 - The policy that cuts tokens to the active scopes (`oauthResource`, `resourceSeedMode: 'merge'`) is written by
   every instance at start, with no version: last start wins. In a gradual deployment an instance of the earlier
   version that starts late writes the earlier list back until one of the new version starts again. A change to

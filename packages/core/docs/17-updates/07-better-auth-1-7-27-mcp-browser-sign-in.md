@@ -163,6 +163,6 @@ Three things to know for project code, clients and operations:
 - The production gate checks Redis and the database role only. The list of accepted applications and the rest of
   the deployment checklist are not checked.
 - `tools/list` is not filtered by what a connection can call.
-- Run against Claude (web, desktop, mobile) and ChatGPT (web). Not run against other clients.
+- Run against Claude (web, desktop, mobile), Claude Code and ChatGPT (web). Not run against other clients.
 - Migration 052 is the only migration of the feature. From the release that carries it, a change to its tables or
   triggers is a new migration; the file is not edited.

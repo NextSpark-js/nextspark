@@ -719,13 +719,19 @@ screens' APIs, not a public surface.
 - **A retired scope stays in the consents until the operator revokes it.** Retiring a tool does not rewrite them,
   so the scope counts again if a tool needs it again. `nextspark mcp:revoke-scope` removes it; nothing runs it
   for you. See [When a scope is retired](#when-a-scope-is-retired).
-- **Run against Claude** (web, desktop and mobile) **and ChatGPT** (web), with their real hosted clients. Other
-  clients have not been run. What was seen with ChatGPT, which differs from Claude: it authenticates itself to
-  the token endpoint with a signed assertion (`private_key_jwt`) instead of being a public client; it asks for
+- **Run against Claude** (web, desktop and mobile), **Claude Code and ChatGPT** (web), with their real clients.
+  Other clients have not been run. What was seen with ChatGPT, which differs from Claude: it authenticates itself
+  to the token endpoint with a signed assertion (`private_key_jwt`) instead of being a public client; it asks for
   every scope in `scopes_supported` and keeps asking for the list of the day its connector was created; it
-  renews its token before almost every call; and it presents a `403` for a missing scope as "the connection has
-  expired, reconnect". Completing that step-up (ticking the missing permission and repeating the call) has been
-  run with Claude and not with ChatGPT.
+  renews its token before almost every call; it presents a `403` for a missing scope as "the connection has
+  expired, reconnect", and after the user reconnects and ticks the missing permission it repeats the call by
+  itself; and before a delete it asks its user twice, once because the tool asks for `confirm` and once with its
+  own approval of the call. What was seen with Claude Code: on a `403` it says the server needs additional
+  permissions, and its next sign-in asks for what it holds plus what was refused; it revokes its previous tokens
+  when a new sign-in starts, so a sign-in that is started and not finished leaves it disconnected; and removing
+  the server from its configuration tells the server nothing, so the connection stays in "Connected apps" until
+  the user disconnects it there. Claude Code and ChatGPT were run on the code of the release this page belongs
+  to; Claude on the web, desktop and mobile were run on earlier code of the same feature.
 - **A deployment that changes the active list, and a renewal retried across it.** A client that renews a token,
   loses the answer and retries within 30 seconds gets the first answer again. If the deployment changed the active
   list between the two, the retry no longer matches and is refused with `invalid_grant`; the client must
