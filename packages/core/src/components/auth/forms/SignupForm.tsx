@@ -38,6 +38,8 @@ const INVITE_ERRORS: Record<string, string> = {
   EMAIL_MISMATCH: 'signup.errors.emailMismatch',
   INVITATION_EXPIRED: 'signup.errors.invitationExpired',
   INVITATION_NOT_FOUND: 'signup.errors.invitationNotFound',
+  SEAT_LIMIT_REACHED: 'signup.errors.teamFull',
+  INVITATIONS_DISABLED: 'signup.errors.invitationsDisabled',
   RATE_LIMIT_EXCEEDED: 'login.errors.rateLimited',
   RATE_LIMITED: 'login.errors.rateLimited', // useAuth's code for every 429 (toAuthError)
 }

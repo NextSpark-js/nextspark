@@ -70,3 +70,12 @@ test('a taken slug is reported with the catalog text, not the API English', asyn
   submit()
   await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('errors.slugExists'))
 })
+
+// #744: the per-user team limit (teams.options.maxTeamsPerUser) is said in the language of the interface
+test('the team limit is reported with the catalog text, not the API English', async () => {
+  answer = async () => ({ ok: false, json: async () => ({ error: 'You can own at most 1 teams', code: 'MAX_TEAMS_REACHED' }) })
+  view()
+  type(name(), 'Equipo Tres')
+  submit()
+  await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('errors.maxTeamsReached'))
+})
