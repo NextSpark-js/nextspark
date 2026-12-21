@@ -10,6 +10,9 @@ import {
 import { authenticateRequest, createAuthFailureResponse } from '@nextsparkjs/core/lib/api/auth/dual-auth'
 import { checkRateLimit, withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit'
 import { RATE_LIMITS } from '@nextsparkjs/core/lib/api/keys'
+import { canInviteMembers } from '@nextsparkjs/core/lib/teams/helpers'
+import { TEAMS_CONFIG } from '@nextsparkjs/core/lib/config'
+import { lockTeamForSeats, checkSeatCapacity, seatLimitRefusal } from '@nextsparkjs/core/lib/teams/seat-capacity'
 import type { TeamInvitation, TeamMember } from '@nextsparkjs/core/lib/teams/types'
 
 // Handle CORS preflight
@@ -79,6 +82,12 @@ export const POST = withRateLimitTier(withApiLogging(
         return addCorsHeaders(response, req)
       }
 
+      // single-user is a team of one: an invitation sent before the mode changed does not add a second member
+      if (!canInviteMembers(TEAMS_CONFIG?.mode)) {
+        const response = createApiError('Invitations are not available in single-user mode', 403, null, 'INVITATIONS_DISABLED')
+        return addCorsHeaders(response, req)
+      }
+
       // Check if invitation is pending
       if (invitation.status !== 'pending') {
         const response = createApiError(
@@ -122,14 +131,21 @@ export const POST = withRateLimitTier(withApiLogging(
       const tx = await getServiceTransactionClient()
 
       try {
-        // The team must still be active; the share lock makes a concurrent TeamService.delete wait for this join
-        const activeTeam = await tx.queryOne(
-          'SELECT 1 FROM "teams" WHERE id = $1 AND "deletedAt" IS NULL FOR SHARE',
-          [invitation.teamId]
-        )
-        if (!activeTeam) {
+        // The team must still be active; the lock makes a concurrent TeamService.delete wait for this join, and puts the
+        // seat count of this accept after the ones of the accepts and invitations before it
+        if (!(await lockTeamForSeats(tx, invitation.teamId))) {
           await tx.rollback()
           const response = createApiError('Team not found', 404, null, 'TEAM_NOT_FOUND')
+          return addCorsHeaders(response, req)
+        }
+
+        // The invitation holds its seat, so only the members count: when the limit has dropped below the invitations
+        // out, the first accepts join and the rest stay pending
+        const capacity = await checkSeatCapacity(tx, invitation.teamId, 'join')
+        if (!capacity.allowed) {
+          await tx.rollback()
+          const refusal = seatLimitRefusal(capacity)
+          const response = createApiError(refusal.error, refusal.status, refusal.details, refusal.code)
           return addCorsHeaders(response, req)
         }
 

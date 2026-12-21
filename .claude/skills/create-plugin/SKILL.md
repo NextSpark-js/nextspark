@@ -176,19 +176,12 @@ export const myPluginConfig: PluginConfig = {
     exampleFunction,
   },
 
-  // Lifecycle hooks
+  // Lifecycle hooks: only onLoad runs, once per server from instrumentation
+  // (skipped during next build). onActivate, onDeactivate and onUnload are
+  // typed but core never calls them, so the template leaves them out.
   hooks: {
     onLoad: async () => {
       console.log('[My Plugin] Loading...')
-    },
-    onActivate: async () => {
-      console.log('[My Plugin] Activated')
-    },
-    onDeactivate: async () => {
-      console.log('[My Plugin] Deactivated')
-    },
-    onUnload: async () => {
-      console.log('[My Plugin] Unloaded')
     },
   },
 }

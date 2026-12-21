@@ -220,6 +220,7 @@ Does it have an external API with API keys?
 - `enabled: false` turns the entity off for both kinds of authentication: the operations of the entity and of its child routes answer `405`
 - For an API key, a `relation` / `relation-multi` field to a closed entity (`access.api: false`, `enabled: false` or an `access.api` object without `read`) always answers `400 INVALID_REFERENCE`, whether or not the id exists, and does not query that table: the answer does not say whether the id exists. With a session it is validated against what the user sees, as always
 - `GET /api/v1/patterns/<id>/usages` with an API key shows the usages of a closed entity only with `entityType` and `entityId` (no title, name, email, slug or status); with a session it returns every field
+- An MCP connection made by browser sign-in (`features.mcpOAuth`, opt-in) counts as an API key for all of these rules: inside the server it is a principal of type `'api-key'` with an `oauth` field, so `access.api`, the scopes (`<entity>:read|write|delete`) and the external-caller rules apply to it alike. The tools the MCP server generates for the entity are the same with either credential. See [MCP server](../05-api/20-mcp-server.md)
 
 ```typescript
 {

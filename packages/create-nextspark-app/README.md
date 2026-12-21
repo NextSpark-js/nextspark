@@ -89,7 +89,7 @@ After `pnpm install --frozen-lockfile --ignore-scripts`, the whole sequence is `
 
 ### Installing with another pnpm than the one that created the project
 
-When changing pnpm major versions, update the project's `packageManager` field to that major first so Corepack permits the command. Corepack needs Node.js 22.14.0 or later to download pnpm: Corepack in Node.js 22.13.x fails with `Cannot find matching keyid`. A lockfile written by pnpm 9 or 10 can then contain a dependency that pnpm 11 refuses during its first day after publication; regenerate that lockfile with `pnpm clean --lockfile` and `pnpm install`.
+When changing pnpm major versions with Corepack, check which `packageManager` pin applies: Corepack reads it from the nearest `package.json` that declares one, which can be in a parent directory. If the nearest `package.json` declares `packageManager`, update it to that major first so Corepack permits the command. A new project's `package.json` does not declare one, so a pin in a parent directory, or none, decides the pnpm. That is also how `create-nextspark-app` checks the pnpm before it writes anything: it runs `pnpm --version` from the project's closest existing parent directory. Corepack needs Node.js 22.14.0 or later to download pnpm: Corepack in Node.js 22.13.x fails with `Cannot find matching keyid`. A lockfile written by pnpm 9 or 10 can then contain a dependency that pnpm 11 refuses during its first day after publication; regenerate that lockfile with `pnpm clean --lockfile` and `pnpm install`.
 
 pnpm 11 checks every version in `pnpm-lock.yaml` against a minimum release age of one day each
 time it installs, and refuses the lockfile with `ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION` if any of

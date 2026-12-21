@@ -2,395 +2,128 @@
 name: scheduled-actions
 description: |
   Scheduled Actions system for background task processing in this application.
-  Covers action scheduling, handler creation, webhook configuration, and cron processing.
+  Covers action scheduling, handler creation, recurring actions, lock groups, cron processing,
+  and the project-level webhook recipe.
   Use this skill when creating, debugging, or configuring scheduled actions.
 allowed-tools: Read, Glob, Grep, Bash, Write, Edit
-version: 1.1.0
+version: 2.0.0
 ---
 
 # Scheduled Actions Skill
 
-Patterns for background task processing and webhook systems.
+Database-backed background actions: code enqueues a row with `scheduleAction()`, an external cron calls `GET /api/v1/cron/process`, and the processor runs the handler registered for the row's action type.
 
-## Architecture Overview
+Source of truth: `packages/core/src/lib/scheduled-actions/` (`scheduler.ts`, `processor.ts`, `registry.ts`, `types.ts`, `index.ts`). Docs: `packages/core/docs/27-scheduled-actions/`. Project example: `apps/dev/lib/scheduled-actions/`.
 
-```
-SCHEDULED ACTIONS SYSTEM:
-
-Core Layer (core/lib/scheduled-actions/):
-├── scheduler.ts        # scheduleAction(), scheduleRecurringAction()
-├── processor.ts        # Cron processing logic
-├── registry.ts         # Handler registration
-└── types.ts            # TypeScript interfaces
-
-Theme Layer (lib/scheduled-actions/):
-├── index.ts            # Handler initialization + registerAllHandlers()
-├── entity-hooks.ts     # Entity event → action mapping
-└── handlers/           # Handler implementations
-    ├── webhook.ts      # Webhook sender
-    ├── email.ts        # Email sender (if configured)
-    └── {custom}.ts     # Custom handlers
-
-Configuration (config/app.config.ts):
-└── scheduledActions: {
-      enabled: true,
-      deduplication: { windowSeconds: 10 },
-      webhooks: { endpoints: {...}, patterns: {...} }
-    }
-
-Flow:
-Entity Event → Entity Hook → scheduleAction() → DB Table → Cron → Handler → Result
-```
-
-> **📍 Context-Aware Paths:** Core layer (`core/lib/scheduled-actions/`) is read-only in consumer projects.
-> Create handlers in `lib/scheduled-actions/handlers/`.
-> See `core-theme-responsibilities` skill for complete rules.
-
-## Initialization Flow
-
-**CRITICAL:** Initialization happens in `instrumentation.ts` at server startup.
+## Architecture
 
 ```
-Server Start (instrumentation.ts)
-│
-├─ initializeScheduledActions()          # Sync - registers handlers
-│  └─ Calls theme's registerAllHandlers()
-│     ├─ Register action handlers (e.g., content:publish)
-│     └─ Register entity hooks (e.g., on entity.contents.updated)
-│
-└─ initializeRecurringActions()          # Async (not awaited) - creates DB rows (once per server)
-   └─ Calls theme's registerRecurringActions()
-      └─ Creates recurring action rows in DB if not exist
-         (e.g., social:refresh-tokens every 30 minutes)
+Core (read-only in consumer projects):  @nextsparkjs/core/lib/scheduled-actions
+├── registry.ts      registerScheduledAction(), getActionHandler(), isActionRegistered()
+├── scheduler.ts     scheduleAction(), scheduleRecurringAction(), cancelScheduledAction()
+├── processor.ts     processPendingActions(): reap expired leases, claim, execute, retry, reschedule
+├── cleanup.ts       cleanupOldActions() (retentionDays)
+├── initializer.ts   initializeScheduledActions(), initializeRecurringActions()
+└── handlers/        core handlers: pattern:invalidate-cache, auth:security-notification, teams:purge-deleted
 
-Then...
+Project:  lib/scheduled-actions/
+├── index.ts         exports registerAllHandlers() and registerRecurringActions() (both required)
+└── *.ts             your handlers and entity hooks
 
-Cron Endpoint (/api/v1/cron/process) - Called every ~1 minute
-│
-└─ processPendingActions()               # Async - executes due actions
-   └─ Processes actions where scheduledAt <= now
+Flow: entity hook / service → scheduleAction() → scheduled_actions row → cron GET → processor → handler
 ```
 
-### Server Initialization (src/instrumentation.ts)
+Core has **no** `webhook:send` handler and reads **no** `scheduledActions.webhooks` / `webhookUrl` config (the keys are typed only). Webhooks are a project recipe: `docs/27-scheduled-actions/04-webhooks.md`, example in `apps/dev/lib/scheduled-actions/webhook.ts`.
+
+## Initialization
+
+The project's `src/instrumentation.ts` re-exports core's: `export { register } from '@nextsparkjs/core/instrumentation'`. At server start it calls:
+
+1. `initializeScheduledActions()` (sync, guarded): registers the core handlers, then the project's `registerAllHandlers()` from the generated `SCHEDULED_ACTIONS_REGISTRY`.
+2. `initializeRecurringActions()`: calls the project's `registerRecurringActions()`. Not awaited unless `scheduledActions.requireRecurringSeed: true`.
+
+With `scheduledActions.enabled: false` neither runs. The cron route initializes nothing; the processor registers the core handlers itself before it claims actions. Rebuild the registry after adding `lib/scheduled-actions/index.ts`: `pnpm exec nextspark prepare` (in this monorepo, `pnpm build:registries`).
+
+## Handlers
 
 ```typescript
-// src/instrumentation.ts (beside src/app, where next build looks for it)
-export async function register() {
-  if (process.env.NEXT_RUNTIME === 'nodejs') {
-    const {
-      initializeScheduledActions,
-      initializeRecurringActions,
-    } = await import('@nextsparkjs/core/lib/scheduled-actions')
-
-    console.log('[Instrumentation] Initializing scheduled actions...')
-
-    // 1. Register handlers + entity hooks (sync, idempotent)
-    initializeScheduledActions()
-
-    // 2. Create recurring actions in DB (async, idempotent). Not awaited: Next.js serves no
-    //    request until register() resolves, and the seed is not needed to serve one.
-    void initializeRecurringActions().catch((error) => {
-      console.warn(`Failed to seed recurring actions: ${error instanceof Error ? error.message : error}`)
-    })
-
-    console.log('[Instrumentation] ✅ Scheduled actions initialized')
-  }
-}
-```
-
-### Cron Endpoint (Simplified)
-
-```typescript
-// packages/core/src/routes/api/v1/cron/process/route.ts
-import {
-  processPendingActions,
-  cleanupOldActions
-} from '@nextsparkjs/core/lib/scheduled-actions'
-
-export async function GET(request: NextRequest): Promise<NextResponse> {
-  // Handlers already registered via instrumentation.ts
-
-  // 1. Validate CRON_SECRET...
-  // 2. Process pending actions...
-  // 3. Cleanup old actions...
-}
-```
-
-### Theme Registration Functions
-
-```typescript
-// lib/scheduled-actions/index.ts
-
-// Called by initializeScheduledActions() - registers handlers
-export function registerAllHandlers() {
-  registerContentPublishHandler()    // One-time actions
-  registerTokenRefreshHandler()      // Handler for recurring action
-  registerEntityHooks()              // Entity event → action mapping
-}
-
-// Called by initializeRecurringActions() - creates DB rows
-export async function registerRecurringActions(): Promise<void> {
-  // Check if already exists to avoid duplicates
-  const existing = await queryWithRLS(
-    `SELECT id FROM "scheduled_actions" WHERE "actionType" = $1 AND "recurringInterval" IS NOT NULL`,
-    ['social:refresh-tokens'],
-    null
-  )
-
-  if (existing.length === 0) {
-    await scheduleRecurringAction('social:refresh-tokens', {}, 'every-30-minutes')
-  }
-}
-```
-
-### Action Types
-
-| Type | Trigger | Created By | Example |
-|------|---------|------------|---------|
-| **One-time** | Entity event | Entity hooks | `content:publish` when content.status='scheduled' |
-| **Recurring** | Cron interval | `registerRecurringActions()` | `social:refresh-tokens` every 30 min |
-
-> **✅ ALWAYS use `instrumentation.ts`** for scheduled actions initialization.
-> This is the correct place because:
-> - Runs ONCE at server startup (not on every cron request)
-> - Entity hooks are registered before any API requests
-> - Official Next.js 13+ pattern for global initialization
-> - Idempotent functions handle edge cases safely
-
-## When to Use This Skill
-
-- Creating new action handlers
-- Setting up webhooks for entity events
-- Debugging pending/failed actions
-- Configuring deduplication or batching
-- Understanding the scheduled actions flow
-
-## Key Files Reference
-
-| File | Purpose |
-|------|---------|
-| `core/lib/scheduled-actions/scheduler.ts` | `scheduleAction()`, `scheduleRecurringAction()` |
-| `core/lib/scheduled-actions/processor.ts` | Cron processing logic |
-| `core/lib/scheduled-actions/registry.ts` | Handler registration |
-| `lib/scheduled-actions/index.ts` | Handler initialization |
-| `lib/scheduled-actions/handlers/` | Handler implementations |
-| `config/app.config.ts` | Configuration section |
-
-## Creating Action Handlers
-
-### Handler Template
-
-```typescript
-// lib/scheduled-actions/handlers/{name}.ts
+// lib/scheduled-actions/report.ts
 import { registerScheduledAction } from '@nextsparkjs/core/lib/scheduled-actions'
 
-interface MyPayload {
-  entityId: string
-  teamId: string
-  data: Record<string, unknown>
-}
+interface ReportPayload { reportId: string }
 
-export function registerMyHandler() {
-  registerScheduledAction('my-action:type', async (payload, action) => {
-    const data = payload as MyPayload
+export function registerReportAction() {
+  registerScheduledAction('report:generate', async (payload, action, { signal }) => {
+    const { reportId } = payload as ReportPayload
 
-    try {
-      // Implementation logic
-      await processMyAction(data)
-
-      return {
-        success: true,
-        message: 'Action completed successfully'
-      }
-    } catch (error) {
-      return {
-        success: false,
-        message: error instanceof Error ? error.message : 'Unknown error'
-      }
+    const res = await fetch(`https://reports.example.com/${reportId}`, { method: 'POST', signal })
+    if (!res.ok) {
+      // Fail by THROWING: the processor records the error and retries (attempts < maxRetries)
+      throw new Error(`Report ${reportId} failed: ${res.status}`)
     }
+    // Return nothing on success
+  }, {
+    description: 'Generate a report',
+    timeout: 60000, // ms; default scheduledActions.defaultTimeout (30000)
   })
 }
 ```
 
-### Registering Handler
+Rules:
+
+- Signature: `(payload: unknown, action: ScheduledAction, context: { signal: AbortSignal }) => Promise<void>`. The third argument is optional to declare.
+- **Any resolved value counts as success.** Returning `{ success: false }` marks the action `completed`. To fail, throw. Do not catch-and-swallow errors.
+- On timeout the processor fails the attempt and aborts `signal`. Aborting is cooperative: pass `signal` to `fetch` or check `signal.aborted` between steps, or the timed-out attempt keeps running while its retry starts. Make side-effecting handlers idempotent.
+- Retries: linear backoff `attempts * 5` minutes; `maxRetries` is the total number of attempts (default 3).
+- Registering a name twice overwrites (with a warning). A project handler under a core name replaces the core handler.
+
+Register it from the project index:
 
 ```typescript
 // lib/scheduled-actions/index.ts
-import { registerMyHandler } from './handlers/my-handler'
+import { scheduleRecurringAction } from '@nextsparkjs/core/lib/scheduled-actions'
+import { registerReportAction } from './report'
 
-let initialized = false
-
-export function registerAllHandlers() {
-  if (initialized) return
-  initialized = true
-
-  // Register all handlers
-  registerWebhookHandler()
-  registerMyHandler()  // Add new handler here
+export function registerAllHandlers(): void {
+  registerReportAction()
 }
-```
 
-### Handler Types
-
-| Type | Description | Use Case |
-|------|-------------|----------|
-| `webhook` | Send HTTP POST to external endpoint | Integrations, notifications |
-| `email` | Send transactional emails | User notifications |
-| `data-processor` | Process/transform data | ETL, aggregations |
-| `cleanup` | Clean up old records | Maintenance tasks |
-
-## Webhook Configuration
-
-### Entity Hook Pattern
-
-```typescript
-// lib/scheduled-actions/entity-hooks.ts
-import { scheduleAction } from '@nextsparkjs/core/lib/scheduled-actions'
-import { hookSystem } from '@nextsparkjs/core/lib/hooks'
-
-export function registerEntityHooks() {
-  // Hook for task creation
-  hookSystem.register('entity.tasks.created', async ({ entity, teamId }) => {
-    await scheduleAction({
-      type: 'webhook:send',
-      payload: {
-        endpointKey: 'tasks',
-        event: 'task.created',
-        data: entity
-      },
-      scheduledFor: new Date(),
-      teamId
-    })
-  })
-
-  // Hook for task updates
-  hookSystem.register('entity.tasks.updated', async ({ entity, teamId }) => {
-    await scheduleAction({
-      type: 'webhook:send',
-      payload: {
-        endpointKey: 'tasks',
-        event: 'task.updated',
-        data: entity
-      },
-      scheduledFor: new Date(),
-      teamId
-    })
-  })
-}
-```
-
-### Webhook Configuration in app.config.ts
-
-```typescript
-// config/app.config.ts
-export const appConfig = {
-  // ... other config
-
-  scheduledActions: {
-    enabled: true,
-
-    deduplication: {
-      windowSeconds: 10  // 0 to disable
-    },
-
-    webhooks: {
-      endpoints: {
-        // Key -> Environment variable mapping
-        tasks: 'WEBHOOK_URL_TASKS',
-        subscriptions: 'WEBHOOK_URL_SUBSCRIPTIONS',
-        default: 'WEBHOOK_URL_DEFAULT'
-      },
-      patterns: {
-        // Event pattern -> Endpoint key
-        'task.*': 'tasks',
-        'subscription.*': 'subscriptions',
-        '*': 'default'  // Fallback
-      }
-    }
-  }
-}
-```
-
-### Environment Variables
-
-```env
-# Required for cron processing
-CRON_SECRET=your-secure-secret-min-32-chars
-
-# Webhook URLs (one per endpoint key)
-WEBHOOK_URL_TASKS=https://your-webhook-url/tasks
-WEBHOOK_URL_SUBSCRIPTIONS=https://your-webhook-url/subs
-WEBHOOK_URL_DEFAULT=https://fallback-url
-```
-
-## Scheduling Actions
-
-### Immediate Action
-
-```typescript
-import { scheduleAction } from '@nextsparkjs/core/lib/scheduled-actions'
-
-await scheduleAction({
-  type: 'my-action:type',
-  payload: {
-    entityId: 'abc123',
-    data: { field: 'value' }
-  },
-  scheduledFor: new Date(),  // Now
-  teamId: 'team_123'
-})
-```
-
-### Delayed Action
-
-```typescript
-await scheduleAction({
-  type: 'reminder:send',
-  payload: { userId: 'user_123', message: 'Follow up' },
-  scheduledFor: new Date(Date.now() + 24 * 60 * 60 * 1000),  // Tomorrow
-  teamId: 'team_123'
-})
-```
-
-### Recurring Action
-
-**IMPORTANT:** Recurring actions should be created in `registerRecurringActions()`, NOT ad-hoc.
-
-```typescript
-// In theme's lib/scheduled-actions/index.ts
 export async function registerRecurringActions(): Promise<void> {
-  const { scheduleRecurringAction } = await import('@nextsparkjs/core/lib/scheduled-actions')
-
-  // Check if already exists (idempotent)
-  const existing = await queryWithRLS(
-    `SELECT id FROM "scheduled_actions" WHERE "actionType" = $1 AND "recurringInterval" IS NOT NULL AND status = 'pending'`,
-    ['report:generate'],
-    null
-  )
-
-  if (existing.length > 0) return
-
-  // Available intervals: 'every-minute', 'every-5-minutes', 'every-15-minutes',
-  //                      'every-30-minutes', 'every-hour', 'every-6-hours', 'every-day'
-  await scheduleRecurringAction(
-    'report:generate',
-    { reportType: 'daily-summary' },
-    'every-day'
-  )
+  // Idempotent: a pending recurring row with the same actionType + teamId + payload is reused
+  await scheduleRecurringAction('report:generate', { reportId: 'daily-summary' }, 'daily')
 }
 ```
 
-**Flow:** After processing a recurring action, it auto-reschedules for the next interval.
-
-### Atomic With a Business Write
-
-Pass the caller's service-connection transaction as `tx` so the action and the write commit or roll back together:
+## Scheduling
 
 ```typescript
-const tx = await getServiceTransactionClient() // from '@nextsparkjs/core/lib/db'
+import { scheduleAction, scheduleRecurringAction } from '@nextsparkjs/core/lib/scheduled-actions'
+
+// scheduleAction(actionType, payload, options?) → Promise<string> (the action id)
+await scheduleAction('report:generate', { reportId }, {
+  scheduledAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // default: now
+  teamId,                     // optional
+  maxRetries: 5,              // total attempts, default 3
+  lockGroup: `report:${reportId}`,
+})
+
+// scheduleRecurringAction(actionType, payload, interval, options?)
+await scheduleRecurringAction('tokens:refresh', {}, 'every-30-minutes', { recurrenceType: 'rolling' })
+```
+
+- **Intervals:** only `'every-30-minutes' | 'hourly' | 'daily' | 'weekly'` (`RecurringInterval`, `RECURRING_INTERVALS`). Anything else, including cron expressions, throws. A stored row with another value is failed by the processor without running.
+- **recurrenceType:** `'fixed'` (default; next = previous `scheduledAt` + interval) or `'rolling'` (next = completion time + interval).
+- **lockGroup:** actions with the same key never run at the same time, across overlapping cron runs too; only the oldest due action of a group is claimed, and none while one is `running`. No `lockGroup` = runs in parallel with anything (up to `concurrencyLimit`).
+- **Disabled:** with `scheduledActions.enabled: false`, `scheduleAction` throws.
+- **Atomic with your write:** pass a service-connection transaction as `tx`. `scheduleAction` then neither commits nor rolls back. Without `tx`, do not rely on `withServiceTransaction`: deduplicated and recurring actions commit on their own client.
+
+```typescript
+import { getServiceTransactionClient } from '@nextsparkjs/core/lib/db'
+
+const tx = await getServiceTransactionClient()
 try {
-  await tx.query('INSERT INTO ...', [...])
-  await scheduleAction('type', payload, { tx }) // does not commit; the caller does
+  await tx.query('INSERT INTO "invoices" (id) VALUES ($1)', [invoiceId])
+  await scheduleAction('invoice:send', { invoiceId }, { tx })
   await tx.commit()
 } catch (error) {
   await tx.rollback()
@@ -398,295 +131,134 @@ try {
 }
 ```
 
-`tx` must be on the service connection (`scheduled_actions` is service-only under RLS); an app-role client fails the INSERT. Also accepted by `scheduleRecurringAction`.
-
-## Recurrence Types
-
-For recurring actions, you can control how the next execution time is calculated using the `recurrenceType` parameter.
-
-### Fixed Schedule (default)
-
-Maintains exact schedule times, ignoring execution delays. Ideal for reports, batch jobs, or any task that should run at specific times.
-
-```typescript
-await scheduleRecurringAction(
-  'report:daily',
-  { type: 'sales' },
-  'daily',
-  {
-    scheduledAt: new Date('2026-02-05T12:00:00Z'),
-    recurrenceType: 'fixed' // or omit, defaults to 'fixed'
-  }
-)
-```
-
-**Behavior:**
-- Action scheduled: 12:00:00
-- Actually runs: 12:05:00 (5 min delay due to cron or processing)
-- **Next scheduled: 12:00:00 tomorrow** ✅ (maintains exact time)
-
-### Rolling Interval
-
-Calculates intervals from actual completion time. Ideal for token refreshes, polling, or tasks where consistent spacing matters more than exact timing.
-
-```typescript
-await scheduleRecurringAction(
-  'social:refresh-tokens',
-  {},
-  'every-30-minutes',
-  {
-    recurrenceType: 'rolling'
-  }
-)
-```
-
-**Behavior:**
-- Action scheduled: 12:00:00
-- Actually runs: 12:15:00 (15 min delay)
-- **Next scheduled: 12:45:00** ✅ (30 min from actual execution)
-
-### Comparison
-
-| Scenario | Fixed | Rolling |
-|----------|-------|---------|
-| Daily report at 9:00 AM | ✅ Runs at 9:00 daily (or as soon as possible) | ❌ Drifts if delayed |
-| Token refresh every 30 min | ❌ Can stack up if delayed | ✅ Consistent 30 min gaps |
-| Batch cleanup at midnight | ✅ Runs at midnight sharp | ❌ Drifts based on execution time |
-| API polling every 5 min | ⚠️ Can create bursts if delayed | ✅ Steady 5 min spacing |
-
-### Usage Examples
-
-```typescript
-// Example 1: Fixed - Daily backup at 2:00 AM
-await scheduleRecurringAction(
-  'backup:database',
-  { retention: 30 },
-  'daily',
-  {
-    scheduledAt: new Date('2026-02-05T02:00:00Z'),
-    recurrenceType: 'fixed'
-  }
-)
-
-// Example 2: Rolling - Check external API every 15 minutes
-await scheduleRecurringAction(
-  'external:sync',
-  { endpoint: 'https://api.example.com' },
-  'every-15-minutes',
-  {
-    recurrenceType: 'rolling'
-  }
-)
-
-// Example 3: Fixed - Weekly report on Mondays at 8:00 AM
-await scheduleRecurringAction(
-  'report:weekly',
-  { format: 'pdf' },
-  'weekly',
-  {
-    scheduledAt: new Date('2026-02-10T08:00:00Z'), // Monday
-    recurrenceType: 'fixed'
-  }
-)
-```
-
-## Debugging Actions
-
-### Check Pending Actions
-
-```bash
-curl "http://localhost:5173/api/v1/devtools/scheduled-actions?status=pending" \
-  -H "Authorization: Bearer API_KEY"
-```
-
-### Check Failed Actions
-
-```bash
-curl "http://localhost:5173/api/v1/devtools/scheduled-actions?status=failed" \
-  -H "Authorization: Bearer API_KEY"
-```
-
-### Manually Trigger Processing
-
-```bash
-curl "http://localhost:5173/api/v1/cron/process" \
-  -H "x-cron-secret: CRON_SECRET"
-```
-
-### Console Log Patterns
-
-```
-[ScheduledActions] Processing 5 pending actions
-[ScheduledActions] Action abc123 completed successfully
-[ScheduledActions] Action xyz789 failed: Connection timeout
-[ScheduledActions] Handler not found for type: unknown:type
-```
-
 ## Deduplication
 
-### Purpose
+`scheduledActions.deduplication.windowSeconds` (default 5; 0 disables). Applies only when the **payload has `entityId`**, and not to recurring actions or DevTools retries. Key: `actionType + payload.entityId + payload.entityType`, against `pending` rows created within the window. A duplicate **updates the existing row's payload** and returns its id; it is not skipped. Serialized with `pg_advisory_xact_lock`.
 
-Prevents duplicate actions when the same event fires multiple times in quick succession.
+Recurring registrations are deduplicated separately: same `actionType` + `teamId` + payload (jsonb equality) with a `pending` recurring row returns that row.
 
-### Configuration
+## Cron and Processing
+
+`GET /api/v1/cron/process`, authenticated with `CRON_SECRET` as `Authorization: Bearer <secret>` (what Vercel Cron sends) or `x-cron-secret: <secret>`. 401 `INVALID_CRON_SECRET`, 500 `CRON_SECRET_NOT_CONFIGURED`. Response: `{ success, data: { processing: { processed, succeeded, failed, errors }, cleanup: { deletedCount }, executionTime } }`.
+
+Each run: recover `running` rows whose `leaseExpiresAt` passed (back to `pending` or `failed`), claim up to `batchSize` due rows atomically (`UPDATE … WHERE id IN (SELECT … FOR UPDATE SKIP LOCKED) RETURNING *`, setting `running`, `attempts + 1` and the lease), execute, then mark `completed`/retry/`failed` only if the row is still owned by this attempt. Recurring rows schedule their next occurrence after completing. Then `cleanupOldActions()` deletes `completed`/`failed` rows older than `retentionDays` (default 7).
+
+## Configuration
 
 ```typescript
+// config/app.config.ts
 scheduledActions: {
-  deduplication: {
-    windowSeconds: 10  // Actions with same type+payload within 10s are deduplicated
-  }
+  enabled: true,            // false: scheduling throws, cron does nothing, DevTools Run → 409
+  retentionDays: 7,
+  batchSize: 10,
+  defaultTimeout: 30000,
+  concurrencyLimit: 1,
+  requireRecurringSeed: false,
+  deduplication: { windowSeconds: 5 },
 }
 ```
 
-### Behavior
+## Webhooks (project recipe)
 
-1. When action is scheduled, system creates hash of `type + payload`
-2. If action with same hash exists within window, new action is skipped
-3. Window is reset when action is processed
+Core does not send webhooks. To add them, the project:
 
-### Disabling
+1. Registers its own `webhook:send` handler (copy `apps/dev/lib/scheduled-actions/webhook.ts` or the recipe in `04-webhooks.md`) that resolves the URL from env vars and **throws** on a non-2xx response.
+2. Enqueues it from hooks with `addAction` from `@nextsparkjs/core/lib/plugins/hook-system`:
 
-Set `windowSeconds: 0` to disable deduplication entirely.
+```typescript
+addAction('entity.tasks.created', async (hookData: Record<string, unknown>) => {
+  const task = hookData.data as { id: string; teamId?: string }
+  await scheduleAction('webhook:send', {
+    eventType: 'created', entityType: 'task', entityId: task.id, data: task,
+  }, { teamId: task.teamId })
+})
+```
 
-## API Endpoints
+3. Keeps the routing config (`scheduledActions.webhooks.endpoints` with `envVar`/`patterns`/`enabled`) only because its own handler reads it; URLs live in env vars (`WEBHOOK_URL_*`).
 
-| Endpoint | Method | Auth | Purpose |
-|----------|--------|------|---------|
-| `/api/v1/cron/process` | POST | x-cron-secret | Trigger action processing |
-| `/api/v1/devtools/scheduled-actions` | GET | API Key | List actions (debug) |
-| `/api/v1/devtools/scheduled-actions/:id` | DELETE | API Key | Delete action (debug) |
+## DevTools API (developer role, by session or by an API key with `admin:devtools`)
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/api/v1/devtools/scheduled-actions` | GET | List; query `status`, `action_type`, `page`, `limit` |
+| `/api/v1/devtools/scheduled-actions` | POST `{ actionId }` | Retry a `failed` action (new row with `retryOf`); 409 `ACTION_ALREADY_PENDING` / `ACTION_ALREADY_RETRIED` |
+| `/api/v1/devtools/scheduled-actions/run` | POST `{ actionId }` | Run a `pending` action now; 409 `SCHEDULED_ACTIONS_DISABLED` or `ACTION_NOT_CLAIMABLE` |
+
+There are no single-action GET or DELETE routes. Cancel from code with `cancelScheduledAction(id)` (pending only; marks it `failed`).
+
+```bash
+curl "http://localhost:3000/api/v1/devtools/scheduled-actions?status=failed" -H "Authorization: Bearer API_KEY"
+curl "http://localhost:3000/api/v1/cron/process" -H "x-cron-secret: $CRON_SECRET"
+```
+
+Log lines: `[ScheduledActions] Executing action <id> (<type>)`, `Action <id> completed in <n>ms`, `Action <id> failed after <n>ms: <message>`, `Will retry action <id> in <n> minutes`, `No handler registered for action type: <type>`.
 
 ## Troubleshooting
 
-| Issue | Cause | Solution |
-|-------|-------|----------|
-| Handler not found | Not registered | Add to `index.ts` `registerAllHandlers()` |
-| Webhook not sent | Pattern mismatch | Check patterns in `app.config.ts` |
-| Duplicate actions | Dedup disabled | Set `windowSeconds > 0` |
-| Actions stuck pending | Cron not running | Verify cron service and `CRON_SECRET` |
-| 401 on cron endpoint | Wrong header | Use `x-cron-secret` (not `Authorization`) |
-| Env variable undefined | Not set | Add to `.env` and restart server |
-| Recurring action not created | Missing `registerRecurringActions()` | Export function from theme's `index.ts` |
-| Recurring action not running | Handlers not initialized | Ensure `instrumentation.ts` exists and runs |
-| Entity hooks not firing | Handlers not registered early | Use `instrumentation.ts`, not cron endpoint |
+| Issue | Cause | Fix |
+|-------|-------|-----|
+| `No handler registered for action type` | Handler not registered in this instance | Add it to `registerAllHandlers()`, rebuild the registry, restart |
+| Action `completed` but work not done | Handler returned instead of throwing | Throw on failure |
+| Same work done twice after a timeout | Handler ignores `signal` | Pass `signal` on; make the handler idempotent |
+| `unsupported recurring interval` | Value outside the four intervals | Use `every-30-minutes`, `hourly`, `daily` or `weekly` |
+| Actions stay `pending` | Cron not calling, wrong secret, or `enabled: false` | Check the cron service, `CRON_SECRET`, config |
+| Lock-group action never runs | An older due action of the group is pending or one is `running` | Let the oldest run first; stuck `running` rows are recovered after their lease |
+| Webhook never sent | Core has no webhook handler | Add the project recipe |
 
 ## Anti-Patterns
 
 ```typescript
-// NEVER: Process actions synchronously in API routes
-// This blocks the response
-app.post('/api/entity', async (req, res) => {
-  const entity = await createEntity(req.body)
-  await sendWebhook(entity)  // WRONG - blocks response
-  res.json(entity)
-})
-
-// CORRECT: Schedule action for async processing
-app.post('/api/entity', async (req, res) => {
-  const entity = await createEntity(req.body)
-  await scheduleAction({
-    type: 'webhook:send',
-    payload: { entity },
-    scheduledFor: new Date(),
-    teamId: req.teamId
-  })
-  res.json(entity)
-})
-
-// NEVER: Store sensitive data in payload
-await scheduleAction({
-  type: 'email:send',
-  payload: {
-    password: 'secret123'  // WRONG - stored in DB
-  }
-})
-
-// CORRECT: Store references only
-await scheduleAction({
-  type: 'email:send',
-  payload: {
-    userId: 'user_123',  // Lookup at processing time
-    templateKey: 'password-reset'
-  }
-})
-
-// NEVER: Forget to handle errors in handlers
+// WRONG: swallowing the error — the action is marked completed
 registerScheduledAction('my:action', async (payload) => {
-  await riskyOperation(payload)  // WRONG - unhandled rejection
+  try { await riskyOperation(payload) } catch (e) { return { success: false } }
 })
 
-// CORRECT: Always return success/failure
-registerScheduledAction('my:action', async (payload) => {
-  try {
-    await riskyOperation(payload)
-    return { success: true, message: 'Done' }
-  } catch (error) {
-    return { success: false, message: error.message }
-  }
+// CORRECT: let it throw (or throw your own error)
+registerScheduledAction('my:action', async (payload, _action, { signal }) => {
+  await riskyOperation(payload, { signal })
 })
 
-// NEVER: Initialize in API routes (adds overhead to every request)
-// /api/v1/cron/process/route.ts
-export async function GET(request: NextRequest) {
-  initializeScheduledActions()           // WRONG - runs on every cron call
-  await initializeRecurringActions()     // WRONG - unnecessary DB queries
-  // ...process actions
-}
+// WRONG: old object signature — does not exist
+await scheduleAction({ type: 'x', payload: {}, scheduledFor: new Date() })
 
-// CORRECT: Initialize in instrumentation.ts (runs once at startup)
-// instrumentation.ts
-export async function register() {
-  if (process.env.NEXT_RUNTIME === 'nodejs') {
-    const {
-      initializeScheduledActions,
-      initializeRecurringActions,
-    } = await import('@nextsparkjs/core/lib/scheduled-actions')
+// CORRECT
+await scheduleAction('x', {}, { scheduledAt: new Date() })
 
-    initializeScheduledActions()         // ✅ Registers handlers + hooks
-    void initializeRecurringActions().catch(console.warn) // ✅ Seeds recurring actions in DB, not awaited
-  }
-}
+// WRONG: secrets in the payload (stored in the database)
+await scheduleAction('email:send', { password: 'secret' })
+
+// CORRECT: references, looked up when the handler runs
+await scheduleAction('email:send', { userId, templateKey: 'password-reset' })
+
+// WRONG: initializing in the cron route
+// CORRECT: core's instrumentation register() does it at server start
 ```
 
 ## Checklist
 
-### Creating New Handler
-
-- [ ] Handler file created in `handlers/` directory
-- [ ] Handler registered in `index.ts` `registerAllHandlers()`
-- [ ] Handler returns `{ success, message }` object
-- [ ] Error handling with try/catch
-- [ ] Registry rebuilt: `pnpm build:registries`
-
-### Adding Webhook
-
-- [ ] Entity hook registered in `entity-hooks.ts`
-- [ ] Endpoint key added to `webhooks.endpoints` config
-- [ ] Pattern added to `webhooks.patterns` config
-- [ ] Environment variable added to `.env`
-- [ ] Environment variable documented in `.env.example`
-
-### Debugging
-
-- [ ] Check if `scheduledActions.enabled: true` in config
-- [ ] Verify `CRON_SECRET` is set
-- [ ] Check handler is registered (console log on startup)
-- [ ] Query devtools endpoint for action status
-- [ ] Check console for `[ScheduledActions]` logs
+- [ ] Handler throws on failure and returns nothing on success
+- [ ] Handler passes `signal` to its I/O (or is idempotent) and has a sensible `timeout`
+- [ ] Registered in `registerAllHandlers()`; `registerRecurringActions()` exported (may be empty)
+- [ ] Registry rebuilt (`pnpm exec nextspark prepare` / `pnpm build:registries`) after creating `lib/scheduled-actions/index.ts`
+- [ ] Recurring intervals are one of the four supported values
+- [ ] `lockGroup` set where actions on the same resource must not overlap
+- [ ] `tx` passed when the action must commit with a business write
+- [ ] `CRON_SECRET` set and the cron service calls `GET /api/v1/cron/process`
 
 ## Related Skills
 
 - `entity-api` - API endpoints that trigger entity hooks
-- `service-layer` - Service patterns for action processing
-- `nextjs-api-development` - Cron endpoint patterns
-- `database-migrations` - scheduled_actions table structure
+- `service-layer` - Service patterns used inside handlers
+- `rls-enforcement` - service connection vs app role (`tx` must be a service transaction)
+- `database-migrations` - `scheduled_actions` table
 
 ## Documentation
 
-Full documentation: `core/docs/20-scheduled-actions/`
-- `01-overview.md` - System overview
-- `02-scheduling.md` - Scheduling patterns
-- `03-handlers.md` - Handler development
-- `04-webhooks.md` - Webhook configuration
-- `05-cron.md` - Cron processing
-- `06-deduplication.md` - Deduplication system
+`packages/core/docs/27-scheduled-actions/`:
+- `01-overview.md` - Overview, lock groups, lease recovery
+- `02-configuration.md` - Configuration
+- `03-action-handlers.md` - Handlers and core handlers
+- `04-webhooks.md` - Webhook recipe (project code)
+- `05-api-reference.md` - Cron and DevTools endpoints, programmatic API
+- `06-deduplication.md` - Deduplication
+- `07-worker.md` - Optional pg-boss worker

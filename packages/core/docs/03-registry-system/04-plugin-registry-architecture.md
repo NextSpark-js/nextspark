@@ -93,7 +93,7 @@ export const PLUGIN_REGISTRY = {
 - ✅ Full `PluginConfig` with API functions
 - ✅ `usePlugin(name)` returns actual API functions
 - ✅ `getPluginFunction(name, funcName)` for direct function access
-- ✅ `initializeAllPlugins()` executes server-side onLoad hooks
+- ✅ `PLUGIN_REGISTRY` entries carry each plugin's `hooks`; `PluginService.initializeAll()` runs their `onLoad` at server start
 - ✅ Route file metadata with file paths
 - ✅ Entity configurations with full metadata
 
@@ -538,28 +538,19 @@ const result = await generateText('prompt')
 
 ---
 
-#### `initializeAllPlugins()`
+#### Plugin initialization (`onLoad`)
 
-Initialize all plugins by executing their `onLoad` hooks. **Server-only.**
+The generated `plugin-registry` does not export an initialization function. Core runs the plugins' `onLoad` hooks itself: `register()` in `instrumentation.ts` calls `PluginService.initializeAll()` and awaits it when the server starts. It is skipped during `next build`. Overlapping calls share one run, so each `onLoad` runs once. An `onLoad` that throws is logged and the other plugins still load; it does not stop startup. If the initialization itself fails, `register()` rethrows and the server does not start.
 
-**Signature:**
+Code that must wait for the plugins can await the same call, which returns the run already started:
+
 ```typescript
-async function initializeAllPlugins(): Promise<void>
+import { PluginService } from '@nextsparkjs/core/lib/services'
+
+await PluginService.initializeAll()
 ```
 
-**Example:**
-```typescript
-// api/init/route.ts
-import { initializeAllPlugins } from '@nextsparkjs/registries/plugin-registry'
-
-export async function POST() {
-  await initializeAllPlugins()
-  return new Response('Plugins initialized', { status: 200 })
-}
-```
-
-**Automatic initialization:**
-Plugins with `onLoad` hooks are automatically initialized when the server starts.
+`onLoad` is the only hook core invokes; `onActivate`, `onDeactivate` and `onUnload` are typed but never called. See [Plugin Registry](../08-plugin-system/07-plugin-registry.md#plugin-initialization).
 
 ---
 

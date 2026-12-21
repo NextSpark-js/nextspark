@@ -30,12 +30,17 @@
 export type {
   ScheduledAction,
   ScheduledActionHandler,
+  ScheduledActionContext,
   ScheduledActionDefinition,
+  RecurringInterval,
   ScheduledActionStatus,
   ScheduleOptions,
   ScheduleTransaction,
   ProcessResult
 } from './types'
+
+// Recurring intervals the scheduler supports
+export { RECURRING_INTERVALS, isRecurringInterval } from './types'
 
 // Registry
 export {

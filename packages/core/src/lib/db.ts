@@ -226,6 +226,16 @@ export function validateUserId(userId: string): void {
 }
 
 /**
+ * Like withServiceTransaction, but runs `fn` in the service transaction that is already open when there is one (its
+ * writes commit or roll back with it), and opens its own otherwise. Opt-in: withServiceTransaction itself never
+ * joins, a nested call of it is independent. Used by the billing fallback, which runs inside a webhook's claim
+ * transaction (#739).
+ */
+export async function withServiceTransactionOrJoin<T>(fn: () => Promise<T>): Promise<T> {
+  return openServiceTransaction() ? fn() : withServiceTransaction(fn);
+}
+
+/**
  * Acquire a client from the pool with tracking
  * @internal Use the public query functions instead
  *

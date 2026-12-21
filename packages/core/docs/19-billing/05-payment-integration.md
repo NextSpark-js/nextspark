@@ -275,6 +275,9 @@ async function handleStripeWebhook(request: NextRequest) {
         case 'invoice.paid':
           await handleInvoicePaid(event.data, event.id)
           break
+        case 'invoice.payment_failed':
+          await handlePaymentFailed(event.data, event.id) // marks the subscription past_due
+          break
         case 'customer.subscription.updated':
           await handleSubscriptionUpdated(event.data, event.id)
           break
@@ -290,6 +293,8 @@ async function handleStripeWebhook(request: NextRequest) {
 }
 ```
 
+The invoice handlers find the subscription in `invoice.parent.subscription_details.subscription`, where Stripe puts it since API version `basil`, and still accept the legacy `invoice.subscription` field (then the invoice lines, as a last resort). `invoice.payment_failed` marks the subscription `past_due`; a subscription still `past_due` after the 3-day grace period of the billing lifecycle cron falls back to `defaultPlan`, as `customer.subscription.deleted` does (see [Default plan](./02-configuration.md#default-plan)).
+
 **Stripe Webhook Setup:**
 
 Local Development:
@@ -304,7 +309,7 @@ stripe listen --forward-to localhost:3000/api/v1/billing/webhooks/stripe
 Production:
 1. Go to [Stripe Webhooks](https://dashboard.stripe.com/webhooks)
 2. Add endpoint: `https://your-app.com/api/v1/billing/webhooks/stripe`
-3. Select events: `checkout.session.completed`, `invoice.paid`, `customer.subscription.updated`, `customer.subscription.deleted`
+3. Select events: `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted` (without `invoice.payment_failed`, a failed payment never marks the subscription `past_due`)
 4. Copy signing secret to `STRIPE_WEBHOOK_SECRET`
 
 ### Polar Webhooks

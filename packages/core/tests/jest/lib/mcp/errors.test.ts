@@ -37,11 +37,33 @@ describe('translateApiError', () => {
       operation: 'list',
     });
     expect(msg).toContain('batch');
+    // The credential tier is counted in charges, and the message a model reads says so
+    expect(msg).toContain('charges');
+    expect(msg).not.toMatch(/request limit/i);
+  });
+
+  it('a plan quota that is used up (429 QUOTA_EXCEEDED) is not called a rate limit, and waiting is not offered', () => {
+    const msg = translateApiError(result(429, { code: 'QUOTA_EXCEEDED', error: 'Quota exceeded for tasks' }), {
+      slug: 'tasks',
+      operation: 'create',
+    });
+    expect(msg).toContain('plan');
+    expect(msg).toContain('tasks');
+    // the API answers the same code for a team that has no subscription at all, so the message does not say which
+    expect(msg).toContain('no active plan');
+    expect(msg).not.toMatch(/rate limit/i);
+    expect(msg).not.toMatch(/wait before retrying/i);
+  });
+
+  it('a feature the plan does not include (403 FEATURE_NOT_IN_PLAN) is not called a permission problem', () => {
+    const msg = translateApiError(result(403, { code: 'FEATURE_NOT_IN_PLAN' }), { slug: 'tasks', operation: 'create' });
+    expect(msg).toContain('plan');
+    expect(msg).not.toMatch(/scope|role/i);
   });
 
   it('429 without a matching code falls back to the plain rate-limit status message', () => {
     const msg = translateApiError(result(429), { slug: 'customers', operation: 'list' });
-    expect(msg).toContain('Request limit reached');
+    expect(msg).toContain('Rate limit reached. Wait before retrying.');
     expect(msg).not.toContain('batch');
   });
 

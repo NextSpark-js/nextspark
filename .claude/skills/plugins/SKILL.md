@@ -6,7 +6,7 @@ description: |
   CRITICAL: Includes MANDATORY dependency management rules for NPM distribution.
   Use this skill when creating, modifying, or validating plugins.
 allowed-tools: Read, Glob, Grep, Bash
-version: 2.1.0
+version: 2.1.1
 ---
 
 # Plugins Skill
@@ -101,7 +101,7 @@ Result: No conflicts, optimized bundle
   "react-hook-form": "^7.62.0",
   "sonner": "^2.0.7",
   "next-intl": "^4.3.4",
-  "better-auth": "^1.3.5"
+  "better-auth": "~1.7.27"
 }
 ```
 
@@ -131,7 +131,7 @@ Result: No conflicts, optimized bundle
 
 - Creating new plugins
 - Understanding plugin structure
-- Implementing plugin lifecycle hooks
+- Implementing a plugin's `onLoad` hook (the only lifecycle hook core invokes)
 - Configuring plugin environment variables
 - Integrating plugins with the registry
 
@@ -163,15 +163,16 @@ export const myPluginConfig: PluginConfig = {
   services: { useMyService: undefined },
 
   hooks: {
-    async onLoad() { console.log('[My Plugin] Loading...') },
-    async onActivate() { console.log('[My Plugin] Activated') },
-    async onDeactivate() { console.log('[My Plugin] Deactivated') },
-    async onUnload() { console.log('[My Plugin] Unloaded') }
+    // onLoad runs once per server, from instrumentation (skipped during next build).
+    // onActivate, onDeactivate and onUnload are typed but core never calls them.
+    async onLoad() { console.log('[My Plugin] Loading...') }
   }
 }
 
 export default myPluginConfig
 ```
+
+**Lifecycle hooks:** only `onLoad` runs. `register()` in `instrumentation.ts` calls `PluginService.initializeAll()` once per server and awaits it; it is skipped during `next build`. An `onLoad` that throws is logged and the other plugins still load; it does not stop startup. `onActivate`, `onDeactivate` and `onUnload` are accepted by the `PluginHooks` type but never invoked: do not generate them or rely on them. See `packages/core/docs/08-plugin-system/04-plugin-lifecycle.md`.
 
 ---
 

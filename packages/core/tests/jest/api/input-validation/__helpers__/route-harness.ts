@@ -59,7 +59,7 @@ jest.mock('@/core/lib/api/rate-limit', () => ({
   withAddressRateLimit: (handler: unknown) => handler,
   checkRateLimit: () => ({ allowed: true, limit: 100, remaining: 99, resetTime: Date.now() + 60_000 }),
   addRateLimitHeaders: jest.fn(),
-  apiKeyRateLimitResponse: jest.fn(),
+  credentialRateLimitResponse: jest.fn().mockResolvedValue(null),
 }))
 
 // What lib/api/helpers imports and the routes under test do not exercise.
@@ -71,7 +71,7 @@ jest.mock('@/core/lib/api/auth', () => ({
   validateScopesForUser: (...args: unknown[]) => mockValidateScopesForUser(...args),
 }))
 jest.mock('@/core/lib/auth', () => ({ auth: { api: { getSession: (...args: unknown[]) => mockGetSession(...args) } } }))
-jest.mock('@/core/lib/config', () => ({ getApplicationConfig: jest.fn(() => ({})), I18N_CONFIG: { defaultLocale: 'en' } }))
+jest.mock('@/core/lib/config', () => ({ getApplicationConfig: jest.fn(() => ({})), I18N_CONFIG: { defaultLocale: 'en' }, APP_CONFIG_MERGED: {} }))
 jest.mock('@/core/lib/services/meta.service', () => ({ MetaService: {} }))
 jest.mock('@/core/lib/services/scope.service', () => ({
   ScopeService: { getAllowedFilters: () => ['role'], getBaseScopes: () => [], getRoleScopes: (role: string) => (role === 'superadmin' ? ['*'] : []), getFlagScopes: () => [], getRestrictionRules: () => ({}) },

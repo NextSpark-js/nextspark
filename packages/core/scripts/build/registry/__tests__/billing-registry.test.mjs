@@ -67,7 +67,7 @@ test('no billing config: the empty registry, the build keeps going', async () =>
 })
 
 test('a valid billing config is read into the registry', async () => {
-  const project = await projectWith(`export const billingConfig = { provider: 'stripe', currency: 'usd', defaultPlan: 'free', features: { api: {} }, limits: { seats: {} }, plans: [{ slug: 'free', visibility: 'public', features: ['api'], limits: { seats: 3 } }] }\n`)
+  const project = await projectWith(`export const billingConfig = { provider: 'stripe', currency: 'usd', defaultPlan: 'free', features: { api: {} }, limits: { seats: {} }, plans: [{ slug: 'free', type: 'free', visibility: 'public', features: ['api'], limits: { seats: 3 } }] }\n`)
   try {
     const output = await generateBillingRegistry(project.config)
     assert.match(output, /"totalPlans": 1/)
@@ -93,4 +93,43 @@ test('a billing config with a syntax error or without a billingConfig export als
       await assert.rejects(generateBillingRegistry(project.config), /billing\.config\.ts/)
     } finally { await project.cleanup() }
   }
+})
+
+// #739: defaultPlan must be a declared plan, null (paid model), or any slug when no plans are declared (free, the starter)
+const configWith = (defaultPlan, plans) =>
+  `export const billingConfig = { provider: 'stripe', currency: 'usd', defaultPlan: ${defaultPlan}, features: {}, limits: {}, plans: ${plans} }\n`
+const FREE_PLAN = `[{ slug: 'free', type: 'free', visibility: 'public', features: [], limits: {} }]`
+
+test('a defaultPlan that is not among the declared plans fails the build and names it', async () => {
+  const project = await projectWith(configWith(`'premium'`, FREE_PLAN))
+  try {
+    await assert.rejects(generateBillingRegistry(project.config), (error) => {
+      assert.match(error.message, /defaultPlan/)
+      assert.match(error.message, /premium/)
+      assert.match(error.message, /free/)
+      return true
+    })
+  } finally { await project.cleanup() }
+})
+
+test('a defaultPlan that is a declared plan, null (paid model) or any slug with plans: [] is accepted', async () => {
+  for (const source of [configWith(`'free'`, FREE_PLAN), configWith('null', FREE_PLAN), configWith(`'free'`, '[]'), configWith('null', '[]')]) {
+    const project = await projectWith(source)
+    try {
+      assert.match(await generateBillingRegistry(project.config), /BILLING_REGISTRY/)
+    } finally { await project.cleanup() }
+  }
+})
+
+test('a defaultPlan that is a declared paid plan fails the build: a string default is the free floor, paid uses null (#739)', async () => {
+  const plans = `[{ slug: 'free', type: 'free', visibility: 'public', features: [], limits: {} }, { slug: 'pro', type: 'paid', visibility: 'public', features: [], limits: {} }]`
+  const project = await projectWith(configWith(`'pro'`, plans))
+  try {
+    await assert.rejects(generateBillingRegistry(project.config), (error) => {
+      assert.match(error.message, /defaultPlan "pro"/)
+      assert.match(error.message, /type: 'free'/)
+      assert.match(error.message, /null/)
+      return true
+    })
+  } finally { await project.cleanup() }
 })

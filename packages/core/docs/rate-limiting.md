@@ -8,6 +8,15 @@ Rate limiting is a security technique that controls how many requests a user/IP 
 - **API abuse** (scraping, spam)
 - **Denial of service (DoS)** (server overload)
 
+NextSpark counts in two independent ways, and one request can be counted in both:
+
+- **Per client address and tier** (`withRateLimitTier`): protects a route from one address, whoever is calling.
+- **Per credential** (the `credential` tier): limits what one API key or one MCP connection can send, whatever address it comes from. See [Per-credential limit](#per-credential-limit-the-credential-tier).
+
+There is no per-user counter for session requests: a dashboard request is limited only by the tier of its route, per address.
+
+The full reference is [API Rate Limiting](./05-api/07-rate-limiting.md). This document explains the two ways of counting and how to set up Upstash.
+
 ## Rate Limiting Modes
 
 NextSpark supports two rate limiting modes:
@@ -24,6 +33,7 @@ Stores the counters in the server's memory.
 **Limitations:**
 - The counters reset when the server restarts
 - It does not work correctly with several instances (each server has its own counters)
+- It is a fixed-window counter: it resets when the window ends, so it allows a burst at the edge between two windows
 
 **Ideal for:**
 - Local development
@@ -40,8 +50,11 @@ Stores the counters in Redis, shared across all instances.
 - Real protection against distributed attacks
 
 **Limitations:**
-- Requires setting up Upstash (or your own Redis)
+- Requires setting up Upstash: the implementation uses only Upstash's REST API (`@upstash/redis`). A Redis of your own over TCP (`redis://...`) is not read
+- **Both** variables are needed, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`; with only one, Redis is not used
 - Extra latency per request (one Redis call; not measured in the repository)
+
+In this mode the algorithm is a sliding window (`Ratelimit.slidingWindow` of `@upstash/ratelimit`).
 
 **Ideal for:**
 - Production with several instances
@@ -105,8 +118,7 @@ Now the attacker can only make **5 attempts in total**, no matter which server t
 - **Global**: low latency from any region
 
 **Alternatives:**
-- Your own Redis (AWS ElastiCache, DigitalOcean, etc.)
-- Upstash is the simplest option for Next.js/Vercel
+- None today: the framework only talks to Upstash's REST API. A Redis of your own (AWS ElastiCache, DigitalOcean, etc.) uses the TCP protocol and is not supported without writing another adapter.
 
 ---
 
@@ -136,9 +148,13 @@ UPSTASH_REDIS_REST_URL=https://xxxx.upstash.io
 UPSTASH_REDIS_REST_TOKEN=AxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxQ==
 ```
 
+Both variables are required. If one is missing, rate limiting stays in memory.
+
+**If you created the database from the Vercel Marketplace:** Vercel creates the variables under other names, `KV_REST_API_URL` and `KV_REST_API_TOKEN`. The framework reads `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, so add those two by hand with the same values.
+
 ### Step 4: Verify
 
-Restart your application. In the logs you should see that rate limiting uses Redis.
+Restart your application. `isDistributedRateLimitAvailable()` returns `true` when both variables are defined (see [Checking whether Redis is available](#checking-whether-redis-is-available)).
 
 ---
 
@@ -157,8 +173,24 @@ NextSpark includes these predefined levels:
 | `write` | 50 requests | 1 minute | Writes (POST/PUT/DELETE) |
 | `webhook` | 500 requests | 1 hour | Webhooks (the signature is the main defense) |
 | `ingest` | 1000 requests | 1 minute | High-volume ingestion endpoints |
+| `credential` | 1000 charges (a plain request is one; a generated MCP tool, two) | 1 minute | What one API key or one MCP connection can send (per credential, not per address) |
 
 The `auth` tier charges per client address only the `POST`s of `/api/auth/*` from an explicit list (asking for/verifying a code, password login, sign-up, password reset); `sign-out`, the session and the OAuth callbacks are not charged. `authIdentifier` also counts per email when asking for and verifying a code and on password login. See [Sign-in routes](./05-api/07-rate-limiting.md#sign-in-routes-the-auth-and-authidentifier-tiers).
+
+### Per-credential limit (the `credential` tier)
+
+A request that authenticates with an API key, or with an access token of [MCP browser sign-in](./06-authentication/14-mcp-browser-sign-in.md), is also counted against that credential: 1000 charges a minute by default. A plain request is one charge; a call to a generated MCP tool is two (the MCP request and the API handler it runs), so about 500 fit in a minute.
+
+- `credentialRateLimitResponse` (`lib/api/rate-limit.ts`) applies it; `authenticateRequest`, `validateAndAuthenticateRequest`, `validateAndAuthenticateApiRequest` and the MCP endpoint call it. A route that authenticates with any of them already has the limit.
+- The credential is identified by the id of the API key, or by the application and the user in an MCP connection.
+- **It is always counted in the process, and in Redis as well when Redis is configured**, so every instance shares the count. The request is refused if either count is over.
+- Without Redis each process counts on its own: in serverless each instance gives the credential its own 1000, which is close to having no limit.
+- If Redis fails, the shared check lets the request through and the count of the process still holds.
+- It is a safety ceiling: `DISABLE_RATE_LIMITING=true` does **not** turn it off (that variable turns off the per-address limits).
+- On `/api/mcp` a call to a tool counts twice: the MCP request and the API handler the tool calls inside the process.
+- It does not apply to session requests.
+
+`apiKeyRateLimitResponse` is only the in-memory half; it stays for the projects that call it. Core's own calls use `credentialRateLimitResponse`.
 
 ### Adjusting or adding tiers
 
@@ -170,6 +202,7 @@ export const APP_CONFIG_OVERRIDES = {
   rateLimit: {
     tiers: {
       write: { limit: 120 },                       // only changes the limit; the window stays at 1 minute
+      credential: { limit: 3000 },                  // what one API key or one MCP connection can send in a minute
       exports: { limit: 5, windowMs: 10 * 60_000 }, // new tier: 5 requests every 10 minutes
     },
   },
@@ -255,11 +288,11 @@ if (isDistributedRateLimitAvailable()) {
 
 ### Can I use my own Redis?
 
-Yes, but you will need to change the configuration. Upstash uses an HTTP REST API, while traditional Redis uses the TCP protocol. The current implementation is optimized for Upstash.
+Not without writing code. Upstash uses an HTTP REST API, while traditional Redis uses the TCP protocol, and the current implementation only uses the first (`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`). No `REDIS_URL` variable is read.
 
 ### What happens if Upstash is down?
 
-The system "fails open": if there is a connection error with Redis, the request is allowed. This avoids blocking legitimate users because of infrastructure problems.
+The system "fails open": if there is a connection error with Redis, the request is allowed. This avoids blocking legitimate users because of infrastructure problems. The per-credential limit also keeps its in-memory count, which still holds when Redis fails.
 
 ### Do the counters reset on deploy?
 
@@ -278,6 +311,8 @@ Yes: see [Adjusting or adding tiers](#adjusting-or-adding-tiers).
 |----------|-----------|
 | Do I need Upstash for development? | No |
 | Do I need Upstash for 1 server in production? | No (but recommended) |
-| Do I need Upstash for several servers? | Yes |
+| Do I need Upstash for several servers or serverless? | Yes |
+| Which variables does the framework read? | `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, both |
+| Is the limit of an API key or an MCP connection shared across instances? | Only with Upstash configured |
 | Does Upstash have a free tier? | Yes (10k commands/day) |
 | Does it work without configuring anything? | Yes (it uses in-memory) |

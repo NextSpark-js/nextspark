@@ -8,6 +8,8 @@ import { NextRequest } from 'next/server'
 
 const mockQueryOneWithRLS = jest.fn()
 const mockMutateWithRLS = jest.fn()
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const mockTx = require('./services/_invite-tx').makeInviteTx((...args: unknown[]) => mockMutateWithRLS(...args))
 const mockSendInvitationEmail = jest.fn()
 const mockCreateCheckoutSession = jest.fn()
 const mockCreatePortalSession = jest.fn()
@@ -16,6 +18,7 @@ jest.mock('@/core/lib/db', () => ({
   queryWithRLS: jest.fn(async () => []),
   queryOneWithRLS: (...args: unknown[]) => mockQueryOneWithRLS(...args),
   mutateWithRLS: (...args: unknown[]) => mockMutateWithRLS(...args),
+  getServiceTransactionClient: async () => mockTx,
 }))
 jest.mock('@/core/lib/api/rate-limit', () => ({
   checkRateLimit: () => ({ allowed: true, resetTime: 0 }),
