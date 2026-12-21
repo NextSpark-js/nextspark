@@ -351,6 +351,8 @@ describe('SignupForm runtime readiness', () => {
       [403, 'EMAIL_MISMATCH', 'signup.errors.emailMismatch'],
       [410, 'INVITATION_EXPIRED', 'signup.errors.invitationExpired'],
       [404, 'INVITATION_NOT_FOUND', 'signup.errors.invitationNotFound'],
+      [403, 'SEAT_LIMIT_REACHED', 'signup.errors.teamFull'],
+      [403, 'INVITATIONS_DISABLED', 'signup.errors.invitationsDisabled'],
       [429, 'RATE_LIMIT_EXCEEDED', 'login.errors.rateLimited'],
       [500, undefined, 'signup.errors.failedToCreate'],
       [403, 'DOMAIN_NOT_ALLOWED', 'registrationErrors.domainNotAllowed'],

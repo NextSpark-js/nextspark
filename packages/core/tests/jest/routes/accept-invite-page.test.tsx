@@ -76,6 +76,20 @@ describe('the invitation page', () => {
     expect(screen.queryByText('Internal server error')).toBeNull()
   })
 
+  // #744: a full team and a project without invitations each say why the accept failed
+  it.each([
+    ['SEAT_LIMIT_REACHED', 'errors.teamFull'],
+    ['INVITATIONS_DISABLED', 'errors.invitationsDisabled'],
+  ])('says why when the accept is refused with %s', async (code, text) => {
+    mockUser = { email: 'a@b.c' }
+    global.fetch = jest.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ data: { teamName: 'Team', inviterName: 'Ana', role: 'viewer', email: 'a@b.c' } }) })
+      .mockResolvedValueOnce({ ok: false, json: async () => ({ success: false, error: 'This team has reached its limit of 3 members', code }) }) as never
+    render(<AcceptInviteView />)
+    await waitFor(() => expect(screen.getAllByText(text).length).toBeGreaterThan(0))
+    expect(screen.queryByText('errors.accept')).toBeNull()
+  })
+
   // the accept finds the invitation answered meanwhile: the page reads what it was answered with
   it.each([
     ['INVITATION_ACCEPTED', 'acceptedTitle'], ['INVITATION_DECLINED', 'declinedTitle'], ['INVITATION_EXPIRED', 'expiredTitle'],
