@@ -45,6 +45,12 @@ export function translateApiError(result: EntityApiResult, context: ErrorContext
       return `A record for ${context.slug} already exists with that unique value${detail}. Look it up with the list tool and update it instead of creating it.`
     case 'RATE_LIMIT_EXCEEDED':
       return RATE_LIMIT_MESSAGE
+    // The plan of the team, not a rate limit: the API answers 429 for a quota that is used up, and without this
+    // case a model was told to wait and retry, which never helps
+    case 'QUOTA_EXCEEDED':
+      return `The plan of this team does not allow creating more ${context.slug}: its quota is used up${detail}. Waiting and retrying will not change it. Tell the user; an owner or admin of the team can free quota or change the plan.`
+    case 'FEATURE_NOT_IN_PLAN':
+      return `The plan of this team does not include this action (${context.operation} on ${context.slug})${detail}. Tell the user; an owner or admin of the team can change the plan.`
     default:
       break
   }

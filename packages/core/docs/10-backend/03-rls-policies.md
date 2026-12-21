@@ -1055,6 +1055,13 @@ team can't satisfy the membership-based RLS insert policies under the user's own
 `teams/actions.ts:createTeam`, `addUserToGlobalTeam`, `TeamMemberService.add`.
 Authorization for them is enforced at the API/action layer, not by RLS.
 
+**System reads the acting user cannot make.** A check that asks something about the team, not about the user, reads
+on the service pool too, when the policy would hide the row from the user it runs for. The plan checks are the case:
+`SubscriptionService.hasFeature` and `checkQuota` read the team's subscription, and the subscriptions policy shows it
+to the owners and admins of the team only. Read as a member, it came back empty and every create the plan limits was
+refused as over quota. Pass no `userId` to such a read, and decide who may ask before it: `canPerformAction` checks
+the membership first.
+
 ### Runtime role + cutover
 
 - Migration `022_rls_runtime_roles.sql` creates `nextspark_app` (non-owner, member of

@@ -73,6 +73,11 @@ yet). These run on the **service pool**, authorized at the API/action layer (not
 
 If you add a new "first-membership" writer, route it the same way or it will break under RLS.
 
+A **system read about the team** goes on the service pool too when the policy hides the row from the acting user:
+`SubscriptionService.hasFeature` and `checkQuota` read the team's subscription with no `userId`, because the
+subscriptions policy shows it to owners and admins only and a member's read came back empty (every limited create
+answered `429 QUOTA_EXCEEDED`). Decide who may ask before such a read (`canPerformAction` checks membership first).
+
 Adding *another* user as the acting owner or admin passes RLS under the actor's own GUC since migration 039
 (`team_members_insert_policy` accepts `auth_can_manage_member`, the hierarchy 033 uses for UPDATE/DELETE).
 `TeamMemberService.add` still uses the service pool: its GUC is the target member, not the actor.

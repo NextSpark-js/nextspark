@@ -543,6 +543,71 @@ describe('SubscriptionService', () => {
           expect(result).toEqual({ allowed: false, reason: 'feature_not_in_plan' })
         })
       })
+
+      describe('on the connection that row-level security applies to (the nextspark_app cutover)', () => {
+        // What the subscriptions policy does there: the owners and admins of a team read its subscription, and a
+        // member, an editor or a viewer reads none. The third argument is the user the statement runs as; without
+        // it the statement runs on the service connection, which reads every row.
+        const asAMemberOfTheTeam = () =>
+          mockQueryOneWithRLS.mockImplementation((async (sql: string, _params?: unknown[], userId?: string) => {
+            if (/FROM "users"/.test(sql)) return { role: 'user' }
+            if (/FROM "team_members"/.test(sql)) return { role: 'member', userRole: 'user' }
+            if (/FROM "subscriptions"/.test(sql)) return userId ? null : mockSubscriptionWithPlan
+            if (/FROM "usage"/.test(sql)) return { currentValue: 3 }
+            return null
+          }) as never)
+
+        afterEach(() => mockQueryOneWithRLS.mockReset())
+
+        it('a member has the quota of the team, though they cannot read its subscription', async () => {
+          await withPlans(async () => {
+            asAMemberOfTheTeam()
+            mockPlanService.getLimit.mockReturnValue(10)
+
+            const result = await SubscriptionService.canPerformAction('user-123', 'team-456', 'create_project')
+
+            expect(result.allowed).toBe(true)
+            expect(result.quota).toMatchObject({ allowed: true, current: 3, max: 10 })
+          })
+        })
+
+        it('a member is still refused when the quota of the team is used up', async () => {
+          await withPlans(async () => {
+            asAMemberOfTheTeam()
+            mockPlanService.getLimit.mockReturnValue(3)
+
+            const result = await SubscriptionService.canPerformAction('user-123', 'team-456', 'create_project')
+
+            expect(result).toMatchObject({ allowed: false, reason: 'quota_exceeded', quota: { current: 3, max: 3 } })
+          })
+        })
+
+        it('a member has the features of the plan of the team', async () => {
+          await withPlans(async () => {
+            asAMemberOfTheTeam()
+            mockPlanService.getConfig.mockReturnValue({ slug: 'pro', features: ['analytics'], limits: {} } as never)
+
+            const result = await SubscriptionService.canPerformAction('user-123', 'team-456', 'use_analytics')
+
+            expect(result.allowed).toBe(true)
+          })
+        })
+
+        it('someone who is not in the team is refused before the plan is looked at', async () => {
+          await withPlans(async () => {
+            mockQueryOneWithRLS.mockImplementation((async (sql: string) => {
+              if (/FROM "users"/.test(sql)) return { role: 'user' }
+              if (/FROM "subscriptions"/.test(sql)) return mockSubscriptionWithPlan
+              return null // no row in team_members
+            }) as never)
+
+            const result = await SubscriptionService.canPerformAction('outsider', 'team-456', 'create_project')
+
+            expect(result).toEqual({ allowed: false, reason: 'no_permission' })
+            expect(mockQueryOneWithRLS.mock.calls.some(([sql]) => /FROM "subscriptions"/.test(String(sql)))).toBe(false)
+          })
+        })
+      })
     })
 
     it('returns not allowed for empty parameters', async () => {
