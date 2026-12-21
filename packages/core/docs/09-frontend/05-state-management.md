@@ -412,6 +412,10 @@ removeMember(id, { onError: (error) => toast.error(hookErrorMessage(error, t)) }
 2. `<prefix>.<code>`: the code of the hook error;
 3. the `message` of the error: the text the API sent when it sent one (English), else the hook's English text.
 
+A request that got no answer (offline, refused, DNS, cut) comes before all of them: `hookErrorMessage` returns the translated `permissions.offline` or `permissions.unreachable` text. A hook that catches the rejection of `fetch` keeps it as the `cause` of its coded error (`hookError(code, message, { cause })`), and `hookErrorMessage` reads both the error and its `cause`. The match is on the whole browser text (`Failed to fetch`, `Load failed`, `NetworkError when attempting to fetch resource.`) of a `TypeError`: `x: Failed to fetch` or a `TypeError` of your own code is shown as it is.
+
+In a mutation the same text is already in `error.message` when your `onError` runs (the query provider sets it first), so `onError: (error) => toast.error(error.message)` shows the translated text. Mutations do not wait for the connection (`networkMode: 'always'`): a mutation of your own with `retry` retries the failed request first, and `onError` runs after the last attempt. If an `onSettled` returns the promise of `invalidateQueries`, the mutation waits for that fetch: skip it when the error has a `cause` (nothing reached the server, and with it down the fetch retries for seconds before the person reads the error), as `useTeamInvitations` does, and wait for it after a success or a refusal, so a row answered elsewhere has left the list before focus is restored.
+
 A language whose catalog has no key falls through to 3, so a missing translation shows English, never a key. A code that must show the API's own wording has no catalog key on purpose (`ENTITY_REQUEST_FAILED`). Put the texts in a namespace the page already loads (the core ships `teams.errors.*` and `entities.errors.*` in en and es); do not add them to `common` or to a namespace the public and sign-in pages load.
 
 ### Error codes
