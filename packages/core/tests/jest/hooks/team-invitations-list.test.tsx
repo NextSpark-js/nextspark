@@ -67,3 +67,16 @@ test('without a network the error is the hook\'s, with the code the catalog tran
   const error = await result.current.acceptInvitationAsync('tok').catch((e: Error & { code?: string }) => e)
   expect([(error as Error).name, (error as { code?: string }).code]).toEqual(['HookError', 'TEAM_INVITATION_ACCEPT_FAILED'])
 })
+
+// With the server down the list's fetch retries for seconds: the person reads the error of the answer meanwhile
+test.each(['accept', 'decline'] as const)('a %s that fails does not wait for the list to be fetched again', async action => {
+  mockFetch.mockImplementation(async url => {
+    if (url.includes('/accept') || url.includes('/decline')) throw new TypeError('Failed to fetch')
+    return listCalls() === 0 ? new Response(JSON.stringify({ data: [] }), { status: 200 }) : new Promise<Response>(() => undefined) // the second fetch never ends
+  })
+  const { result } = renderHook(() => useTeamInvitations(), { wrapper })
+  await waitFor(() => expect(listCalls()).toBe(1))
+  await act(async () => {
+    await expect(action === 'accept' ? result.current.acceptInvitationAsync('tok') : result.current.declineInvitationAsync('tok')).rejects.toMatchObject({ code: expect.stringMatching(/TEAM_INVITATION_/) })
+  })
+})

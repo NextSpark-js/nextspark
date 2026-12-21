@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { ApiError } from '../lib/api/api-error'
+import { networkText, setNetworkTexts } from '../lib/api/offline'
 import { registerQueryCache, getQueryCacheEpoch } from '../lib/auth/query-caches'
 
 // NEXT_PUBLIC_RQ_DEVTOOLS is inlined when the app is built. Set to any value other than 'true' (the env template sets false),
@@ -27,7 +28,7 @@ let pageClient: QueryClient | undefined
 export function QueryProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations('permissions')
   const tRef = useRef(t)
-  useEffect(() => { tRef.current = t }, [t])
+  useEffect(() => { tRef.current = t; setNetworkTexts(t('offline'), t('unreachable')) }, [t])
 
   const handlePermissionDenied = useCallback(() => {
     toast.info(tRef.current('roleChanged'), {
@@ -46,10 +47,15 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
           staleTime: 60 * 1000,
           refetchOnWindowFocus: false,
         },
+        // A write made without a connection fails at once; it does not wait for the connection and then run by itself
+        mutations: { networkMode: 'always' },
       },
       mutationCache: new MutationCache({
         onError: (error) => {
-          if (error instanceof ApiError && error.isPermissionDenied()) {
+          // Runs before the screen's own handler, which shows `error.message`: for a request that got no answer that is the translated text
+          const network = networkText(error)
+          if (network) (error as Error).message = network
+          else if (error instanceof ApiError && error.isPermissionDenied()) {
             handlePermissionDenied()
           }
         },
