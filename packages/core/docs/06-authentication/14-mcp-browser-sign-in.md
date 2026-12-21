@@ -730,8 +730,11 @@ screens' APIs, not a public surface.
   permissions, and its next sign-in asks for what it holds plus what was refused; it revokes its previous tokens
   when a new sign-in starts, so a sign-in that is started and not finished leaves it disconnected; and removing
   the server from its configuration tells the server nothing, so the connection stays in "Connected apps" until
-  the user disconnects it there. Claude Code and ChatGPT were run on the code of the release this page belongs
-  to; Claude on the web, desktop and mobile were run on earlier code of the same feature.
+  the user disconnects it there. What was seen with the connector of claude.ai, the client the Claude apps on the
+  web, desktop and mobile share: it reports a `403` as "Insufficient scope" with what it holds plus what was
+  refused, and before it connects or widens a connection Claude asks its user to confirm, on claude.ai, that they
+  started it. Claude Code, ChatGPT and that connector (used from Claude Code) were run on the code of the release
+  this page belongs to; the chat screens of the Claude apps were run on earlier code of the same feature.
 - **A deployment that changes the active list, and a renewal retried across it.** A client that renews a token,
   loses the answer and retries within 30 seconds gets the first answer again. If the deployment changed the active
   list between the two, the retry no longer matches and is refused with `invalid_grant`; the client must
