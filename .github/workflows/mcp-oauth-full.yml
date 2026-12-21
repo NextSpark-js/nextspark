@@ -1,0 +1,120 @@
+name: MCP OAuth full battery
+
+# MCP browser sign-in (OAuth 2.1), every protocol rule, refusal and state change, over HTTP and SQL, and the browser
+# journeys of the sign-in and consent pages. It runs ONLY when someone dispatches it by hand: no push, no pull request
+# and no schedule, and it must not be given one. It needs the seeded sample data of apps/dev (several users and teams),
+# it takes minutes of deliberate waiting (the token endpoint allows 20 requests a minute and the check waits out each
+# 429, then the reuse window of a refresh token), and it changes the database it runs on. Run it on purpose, before a
+# release that advertises the feature or after a change to it. One connection end to end already runs on every pull
+# request: the `mcp-oauth-runtime` job of generated-projects.yml.
+#
+#   gh workflow run mcp-oauth-full.yml --ref <branch>
+#
+# GitHub dispatches only a workflow file that exists on the default branch; --ref then picks the code it runs on.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  full-battery:
+    runs-on: ubuntu-24.04
+    # The bootstrap and the two builds come first, then about 5 minutes of the HTTP battery and the browser journeys
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          # A superuser: three checks of the battery switch triggers off, which needs it
+          POSTGRES_USER: dbuser
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PORT: '3995'
+      OWNER_DATABASE_URL: postgresql://dbuser:postgres@localhost:5432/app?sslmode=disable
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up the repository
+        uses: ./.github/actions/setup
+
+      # ui is built with core (build:core builds what core depends on), the CLI is what builds apps/dev
+      - name: Build the CLI and core
+        run: |
+          pnpm build:cli
+          pnpm build:core
+
+      # sslmode=disable: in production mode the app asks the database for SSL, and this one has none
+      - name: Write apps/dev/.env
+        run: |
+          {
+            echo "DATABASE_URL=$OWNER_DATABASE_URL"
+            echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)"
+            echo "BETTER_AUTH_URL=http://localhost:$PORT"
+            echo "NEXT_PUBLIC_APP_URL=http://localhost:$PORT"
+            echo "NEXT_PUBLIC_APP_NAME=NextSpark"
+            echo "PORT=$PORT"
+            echo "EMAIL_FROM=noreply@example.com"
+            echo "EMAIL_FROM_NAME=NextSpark"
+            echo "CRON_SECRET=$(openssl rand -hex 32)"
+          } > apps/dev/.env
+
+      - name: Migrate and load the sample data
+        run: pnpm db:seed
+
+      # The routes of the feature exist only with the flag, and the MCP resource is NEXT_PUBLIC_APP_URL: both are fixed
+      # when the app is built
+      - name: Build apps/dev with MCP browser sign-in on
+        working-directory: apps/dev
+        run: pnpm build
+        env:
+          MCP_OAUTH_ENABLED: 'true'
+          NEXTSPARK_AUTH_RUNTIME_ONLY: email,google
+          NEXT_PUBLIC_APP_URL: http://localhost:${{ env.PORT }}
+          BETTER_AUTH_URL: http://localhost:${{ env.PORT }}
+
+      # The cutover of docs/10-backend/03-rls-policies.md: migration 022 creates the role without a login
+      - name: Give nextspark_app a login
+        id: role
+        run: |
+          APP_ROLE_PASSWORD="$(openssl rand -hex 16)"
+          echo "::add-mask::$APP_ROLE_PASSWORD"
+          echo "RLS_DATABASE_URL=postgresql://nextspark_app:${APP_ROLE_PASSWORD}@localhost:5432/app?sslmode=disable" >> "$GITHUB_ENV"
+          PGPASSWORD=postgres psql -h localhost -U dbuser -d app -v ON_ERROR_STOP=1 -c "ALTER ROLE nextspark_app LOGIN PASSWORD '${APP_ROLE_PASSWORD}'"
+
+      - name: Run the HTTP and SQL battery
+        id: http
+        run: |
+          mkdir -p "$RUNNER_TEMP/mcp-oauth-full"
+          node scripts/auth/mcp-oauth-full-check.mjs --app apps/dev --port "$PORT" --rls-database-url "$RLS_DATABASE_URL" --json "$RUNNER_TEMP/mcp-oauth-full/http.json"
+
+      # Runs when the battery above failed too, so one dispatch reports both; the job still fails if either does
+      - name: Install Chromium for Playwright
+        id: chromium
+        if: ${{ !cancelled() && steps.role.conclusion == 'success' }}
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run the browser journeys
+        id: browser
+        if: ${{ !cancelled() && steps.chromium.conclusion == 'success' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/mcp-oauth-full/shots"
+          node scripts/auth/mcp-oauth-browser-check.mjs --app apps/dev --port "$PORT" --rls-database-url "$RLS_DATABASE_URL" --json "$RUNNER_TEMP/mcp-oauth-full/browser.json" --shots "$RUNNER_TEMP/mcp-oauth-full/shots"
+
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcp-oauth-full-results
+          path: ${{ runner.temp }}/mcp-oauth-full
+          if-no-files-found: ignore
+          retention-days: 14

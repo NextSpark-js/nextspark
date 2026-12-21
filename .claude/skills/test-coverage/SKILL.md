@@ -175,6 +175,10 @@ cluster (pattern in the `jest-unit` skill; reference: `tests/node/oauth-connecti
 rules of MCP browser sign-in). Those suites are skipped when `initdb`, `pg_ctl` and `postgres` are not all on
 the PATH (`HAS_POSTGRES`): a skipped suite covers nothing, so check the run's output before counting it.
 
+Another gap: **a feature that is only right when the built app runs** (the seams between Better Auth, Next and the
+database). MCP browser sign-in has scripts for it under `scripts/auth/`, outside every registry; one runs in CI and
+the full battery is run by hand. See `mcp-server`, *How to test*.
+
 ## Using Coverage Metrics
 
 ### To Identify Gaps
