@@ -112,8 +112,13 @@ export function AcceptInviteView() {
           } else if (acceptData.code === 'INVITATION_EXPIRED') {
             setStatus('expired')
           } else {
+            // A full team (#744) and a project without invitations each say why; anything else is the generic failure
             setStatus('error')
-            setErrorMessage(tRef.current('errors.accept'))
+            setErrorMessage(tRef.current(
+              acceptData.code === 'SEAT_LIMIT_REACHED' ? 'errors.teamFull'
+              : acceptData.code === 'INVITATIONS_DISABLED' ? 'errors.invitationsDisabled'
+              : 'errors.accept'
+            ))
           }
           return
         }
