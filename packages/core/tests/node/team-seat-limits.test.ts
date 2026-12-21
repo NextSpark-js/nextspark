@@ -120,6 +120,29 @@ test('signup-with-invite with the team full is refused and creates nothing', { s
   assert.equal((await owner.query(`SELECT status FROM team_invitations WHERE token = $1`, [token])).rows[0].status, 'pending')
 })
 
+test('two signups with invite for the last seat at once: one joins, the other is refused and leaves no account', { skip, timeout: 300000 }, async t => {
+  const { invite, tokenOf, run, owner, membersOf } = await seed(t, 'starter')
+  assert.equal((await invite('n1@example.test')).status, 201)
+  assert.equal((await invite('n2@example.test')).status, 201)
+  // the config drops to 2 seats after both were invited: one seat is left for the two invitations
+  const signup = async (email: string) => ({
+    method: 'POST' as const, path: '/api/v1/auth/signup-with-invite', anon: true as const,
+    body: { email, password: 'Passw0rd!long', firstName: 'N', inviteToken: await tokenOf(email) },
+  })
+  const [signups] = run(
+    [{ method: 'ALL', path: '/signups', steps: [await signup('n1@example.test'), await signup('n2@example.test')] }],
+    teamsConfig({ mode: 'multi-tenant', options: { maxMembersPerTeam: 2 } }),
+  )
+  const results = signups.body as Array<{ status: number; body: { code?: string } }>
+  assert.deepEqual(results.map(r => r.status).sort(), [201, 403], JSON.stringify(results))
+  assert.equal(results.find(r => r.status === 403)!.body.code, 'SEAT_LIMIT_REACHED')
+  assert.equal((await membersOf()).length, 2)
+  // whether it lost before or after its account was created, the refused signup leaves no account behind
+  const accounts = (await owner.query(`SELECT count(*)::int AS n FROM users WHERE email IN ('n1@example.test', 'n2@example.test')`)).rows[0].n
+  assert.equal(accounts, 1, 'only the signup that joined has an account')
+  assert.equal((await owner.query(`SELECT count(*)::int AS n FROM team_invitations WHERE status = 'pending'`)).rows[0].n, 1)
+})
+
 test('maxTeamsPerUser is enforced when creating a team', { skip, timeout: 300000 }, async t => {
   const { run, keys } = await seed(t, 'starter')
   const config = teamsConfig({ mode: 'multi-tenant', options: { maxTeamsPerUser: 2 } })

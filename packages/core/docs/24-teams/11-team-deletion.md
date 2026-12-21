@@ -18,7 +18,7 @@ After step 1:
 - Its slug stays reserved until the purge (the unique index still covers the row).
 - Data your project keeps outside the cascade (tables with a plain `teamId` column and no foreign key) is not touched. Clean it in a `team.deleted` hook, or purge it yourself.
 
-- Nothing can join it: adding a member, creating an invitation, accepting one and `signup-with-invite` all refuse a deleted team (`signup-with-invite` answers `404 TEAM_NOT_FOUND`; if the team was deleted while the sign-up ran, the account stays created, without a team).
+- Nothing can join it: adding a member, creating an invitation, accepting one and `signup-with-invite` all refuse a deleted team (`signup-with-invite` answers `404 TEAM_NOT_FOUND`; if the team was deleted while the sign-up ran, the account just created is removed again).
 - Superadmin and developer requests bypass the membership checks, so the generic entity handler still operates on the entities of a deleted team until the purge.
 
 There is no restore: step 1 revokes the memberships.

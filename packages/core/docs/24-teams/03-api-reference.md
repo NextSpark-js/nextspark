@@ -633,7 +633,7 @@ POST /api/v1/auth/signup-with-invite
 - `409 Conflict` - Invitation is not pending (`INVITATION_NOT_PENDING`), or the email already has an account (`USER_ALREADY_EXISTS`: sign in and accept from there)
 - `410 Gone` - Invitation expired (`INVITATION_EXPIRED`)
 
-The seat check runs before the account is created: when the team is already full, the request is refused and creates nothing. The check runs again, under the team lock, when the member row is written; if the last seat was taken in between, the answer is still `SEAT_LIMIT_REACHED`, the new account stays created without the team, and the invitation stays `pending` to accept once a seat is free.
+The seat check runs before the account is created: when the team is already full, the request is refused and creates nothing. The check runs again, under the team lock, when the member row is written; if the last seat was taken in between, the answer is still `SEAT_LIMIT_REACHED`, the account just created is removed again, and the invitation stays `pending` for a new signup once a seat is free.
 
 **Single-Tenant First User Flow:**
 
