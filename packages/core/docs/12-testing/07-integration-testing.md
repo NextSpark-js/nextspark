@@ -343,6 +343,16 @@ server with one behaviour broken at a time and check that the right step fails.
 When to run it by hand, and how, is in
 [MCP Browser Sign-in: Testing](../06-authentication/14-mcp-browser-sign-in.md#testing).
 
+### The full battery: `mcp-oauth-full-check.mjs` and `mcp-oauth-browser-check.mjs`
+
+Behind the one connection above there are two scripts that run every protocol rule, refusal and state change of the
+feature over HTTP and SQL against the built `apps/dev` and its seeded sample data, and the sign-in and consent pages in
+Chromium. They never run automatically: they take minutes (the token endpoint's rate limit and the reuse window of a
+refresh token are waited out), they change the database they run on, and they need `psql` and a local superuser
+database. Run them by hand, or by dispatching the `mcp-oauth-full.yml` workflow. What they cover, what they need, the
+commands and when to run them are in
+[MCP Browser Sign-in: Testing](../06-authentication/14-mcp-browser-sign-in.md#the-full-battery).
+
 What no suite in the repository covers is a real client (client metadata documents, each client's own renewal and
 reconnection). That is the "connect a real client" step of
 [MCP Browser Sign-In Deployment](../14-deployment/12-mcp-browser-sign-in.md#9-verify).
