@@ -106,19 +106,11 @@ The wizard can automatically:
 - Copy `.env.example` to `.env`
 - Write `nextspark.config.ts` with template provenance and enabled local plugins
 - Generate secure `BETTER_AUTH_SECRET`
-- Configure database URL
+
+The `DATABASE_URL` in `.env` is a placeholder: set it yourself ([Quick Start](./00-quick-start.md#2-connect-the-database)).
 
 ### Git Integration
-Optionally initialize a Git repository with an initial commit.
+`create-nextspark-app` tries to run `git init` and make a first commit, unless you pass `--no-git`. It is best-effort: it is skipped when git is not installed or the project directory is already inside another git repository, and it initializes the repository without committing when the project has no `.gitignore` or the commit fails. `nextspark init` alone does not touch git.
 
 ### Doctor Command
 `nextspark doctor` checks dependencies, configuration, `DATABASE_URL` and imports. On a newly generated project all four checks pass; `tsconfig.json` is read as JSONC, so the comments the generated file carries are valid.
-
-## Pending Improvements
-
-### Custom Dashboard Components
-Future wizard step to create custom sidebar and topbar components:
-- User can choose to add custom dashboard components to their theme
-- Creates a `/components` folder with custom Sidebar and Topbar
-- Edits the dashboard layout to use custom components
-- Components initially identical to core, but fully customizable

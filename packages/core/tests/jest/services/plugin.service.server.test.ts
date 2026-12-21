@@ -7,6 +7,7 @@
 type Hooks = { onLoad?: jest.Mock }
 
 const FLAG = '__nextspark_plugins_initialized'
+const PROMISE = '__nextspark_plugins_init_promise'
 const flags = globalThis as unknown as Record<string, boolean | undefined>
 
 function load(plugins: Record<string, Hooks | undefined>) {
@@ -25,12 +26,14 @@ let errorSpy: jest.SpyInstance
 
 beforeEach(() => {
   delete flags[FLAG]
+  delete (globalThis as Record<string, unknown>)[PROMISE]
   jest.resetModules()
   errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
 })
 
 afterEach(() => {
   delete flags[FLAG]
+  delete (globalThis as Record<string, unknown>)[PROMISE]
   jest.dontMock('@/core/lib/registries/plugin-registry')
   jest.restoreAllMocks()
 })
@@ -72,5 +75,45 @@ describe('PluginService.initializeAll() without a window', () => {
     expect(last).toHaveBeenCalledTimes(1)
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Error loading plugin failing'), expect.any(Error))
     expect(flags[FLAG]).toBe(true)
+  })
+
+  it('runs each onLoad once when two calls overlap (#743)', async () => {
+    let finish!: () => void
+    const a = jest.fn(() => new Promise<void>(resolve => { finish = resolve }))
+    const b = jest.fn().mockResolvedValue(undefined)
+    const service = load({ a: { onLoad: a }, b: { onLoad: b } })
+
+    const both = Promise.all([service.initializeAll(), service.initializeAll()])
+    await new Promise(resolve => setTimeout(resolve, 10))
+    finish()
+    await both
+
+    expect(a).toHaveBeenCalledTimes(1)
+    expect(b).toHaveBeenCalledTimes(1)
+  })
+
+  it('can be retried after a structural failure, and does not run twice after a good one (#743)', async () => {
+    const onLoad = jest.fn().mockResolvedValue(undefined)
+    let broken = true
+    // Listing the registry throws while `broken`: the initialization itself fails, not one plugin's onLoad
+    const PLUGIN_REGISTRY = new Proxy({ a: { name: 'a', config: { name: 'a', hooks: { onLoad } } } }, {
+      ownKeys(target) {
+        if (broken) throw new Error('registry broke')
+        return Reflect.ownKeys(target)
+      },
+    })
+    let service: typeof import('@/core/lib/services/plugin.service')
+    jest.isolateModules(() => {
+      jest.doMock('@/core/lib/registries/plugin-registry', () => ({ PLUGIN_REGISTRY }))
+      service = require('@/core/lib/services/plugin.service')
+    })
+
+    await expect(service!.PluginService.initializeAll()).rejects.toThrow('registry broke')
+    expect(onLoad).not.toHaveBeenCalled()
+
+    broken = false
+    await service!.PluginService.initializeAll()
+    await service!.PluginService.initializeAll()
+    expect(onLoad).toHaveBeenCalledTimes(1)
   })
 })
