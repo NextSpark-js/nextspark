@@ -94,8 +94,9 @@ const dbPolicy = requirements.includes('Reset permitido')
 ### 2. Execute Migrations
 
 ```bash
-# If RESET_ALLOWED (development/new project)
-node _tmp/scripts/drop-all-tables.mjs && pnpm db:migrate
+# If RESET_ALLOWED (development/new project). In the monorepo: it refuses production and a database that is not
+# on this machine. Never add --expect-host yourself: a database on another host is the user's call.
+pnpm db:reset --yes
 
 # If INCREMENTAL (production/existing data)
 pnpm db:migrate
@@ -346,8 +347,8 @@ return {
 # Run migrations
 pnpm db:migrate
 
-# Reset and run (if allowed)
-node _tmp/scripts/drop-all-tables.mjs && pnpm db:migrate
+# Reset and run (if allowed, monorepo; see above)
+pnpm db:reset --yes
 
 # Verify tables
 psql $DATABASE_URL -c "\dt"
