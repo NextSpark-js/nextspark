@@ -733,8 +733,10 @@ screens' APIs, not a public surface.
   the user disconnects it there. What was seen with the connector of claude.ai, the client the Claude apps on the
   web, desktop and mobile share: it reports a `403` as "Insufficient scope" with what it holds plus what was
   refused, and before it connects or widens a connection Claude asks its user to confirm, on claude.ai, that they
-  started it. Claude Code, ChatGPT and that connector (used from Claude Code) were run on the code of the release
-  this page belongs to; the chat screens of the Claude apps were run on earlier code of the same feature.
+  started it. In the chats of Claude on the web and in the desktop app, a refused call is shown as "Claude needs
+  a permission you have not granted this connector yet", with a button to reconnect. Claude Code, ChatGPT, that
+  connector and those two chats were run on the code of the release this page belongs to; the mobile app, which
+  uses the same connector, was run on earlier code of the same feature.
 - **A deployment that changes the active list, and a renewal retried across it.** A client that renews a token,
   loses the answer and retries within 30 seconds gets the first answer again. If the deployment changed the active
   list between the two, the retry no longer matches and is refused with `invalid_grant`; the client must
