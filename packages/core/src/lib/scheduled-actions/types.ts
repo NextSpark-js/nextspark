@@ -53,6 +53,11 @@ export interface ScheduledAction {
   /** The failed action this one retries; null for an action that is not a retry. */
   retryOf?: string | null
   /**
+   * When a running action is presumed dead: set by the claim to its start plus the timeout in force then plus a margin,
+   * and cleared when the action leaves `running`. Null on a row that is not running (and on one claimed before migration 053).
+   */
+  leaseExpiresAt?: Date | null
+  /**
    * Lock group key for parallel execution control.
    * Actions with the same lockGroup will be processed sequentially.
    * Actions with NULL lockGroup can run in parallel with any other action.

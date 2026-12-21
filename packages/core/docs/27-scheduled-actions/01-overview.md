@@ -37,8 +37,8 @@ Scheduled Actions are database-backed tasks that execute asynchronously via an e
                                              v
                                +----------------------------+
                                |      Processor             |
-                               |  - Fetch pending actions   |
-                               |  - SKIP LOCKED row locking |
+                               |  - Recover expired leases  |
+                               |  - Claim pending (atomic)  |
                                |  - Lock group enforcement  |
                                |  - Execute with timeout    |
                                |  - Retry / mark failed     |
@@ -95,6 +95,7 @@ CREATE TABLE "scheduled_actions" (
   "recurringInterval" TEXT,
   "recurrenceType"    TEXT,
   "lockGroup"         TEXT,
+  "leaseExpiresAt"    TIMESTAMPTZ,
   "createdAt"         TIMESTAMPTZ NOT NULL DEFAULT now(),
   "updatedAt"         TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -108,6 +109,7 @@ Key columns:
 | `maxRetries` | Total attempts allowed before marking as failed (default: 3) |
 | `recurrenceType` | `'fixed'` (maintain schedule times) or `'rolling'` (interval from completion) |
 | `lockGroup` | Actions with same lockGroup execute sequentially |
+| `leaseExpiresAt` | When a `running` action is presumed dead: set when the action is claimed, to its timeout plus a 30 s margin |
 
 ### Status Lifecycle
 
@@ -185,14 +187,18 @@ await scheduleAction('content:publish', payload3, { lockGroup: 'content:456' })
 await scheduleAction('email:send', payload4)
 ```
 
-The processor uses `SELECT FOR UPDATE SKIP LOCKED` with `PARTITION BY lockGroup` to ensure only one action per lockGroup is fetched per batch.
+A run claims its actions in one statement (`UPDATE ... WHERE id IN (SELECT ... FOR UPDATE SKIP LOCKED) RETURNING *`), so two runs that overlap (a cron run that lasts more than a minute, the DevTools Run button during a cron run, several instances) never execute the same action. Of a lockGroup's due actions only the oldest is claimed, and a group that has an action `running` is skipped, so a group never has two actions running at once, across runs too.
+
+### Recovery of Running Actions
+
+If the process dies mid-handler (a serverless timeout, a deploy, a crash), the action stays `running`. The claim stores a lease in `leaseExpiresAt`: its claim time plus the timeout in force then (handler timeout, else `defaultTimeout`) plus a 30 second margin. At the start of every run, the processor takes the `running` actions whose lease has passed and returns them to `pending` (due now) if they have attempts left (`attempts < maxRetries`) or marks them `failed`. The lease is stored, never recomputed from the registered handlers, so a rolling deploy that changes or removes a handler's timeout does not expire an action an older instance is still running. A `running` action with no lease (claimed before migration `053`) expires at `startedAt` + `defaultTimeout` + the margin.
 
 ### 4. Retry with Linear Backoff
 
 Failed actions are automatically retried based on `maxRetries`:
 
 ```text
-maxRetries = 3 (default):
+maxRetries = 3 (default), three attempts in total:
   Attempt 1: immediate
   Attempt 2: +5 minutes
   Attempt 3: +10 minutes

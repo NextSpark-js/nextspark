@@ -5,7 +5,8 @@
 
 import { describe, test, expect, beforeEach, afterEach, jest } from '@jest/globals'
 import { processPendingActions } from '@/core/lib/scheduled-actions/processor'
-import { queryWithRLS, mutateWithRLS } from '@/core/lib/db'
+import { mutateWithRLS } from '@/core/lib/db'
+import { mockClaim, claimCall } from './_claim-mock'
 import { registerScheduledAction, clearActionRegistry } from '@/core/lib/scheduled-actions/registry'
 import type { ScheduledAction } from '@/core/lib/scheduled-actions/types'
 
@@ -57,13 +58,12 @@ function createMockAction(overrides: Partial<ScheduledAction> = {}): ScheduledAc
 }
 
 describe('Scheduled Actions Processor', () => {
-  const mockQueryWithRLS = queryWithRLS as jest.MockedFunction<typeof queryWithRLS>
   const mockMutateWithRLS = mutateWithRLS as jest.MockedFunction<typeof mutateWithRLS>
 
   beforeEach(() => {
     jest.clearAllMocks()
     clearActionRegistry()
-    mockMutateWithRLS.mockResolvedValue({ rowCount: 1, rows: [] })
+    mockClaim(mockMutateWithRLS, [])
   })
 
   afterEach(() => {
@@ -73,7 +73,7 @@ describe('Scheduled Actions Processor', () => {
 
   describe('processPendingActions', () => {
     test('should return empty result when no pending actions', async () => {
-      mockQueryWithRLS.mockResolvedValue([])
+      mockClaim(mockMutateWithRLS, [])
 
       const result = await processPendingActions()
 
@@ -86,35 +86,35 @@ describe('Scheduled Actions Processor', () => {
     })
 
     test('should use default batch size of 10', async () => {
-      mockQueryWithRLS.mockResolvedValue([])
+      mockClaim(mockMutateWithRLS, [])
 
       await processPendingActions()
 
-      const params = mockQueryWithRLS.mock.calls[0][1]
+      const params = claimCall(mockMutateWithRLS)![1] as unknown[]
       expect(params[0]).toBe(10)
     })
 
     test('should use custom batch size when provided', async () => {
-      mockQueryWithRLS.mockResolvedValue([])
+      mockClaim(mockMutateWithRLS, [])
 
       await processPendingActions(25)
 
-      const params = mockQueryWithRLS.mock.calls[0][1]
+      const params = claimCall(mockMutateWithRLS)![1] as unknown[]
       expect(params[0]).toBe(25)
     })
 
     test('should use system RLS context (null)', async () => {
-      mockQueryWithRLS.mockResolvedValue([])
+      mockClaim(mockMutateWithRLS, [])
 
       await processPendingActions()
 
-      const call = mockQueryWithRLS.mock.calls[0]
+      const call = claimCall(mockMutateWithRLS)!
       expect(call[2]).toBeNull()
     })
 
     test('should process single action successfully', async () => {
       const mockAction = createMockAction()
-      mockQueryWithRLS.mockResolvedValue([mockAction])
+      mockClaim(mockMutateWithRLS, [mockAction])
 
       let handlerCalled = false
       registerScheduledAction('test:action', async () => {
@@ -137,7 +137,7 @@ describe('Scheduled Actions Processor', () => {
         createMockAction({ id: 'action-3', payload: { order: 3 }, scheduledAt: new Date('2025-01-01T12:00:00Z') })
       ]
 
-      mockQueryWithRLS.mockResolvedValue(actions)
+      mockClaim(mockMutateWithRLS, actions)
 
       const executionOrder: number[] = []
       registerScheduledAction('test:action', async (payload: any) => {
@@ -151,7 +151,7 @@ describe('Scheduled Actions Processor', () => {
 
     test('should mark action as running before execution', async () => {
       const mockAction = createMockAction()
-      mockQueryWithRLS.mockResolvedValue([mockAction])
+      mockClaim(mockMutateWithRLS, [mockAction])
       registerScheduledAction('test:action', async () => {})
 
       await processPendingActions()
@@ -164,20 +164,20 @@ describe('Scheduled Actions Processor', () => {
 
     test('should increment attempts when marking as running', async () => {
       const mockAction = createMockAction()
-      mockQueryWithRLS.mockResolvedValue([mockAction])
+      mockClaim(mockMutateWithRLS, [mockAction])
       registerScheduledAction('test:action', async () => {})
 
       await processPendingActions()
 
       const runningCalls = mockMutateWithRLS.mock.calls.filter(call =>
-        call[0].includes('attempts = attempts + 1')
+        call[0].includes('attempts = sa.attempts + 1')
       )
       expect(runningCalls.length).toBeGreaterThan(0)
     })
 
     test('should mark action as completed on success', async () => {
       const mockAction = createMockAction()
-      mockQueryWithRLS.mockResolvedValue([mockAction])
+      mockClaim(mockMutateWithRLS, [mockAction])
       registerScheduledAction('test:action', async () => {})
 
       await processPendingActions()
@@ -194,7 +194,7 @@ describe('Scheduled Actions Processor', () => {
         createMockAction({ id: 'action-2', actionType: 'success:action' })
       ]
 
-      mockQueryWithRLS.mockResolvedValue(actions)
+      mockClaim(mockMutateWithRLS, actions)
 
       registerScheduledAction('failing:action', async () => {
         throw new Error('Expected failure')
@@ -211,7 +211,7 @@ describe('Scheduled Actions Processor', () => {
     test('should pass payload to handler', async () => {
       const mockPayload = { test: 'data', nested: { value: 42 } }
       const mockAction = createMockAction({ payload: mockPayload })
-      mockQueryWithRLS.mockResolvedValue([mockAction])
+      mockClaim(mockMutateWithRLS, [mockAction])
 
       let receivedPayload: unknown
       registerScheduledAction('test:action', async (payload) => {
@@ -231,7 +231,7 @@ describe('Scheduled Actions Processor', () => {
         recurrenceType: 'fixed',
         lockGroup: 'test-group'
       })
-      mockQueryWithRLS.mockResolvedValue([mockAction])
+      mockClaim(mockMutateWithRLS, [mockAction])
 
       let receivedAction: ScheduledAction | undefined
       registerScheduledAction('test:action', async (payload, action) => {
@@ -245,7 +245,7 @@ describe('Scheduled Actions Processor', () => {
 
     test('should fail action when handler not registered', async () => {
       const mockAction = createMockAction({ actionType: 'unknown:action', maxRetries: 0 })
-      mockQueryWithRLS.mockResolvedValue([mockAction])
+      mockClaim(mockMutateWithRLS, [mockAction])
 
       const result = await processPendingActions()
 
@@ -257,13 +257,13 @@ describe('Scheduled Actions Processor', () => {
 
   describe('Retry Logic', () => {
     test('should retry action when attempts < maxRetries', async () => {
-      // Action with attempts=0, maxRetries=3 (after marking running, attempts becomes 1)
+      // The claim's RETURNING row: first attempt in progress (attempts=1), maxRetries=3
       const mockAction = createMockAction({
         id: 'retry-action',
         maxRetries: 3,
-        attempts: 0
+        attempts: 1
       })
-      mockQueryWithRLS.mockResolvedValue([mockAction])
+      mockClaim(mockMutateWithRLS, [mockAction])
 
       registerScheduledAction('test:action', async () => {
         throw new Error('Temporary failure')
@@ -283,9 +283,9 @@ describe('Scheduled Actions Processor', () => {
       const mockAction = createMockAction({
         id: 'exhausted-action',
         maxRetries: 3,
-        attempts: 3 // Already at max, after increment will be > maxRetries
+        attempts: 3 // The third attempt of three is the one in progress: none left
       })
-      mockQueryWithRLS.mockResolvedValue([mockAction])
+      mockClaim(mockMutateWithRLS, [mockAction])
 
       registerScheduledAction('test:action', async () => {
         throw new Error('Permanent failure')
@@ -302,9 +302,9 @@ describe('Scheduled Actions Processor', () => {
     test('should not retry when maxRetries is 0', async () => {
       const mockAction = createMockAction({
         maxRetries: 0,
-        attempts: 0 // After marking running, becomes 1. 1 < 0 = false, so fail immediately
+        attempts: 1 // The claim counted the one attempt; 1 < 0 is false, so fail immediately
       })
-      mockQueryWithRLS.mockResolvedValue([mockAction])
+      mockClaim(mockMutateWithRLS, [mockAction])
 
       registerScheduledAction('test:action', async () => {
         throw new Error('No retry')
@@ -330,7 +330,7 @@ describe('Scheduled Actions Processor', () => {
         recurrenceType: 'fixed',
         teamId: 'team-456'
       })
-      mockQueryWithRLS.mockResolvedValue([mockAction])
+      mockClaim(mockMutateWithRLS, [mockAction])
       registerScheduledAction('recurring:action', async () => {})
 
       const result = await processPendingActions()
@@ -356,7 +356,7 @@ describe('Scheduled Actions Processor', () => {
         actionType: 'onetime:action',
         recurringInterval: null
       })
-      mockQueryWithRLS.mockResolvedValue([mockAction])
+      mockClaim(mockMutateWithRLS, [mockAction])
       registerScheduledAction('onetime:action', async () => {})
 
       await processPendingActions()
@@ -374,7 +374,7 @@ describe('Scheduled Actions Processor', () => {
         lockGroup: 'content:456',
         recurrenceType: 'rolling'
       })
-      mockQueryWithRLS.mockResolvedValue([mockAction])
+      mockClaim(mockMutateWithRLS, [mockAction])
       registerScheduledAction('recurring:locked', async () => {})
 
       await processPendingActions()
@@ -396,7 +396,7 @@ describe('Scheduled Actions Processor', () => {
         actionType: 'custom:timeout',
         maxRetries: 0
       })
-      mockQueryWithRLS.mockResolvedValue([mockAction])
+      mockClaim(mockMutateWithRLS, [mockAction])
 
       // Register with 100ms timeout for faster test
       registerScheduledAction('custom:timeout', async () => {
@@ -413,7 +413,7 @@ describe('Scheduled Actions Processor', () => {
   describe('Error Handling', () => {
     test('should propagate database query errors', async () => {
       const dbError = new Error('Database connection failed')
-      mockQueryWithRLS.mockRejectedValue(dbError)
+      mockClaim(mockMutateWithRLS, dbError)
 
       await expect(processPendingActions()).rejects.toThrow('Database connection failed')
     })
@@ -423,7 +423,7 @@ describe('Scheduled Actions Processor', () => {
         actionType: 'string:thrower',
         maxRetries: 0
       })
-      mockQueryWithRLS.mockResolvedValue([mockAction])
+      mockClaim(mockMutateWithRLS, [mockAction])
       registerScheduledAction('string:thrower', async () => {
         throw 'String error' // Non-Error exception
       })
@@ -436,7 +436,7 @@ describe('Scheduled Actions Processor', () => {
 
     test('should store error message when action fails', async () => {
       const mockAction = createMockAction({ maxRetries: 0 })
-      mockQueryWithRLS.mockResolvedValue([mockAction])
+      mockClaim(mockMutateWithRLS, [mockAction])
       registerScheduledAction('test:action', async () => {
         throw new Error('Custom error message')
       })
@@ -444,7 +444,7 @@ describe('Scheduled Actions Processor', () => {
       await processPendingActions()
 
       const failedCalls = mockMutateWithRLS.mock.calls.filter(call =>
-        call[0].includes('errorMessage')
+        call[0].includes('errorMessage') && !call[0].includes('Lease expired')
       )
       expect(failedCalls.length).toBeGreaterThan(0)
 
@@ -454,30 +454,33 @@ describe('Scheduled Actions Processor', () => {
   })
 
   describe('Lock Groups', () => {
-    test('should use FOR UPDATE SKIP LOCKED in query', async () => {
-      mockQueryWithRLS.mockResolvedValue([])
+    test('should claim with FOR UPDATE SKIP LOCKED in one UPDATE ... RETURNING', async () => {
+      mockClaim(mockMutateWithRLS, [])
 
       await processPendingActions()
 
-      const sql = mockQueryWithRLS.mock.calls[0][0] as string
-      expect(sql).toContain('FOR UPDATE SKIP LOCKED')
+      const sql = claimCall(mockMutateWithRLS)![0] as string
+      expect(sql).toContain('FOR UPDATE OF c SKIP LOCKED')
+      expect(sql).toMatch(/^\s*UPDATE/)
+      expect(sql).toContain('RETURNING')
+      expect(sql).toContain("sa.status = 'pending'")
     })
 
     test('should filter by lockGroup in query', async () => {
-      mockQueryWithRLS.mockResolvedValue([])
+      mockClaim(mockMutateWithRLS, [])
 
       await processPendingActions()
 
-      const sql = mockQueryWithRLS.mock.calls[0][0] as string
+      const sql = claimCall(mockMutateWithRLS)![0] as string
       expect(sql).toContain('lockGroup')
-      expect(sql).toContain('PARTITION BY')
+      expect(sql).toContain("r.status = 'running'") // a group with a running row is not claimed
     })
 
     test('should process action with lockGroup', async () => {
       const mockAction = createMockAction({
         lockGroup: 'client:123'
       })
-      mockQueryWithRLS.mockResolvedValue([mockAction])
+      mockClaim(mockMutateWithRLS, [mockAction])
       registerScheduledAction('test:action', async () => {})
 
       const result = await processPendingActions()
