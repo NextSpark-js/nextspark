@@ -299,6 +299,6 @@ cd apps/dev && node ../../packages/cli/dist/cli.js prepare
 ## See Also
 
 - [Theme Permissions Configuration](../06-authentication/10-permissions-config.md)
-- [Permission Service](../14-permissions/03-permission-service.md)
+- [Permission Service](../25-permissions/03-permission-service.md)
 - [Build Registry Script](./02-build-registry-script.md)
 - [Registry System Introduction](./01-introduction.md)

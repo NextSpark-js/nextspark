@@ -38,9 +38,11 @@ Edit \`entities/\`, \`config/\` (including \`permissions.config.ts\` and \`dev.c
 ${NOT_INSTALLED}
 `
 
-const CLAUDE = `# Claude Code
+const CLAUDE = `@AGENTS.md
 
-Read [AGENTS.md](./AGENTS.md) for this project’s NextSpark guidance. Load an optional versioned guide with \`pnpm nextspark skills get <name>\`.
+# Claude Code
+
+The line above imports this project’s NextSpark guidance from AGENTS.md. Load an optional versioned guide with \`pnpm nextspark skills get <name>\`.
 `
 
 function writeIfAbsent(path: string, contents: string): OnboardingFileState {

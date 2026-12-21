@@ -59,7 +59,7 @@ Before writing any BDD documentation, load these references:
 
 ```typescript
 // BDD format specification - ALWAYS READ
-await Read('core/docs/19-restricted-zones/04-test-cases.md')
+await Read('core/docs/26-restricted-zones/04-test-cases.md')
 
 // Example BDD file - ALWAYS READ for reference
 await Read('tests/cypress/e2e/page-builder/admin/block-crud.bdd.md')

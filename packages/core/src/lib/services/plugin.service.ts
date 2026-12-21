@@ -42,6 +42,8 @@ const DEBUG_PLUGINS = process.env.NEXTSPARK_DEBUG_PLUGINS === 'true'
 
 interface PluginInitCache {
   __nextspark_plugins_initialized?: boolean
+  /** The one initialization, in flight or done (#743): two overlapping calls share it */
+  __nextspark_plugins_init_promise?: Promise<void>
 }
 
 const globalCache = globalThis as unknown as PluginInitCache
@@ -471,19 +473,39 @@ export class PluginService {
    * await PluginService.initializeAll()
    * ```
    */
-  static async initializeAll(): Promise<void> {
+  static initializeAll(): Promise<void> {
     if (typeof window !== 'undefined') {
-      return // Only run on server side
+      return Promise.resolve() // Only run on server side
     }
 
-    // Check if already initialized
-    if (globalCache.__nextspark_plugins_initialized) {
+    // Cache the Promise, not a flag set at the end: a second call while the first awaits an onLoad would run every
+    // onLoad again (#743). Only in-flight or completed work stays cached.
+    const cached = globalCache.__nextspark_plugins_init_promise
+    if (cached) {
       if (DEBUG_PLUGINS) {
-        console.log('[Plugin Registry] Already initialized, skipping')
+        console.log('[Plugin Registry] Already initialized or initializing, skipping')
       }
-      return
+      return cached
     }
 
+    const running: Promise<void> = PluginService.runOnLoadHooks().then(
+      () => {
+        globalCache.__nextspark_plugins_initialized = true
+      },
+      (error) => {
+        // A structural failure (not one plugin's onLoad, which is caught per plugin): drop this same Promise so a
+        // later call retries
+        if (globalCache.__nextspark_plugins_init_promise === running) {
+          delete globalCache.__nextspark_plugins_init_promise
+        }
+        throw error
+      }
+    )
+    globalCache.__nextspark_plugins_init_promise = running
+    return running
+  }
+
+  private static async runOnLoadHooks(): Promise<void> {
     if (DEBUG_PLUGINS) {
       console.log('[Plugin Registry] Initializing plugin system...')
     }
@@ -507,13 +529,10 @@ export class PluginService {
           }
         }
       } catch (error) {
+        // Policy: one plugin's onLoad error is logged and the others still load; it does not fail the initialization
         console.error(`[Plugin Registry] Error loading plugin ${pluginEntry.name}:`, error)
-        // Continue with other plugins even if one fails
       }
     }
-
-    // Mark as initialized
-    globalCache.__nextspark_plugins_initialized = true
 
     if (DEBUG_PLUGINS) {
       console.log('[Plugin Registry] Plugin system initialized successfully')
