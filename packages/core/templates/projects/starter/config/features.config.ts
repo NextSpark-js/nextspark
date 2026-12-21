@@ -76,7 +76,7 @@ export default defineFeatures({
     icon: 'users',
     entities: [],
     permissions: ['teams.*', 'members.*', 'invitations.*'],
-    docs: ['10-teams/*'],
+    docs: ['24-teams/*'],
   },
 
   // ===========================================================================
@@ -141,7 +141,7 @@ export default defineFeatures({
     icon: 'shield-check',
     entities: [],
     permissions: ['superadmin.*'],
-    docs: ['19-restricted-zones/02-admin.md'],
+    docs: ['26-restricted-zones/02-admin.md'],
   },
 
   devtools: {
@@ -151,6 +151,6 @@ export default defineFeatures({
     icon: 'terminal',
     entities: [],
     permissions: ['developer.*'],
-    docs: ['19-restricted-zones/03-devtools.md'],
+    docs: ['26-restricted-zones/03-devtools.md'],
   },
 })

@@ -50,7 +50,7 @@ This page lists which parts of NextSpark are **stable**, **experimental** or **d
 | --- | --- |
 | Page builder dashboard editor | Becomes stable when it has an end-to-end test. See [Block editor](../18-page-builder/05-block-editor.md). |
 | Media library | See [Media library](../21-media-library/01-introduction.md). |
-| Scheduled actions | See [Scheduled actions](../20-scheduled-actions/01-overview.md). |
+| Scheduled actions | See [Scheduled actions](../27-scheduled-actions/01-overview.md). |
 | `nextspark skills` | The offline skill catalog of the CLI. |
 | Billing (Stripe, Polar) | The create flow defaults to the `free` plan. See [Billing](../19-billing/01-overview.md). |
 | MCP server | MCP enabled by default in every web project is not part of 1.0. See [MCP server](../05-api/20-mcp-server.md). |

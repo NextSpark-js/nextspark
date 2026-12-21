@@ -499,14 +499,14 @@ hookSystem.register('entity.tasks.created', async ({ entity, teamId }) => {
 - Multi-endpoint routing based on event patterns
 - Automatic retry on failure
 
-**See:** [Scheduled Actions - Webhooks](../20-scheduled-actions/04-webhooks.md)
+**See:** [Scheduled Actions - Webhooks](../27-scheduled-actions/04-webhooks.md)
 
 ## Next Steps
 
 1. **[Validation](./10-validation.md)** - Validation system
 2. **[Advanced Patterns](./11-advanced-patterns.md)** - Advanced patterns with hooks
 3. **[Examples](./12-examples.md)** - Complete examples with hooks
-4. **[Scheduled Actions](../20-scheduled-actions/01-overview.md)** - Background task processing with webhooks
+4. **[Scheduled Actions](../27-scheduled-actions/01-overview.md)** - Background task processing with webhooks
 
 ---
 

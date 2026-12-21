@@ -253,3 +253,26 @@ test("troubleshooting-and-debugging.md's --trace-warnings command runs from apps
     `${file} runs --trace-warnings without cd apps/dev, so it cannot discover the project root`
   )
 })
+
+test('every core docs section directory has a unique numeric prefix', () => {
+  const sections = fs.readdirSync(CORE_DOCS_ROOT, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && /^\d+-/.test(entry.name))
+    .map(entry => entry.name)
+  const byNumber = new Map<string, string[]>()
+  for (const name of sections) {
+    const prefix = name.match(/^(\d+)-/)![1]
+    byNumber.set(prefix, [...(byNumber.get(prefix) ?? []), name])
+  }
+  const duplicated = [...byNumber.values()].filter(names => names.length > 1)
+  assert.deepEqual(duplicated, [], `section numbers used by more than one directory: ${JSON.stringify(duplicated)}`)
+})
+
+test('core docs do not describe a 0.2.0 release or keep internal validation logs', () => {
+  const files = coreDocFiles()
+  assert.ok(!files.some(f => f.endsWith('12-validation-results.md')), 'the internal validation log is still shipped')
+  assert.ok(!files.some(f => f.endsWith('08-migration-guide.md') && f.includes('20-npm-distribution')), 'the 0.2.0 migration guide is still shipped')
+  for (const file of files) {
+    const content = fs.readFileSync(path.join(CORE_DOCS_ROOT, file), 'utf8')
+    assert.doesNotMatch(content, /(?:version|release|v)\s*0\.2\.0|\|\s*0\.2\.0\s*\|/i, `${file} describes a 0.2.0 release`)
+  }
+})

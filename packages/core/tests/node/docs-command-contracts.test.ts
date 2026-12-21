@@ -129,7 +129,7 @@ test('monorepo guides do not invoke absent root test or start scripts', () => {
     'packages/core/docs/12-testing/01-testing-overview.md',
     'packages/core/docs/12-testing/02-unit-testing-jest.md',
     'packages/core/docs/12-testing/10-ci-workflows.md',
-    'packages/core/docs/14-permissions/05-migration-guide.md',
+    'packages/core/docs/25-permissions/05-migration-guide.md',
     'packages/core/docs/16-claude-workflow/03-agents.md',
     'packages/core/docs/16-claude-workflow/04-workflow-phases.md',
     'packages/core/docs/16-claude-workflow/07-quality-gates.md',
