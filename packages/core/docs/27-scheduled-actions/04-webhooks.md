@@ -82,23 +82,20 @@ WEBHOOK_URL_DEFAULT=https://your-server.com/webhooks/all
 | `*:created` | Any entity created | `task:created`, `client:created`, `project:created` |
 | `*:*` | Everything | All events (catch-all) |
 
-### Matching Priority
+### Matching Order
 
-When multiple endpoints match an event:
-
-1. **Exact match** wins over wildcards
-2. **Entity wildcard** (`task:*`) wins over event wildcard (`*:created`)
-3. **First configured** wins if same specificity
+The recipe handler below tries, in order: the endpoint named by `webhookKey`, then the endpoints in the order they are declared (the first enabled endpoint with a matching pattern wins, whatever its specificity), then `defaultEndpoint`. Declare specific endpoints before catch-alls:
 
 ```typescript
 // Event: 'task:created'
 endpoints: {
-  specific: { patterns: ['task:created'] },  // ✅ Matched (exact)
-  tasks: { patterns: ['task:*'] },           // Not matched
-  created: { patterns: ['*:created'] },      // Not matched
-  default: { patterns: ['*:*'] },            // Not matched
+  specific: { patterns: ['task:created'] },  // ✅ Matched (declared first)
+  tasks: { patterns: ['task:*'] },           // Not reached
+  default: { patterns: ['*:*'] },            // Not reached
 }
 ```
+
+Change `findMatchingEndpoint` if you want another order.
 
 ### Explicit Routing
 
@@ -149,78 +146,73 @@ await scheduleAction('webhook:send', {
 
 These hooks are also yours to write; core registers none that enqueue webhooks.
 
+Entity hooks receive `{ entityName, entityConfig, id?, data, changes?, userId, operation }`: on `created` the new row is in `data` (its id in `data.id`), on `updated` the id is in `id` and the row after the update in `data`, and on `deleted` only `id` is set.
+
 ### Webhook Scheduling
 
 ```typescript
-// lib/scheduled-actions/entity-hooks.ts
+// lib/scheduled-actions/entity-hooks.ts (call it from registerAllHandlers)
 import { scheduleAction } from '@nextsparkjs/core/lib/scheduled-actions'
-import { hookSystem } from '@nextsparkjs/core/lib/plugins/hook-system'
+import { addAction } from '@nextsparkjs/core/lib/plugins/hook-system'
+
+type HookData = { id?: string; data?: Record<string, unknown>; changes?: Record<string, unknown> }
 
 export function registerEntityWebhookHooks() {
   // Task created
-  hookSystem.register('entity.tasks.created', async ({ entity, teamId }) => {
+  addAction('entity.tasks.created', async (hookData: HookData) => {
+    const task = hookData.data ?? {}
     await scheduleAction('webhook:send', {
       eventType: 'task:created',
       entityType: 'task',
-      entityId: entity.id,
-      data: entity
-    }, { teamId })
+      entityId: task.id as string,
+      data: task
+    }, { teamId: task.teamId as string | undefined })
   })
 
   // Task updated
-  hookSystem.register('entity.tasks.updated', async ({ entity, changes, teamId }) => {
+  addAction('entity.tasks.updated', async (hookData: HookData) => {
+    const task = hookData.data ?? {}
     await scheduleAction('webhook:send', {
       eventType: 'task:updated',
       entityType: 'task',
-      entityId: entity.id,
-      data: { ...entity, changes }
-    }, { teamId })
+      entityId: hookData.id as string,
+      data: { ...task, changes: hookData.changes }
+    }, { teamId: task.teamId as string | undefined })
   })
 
   // Task deleted
-  hookSystem.register('entity.tasks.deleted', async ({ id, teamId }) => {
+  addAction('entity.tasks.deleted', async (hookData: HookData) => {
     await scheduleAction('webhook:send', {
       eventType: 'task:deleted',
       entityType: 'task',
-      entityId: id,
+      entityId: hookData.id as string,
       data: { deletedAt: new Date().toISOString() }
-    }, { teamId })
+    })
   })
 }
 ```
 
+`addAction` callbacks run after the write, so a failing `scheduleAction` here does not undo it. The hook system already catches and logs an error thrown by a callback and never returns it to the caller; catch it yourself only to recover or to log it your own way.
+
 ### Subscription Webhooks
+
+`SubscriptionService` emits `subscription.created`, `subscription.updated` and `subscription.cancelled`. Each carries `{ id, data, ... }`; only `subscription.created` has `teamId` at the top level, so for the other two read the team from `hookData.data.teamId`:
 
 ```typescript
 // lib/scheduled-actions/subscription-hooks.ts
 import { scheduleAction } from '@nextsparkjs/core/lib/scheduled-actions'
-import { hookSystem } from '@nextsparkjs/core/lib/plugins/hook-system'
+import { addAction } from '@nextsparkjs/core/lib/plugins/hook-system'
 
 export function registerSubscriptionWebhooks() {
-  hookSystem.register('subscription.created', async ({ subscription, teamId }) => {
+  addAction('subscription.created', async (hookData: Record<string, unknown>) => {
+    const subscription = hookData.data as Record<string, unknown>
     await scheduleAction('webhook:send', {
       eventType: 'subscription:created',
       entityType: 'subscription',
-      entityId: subscription.id,
-      data: {
-        planSlug: subscription.planSlug,
-        status: subscription.status,
-        periodStart: subscription.periodStart,
-        periodEnd: subscription.periodEnd
-      }
-    }, { teamId })
-  })
-
-  hookSystem.register('subscription.renewed', async ({ subscription, teamId }) => {
-    await scheduleAction('webhook:send', {
-      eventType: 'subscription:renewed',
-      entityType: 'subscription',
-      entityId: subscription.id,
-      data: {
-        planSlug: subscription.planSlug,
-        newPeriodEnd: subscription.periodEnd
-      }
-    }, { teamId })
+      entityId: hookData.id as string,
+      data: subscription,
+      webhookKey: 'subscriptions'
+    }, { teamId: hookData.teamId as string | undefined })
   })
 }
 ```
@@ -233,7 +225,7 @@ Put this in your project and register it with your other handlers; core does not
 
 ```typescript
 // your project, e.g. lib/scheduled-actions/webhook.ts
-import { registerScheduledAction } from '../registry'
+import { registerScheduledAction } from '@nextsparkjs/core/lib/scheduled-actions'
 import { APP_CONFIG_MERGED } from '@nextsparkjs/core/lib/config/config-sync'
 
 interface WebhookPayload {
@@ -245,7 +237,7 @@ interface WebhookPayload {
 }
 
 export function registerWebhookHandler() {
-  registerScheduledAction('webhook:send', async (payload) => {
+  registerScheduledAction('webhook:send', async (payload, action, { signal }) => {
     const { eventType, entityType, entityId, data, webhookKey } = payload as WebhookPayload
 
     // Find matching endpoint
@@ -262,12 +254,16 @@ export function registerWebhookHandler() {
       throw new Error(`Webhook URL not configured: ${endpoint.envVar}`)
     }
 
-    // Send webhook
+    // Send webhook. Passing the signal aborts the local wait when the action times out (best effort):
+    // a request the receiver already got is not revoked, so a retry can deliver the event again.
+    // The Idempotency-Key below stays the same across retries; the receiver must deduplicate on it.
     const response = await fetch(url, {
+      signal,
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'User-Agent': 'ScheduledActions-Webhook/1.0'
+        'User-Agent': 'ScheduledActions-Webhook/1.0',
+        'Idempotency-Key': action.retryOf ?? action.id
       },
       body: JSON.stringify({
         event: eventType,
@@ -283,7 +279,7 @@ export function registerWebhookHandler() {
     }
 
     console.log(`[ScheduledActions] Webhook sent: ${response.status} ${response.statusText}`)
-  }, { description: 'Send webhook notification' })
+  }, { description: 'Send webhook notification', timeout: 15000 })
 }
 
 function findMatchingEndpoint(eventType: string, webhookKey?: string) {
@@ -341,21 +337,25 @@ Access the Scheduled Actions DevTools at `/devtools/scheduled-actions`:
 ### API Debugging
 
 ```bash
-# List pending webhook actions
-curl "http://localhost:3010/api/v1/devtools/scheduled-actions?status=pending&type=webhook:send" \
-  -H "Authorization: Bearer YOUR_API_KEY"
+# List pending webhook actions (an API key with the admin:devtools scope, of a developer)
+curl "http://localhost:3000/api/v1/devtools/scheduled-actions?status=pending&action_type=webhook:send" \
+  -H "x-api-key: YOUR_API_KEY"
 
-# Get specific action details
-curl "http://localhost:3010/api/v1/devtools/scheduled-actions/ACTION_ID" \
-  -H "Authorization: Bearer YOUR_API_KEY"
+# Run one pending action now
+curl -X POST "http://localhost:3000/api/v1/devtools/scheduled-actions/run" \
+  -H "x-api-key: YOUR_API_KEY" -H "Content-Type: application/json" \
+  -d '{"actionId": "ACTION_ID"}'
 ```
+
+There is no endpoint for a single action; the list returns each action's payload and error message. See [DevTools Endpoints](./05-api-reference.md#devtools-endpoints).
 
 ### Console Logs
 
 ```
 [ScheduledActions] Scheduled action 'webhook:send' with ID: abc-123
-[ScheduledActions] Processing action abc-123 (webhook:send)
+[ScheduledActions] Executing action abc-123 (webhook:send)
 [ScheduledActions] Webhook sent: 200 OK
+[ScheduledActions] Action abc-123 completed in 412ms
 ```
 
 ## Error Handling
@@ -366,7 +366,7 @@ curl "http://localhost:3010/api/v1/devtools/scheduled-actions/ACTION_ID" \
 |-------|-------|----------|
 | `No webhook endpoint found` | No pattern matches event | Add pattern to endpoint config |
 | `Webhook URL not configured` | Missing env variable | Set `WEBHOOK_URL_*` in `.env` |
-| `Timeout` | Endpoint too slow | Increase timeout or optimize endpoint |
+| `Action webhook:send exceeded timeout of 15000ms` | Endpoint too slow | Raise the handler's `timeout` or speed up the endpoint |
 | `4xx/5xx` | Endpoint error | Check endpoint logs |
 
 ### Retry Behavior

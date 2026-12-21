@@ -27,16 +27,25 @@ export type TeamsMode =
  * Teams Configuration Options
  */
 export interface TeamsConfigOptions {
-  /** Maximum number of teams a user can create */
+  /**
+   * Maximum number of teams a user can own (the signup team included; deleted teams do not count).
+   * A number >= 0 sets the limit; -1, null or no value means no limit. Checked by POST /api/v1/teams
+   * (multi-tenant mode), which refuses with 403 MAX_TEAMS_REACHED.
+   */
   maxTeamsPerUser?: number | null
-  /** Maximum members per team */
+  /**
+   * Maximum members per team. The seat limit that applies is the smaller finite value of this and the
+   * plan's `team_members` limit; -1, null or no value means unlimited. A pending invitation that has not
+   * expired holds a seat: inviting counts members plus pending invitations, accepting counts members only.
+   * A full team refuses with 403 SEAT_LIMIT_REACHED (invite, accept and signup-with-invite).
+   */
   maxMembersPerTeam?: number | null
   /** Allow users to leave all teams */
   allowLeaveAllTeams?: boolean
   /**
    * Allow users to create additional teams in multi-tenant mode
-   * - true (default): Users can create multiple teams without limit
-   * - false: Users can only be owner of maximum 1 team
+   * - true (default): Users can create teams, up to `maxTeamsPerUser` when it is set
+   * - false: Users can only be owner of maximum 1 team (403 MAX_TEAMS_REACHED)
    * Note: Only applies to multi-tenant mode. Signup team is always created.
    */
   allowCreateTeams?: boolean

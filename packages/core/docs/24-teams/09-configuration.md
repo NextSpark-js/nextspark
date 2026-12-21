@@ -270,9 +270,9 @@ async function handleSignup(userData) {
 }
 ```
 
-### allowCreateTeams Option
+### Team Limits
 
-In `multi-tenant` mode, you can control whether users can create additional teams beyond their signup team:
+Three options limit teams and their members. The server enforces all three.
 
 ```typescript
 // app.config.ts
@@ -280,18 +280,39 @@ export const themeAppConfig: DeepPartial<AppConfig> = {
   teams: {
     mode: 'multi-tenant',
     options: {
-      allowCreateTeams: false, // Users can only own 1 team (default: true)
+      allowCreateTeams: true,  // false: a user owns at most 1 team (default: true)
+      maxTeamsPerUser: 5,      // teams a user can own (default: no limit)
+      maxMembersPerTeam: 50,   // seats per team, on top of the plan's limit (default: no limit)
     }
   }
 }
 ```
 
+### allowCreateTeams Option
+
+Applies to `POST /api/v1/teams`, which only exists in `multi-tenant` mode (`403 TEAM_CREATION_DISABLED` in the other modes).
+
 | Setting | Behavior |
 |---------|----------|
-| `allowCreateTeams: true` (default) | Users can create unlimited teams |
-| `allowCreateTeams: false` | Each user can only be owner of 1 team |
+| `allowCreateTeams: true` (default) | Users can create teams, up to `maxTeamsPerUser` when it is set |
+| `allowCreateTeams: false` | A user who already owns a team cannot create another (`403 MAX_TEAMS_REACHED`) |
 
-**Note:** The signup team is always created. This setting only controls creation of additional teams.
+**Note:** The signup team is always created. These settings only control creation of additional teams, but the signup team counts as a team the user owns.
+
+### maxTeamsPerUser Option
+
+The number of teams a user can own, counting the teams they own that are not deleted (the signup team included). A number `>= 0` sets the limit; `-1`, `null` or no value means no limit. `POST /api/v1/teams` refuses with `403 MAX_TEAMS_REACHED` once the user owns that many, with the limit in `details.limit`. Two creations by the same user are counted one after the other, so they cannot both take the last free place. With `allowCreateTeams: false`, a user still owns one team at most, whatever this value is.
+
+### maxMembersPerTeam Option
+
+The seat limit of a team. The limit that applies is the smaller finite value of the team's plan `team_members` limit (from its `active`, `trialing` or `past_due` subscription) and `maxMembersPerTeam`; `-1`, `null` or no value means unlimited, and with no finite value on either side there is no cap.
+
+- **Pending invitations hold seats.** An invitation that is pending and has not expired reserves a seat until it is accepted, declined, cancelled or expires. Inviting is refused with `403 SEAT_LIMIT_REACHED` when members plus pending invitations already reach the limit.
+- **Accepting uses the invitation's seat.** Accepting (`POST /api/v1/team-invitations/:token/accept`) and `signup-with-invite` count the members only. They are refused with `SEAT_LIMIT_REACHED` only when the members alone reach the limit, typically because the limit dropped after the invitations were sent; the invitation then stays `pending`, and accepting it works once a seat is free.
+- **Concurrent requests.** Invites, accepts and signups with an invitation for the same team lock the team and are counted one after the other. When two invitees accept the last free seat at once, exactly one joins; the other gets `SEAT_LIMIT_REACHED` and their invitation stays `pending`.
+- **Signup with an invitation to a full team** is refused before the account is created, so it creates nothing. The check runs again when the member row is written; if the last seat was taken in between, the account stays created without the team and the invitation stays `pending`.
+
+The refusal carries `details.limit`, `details.members` and `details.pendingInvitations`. See [API Reference](./03-api-reference.md#invite-member).
 
 ### deletedRetentionDays Option
 

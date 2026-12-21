@@ -74,7 +74,7 @@ The two can coexist: the worker only runs the queues you declare in `jobs`, and 
    | `queues.<name>.retryDelay` | `0` | Seconds before a retry |
    | `queues.<name>.retryBackoff` | `false` | Exponential delay with jitter |
    | `queues.<name>.retryDelayMax` | none | Longest delay with backoff, in seconds |
-   | `queues.<name>.timeout` | `900` | Seconds a job may run before pg-boss fails it (and retries it if retries are left). It does not cancel the handler, and the `timeout` option of `registerScheduledAction` is ignored by the worker: this one decides |
+   | `queues.<name>.timeout` | `900` | Seconds a job may run before pg-boss fails it (and retries it if retries are left). pg-boss then aborts the handler's `signal` (third argument); as in the processor that is cooperative and does not stop code that ignores the signal. The `timeout` option of `registerScheduledAction` is ignored by the worker: this one decides |
    | `schedules[].queue / cron / tz / data / key` | | Five-field cron, time zone (default UTC), payload, key to tell apart several schedules on one queue |
 
 3. Register the handlers as for any Scheduled Action (`registerAllHandlers` of the project, or a core handler). A queue whose handler is not registered stops the worker at start with a message naming it.

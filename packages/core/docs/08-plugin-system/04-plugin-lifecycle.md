@@ -2,64 +2,35 @@
 
 ## Introduction
 
-Plugin lifecycle management ensures proper initialization, activation, and cleanup of plugins throughout their operational lifetime. This document covers all lifecycle hooks, states, and best practices for managing plugin behavior.
+A plugin declares lifecycle hooks in the `hooks` field of its `plugin.config.ts`. This document covers which hooks run, when, and how to write them.
 
-**Lifecycle Stages:**
-1. **onRegister** - Build-time discovery and validation
-2. **onLoad** - Runtime initialization (server startup)
-3. **onActivate** - Plugin enabled and ready
-4. **onDeactivate** - Plugin disabled, cleanup started
-5. **onUnload** - Final cleanup (server shutdown)
+**What runs today:**
+- **`onLoad`** runs once per server, at startup. It is the only hook core invokes.
+- **`onActivate`, `onDeactivate` and `onUnload`** are accepted by the `PluginHooks` type but nothing calls them. Do not put work in them that the plugin depends on.
 
----
-
-## Lifecycle Hooks Reference
-
-### `onRegister` - Build-Time Hook
-
-**When**: During build process when `packages/core/scripts/build/registry.mjs` discovers plugin
-
-**Purpose**: Validate plugin structure, check dependencies, generate assets
-
-**Context**: Node.js build environment (NOT server runtime)
-
-**Example**:
 ```typescript
-export const myPluginConfig: PluginConfig = {
-  name: 'my-plugin',
-  version: '1.0.0',
-  enabled: true,
-
-  hooks: {
-    async onRegister() {
-      console.log('[My Plugin] Discovered at build-time')
-
-      // Validate required files exist
-      const requiredFiles = ['./lib/core-utils.ts', './types/index.ts']
-      for (const file of requiredFiles) {
-        if (!existsSync(join(__dirname, file))) {
-          throw new Error(`Missing required file: ${file}`)
-        }
-      }
-
-      // Check dependencies
-      if (!existsSync('./node_modules/some-package')) {
-        console.warn('[My Plugin] Missing optional dependency: some-package')
-      }
-    }
-  }
+// packages/core/src/types/plugin.ts
+export interface PluginHooks {
+  onLoad?: () => Promise<void>
+  onActivate?: () => Promise<void>    // typed, never invoked
+  onDeactivate?: () => Promise<void>  // typed, never invoked
+  onUnload?: () => Promise<void>      // typed, never invoked
 }
 ```
 
+There is no build-time hook: validation at build time comes from the registry build (`pnpm exec nextspark generate` or `pnpm exec nextspark registry:build`), not from code in the plugin.
+
 ---
 
-### `onLoad` - Server Initialization Hook
+## `onLoad` - Server Initialization Hook
 
-**When**: Server startup, before handling requests
+**When**: Once per server, at startup. `register()` in `instrumentation.ts` calls `PluginService.initializeAll()` and awaits it, with or without `cacheComponents`. Overlapping calls share one run. It is skipped during `next build`.
 
-**Purpose**: Initialize connections, load config, validate environment
+**Order**: The order the project's `plugins` config lists them (the registry order). Hooks run one after another, not in parallel.
 
-**Context**: Server runtime (Node.js/Next.js)
+**Purpose**: Initialize connections, load configuration, check the environment.
+
+**Context**: Server runtime (Node.js). Never in the browser and never during the build.
 
 **Example**:
 ```typescript
@@ -70,352 +41,80 @@ export const aiPluginConfig: PluginConfig = {
 
   hooks: {
     async onLoad() {
-      console.log('[AI Plugin] Initializing...')
-
-      // Load environment configuration
-      const apiKey = process.env.ANTHROPIC_API_KEY
-      if (!apiKey) {
-        throw new Error('[AI Plugin] ANTHROPIC_API_KEY required')
+      if (!process.env.ANTHROPIC_API_KEY) {
+        console.warn('[AI Plugin] ANTHROPIC_API_KEY is not set; AI features stay unavailable')
+        return
       }
-
-      // Initialize external connections
-      await this.initializeProviders()
-
-      // Validate configuration
-      await this.validateSetup()
-
-      console.log('[AI Plugin] Ready')
+      await initializeProviders()
     }
-  },
-
-  initializeProviders: async () => {
-    // Initialize OpenAI, Anthropic, Ollama clients
-  },
-
-  validateSetup: async () => {
-    // Validate API keys and configuration
   }
 }
 ```
 
----
+### Errors
 
-### `onActivate` - Activation Hook
+An `onLoad` that throws is logged (`[Plugin Registry] Error loading plugin <name>`) and the other plugins still load; it does not stop startup. If the initialization itself fails (not one plugin's hook), `register()` rethrows and the server does not start.
 
-**When**: Plugin enabled (enabled: true in config)
+Because a thrown error only produces a log line, a plugin that cannot work without its setup should record that state and report it where it is used, rather than rely on the throw:
 
-**Purpose**: Start services, enable features, begin operations
-
-**Example**:
 ```typescript
-export const analyticsPluginConfig: PluginConfig = {
-  name: 'analytics',
-  version: '1.0.0',
-  enabled: true,
+let ready = false
 
-  hooks: {
-    async onActivate() {
-      console.log('[Analytics] Activating...')
-
-      // Start background jobs
-      await this.startEventProcessing()
-
-      // Register webhooks
-      await this.registerWebhooks()
-
-      // Enable tracking
-      this.tracking = true
-
-      console.log('[Analytics] Active')
+hooks: {
+  async onLoad() {
+    try {
+      await initialize()
+      ready = true
+    } catch (error) {
+      console.error('[My Plugin] Initialization failed:', error)
     }
-  },
-
-  startEventProcessing: async () => {
-    // Start periodic event aggregation
-  },
-
-  registerWebhooks: async () => {
-    // Register analytics webhooks
   }
 }
+```
+
+### Waiting for the plugins
+
+Code that must not run before the hooks finish can await the same call. It returns the run `register()` already started, so no hook runs twice:
+
+```typescript
+import { PluginService } from '@nextsparkjs/core/lib/services'
+
+await PluginService.initializeAll()
 ```
 
 ---
 
 > **Removing a plugin that has routes:** `nextspark prepare` (so `build` and `dev`) deletes `.next/dev` when a route file it generated is gone from `src/app`, so the type check of `next build` does not fail on the plugin's old routes. It does not do it while `next dev` runs: stop the server first. See [Restricted zones](../26-restricted-zones/01-overview.md).
 
-### `onDeactivate` - Deactivation Hook
-
-**When**: Plugin disabled (enabled: false in config)
-
-**Purpose**: Stop services, cleanup resources, disable features
-
-**Example**:
-```typescript
-export const myPluginConfig: PluginConfig = {
-  name: 'my-plugin',
-  version: '1.0.0',
-  enabled: true,
-
-  hooks: {
-    async onDeactivate() {
-      console.log('[My Plugin] Deactivating...')
-
-      // Stop background jobs
-      await this.stopBackgroundTasks()
-
-      // Close connections
-      await this.closeConnections()
-
-      // Clear caches
-      this.cache.clear()
-
-      console.log('[My Plugin] Deactivated')
-    }
-  },
-
-  stopBackgroundTasks: async () => {
-    // Stop all background processing
-  },
-
-  closeConnections: async () => {
-    // Close database and API connections
-  }
-}
-```
-
----
-
-### `onUnload` - Shutdown Hook
-
-**When**: Server shutdown or plugin removal
-
-**Purpose**: Final cleanup, save state, release resources
-
-**Example**:
-```typescript
-export const myPluginConfig: PluginConfig = {
-  name: 'my-plugin',
-  version: '1.0.0',
-  enabled: true,
-
-  hooks: {
-    async onUnload() {
-      console.log('[My Plugin] Unloading...')
-
-      // Save current state
-      await this.saveState()
-
-      // Close all connections
-      await this.cleanup()
-
-      // Release resources
-      this.resources.forEach(r => r.release())
-
-      console.log('[My Plugin] Unloaded')
-    }
-  },
-
-  saveState: async () => {
-    // Persist plugin state to database
-  },
-
-  cleanup: async () => {
-    // Final cleanup before shutdown
-  }
-}
-```
-
----
-
-## Complete Lifecycle Example
-
-```typescript
-export const fullLifecyclePlugin: PluginConfig = {
-  name: 'full-lifecycle',
-  version: '1.0.0',
-  enabled: true,
-  dependencies: ['ai'],
-
-  hooks: {
-    async onRegister() {
-      console.log('[Plugin] 1. onRegister - Build-time validation')
-      // Validate plugin structure
-      // Check dependencies exist
-      // Generate build-time assets
-    },
-
-    async onLoad() {
-      console.log('[Plugin] 2. onLoad - Server startup')
-      // Load environment config
-      // Initialize connections
-      // Validate API keys
-      // Set up plugin state
-    },
-
-    async onActivate() {
-      console.log('[Plugin] 3. onActivate - Plugin enabled')
-      // Start background jobs
-      // Enable features
-      // Register webhooks
-      // Begin operations
-    },
-
-    async onDeactivate() {
-      console.log('[Plugin] 4. onDeactivate - Plugin disabled')
-      // Stop background jobs
-      // Disable features
-      // Cleanup resources
-      // Close connections
-    },
-
-    async onUnload() {
-      console.log('[Plugin] 5. onUnload - Server shutdown')
-      // Save state to disk
-      // Final cleanup
-      // Release all resources
-      // Close all connections
-    }
-  }
-}
-```
-
 ---
 
 ## Best Practices
 
-### 1. Error Handling in Hooks
-
-**✅ Good:**
-```typescript
-hooks: {
-  async onLoad() {
-    try {
-      await this.initialize()
-    } catch (error) {
-      console.error('[My Plugin] Initialization failed:', error)
-      // Gracefully handle error - don't crash server
-      this.enabled = false
-    }
-  }
-}
-```
-
-**❌ Bad:**
-```typescript
-hooks: {
-  async onLoad() {
-    await this.initialize() // ❌ Unhandled errors crash server
-  }
-}
-```
-
----
-
-### 2. Cleanup in onUnload
-
-**✅ Good:**
-```typescript
-hooks: {
-  async onUnload() {
-    // Save state first
-    await this.saveState()
-
-    // Then cleanup
-    await this.cleanup()
-
-    // Finally release resources
-    this.resources.forEach(r => r.release())
-  }
-}
-```
-
----
-
-### 3. Dependency Initialization
-
-**✅ Good:**
-```typescript
-dependencies: ['ai', 'billing'],
-
-hooks: {
-  async onLoad() {
-    // Dependencies guaranteed to be loaded
-    const { selectModel } = usePlugin('ai')
-    const { getSubscription } = usePlugin('billing')
-
-    await this.initialize({ selectModel, getSubscription })
-  }
-}
-```
+- Keep `onLoad` short: hooks run one after another and the server waits for all of them before it starts.
+- Run independent setup steps of one plugin in parallel inside its `onLoad` (`Promise.all`).
+- Do not rely on `onActivate`, `onDeactivate` or `onUnload` for cleanup or state: they are never called. Release resources with the process, or manage them where they are used.
+- Do not rely on `onLoad` having run in code that can execute during `next build`.
 
 ---
 
 ## Troubleshooting
 
-### Issue 1: Hook Not Called
+### `onLoad` did not run
 
-**Symptom**: Lifecycle hook doesn't execute
+- Check the plugin is in the registry: it is listed in the project's `plugins` config and enabled, and the registry was rebuilt (`pnpm exec nextspark generate`).
+- Check the hook is under `hooks.onLoad` in `plugin.config.ts`.
+- It does not run during `next build`; start the server (`pnpm dev` or `pnpm start`).
+- Set `NEXTSPARK_DEBUG_PLUGINS=true` to log each plugin as it loads.
 
-**Solution**: Check plugin is enabled and hook is defined correctly
-```typescript
-// ✅ Correct
-hooks: {
-  async onLoad() {
-    console.log('Hook called')
-  }
-}
+### The server logs `Error loading plugin`
 
-// ❌ Wrong
-hooks: {
-  onLoad() {  // ❌ Missing async
-    console.log('Hook not called')
-  }
-}
-```
-
----
-
-### Issue 2: Initialization Timeout
-
-**Symptom**: Plugin takes too long to initialize
-
-**Solution**: Use parallel initialization
-```typescript
-hooks: {
-  async onLoad() {
-    // ✅ Parallel initialization
-    await Promise.all([
-      this.initDatabase(),
-      this.initCache(),
-      this.initAPI()
-    ])
-  }
-}
-```
+That plugin's `onLoad` threw. The other plugins loaded and the server started; fix the cause shown after the message.
 
 ---
 
 ## Summary
 
-**Lifecycle Hooks:**
-- ✅ `onRegister` - Build-time validation
-- ✅ `onLoad` - Server startup initialization
-- ✅ `onActivate` - Plugin activation
-- ✅ `onDeactivate` - Plugin deactivation
-- ✅ `onUnload` - Server shutdown cleanup
-
-**Best Practices:**
-- Handle errors gracefully in all hooks
-- Clean up resources in onUnload
-- Use parallel initialization when possible
-- Validate dependencies in onLoad
-- Save state before shutdown
+- ✅ `onLoad`: once per server at startup, from instrumentation; skipped during `next build`; an error is logged and does not stop startup.
+- ⚠️ `onActivate`, `onDeactivate`, `onUnload`: typed but never invoked.
 
 **Next:** [Plugin API Routes](./05-plugin-api-routes.md) - Create plugin API endpoints
-
----
-
-**Last Updated**: 2025-11-19
-**Version**: 1.0.0
-**Status**: Complete

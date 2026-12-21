@@ -85,6 +85,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   A feature's `docs` globs in `config/features.config.ts` that point at the old names (`10-teams/*`, `19-restricted-zones/...`, `20-scheduled-actions/*`) must use the new ones.
 
+- **The `AGENTS.md` of a new project links the first-project tutorial of the installed version.** The raw URL pointed at the `main` branch, so a project could read guidance for code it does not have; it now uses the release tag of the CLI that created the project (`v<version>`), the same version the wizard installs core at.
+
+- **The reference docs and the bundled Claude skills describe the code as it is.** Scheduled actions: the webhook handler and `scheduledActions.webhooks` are a project recipe, not core features; the DevTools API lists the real routes (List, Retry, Run) and their errors; the claim, lock groups and recovery match the processor; handlers fail by throwing and receive an `AbortSignal`. Teams: every endpoint names `SEAT_LIMIT_REACHED`, `MAX_TEAMS_REACHED`, `INVITATIONS_DISABLED` and `TEAM_HAS_PAID_SUBSCRIPTION` where they occur, and `maxTeamsPerUser` / `maxMembersPerTeam` are documented. Billing: `customer.subscription.deleted` and the trial and grace-period ends move the team to `defaultPlan`, and the Stripe recipe handles `invoice.payment_failed`. Plugins: only `onLoad` runs (once, from `instrumentation`, skipped during build); `initializeAllPlugins` from the registry and the `onActivate` / `onDeactivate` / `onUnload` lifecycle are gone from the docs and skills.
+
 ## [0.1.0-beta.211] - 2026-12-17
 
 ### Upgrading from 0.1.0-beta.210

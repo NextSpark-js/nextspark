@@ -456,31 +456,24 @@ export function ClientDisplay({ result }: { result: string }) {
 **Plugins with `onLoad` hooks** are automatically initialized when the server starts: `register()` in `instrumentation.ts` calls `PluginService.initializeAll()` and waits for it, with or without `cacheComponents`. Overlapping calls share one run, so each `onLoad` runs once. It is skipped during `next build`. An `onLoad` that throws is logged and the other plugins still load; if the initialization itself fails, `register()` rethrows and the server does not start. Roughly:
 
 ```typescript
-// core/lib/plugins/plugin-loader.ts
-import { PLUGIN_REGISTRY } from '@nextsparkjs/registries/plugin-registry'
-
-export async function initializePlugins() {
-  const plugins = Object.values(PLUGIN_REGISTRY)
-
-  for (const plugin of plugins) {
-    if (plugin.config.hooks?.onLoad) {
-      await plugin.config.hooks.onLoad()
-    }
+// packages/core/src/lib/services/plugin.service.ts (simplified)
+for (const entry of Object.values(PLUGIN_REGISTRY)) {
+  try {
+    await entry.config.hooks?.onLoad?.()
+  } catch (error) {
+    console.error(`[Plugin Registry] Error loading plugin ${entry.name}:`, error)
   }
 }
-
-// Called during server startup
 ```
 
-**Manual initialization**:
-```typescript
-// api/init/route.ts
-import { initializeAllPlugins } from '@nextsparkjs/registries/plugin-registry'
+`onLoad` is the only hook that core invokes. `onActivate`, `onDeactivate` and `onUnload` are typed in `PluginHooks` but nothing calls them.
 
-export async function POST() {
-  await initializeAllPlugins()
-  return new Response('Plugins initialized', { status: 200 })
-}
+**Manual initialization** is not needed. If code needs to wait for the plugins before it runs, await the same call; it returns the run that `register()` started:
+
+```typescript
+import { PluginService } from '@nextsparkjs/core/lib/services'
+
+await PluginService.initializeAll()
 ```
 
 ---

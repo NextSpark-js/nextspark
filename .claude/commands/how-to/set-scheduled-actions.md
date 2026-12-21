@@ -21,7 +21,7 @@ Before executing, these skills provide deeper context:
 
 ## Behavior
 
-Guides the user through creating scheduled actions for background task processing, cron jobs, and webhooks.
+Guides the user through creating scheduled actions: a handler, scheduling one-time and recurring actions, the cron trigger, and monitoring. Webhooks are covered as a project recipe (core ships no webhook handler).
 
 ---
 
@@ -39,11 +39,11 @@ Step 2: Create an Action Handler
 Step 3: Schedule the Action
         └── One-time or recurring
 
-Step 4: Configure Webhooks
-        └── External trigger endpoint
+Step 4: Configure the Cron Trigger
+        └── GET /api/v1/cron/process with CRON_SECRET (+ optional webhook recipe)
 
 Step 5: Monitor and Debug
-        └── Logs and execution status
+        └── DevTools, logs and execution status
 ```
 
 ---
@@ -57,17 +57,17 @@ Step 5: Monitor and Debug
 
 STEP 1 OF 5: Understanding Scheduled Actions
 
-Scheduled Actions let you run tasks in the background:
+Scheduled Actions run tasks outside the request:
 
 ┌─────────────────────────────────────────────┐
 │  SCHEDULED ACTIONS SYSTEM                   │
 │  ─────────────────────────────────────────  │
 │                                             │
-│  • One-time tasks (run at specific time)    │
-│  • Recurring tasks (every-30-minutes,       │
+│  • One-time actions (now or at a time)      │
+│  • Recurring actions (every-30-minutes,     │
 │    hourly, daily, weekly)                   │
-│  • Webhook-triggered tasks                  │
-│  • Queue-based processing                   │
+│  • Lock groups (one at a time per resource) │
+│  • Retries with linear backoff              │
 │                                             │
 └─────────────────────────────────────────────┘
 
@@ -76,21 +76,16 @@ Scheduled Actions let you run tasks in the background:
 📂 Architecture:
 
 ```
-Scheduler
-    │
-    ├──→ Database Queue (scheduled_actions table)
-    │         │
-    │         ├── Pending actions
-    │         ├── Running actions
-    │         └── Completed/Failed actions
-    │
-    ├──→ Webhook Endpoint (/api/v1/cron/process)
-    │
-    └──→ Action Handlers (core/lib/actions/)
-              │
-              ├── email.handler.ts
-              ├── cleanup.handler.ts
-              └── custom.handler.ts
+scheduleAction()  ──→  scheduled_actions table (pending)
+                                │
+External cron, every minute     │
+GET /api/v1/cron/process  ──→  processPendingActions()
+  (CRON_SECRET)                 ├── recover rows left running past their lease
+                                ├── claim due rows atomically (→ running)
+                                ├── run the registered handler (with timeout)
+                                └── completed / retry / failed, reschedule recurring
+
+Handlers: registerScheduledAction() in the project's lib/scheduled-actions/
 ```
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -101,15 +96,14 @@ Scheduler
 • Clean up expired data
 • Generate reports
 • Sync with external services
-• Process queued jobs
-• Recurring maintenance tasks
+• Deliver webhooks (project recipe)
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 What would you like to do?
 
 [1] Continue to Step 2 (Create Handler)
-[2] How does the queue work?
+[2] How does the claim / lock group work?
 [3] Show me the database schema
 ```
 
@@ -122,106 +116,70 @@ What would you like to do?
 STEP 2 OF 5: Create an Action Handler
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Create a handler to define what the action does:
+Create the handler in the project (not in core):
 
 ```typescript
-// core/lib/actions/handlers/send-reminder-email.handler.ts
-import type { ActionHandler, ActionResult } from '@nextsparkjs/core/types/actions'
+// lib/scheduled-actions/send-reminder-email.ts
 import * as z from 'zod'
-import { EmailService } from '@nextsparkjs/core/lib/services/email.service'
+import { registerScheduledAction } from '@nextsparkjs/core/lib/scheduled-actions'
 
-// Define payload schema
-const SendReminderPayloadSchema = z.object({
-  userId: z.string().uuid(),
-  taskId: z.string().uuid(),
-  taskName: z.string(),
-  dueDate: z.string().datetime(),
+const PayloadSchema = z.object({
+  userId: z.string(),
+  taskId: z.string(),
 })
 
-type SendReminderPayload = z.infer<typeof SendReminderPayloadSchema>
+export function registerSendReminderEmail() {
+  registerScheduledAction('task:send-reminder', async (payload, action, { signal }) => {
+    // Throwing fails the attempt; the processor retries it (attempts < maxRetries)
+    const { userId, taskId } = PayloadSchema.parse(payload)
 
-export const sendReminderEmailHandler: ActionHandler<SendReminderPayload> = {
-  // Unique identifier
-  type: 'send-reminder-email',
-
-  // Display name for logs
-  name: 'Send Reminder Email',
-
-  // Payload validation
-  schema: SendReminderPayloadSchema,
-
-  // Execution logic
-  async execute(payload, context): Promise<ActionResult> {
-    const { userId, taskId, taskName, dueDate } = payload
-
-    try {
-      // Get user email
-      const user = await UserService.getById(userId)
-      if (!user?.email) {
-        return {
-          success: false,
-          error: 'User not found or no email',
-        }
-      }
-
-      // Send the email
-      await EmailService.send({
-        to: user.email,
-        template: 'task-reminder',
-        data: {
-          userName: user.name,
-          taskName,
-          dueDate: new Date(dueDate).toLocaleDateString(),
-          taskUrl: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/tasks/${taskId}`,
-        },
-      })
-
-      return {
-        success: true,
-        message: `Reminder sent to ${user.email}`,
-      }
-    } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
-        retryable: true,  // Allow retry on failure
-      }
+    const user = await getUser(userId)            // your lookup
+    if (!user?.email) {
+      // Nothing to retry: return (counts as success) and log why
+      console.warn(`[task:send-reminder] ${action.id}: user ${userId} has no email`)
+      return
     }
-  },
 
-  // Optional: Retry configuration
-  retry: {
-    maxAttempts: 3,
-    backoffMs: 5000,  // 5 seconds between retries
-  },
+    await sendReminder(user.email, taskId, { signal }) // throw on failure, honour signal
+
+    // Return nothing on success. A returned { success: false } would still mark it completed.
+  }, {
+    description: 'Send a task reminder email',
+    timeout: 20000, // ms; on timeout `signal` is aborted and the attempt fails
+  })
 }
-
-export default sendReminderEmailHandler
 ```
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-📋 Handler Structure:
+📋 Handler Rules:
 
-• type: Unique identifier for the action
-• name: Human-readable name
-• schema: Zod schema for payload validation
-• execute: Async function with the logic
-• retry: Optional retry configuration
+• Signature: (payload, action, { signal }) => Promise<void>
+• Success: return nothing
+• Failure: throw. Do not catch and return an error object
+• Timeout: `signal` is aborted; pass it to fetch or check signal.aborted
+• Retries: attempts * 5 minutes; maxRetries = total attempts (default 3)
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 2️⃣  Register the handler:
 
 ```typescript
-// core/lib/actions/registry.ts
-import { sendReminderEmailHandler } from './handlers/send-reminder-email.handler'
+// lib/scheduled-actions/index.ts
+import { registerSendReminderEmail } from './send-reminder-email'
 
-export const ACTION_HANDLERS = {
-  'send-reminder-email': sendReminderEmailHandler,
-  // ... other handlers
+export function registerAllHandlers(): void {
+  registerSendReminderEmail()
+}
+
+export async function registerRecurringActions(): Promise<void> {
+  // recurring actions go here (Step 3)
 }
 ```
+
+Then rebuild the registry (`pnpm build:registries`, or `pnpm exec nextspark prepare`
+in a generated project) and restart: core's instrumentation registers the handlers
+at server start.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -241,36 +199,31 @@ What would you like to do?
 STEP 3 OF 5: Schedule the Action
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Schedule actions programmatically:
-
 ```typescript
-// core/lib/services/scheduled-action.service.ts
-import { ScheduledActionService } from '@nextsparkjs/core/lib/services/scheduled-action.service'
+import {
+  scheduleAction,
+  scheduleRecurringAction,
+  cancelScheduledAction,
+} from '@nextsparkjs/core/lib/scheduled-actions'
 
-// 1. Schedule a one-time action
-await ScheduledActionService.schedule({
-  type: 'send-reminder-email',
-  payload: {
-    userId: 'user-123',
-    taskId: 'task-456',
-    taskName: 'Complete project proposal',
-    dueDate: '2024-01-15T09:00:00Z',
-  },
-  scheduledFor: new Date('2024-01-14T09:00:00Z'),  // 1 day before
-  teamId: 'team-789',  // For team context
+// 1. One-time action: scheduleAction(actionType, payload, options?)
+const actionId = await scheduleAction('task:send-reminder', {
+  userId: task.assignedTo,
+  taskId: task.id,
+}, {
+  scheduledAt: reminderDate,      // default: now
+  teamId,
+  maxRetries: 3,                  // total attempts
+  lockGroup: `task:${task.id}`,   // optional: never two at once for this task
 })
 
-// 2. Schedule a recurring action ('every-30-minutes' | 'hourly' | 'daily' | 'weekly', no cron expressions)
-await scheduleRecurringAction('cleanup-expired-sessions', {}, 'daily', {
-  scheduledAt: new Date('2024-01-15T02:00:00Z'),  // first run; then every 24 hours
+// 2. Recurring action (put it in registerRecurringActions(); idempotent)
+await scheduleRecurringAction('sessions:cleanup', {}, 'daily', {
+  scheduledAt: new Date('2026-01-15T02:00:00Z'), // first run; then every 24 hours
 })
 
-// 3. Schedule relative to an event
-await ScheduledActionService.scheduleRelative({
-  type: 'send-follow-up',
-  payload: { invoiceId: 'inv-123' },
-  delayMs: 7 * 24 * 60 * 60 * 1000,  // 7 days from now
-})
+// 3. Cancel a pending action (marks it failed)
+await cancelScheduledAction(actionId)
 ```
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -281,137 +234,105 @@ await ScheduledActionService.scheduleRelative({
 'every-30-minutes' | 'hourly' | 'daily' | 'weekly'
 ```
 
-Any other value (including cron expressions such as '0 * * * *') is rejected by
-scheduleRecurringAction. The HTTP cron trigger that calls /api/v1/cron/process is
-a separate thing: it is configured on your hosting platform, not per action.
+Any other value (including cron expressions such as '0 * * * *') throws.
+recurrenceType: 'fixed' (default, keeps the schedule) or 'rolling' (interval
+from completion).
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-📋 In Your Code (e.g., when creating a task):
+📋 Good to know:
 
-```typescript
-// api/entities/tasks/route.ts
-export async function POST(request: NextRequest) {
-  // ... create task ...
-
-  // Schedule reminder if task has due date
-  if (task.dueDate && task.assignedTo) {
-    const reminderDate = new Date(task.dueDate)
-    reminderDate.setDate(reminderDate.getDate() - 1)  // 1 day before
-
-    await ScheduledActionService.schedule({
-      type: 'send-reminder-email',
-      payload: {
-        userId: task.assignedTo,
-        taskId: task.id,
-        taskName: task.name,
-        dueDate: task.dueDate,
-      },
-      scheduledFor: reminderDate,
-      teamId,
-    })
-  }
-
-  return Response.json({ success: true, data: task })
-}
-```
+• scheduleAction throws when scheduledActions.enabled is false
+• A payload with entityId is deduplicated: within deduplication.windowSeconds
+  (default 5) a repeat for the same actionType + entityId + entityType
+  updates the pending row's payload instead of adding a row
+• To commit the action with your own write, pass a service transaction:
+  scheduleAction(type, payload, { tx }) with tx = await getServiceTransactionClient()
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 What would you like to do?
 
-[1] Continue to Step 4 (Webhooks)
-[2] How do I cancel a scheduled action?
+[1] Continue to Step 4 (Cron Trigger)
+[2] How do lock groups work?
 [3] Show me the database schema
 ```
 
 ---
 
-## Step 4: Configure Webhooks
+## Step 4: Configure the Cron Trigger
 
 ```
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-STEP 4 OF 5: Configure Webhooks
+STEP 4 OF 5: Configure the Cron Trigger
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-The cron endpoint processes scheduled actions:
+Core already ships the endpoint: GET /api/v1/cron/process. You only set the
+secret and call it every minute. It processes up to scheduledActions.batchSize
+actions, then deletes completed/failed rows older than retentionDays.
 
-```typescript
-// packages/core/src/routes/api/v1/cron/process/route.ts
-import { processScheduledActions } from '@nextsparkjs/core/lib/actions/processor'
-import { verifyCronSecret } from '@nextsparkjs/core/lib/auth/cron'
+📋 Environment Variable:
 
-export async function POST(request: NextRequest) {
-  // Verify the request is from authorized source
-  const authHeader = request.headers.get('authorization')
-  if (!verifyCronSecret(authHeader)) {
-    return Response.json({ error: 'Unauthorized' }, { status: 401 })
-  }
-
-  // Process pending actions
-  const result = await processScheduledActions({
-    maxActions: 100,  // Process up to 100 actions per call
-    timeout: 55000,   // 55 second timeout (for 60s cron)
-  })
-
-  return Response.json({
-    success: true,
-    processed: result.processed,
-    failed: result.failed,
-    remaining: result.remaining,
-  })
-}
+```env
+CRON_SECRET=your-secure-random-string
 ```
 
+The endpoint accepts `Authorization: Bearer <CRON_SECRET>` or
+`x-cron-secret: <CRON_SECRET>`. Without CRON_SECRET it answers 500
+CRON_SECRET_NOT_CONFIGURED; a wrong secret gets 401 INVALID_CRON_SECRET.
+
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-📋 Configure External Cron Service:
-
-**Option 1: Vercel Cron Jobs**
+**Option 1: Vercel Cron** (sends the Bearer header itself when CRON_SECRET is set)
 
 ```json
 // vercel.json
 {
   "crons": [
-    {
-      "path": "/api/v1/cron/process",
-      "schedule": "* * * * *"
-    }
+    { "path": "/api/v1/cron/process", "schedule": "* * * * *" }
   ]
 }
 ```
 
-**Option 2: External Cron Service (cron-job.org)**
+**Option 2: External cron service (cron-job.org)**
 
 URL: `https://your-domain.com/api/v1/cron/process`
-Method: POST
-Headers: `Authorization: Bearer YOUR_CRON_SECRET`
+Method: GET
+Headers: `x-cron-secret: YOUR_CRON_SECRET`
 Schedule: Every minute
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-📋 Environment Variables:
-
-```env
-# .env
-CRON_SECRET=your-secure-random-string
-```
+**Option 3: Long-running host:** the optional pg-boss worker
+(`nextspark worker`, see docs/27-scheduled-actions/07-worker.md).
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 📋 Manual Trigger (development):
 
 ```bash
-curl -X POST http://localhost:3000/api/v1/cron/process \
-  -H "Authorization: Bearer your-cron-secret"
+curl "http://localhost:3000/api/v1/cron/process" \
+  -H "x-cron-secret: $CRON_SECRET"
 ```
+
+Response: { success, data: { processing: { processed, succeeded, failed,
+errors }, cleanup: { deletedCount }, executionTime } }
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📋 Webhooks (project recipe):
+
+Core has no webhook handler and does not read scheduledActions.webhooks. To
+send webhooks, the project registers its own 'webhook:send' handler (throwing
+on a non-2xx response), enqueues it from entity hooks with addAction(), and
+keeps the endpoint URLs in env vars. Copy it from
+packages/core/docs/27-scheduled-actions/04-webhooks.md or
+apps/dev/lib/scheduled-actions/webhook.ts.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 What would you like to do?
 
 [1] Continue to Step 5 (Monitor)
-[2] How do I secure the webhook?
+[2] Walk me through the webhook recipe
 [3] Show me Vercel cron setup
 ```
 
@@ -424,79 +345,66 @@ What would you like to do?
 STEP 5 OF 5: Monitor and Debug
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-📋 View Action Status:
+📋 DevTools page: `/devtools/scheduled-actions` (developer role)
 
-```typescript
-// Get scheduled actions for a team
-const actions = await ScheduledActionService.list({
-  teamId: 'team-123',
-  status: 'pending',  // pending | running | completed | failed
-  type: 'send-reminder-email',  // optional filter
-})
+• View actions with status, attempts, timing, lock group
+• Filter by status and action type
+• Expand rows for payload and error message
+• Run a pending action now, retry a failed one
 
-// Get action by ID
-const action = await ScheduledActionService.getById('action-123')
-console.log(action.status)     // 'completed'
-console.log(action.result)     // { success: true, message: '...' }
-console.log(action.executedAt) // '2024-01-14T09:00:15Z'
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📋 DevTools API (developer role, by session or by an API key with admin:devtools):
+
+```bash
+# List (query: status, action_type, page, limit)
+curl "http://localhost:3000/api/v1/devtools/scheduled-actions?status=failed&action_type=task:send-reminder" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+
+# Retry a failed action (creates a new pending row)
+curl -X POST "http://localhost:3000/api/v1/devtools/scheduled-actions" \
+  -H "Authorization: Bearer YOUR_API_KEY" -H "Content-Type: application/json" \
+  -d '{"actionId": "ACTION_ID"}'
+
+# Run a pending action now
+curl -X POST "http://localhost:3000/api/v1/devtools/scheduled-actions/run" \
+  -H "Authorization: Bearer YOUR_API_KEY" -H "Content-Type: application/json" \
+  -d '{"actionId": "ACTION_ID"}'
 ```
+
+Run answers 409 SCHEDULED_ACTIONS_DISABLED when scheduledActions.enabled is
+false, and 409 ACTION_NOT_CLAIMABLE when another run took the action or its
+lock group has an action running or an older pending action that is already due.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 📋 Action Statuses:
 
-• pending   - Waiting to be executed
-• running   - Currently executing
-• completed - Successfully finished
-• failed    - Execution failed
-• cancelled - Manually cancelled
+• pending   - Waiting to be executed (also: waiting for a retry)
+• running   - Claimed by a run; recovered automatically if its lease expires
+• completed - Handler returned
+• failed    - Handler threw on its last attempt, or cancelled
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-📋 Dashboard Integration:
+📋 Logs to look for:
 
-Access the scheduled actions dashboard:
-`/superadmin/scheduled-actions`
-
-Features:
-• View all scheduled actions
-• Filter by status, type, team
-• Manually retry failed actions
-• Cancel pending actions
-• View execution logs
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-📋 Debug Logging:
-
-```typescript
-// In your handler
-export const myHandler: ActionHandler = {
-  async execute(payload, context) {
-    // Access logger from context
-    context.log.info('Starting action', { payload })
-
-    try {
-      // ... logic ...
-      context.log.info('Action completed', { result })
-      return { success: true }
-    } catch (error) {
-      context.log.error('Action failed', { error })
-      return { success: false, error: error.message }
-    }
-  },
-}
+```
+[ScheduledActions] Executing action <id> (task:send-reminder)
+[ScheduledActions] Action <id> completed in 312ms
+[ScheduledActions] Action <id> failed after 20001ms: Action task:send-reminder exceeded timeout of 20000ms
+[ScheduledActions] Will retry action <id> in 5 minutes (attempt 1/3)
 ```
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-✅ TUTORIAL STORY!
+✅ TUTORIAL COMPLETE!
 
 You've learned:
 • How scheduled actions work
-• Creating action handlers
-• Scheduling one-time and recurring tasks
-• Webhook configuration
+• Creating action handlers (throw to fail, honour the signal)
+• Scheduling one-time and recurring actions
+• Configuring the cron trigger
 • Monitoring and debugging
 
 📚 Related tutorials:
@@ -514,3 +422,4 @@ You've learned:
 |---------|--------|
 | `/how-to:create-api` | Custom API endpoints |
 | `/how-to:create-plugin` | Plugin with scheduled actions |
+| `/do:setup-scheduled-action` | Create a handler directly |

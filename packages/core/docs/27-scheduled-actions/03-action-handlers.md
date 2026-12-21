@@ -75,46 +75,19 @@ registerScheduledAction(name, handler, {
 
 **Timeout priority:** handler timeout > config `defaultTimeout` > 30000ms fallback.
 
-## Built-in Handlers
+## Core Handlers
 
-### Webhook Handler
+Core registers a handler for each action type it enqueues itself, and nothing else:
 
-The webhook handler sends HTTP POST requests to configured endpoints:
+| Action type | Enqueued by | What it does |
+|-------------|-------------|--------------|
+| `pattern:invalidate-cache` | Pattern updates | Revalidates the public pages that use the pattern |
+| `auth:security-notification` | The security-notifications dispatcher, after a sign-in from a new device or a password/email change | Sends the security email; throws when the provider fails, so the send is retried |
+| `teams:purge-deleted` | `TeamService.delete` | Removes teams deleted longer ago than the retention, and schedules the next run while teams are still waiting |
 
-```typescript
-// core/lib/scheduled-actions/handlers/webhook.ts
-registerScheduledAction('webhook:send', async (payload) => {
-  const { eventType, entityType, entityId, data, webhookKey } = payload as WebhookPayload
+The processor registers these before it claims or runs actions, skipping any name that is already registered, so a handler your project registers under one of these names replaces the core one.
 
-  // Find matching endpoint from config
-  const endpoint = findMatchingEndpoint(eventType, webhookKey)
-
-  if (!endpoint) {
-    throw new Error(`No webhook endpoint found for event: ${eventType}`)
-  }
-
-  const url = process.env[endpoint.envVar]
-  if (!url) {
-    throw new Error(`Webhook URL not configured: ${endpoint.envVar}`)
-  }
-
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      event: eventType,
-      entity: entityType,
-      entityId,
-      data,
-      timestamp: new Date().toISOString()
-    })
-  })
-
-  if (!response.ok) {
-    throw new Error(`Webhook failed: ${response.status} ${response.statusText}`)
-  }
-}, { description: 'Send webhook notification' })
-```
+Core has **no** `webhook:send` handler. Delivering events to webhooks is project code: see the [Webhook recipe](./04-webhooks.md).
 
 ## Creating Custom Handlers
 
@@ -152,17 +125,21 @@ export function registerEmailHandler() {
 ```typescript
 // lib/scheduled-actions/index.ts
 import { registerEmailHandler } from './handlers/email'
-import { registerWebhookAction } from './handlers/webhook'
 
 /**
- * Register all handlers for this theme.
+ * Register all handlers for this project.
  * Called by core/lib/scheduled-actions/initializer.ts
  * The initialization guard is handled in the core.
  */
 export function registerAllHandlers(): void {
-  registerWebhookAction()
   registerEmailHandler()  // Add your handler
 }
+
+/**
+ * Seed the recurring actions. initializeRecurringActions() calls it at server start, so export it even when empty.
+ * scheduleRecurringAction is idempotent, so this is safe on every start.
+ */
+export async function registerRecurringActions(): Promise<void> {}
 ```
 
 > **Note:** The core initializer (`initializeScheduledActions()`) handles the guard
@@ -223,45 +200,25 @@ export function clearActionRegistry(): void  // For testing
 
 ## Integrating with Entity Hooks
 
-Schedule actions from entity lifecycle hooks:
+Schedule actions from entity lifecycle hooks. The hook receives `{ entityName, entityConfig, id?, data, changes?, userId, operation }`; on `created` the new row's id is in `data.id`.
 
 ```typescript
-// lib/scheduled-actions/entity-hooks.ts
+// lib/scheduled-actions/index.ts (called from registerAllHandlers)
+import { addAction } from '@nextsparkjs/core/lib/plugins/hook-system'
 import { scheduleAction } from '@nextsparkjs/core/lib/scheduled-actions'
-import { hookSystem } from '@nextsparkjs/core/lib/plugins/hook-system'
 
-export function registerEntityWebhookHooks() {
-  // Task created webhook
-  hookSystem.register('entity.tasks.created', async ({ entity, teamId }) => {
-    await scheduleAction('webhook:send', {
-      eventType: 'task:created',
+function registerTaskHooks() {
+  addAction('entity.tasks.created', async (hookData: Record<string, unknown>) => {
+    const task = hookData.data as { id: string; teamId?: string }
+    await scheduleAction('task:notify-assignee', {
       entityType: 'task',
-      entityId: entity.id,
-      data: entity
-    }, { teamId })
-  })
-
-  // Task updated webhook
-  hookSystem.register('entity.tasks.updated', async ({ entity, changes, teamId }) => {
-    await scheduleAction('webhook:send', {
-      eventType: 'task:updated',
-      entityType: 'task',
-      entityId: entity.id,
-      data: { ...entity, changes }
-    }, { teamId })
-  })
-
-  // Task deleted webhook
-  hookSystem.register('entity.tasks.deleted', async ({ id, teamId }) => {
-    await scheduleAction('webhook:send', {
-      eventType: 'task:deleted',
-      entityType: 'task',
-      entityId: id,
-      data: { deletedAt: new Date().toISOString() }
-    }, { teamId })
+      entityId: task.id, // with entityId, repeats within the window are deduplicated
+    }, { teamId: task.teamId })
   })
 }
 ```
+
+For the full webhook variant of this pattern (endpoints, routing, the handler that posts), see the [Webhook recipe](./04-webhooks.md).
 
 ## Error Handling
 
@@ -379,7 +336,8 @@ const response = await fetch('/api/v1/cron/process', {
 })
 
 const result = await response.json()
-expect(result.succeeded).toBeGreaterThan(0)
+// { success, data: { processing: { processed, succeeded, failed, errors }, cleanup: { deletedCount }, executionTime } }
+expect(result.data.processing.succeeded).toBeGreaterThan(0)
 ```
 
 ## Best Practices

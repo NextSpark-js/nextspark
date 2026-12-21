@@ -195,13 +195,14 @@ export async function scheduleAction(
   // - windowSeconds is 0 or negative (disabled)
   // - No entityId in payload (can't deduplicate)
   // - This is a recurring action (handled by the idempotent registration, not the entityId window)
-  const shouldDeduplicate = windowSeconds > 0 && entityId && !options?.recurringInterval
+  // - This is a DevTools retry (retryOf set)
+  const shouldDeduplicate = windowSeconds > 0 && entityId && !options?.recurringInterval && !options?.retryOf
 
   if (shouldDeduplicate) {
     // Use a SINGLE transaction for the entire deduplication + insert/update
     // This ensures the advisory lock is held throughout
     const dedupKey = `${actionType}:${entityId}:${entityType || ''}`
-    const client = await getTransactionClient(null)
+    const client = options?.tx ?? await getTransactionClient(null) // with `tx`, the caller commits
 
     try {
       // Acquire advisory lock (held until COMMIT)
@@ -250,6 +251,8 @@ export async function scheduleAction(
   return actionId
 }
 ```
+
+This listing is simplified: the real code also checks `scheduledActions.enabled` and the interval first, and with `tx` it neither commits nor rolls back. See [Scheduling Inside Your Own Transaction](./05-api-reference.md#scheduling-inside-your-own-transaction).
 
 **Key implementation detail:** `getTransactionClient()` returns a transaction object where `client.query()` returns rows as an **array directly** (not wrapped in `{ rows: [] }`). Access results with `existing.length` and `existing[0]`, not `existing.rows`.
 

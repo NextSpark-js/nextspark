@@ -175,9 +175,11 @@ Handles Stripe webhook events for subscription lifecycle management.
 **Handled Events:**
 - `checkout.session.completed` - New subscription created
 - `customer.subscription.updated` - Plan changed
-- `customer.subscription.deleted` - Subscription canceled
+- `customer.subscription.deleted` - Subscription canceled: the row becomes `canceled` and the team gets a live subscription to `billing.defaultPlan`, or no plan when `defaultPlan` is `null` (the paid model). One transaction; a newer live subscription of the team is kept
 - `invoice.paid` - Payment successful
-- `invoice.payment_failed` - Payment failed
+- `invoice.payment_failed` - Payment failed: the subscription becomes `past_due`
+
+An invoice's subscription is read from `invoice.parent.subscription_details.subscription` (Stripe API `basil` and later) or the legacy `invoice.subscription`. The end of a trial and the end of the 3-day `past_due` grace period (the billing lifecycle cron) fall back to the default plan the same way.
 
 ## Error Responses
 

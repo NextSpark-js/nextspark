@@ -17,7 +17,7 @@ Scheduled Actions are database-backed tasks that execute asynchronously via an e
 
 - **Content Publishing:** Publish content to social media at scheduled times
 - **Token Refresh:** Proactively refresh OAuth tokens before they expire
-- **Webhook Delivery:** Send notifications to external systems on entity events
+- **Webhook Delivery:** Send notifications to external systems on entity events (with a handler you write in the project; see the [Webhook recipe](./04-webhooks.md))
 - **Billing Operations:** Process subscription renewals, trial expirations
 - **Data Processing:** Batch operations, cleanup tasks
 
@@ -26,7 +26,7 @@ Scheduled Actions are database-backed tasks that execute asynchronously via an e
 ```text
 +-------------------+          +----------------------------+
 |  Entity Hooks     |          |     Cron Endpoint          |
-|  (content status  +--------->|  1. initializeHandlers()   |
+|  (content status  +--------->|  1. check CRON_SECRET      |
 |   changes)        | creates  |  2. processPendingActions() |
 |                   | actions  |  3. cleanupOldActions()     |
 +-------------------+          +-------------+--------------+
@@ -59,7 +59,7 @@ Scheduled Actions are database-backed tasks that execute asynchronously via an e
 | **Types** | `types.ts` | Type definitions (`ScheduledAction`, `ScheduleOptions`, `ProcessResult`, `RecurrenceType`) |
 | **Registry** | `registry.ts` | In-memory Map of action handlers. Register/lookup by action type |
 | **Scheduler** | `scheduler.ts` | Create actions in DB with deduplication via PostgreSQL advisory locks |
-| **Processor** | `processor.ts` | Fetch pending actions, execute handlers, manage retries, lock groups, and recurring |
+| **Processor** | `processor.ts` | Recover expired leases, claim pending actions atomically, execute handlers with a timeout, manage retries, lock groups and recurring |
 | **Cleanup** | `cleanup.ts` | Delete old completed/failed actions based on retention policy |
 | **Initializer** | `initializer.ts` | Load theme handlers from auto-generated `SCHEDULED_ACTIONS_REGISTRY` on startup |
 
@@ -276,7 +276,7 @@ instrumentation.ts::register()
     |   |
     |   +-- Guard: Skip if already initialized
     |   |
-    |   +-- registerCoreHandlers()  (auth:security-notification, pattern:invalidate-cache)
+    |   +-- registerCoreHandlers()  (auth:security-notification, pattern:invalidate-cache, teams:purge-deleted)
     |   |
     |   +-- SCHEDULED_ACTIONS_REGISTRY[themeName].registerAllHandlers()
     |       |
@@ -334,7 +334,7 @@ curl -s "https://yourapp.com/api/v1/cron/process" \
 
 ## DevTools Monitoring
 
-Navigate to **DevTools > Acciones Programadas** (`/devtools/scheduled-actions`) to:
+Navigate to **DevTools > Scheduled Actions** (`/devtools/scheduled-actions`) to:
 
 - View all actions with status, attempts, timing, lock group
 - Filter by status and action type

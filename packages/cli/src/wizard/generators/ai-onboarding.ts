@@ -10,7 +10,13 @@ export interface AiOnboardingResult {
 const NOT_INSTALLED = 'The legacy Claude workflow pack is optional: install it explicitly with `pnpm nextspark setup:ai`; it is not installed by project creation.'
 const INSTALLED = 'The legacy Claude workflow pack was installed with this project, in `.claude/`; `pnpm nextspark setup:ai` installs it again.'
 
-const AGENTS = `# NextSpark project guidance
+/** The release tag of this CLI, whose version the wizard pins @nextsparkjs/core to: the tutorial then matches the installed core. */
+function tutorialRef(): string {
+  const version = process.env.NEXTSPARK_CLI_VERSION?.trim()
+  return version && /^[0-9A-Za-z.+-]+$/.test(version) ? `v${version}` : 'main'
+}
+
+const agents = (ref: string) => `# NextSpark project guidance
 
 Use the project-local CLI so guidance matches this project: \`pnpm nextspark skills list\` and \`pnpm nextspark skills get <name>\`.
 
@@ -20,7 +26,7 @@ Use the project-local CLI so guidance matches this project: \`pnpm nextspark ski
 
 ## Add an entity
 
-Follow the tutorial, as raw markdown (the github.com page is HTML): https://raw.githubusercontent.com/NextSpark-js/nextspark/main/packages/core/docs/02-getting-started/04-first-project.md
+Follow the tutorial for this project's version, as raw markdown (the github.com page is HTML): https://raw.githubusercontent.com/NextSpark-js/nextspark/${ref}/packages/core/docs/02-getting-started/04-first-project.md
 
 You write no route and no page: the API and the dashboard screens come from \`entities/<slug>/\`. \`access.shared: true\` lets every member of a team see all its records; \`false\` only the creator's.
 
@@ -53,6 +59,7 @@ function writeIfAbsent(path: string, contents: string): OnboardingFileState {
 
 /** Write small pointers only; never replace project-authored AI instruction files. */
 export function writeAiOnboarding(projectRoot: string): AiOnboardingResult {
+  const AGENTS = agents(tutorialRef())
   const bytes = Buffer.byteLength(AGENTS) + Buffer.byteLength(CLAUDE)
   if (bytes > 4096) throw new Error(`AI onboarding exceeds its 4096-byte budget (${bytes} bytes)`)
   return {

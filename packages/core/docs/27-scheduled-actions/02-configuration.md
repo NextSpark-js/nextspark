@@ -33,34 +33,11 @@ export const APP_CONFIG_OVERRIDES = {
     deduplication: {
       windowSeconds: 5,
     },
-
-    // Multi-endpoint webhook configuration
-    webhooks: {
-      endpoints: {
-        default: {
-          envVar: 'WEBHOOK_URL_DEFAULT',
-          description: 'Default webhook for general notifications',
-          patterns: ['*:*'],
-          enabled: false,
-        },
-        tasks: {
-          envVar: 'WEBHOOK_URL_TASKS',
-          description: 'Task lifecycle notifications',
-          patterns: ['task:created', 'task:updated', 'task:deleted'],
-          enabled: true,
-        },
-        subscriptions: {
-          envVar: 'WEBHOOK_URL_SUBSCRIPTIONS',
-          description: 'Subscription lifecycle notifications',
-          patterns: ['subscription:*'],
-          enabled: true,
-        },
-      },
-      defaultEndpoint: 'default',
-    },
   },
 }
 ```
+
+Core reads only the keys in this example (and `requireRecurringSeed`, below). The `webhooks` and `webhookUrl` keys exist in the type, but no core code reads them; see [Webhook Settings Are Project Code](#webhook-settings-are-project-code).
 
 ## Configuration Options
 
@@ -68,7 +45,7 @@ export const APP_CONFIG_OVERRIDES = {
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `enabled` | `boolean` | `true` | `false` switches the system off: `scheduleAction` and `scheduleRecurringAction` throw, `processPendingActions` returns `processed: 0` without a database call, the server registers no handlers and seeds no recurring actions, and `/api/v1/cron/process` answers 200 with `processed: 0` |
+| `enabled` | `boolean` | `true` | `false` switches the system off: `scheduleAction` and `scheduleRecurringAction` throw, `processPendingActions` returns `processed: 0` without a database call, the server registers no handlers and seeds no recurring actions, `/api/v1/cron/process` answers 200 with `processed: 0`, and the DevTools Run route answers 409 `SCHEDULED_ACTIONS_DISABLED`. Core's security emails (new device, password and email changed) are not queued; sign-ins are still recorded in the login history |
 | `retentionDays` | `number` | `7` | Days to keep completed/failed actions; the cron route's cleanup deletes older ones |
 | `batchSize` | `number` | `10` | Maximum actions processed per cron invocation |
 | `defaultTimeout` | `number` | `30000` | Timeout per action in milliseconds |
@@ -112,42 +89,13 @@ deduplication: {
 - `windowSeconds > 0`: Duplicates within window update the existing action's payload
 - `windowSeconds = 0`: Deduplication disabled (all actions created)
 
-**Deduplication key:** `actionType + entityId + entityType` (from payload)
+**Deduplication key:** `actionType + entityId + entityType` (from payload), against `pending` actions created within the window. Only a payload with an `entityId` is deduplicated; recurring actions (see [Recurring Actions](./06-deduplication.md#recurring-actions)) and DevTools retries are not.
 
 See [Deduplication](./06-deduplication.md) for detailed usage.
 
-### Webhook Configuration
+### Webhook Settings Are Project Code
 
-Multi-endpoint webhook routing allows different event types to go to different destinations.
-
-```typescript
-webhooks: {
-  endpoints: {
-    [endpointKey]: {
-      envVar: string,        // Environment variable with URL
-      description?: string,  // Human-readable description
-      patterns?: string[],   // Event patterns to match
-      enabled?: boolean,     // Enable/disable this endpoint
-    }
-  },
-  defaultEndpoint?: string,  // Fallback endpoint key
-}
-```
-
-| Option | Type | Description |
-|--------|------|-------------|
-| `envVar` | `string` | Name of env var containing the webhook URL |
-| `description` | `string` | Optional description for documentation |
-| `patterns` | `string[]` | Event patterns this endpoint handles |
-| `enabled` | `boolean` | Whether this endpoint is active |
-
-**Pattern Syntax:**
-- `task:created` - Exact match
-- `task:*` - Wildcard matches any event for `task` entity
-- `*:created` - Matches any entity `created` event
-- `*:*` - Catch-all (use for default endpoint)
-
-See [Webhooks](./04-webhooks.md) for detailed routing rules.
+Core ships no `webhook:send` handler and reads neither `scheduledActions.webhooks` nor `scheduledActions.webhookUrl`. The types accept both keys, so a project can keep its own webhook routing in `app.config.ts` next to the core settings, but they only take effect if a handler written in the project reads them. The [Webhook recipe](./04-webhooks.md) shows such a handler, the shape of its `webhooks` block, the pattern syntax it matches and the `WEBHOOK_URL_*` environment variables it reads.
 
 ## Environment Variables
 
@@ -156,21 +104,6 @@ See [Webhooks](./04-webhooks.md) for detailed routing rules.
 ```env
 # Required for /api/v1/cron/process endpoint
 CRON_SECRET=your-secure-random-string
-```
-
-### Webhook URLs
-
-URLs are stored in environment variables for security (never in config files):
-
-```env
-# Task webhooks (Zapier, n8n, custom endpoint)
-WEBHOOK_URL_TASKS=https://hooks.zapier.com/hooks/catch/123/abc
-
-# Subscription webhooks (payment processor, analytics)
-WEBHOOK_URL_SUBSCRIPTIONS=https://api.stripe.com/webhooks/subscriptions
-
-# Default fallback (optional)
-WEBHOOK_URL_DEFAULT=https://your-webhook-server.com/events
 ```
 
 ## Type Definitions
@@ -183,27 +116,17 @@ export interface ScheduledActionsConfig {
   retentionDays: number
   batchSize: number
   defaultTimeout: number
-  concurrencyLimit: number
+  concurrencyLimit?: number
   requireRecurringSeed?: boolean
-  webhookUrl?: string  // @deprecated - use webhooks.endpoints
-  webhooks?: WebhooksConfig
+  webhookUrl?: string        // @deprecated; not read by core (project recipe only)
+  webhooks?: WebhooksConfig  // not read by core (project recipe only)
   deduplication?: {
     windowSeconds: number
   }
 }
-
-export interface WebhooksConfig {
-  endpoints: Record<string, WebhookEndpointConfig>
-  defaultEndpoint?: string
-}
-
-export interface WebhookEndpointConfig {
-  envVar: string
-  description?: string
-  patterns?: string[]
-  enabled?: boolean
-}
 ```
+
+`WebhooksConfig` and `WebhookEndpointConfig` are defined in the same file; see the [Webhook recipe](./04-webhooks.md) for how a project handler uses them.
 
 ## Accessing Configuration
 
@@ -226,52 +149,17 @@ const dedupeWindow = APP_CONFIG_MERGED.scheduledActions?.deduplication?.windowSe
 
 ## Best Practices
 
-### 1. Use Environment Variables for URLs
-
-Never hardcode webhook URLs in configuration:
+### 1. Set Appropriate Timeouts
 
 ```typescript
-// ❌ Wrong
-webhooks: {
-  endpoints: {
-    tasks: {
-      url: 'https://hooks.zapier.com/...'  // Security risk!
-    }
-  }
-}
-
-// ✅ Correct
-webhooks: {
-  endpoints: {
-    tasks: {
-      envVar: 'WEBHOOK_URL_TASKS'  // Read from env at runtime
-    }
-  }
-}
-```
-
-### 2. Disable Unused Endpoints
-
-```typescript
-endpoints: {
-  default: {
-    envVar: 'WEBHOOK_URL_DEFAULT',
-    enabled: false,  // Disable if not needed
-  }
-}
-```
-
-### 3. Set Appropriate Timeouts
-
-```typescript
-// For quick webhooks
+// For quick HTTP calls
 defaultTimeout: 10000  // 10 seconds
 
 // For slow external APIs
 defaultTimeout: 60000  // 60 seconds (max recommended)
 ```
 
-### 4. Configure Retention Based on Compliance
+### 2. Configure Retention Based on Compliance
 
 ```typescript
 // Standard retention
@@ -287,7 +175,7 @@ retentionDays: 1   // Clean up quickly
 ## Related Documentation
 
 - [Overview](./01-overview.md) - System introduction
-- [Webhooks](./04-webhooks.md) - Webhook routing details
+- [Webhook recipe](./04-webhooks.md) - Project code that delivers events to webhooks (not part of core)
 - [Deduplication](./06-deduplication.md) - Deduplication system
 
 ---

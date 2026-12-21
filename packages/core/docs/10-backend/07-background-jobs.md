@@ -586,24 +586,23 @@ worker.on('failed', (job, error) => {
 The Scheduled Actions system provides:
 - Database-backed job persistence
 - External cron trigger (serverless-compatible)
-- Multi-endpoint webhook routing
 - Time-window deduplication
 - Built-in retry handling
+- Lock groups for sequential execution per resource
+
+Webhook delivery is not built in: a project adds it with its own handler, following the [Webhook recipe](../27-scheduled-actions/04-webhooks.md).
 
 **See:** [Scheduled Actions Documentation](../27-scheduled-actions/01-overview.md)
 
 ```typescript
-import { scheduleAction } from '@nextsparkjs/core/lib/scheduled-actions'
+import { scheduleAction, scheduleRecurringAction } from '@nextsparkjs/core/lib/scheduled-actions'
 
-// Schedule a webhook delivery
-await scheduleAction('webhook:send', {
-  eventType: 'task:created',
-  entityType: 'task',
-  entityId: task.id,
-  data: task
-}, { teamId })
+// Schedule a one-time action, handled by a handler the project registers
+await scheduleAction('report:generate', {
+  reportId: report.id
+}, { teamId, scheduledAt: new Date(Date.now() + 60_000) })
 
-// Schedule a recurring job
+// Schedule a recurring job ('every-30-minutes' | 'hourly' | 'daily' | 'weekly')
 await scheduleRecurringAction('billing:check-renewals', {}, 'daily')
 ```
 
@@ -622,7 +621,7 @@ await scheduleRecurringAction('billing:check-renewals', {}, 'daily')
 - Data export
 - Cleanup tasks
 - Batch processing
-- Webhook delivery (use [Scheduled Actions](../27-scheduled-actions/04-webhooks.md))
+- Webhook delivery (a project handler on Scheduled Actions; see the [Webhook recipe](../27-scheduled-actions/04-webhooks.md))
 
 **Key Features:**
 - Retry mechanisms

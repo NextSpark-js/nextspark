@@ -121,7 +121,8 @@ POST /api/v1/teams
     "ownerId": "user_123",
     "memberCount": 1
   },
-  "meta": {
+  "info": {
+    "timestamp": "2025-01-15T10:30:00.000Z",
     "created": true
   }
 }
@@ -130,8 +131,11 @@ POST /api/v1/teams
 **Error Responses:**
 
 - `403 Forbidden` - Team creation disabled for this mode (`TEAM_CREATION_DISABLED`)
+- `403 Forbidden` - Team limit reached (`MAX_TEAMS_REACHED`): with `allowCreateTeams: false`, the user already owns a team; with `maxTeamsPerUser` set to a number `>= 0`, the user already owns that many teams that are not deleted (the limit is in `details.limit`). Two creations of the same user at once are counted one after the other, so they cannot both pass the last free place
 - `409 Conflict` - Slug already exists (`SLUG_EXISTS`)
 - `400 Bad Request` - Validation error (`VALIDATION_ERROR`)
+
+See [Configuration](./09-configuration.md#team-limits) for `allowCreateTeams` and `maxTeamsPerUser`.
 
 ### Get Team Details
 
@@ -297,7 +301,8 @@ Note: Cannot invite as `owner`.
     "status": "pending",
     "expiresAt": "2025-01-22T10:30:00Z"
   },
-  "meta": {
+  "info": {
+    "timestamp": "2025-01-15T10:30:00.000Z",
     "created": true
   }
 }
@@ -307,9 +312,15 @@ The response lists the invitation's fields; the accept link goes in the email.
 
 **Error Responses:**
 
-- `400 Bad Request` - User already a member (`ALREADY_MEMBER`)
-- `400 Bad Request` - Pending invitation exists (`INVITATION_EXISTS`)
-- `403 Forbidden` - Not authorized to invite
+- `409 Conflict` - User already a member (`ALREADY_MEMBER`)
+- `409 Conflict` - Pending invitation exists for this email (`INVITATION_EXISTS`)
+- `403 Forbidden` - Not authorized to invite (`FORBIDDEN`), or the role asked for is above the inviter's own (`ROLE_HIERARCHY_VIOLATION`)
+- `403 Forbidden` - Invitations are not used in `single-user` mode (`INVITATIONS_DISABLED`)
+- `403 Forbidden` - The team has no free seat (`SEAT_LIMIT_REACHED`): its members plus its pending invitations that have not expired already reach the seat limit. `details` carries `limit`, `members` and `pendingInvitations`
+- `404 Not Found` - Unknown or deleted team (`TEAM_NOT_FOUND`)
+- `429 Too Many Requests` - More than 20 invitations per minute from the same inviter (`RATE_LIMIT_EXCEEDED`)
+
+A pending invitation holds a seat until it is accepted, declined, cancelled or expires. The seat limit is the smaller finite value of the plan's `team_members` limit and `teams.options.maxMembersPerTeam` (`-1`, `null` or no value means unlimited); see [Configuration](./09-configuration.md#team-limits).
 
 ### Update Member Role
 
@@ -440,18 +451,25 @@ Accept a pending invitation using the token.
 POST /api/v1/team-invitations/:token/accept
 ```
 
-**Response:**
+**Response (201 Created):** the new membership, with the user's details.
 
 ```json
 {
   "success": true,
   "data": {
+    "id": "member_456",
     "teamId": "team_abc123",
+    "userId": "user_456",
     "role": "member",
-    "joinedAt": "2025-01-15T12:00:00Z"
+    "invitedBy": "user_123",
+    "joinedAt": "2025-01-15T12:00:00Z",
+    "userName": "Jane Doe",
+    "userEmail": "jane@example.com",
+    "userImage": null
   },
-  "meta": {
-    "redirectTo": "/dashboard"
+  "info": {
+    "timestamp": "2025-01-15T10:30:00.000Z",
+    "created": true
   }
 }
 ```
@@ -459,8 +477,15 @@ POST /api/v1/team-invitations/:token/accept
 **Error Responses:**
 
 - `404 Not Found` - Invalid token (`INVITATION_NOT_FOUND`)
-- `400 Bad Request` - Invitation expired (`INVITATION_EXPIRED`)
-- `400 Bad Request` - Already a member (`ALREADY_MEMBER`)
+- `403 Forbidden` - The invitation is for another email address (`EMAIL_MISMATCH`)
+- `403 Forbidden` - Invitations are not used in `single-user` mode (`INVITATIONS_DISABLED`); an invitation sent before the mode changed does not add a member
+- `403 Forbidden` - The team is full (`SEAT_LIMIT_REACHED`, same `details` as for invite). The invitation already holds its seat, so accepting counts the members only; this happens when the limit dropped after the invitation was sent. The invitation stays `pending` and can be accepted once a seat is free
+- `404 Not Found` - The team was deleted (`TEAM_NOT_FOUND`)
+- `409 Conflict` - Invitation is not pending (`INVITATION_NOT_PENDING`)
+- `409 Conflict` - Already a member (`ALREADY_MEMBER`)
+- `410 Gone` - Invitation expired (`INVITATION_EXPIRED`)
+
+Accepts of the same team are counted one after the other under a lock on the team. When two invitees accept the last free seat at once, exactly one joins; the other gets `SEAT_LIMIT_REACHED` and their invitation stays `pending`.
 
 ### Decline Invitation
 
@@ -557,7 +582,7 @@ POST /api/v1/auth/signup-with-invite
 
 | Mode | Signup Behavior |
 |------|-----------------|
-| `single-user` | Standard signup, user gets isolated team |
+| `single-user` | Refused with `403 INVITATIONS_DISABLED` before the account is created |
 | `single-tenant` | **Required** - public signup blocked after first user |
 | `multi-tenant` | Join team specified in invitation |
 
@@ -575,7 +600,7 @@ POST /api/v1/auth/signup-with-invite
 }
 ```
 
-**Response:**
+**Response (201 Created):**
 
 ```json
 {
@@ -583,16 +608,32 @@ POST /api/v1/auth/signup-with-invite
   "data": {
     "user": {
       "id": "user_456",
-      "email": "newuser@example.com"
+      "email": "newuser@example.com",
+      "firstName": "Jane",
+      "lastName": "Doe",
+      "emailVerified": true
     },
-    "teamId": "team_abc123"
+    "teamId": "team_abc123",
+    "redirectTo": "/dashboard/settings/teams"
   },
-  "meta": {
-    "redirectTo": "/dashboard",
-    "emailVerified": true
+  "info": {
+    "timestamp": "2025-01-15T10:30:00.000Z",
+    "created": true
   }
 }
 ```
+
+**Error Responses:**
+
+- `400 Bad Request` - Missing or malformed fields (`VALIDATION_ERROR`, `MISSING_FIELDS`, `INVALID_EMAIL`, `INVALID_PASSWORD`)
+- `403 Forbidden` - The invitation is for another email address (`EMAIL_MISMATCH`)
+- `403 Forbidden` - `single-user` mode (`INVITATIONS_DISABLED`); no account is created
+- `403 Forbidden` - The team is full (`SEAT_LIMIT_REACHED`, same `details` as for invite)
+- `404 Not Found` - Invalid token (`INVITATION_NOT_FOUND`), or the team was deleted (`TEAM_NOT_FOUND`)
+- `409 Conflict` - Invitation is not pending (`INVITATION_NOT_PENDING`), or the email already has an account (`USER_ALREADY_EXISTS`: sign in and accept from there)
+- `410 Gone` - Invitation expired (`INVITATION_EXPIRED`)
+
+The seat check runs before the account is created: when the team is already full, the request is refused and creates nothing. The check runs again, under the team lock, when the member row is written; if the last seat was taken in between, the answer is still `SEAT_LIMIT_REACHED`, the new account stays created without the team, and the invitation stays `pending` to accept once a seat is free.
 
 **Single-Tenant First User Flow:**
 
@@ -631,14 +672,18 @@ The first user in `single-tenant` mode uses regular signup (`/api/auth/signup`):
 | `FORBIDDEN` | 403 | Insufficient permissions |
 | `NOT_FOUND` | 404 | Resource not found |
 | `SLUG_EXISTS` | 409 | Team slug already in use |
-| `ALREADY_MEMBER` | 400 | User is already a team member |
-| `INVITATION_EXISTS` | 400 | Pending invitation already exists |
+| `ALREADY_MEMBER` | 409 | User is already a team member |
+| `INVITATION_EXISTS` | 409 | Pending invitation already exists |
 | `INVITATION_NOT_FOUND` | 404 | Invalid invitation token |
-| `INVITATION_EXPIRED` | 400 | Invitation has expired |
+| `INVITATION_NOT_PENDING` | 409 | Invitation was already accepted, declined or expired |
+| `INVITATION_EXPIRED` | 410 | Invitation has expired |
 | `VALIDATION_ERROR` | 400 | Request validation failed |
 | `TEAM_CREATION_DISABLED` | 403 | Team creation not allowed in current mode |
 | `PUBLIC_SIGNUP_RESTRICTED` | 403 | Public signup blocked (single-tenant mode after first user) |
-| `INVITATIONS_DISABLED` | 403 | Invitations not allowed in current mode (single-user) |
+| `INVITATIONS_DISABLED` | 403 | Invitations not allowed in current mode (single-user); returned by invite, accept and signup-with-invite |
+| `SEAT_LIMIT_REACHED` | 403 | The team has no free seat. The limit is the smaller finite value of the plan's `team_members` limit and `teams.options.maxMembersPerTeam`. Inviting counts members plus pending invitations; accepting and signup-with-invite count members only (the invitation already holds its seat). `details`: `limit`, `members`, `pendingInvitations` |
+| `MAX_TEAMS_REACHED` | 403 | The user already owns `teams.options.maxTeamsPerUser` teams (the limit is in `details.limit`), or already owns a team when `allowCreateTeams` is `false` |
+| `TEAM_HAS_PAID_SUBSCRIPTION` | 409 | The team has a paid subscription that is `active`, `trialing` or `past_due`; cancel it before deleting the team |
 | `TEAM_LEAVE_DISABLED` | 403 | Leaving a team not allowed in current mode (single-user, single-tenant) |
 | `OWNER_CANNOT_LEAVE` | 403 | The owner must transfer ownership before leaving |
 | `SYSTEM_TEAM_LEAVE_DISABLED` | 403 | Membership of the system admin team follows the user's role; nobody leaves it |
