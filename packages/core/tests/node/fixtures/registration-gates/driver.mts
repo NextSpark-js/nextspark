@@ -49,6 +49,8 @@ type Step =
   | { op: 'mcp-google'; email: string }
   // A sign-in link asked for from that login page, then opened
   | { op: 'mcp-magic'; email: string }
+  // A plain GET of a path under the auth route, for the discovery documents and the keys
+  | { op: 'mcp-get'; path: string }
 
 const CORE_SRC = new URL('../../../../src/', import.meta.url)
 const authRoute = await import(new URL('routes/api/auth/[...all]/route.ts', CORE_SRC).href)
@@ -345,6 +347,11 @@ async function run(step: Step) {
       const result = await outcome(res)
       mcpOAuthQuery = result.location ? new URL(result.location, ORIGIN).search.slice(1) : ''
       return result
+    }
+    case 'mcp-get': {
+      const res: Response = await authRoute.GET(new NextRequest(`${ORIGIN}${step.path}`), { params: Promise.resolve({ all: step.path.split('/').slice(3) }) })
+      const body = (await res.clone().text()).slice(0, 400)
+      return { ...(await outcome(res)), body }
     }
     case 'mcp-google': {
       googleEmail = step.email

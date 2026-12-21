@@ -102,3 +102,32 @@ test('a sign-in link asked for from that login page goes on with the authorizati
   assert.equal(magic.setsSession, true, JSON.stringify(magic))
   assert.ok(continues(magic), `the link goes on with the authorization: ${JSON.stringify(magic)}`)
 })
+
+/**
+ * The production gate on the discovery documents under the auth route, through the real Better Auth: the OAuth
+ * provider answers them from its `onRequest`, before endpoint hooks, so only a plugin that goes before it holds
+ * them (lib/mcp/oauth/consent-plugin `productionGateOnRequestPlugin`). Seen answering 200 on a deployment that
+ * connected as the table owner. In production the MCP endpoint has to be switched on (`MCP_ENABLED`), and
+ * `no-shared-rate-limit` is accepted so that the other half of the gate, Redis, lets the feature start.
+ */
+const production = { NODE_ENV: 'production', MCP_ENABLED: 'true', MCP_OAUTH_ACCEPT_RISKS: 'no-shared-rate-limit' }
+const discovery = [
+  { op: 'mcp-get', path: '/api/auth/.well-known/oauth-authorization-server' },
+  { op: 'mcp-get', path: '/api/auth/.well-known/openid-configuration' },
+  { op: 'mcp-get', path: '/api/auth/jwks' },
+]
+
+test('in production, connected as the table owner, the discovery documents under the auth route answer 503 and the keys stay served', { skip, timeout: 300000 }, async t => {
+  const { ownerUrl } = await cutoverDatabase(t)
+  const [metadata, openid, jwks] = runSteps(ownerUrl, discovery, production)
+  assert.deepEqual([metadata.status, openid.status, jwks.status], [503, 503, 200], JSON.stringify([metadata, openid, jwks]))
+  assert.match(metadata.body ?? '', /MCP browser sign-in is not available on this server/)
+})
+
+test('in production, connected as a role row-level security applies to, the same documents are served', { skip, timeout: 300000 }, async t => {
+  const { ownerUrl, appUrl } = await cutoverDatabase(t)
+  const [metadata, openid, jwks] = runSteps(appUrl, discovery, { ...production, DATABASE_SERVICE_URL: ownerUrl, MIGRATE_DATABASE_URL: ownerUrl })
+  assert.deepEqual([metadata.status, openid.status, jwks.status], [200, 200, 200], JSON.stringify([metadata, openid, jwks]))
+  assert.match(metadata.body ?? '', /"authorization_endpoint"/)
+})
+
