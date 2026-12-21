@@ -36,7 +36,7 @@ jest.mock('../../../../src/hooks/useMedia', () => ({
 import { MediaDetailPanel } from '../../../../src/components/media/MediaDetailPanel'
 
 const media = { id: 'm1', filename: 'a.png', mimeType: 'image/png', fileSize: 10, url: '/a.png', createdAt: new Date().toISOString() } as never
-const shown = () => expect(toast).toHaveBeenCalledWith({ title: 'upload.error', description: 'Sin conexión', variant: 'destructive' })
+const shown = () => expect(toast).toHaveBeenCalledWith({ title: 'tags.title', description: 'Sin conexión', variant: 'destructive' })
 
 beforeEach(() => { toast.mockClear(); createSucceeds = false })
 

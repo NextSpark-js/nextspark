@@ -118,7 +118,7 @@ export function MediaDetailPanel({ media, onClose, showPreview = true, readOnly 
   }
 
   // QueryProvider has already put the translated text in error.message
-  const showError = (error: Error) => toast({ title: t('upload.error'), description: error.message, variant: 'destructive' })
+  const showError = (error: Error) => toast({ title: t('tags.title'), description: error.message, variant: 'destructive' })
 
   const createAndAddTag = () => {
     const name = newTagName.trim()

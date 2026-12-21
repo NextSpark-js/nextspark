@@ -24,12 +24,16 @@ const client = () => new QueryClient({ defaultOptions: { queries: { retry: false
  */
 const realFetch = global.fetch
 let release: () => void = () => {}
+let refetchStarted: Promise<void> = Promise.resolve() // resolves when the first later list is requested (and held)
+const turn = () => act(async () => { await new Promise(r => setTimeout(r, 0)) })
 function mockApi(answer: () => Response | Promise<Response>, hold = false) {
   let lists = 0
   const gate = new Promise<void>(r => { release = r })
+  let started: () => void = () => {}
+  refetchStarted = new Promise<void>(r => { started = r })
   global.fetch = (async (url: string) => {
     if (/\/(accept|decline)$/.test(String(url))) return answer()
-    if (lists > 0 && hold) await gate
+    if (lists > 0 && hold) { started(); await gate }
     return json({ data: lists++ === 0 ? [row] : [] })
   }) as never
 }
@@ -39,7 +43,7 @@ afterEach(() => { release(); global.fetch = realFetch })
 
 describe('component: the focus after a refusal of an invitation answered elsewhere', () => {
   it('goes to the heading once the row has left (accept, 409)', async () => {
-    mockApi(() => json({ error: 'x', code: 'INVITATION_NOT_PENDING' }, 409))
+    mockApi(() => json({ error: 'x', code: 'INVITATION_NOT_PENDING' }, 409), true)
     render(<QueryClientProvider client={client()}><h1 tabIndex={-1}>Teams</h1><TeamInvitationsForYou /></QueryClientProvider>)
     const button = await waitFor(() => {
       const b = document.querySelector<HTMLButtonElement>('[data-cy=accept-invitation-for-you-1]')
@@ -48,6 +52,12 @@ describe('component: the focus after a refusal of an invitation answered elsewhe
     })
     button.focus()
     fireEvent.click(button)
+    await act(async () => { await refetchStarted })
+    await turn()
+    // the list is still being fetched: the error must not be shown yet (the row would still be there, the focus lost with it)
+    expect(mockToastError).not.toHaveBeenCalled()
+    expect(document.querySelector('[data-cy=invitations-for-you]')).not.toBeNull()
+    release()
     await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1))
     await waitFor(() => expect(document.querySelector('[data-cy=invitations-for-you]')).toBeNull())
     await waitFor(() => expect(document.activeElement?.tagName).toBe('H1'))
@@ -61,27 +71,40 @@ describe('hook: when onSettled waits for the list', () => {
     const { result } = renderHook(() => useTeamInvitations(), { wrapper: ({ children }) => <QueryClientProvider client={c}>{children}</QueryClientProvider> })
     await waitFor(() => expect(result.current.invitations).toHaveLength(1))
     let rejected: unknown
-    await act(async () => { await result.current[action]('t1').catch(e => { rejected = e }) })
+    let settled = false
+    let call: Promise<void> = Promise.resolve()
+    await act(async () => {
+      call = result.current[action]('t1').then(() => undefined, e => { rejected = e }).then(() => { settled = true })
+      await refetchStarted
+    })
+    await turn() // the refetch is in flight and held: a call that waits for it cannot have settled
+    const settledWhileHeld = settled
+    const heldInvitations = c.getQueryData<unknown[]>(['team-invitations']) ?? []
+    release()
+    await act(async () => { await call })
     // the list was fetched again before the call settled, or not
-    return { rejected, invitations: c.getQueryData<unknown[]>(['team-invitations']) ?? [] }
+    return { rejected, settledWhileHeld, heldInvitations, invitations: c.getQueryData<unknown[]>(['team-invitations']) ?? [] }
   }
 
   it.each(['acceptInvitationAsync', 'declineInvitationAsync'] as const)('%s: a success waits for the refetch', async action => {
-    const { rejected, invitations } = await run(() => json({ success: true }), action)
+    const { rejected, settledWhileHeld, invitations } = await run(() => json({ success: true }), action, true)
+    expect(settledWhileHeld).toBe(false)
     expect(rejected).toBeUndefined()
     expect(invitations).toHaveLength(0)
   })
 
   it.each(['acceptInvitationAsync', 'declineInvitationAsync'] as const)('%s: a 409 waits for the refetch', async action => {
-    const { rejected, invitations } = await run(() => json({ error: 'x', code: 'INVITATION_NOT_PENDING' }, 409), action)
+    const { rejected, settledWhileHeld, invitations } = await run(() => json({ error: 'x', code: 'INVITATION_NOT_PENDING' }, 409), action, true)
+    expect(settledWhileHeld).toBe(false)
     expect(rejected).toMatchObject({ status: 409, apiCode: 'INVITATION_NOT_PENDING' })
     expect(invitations).toHaveLength(0)
   })
 
   it.each(['acceptInvitationAsync', 'declineInvitationAsync'] as const)('%s: a request with no answer does not wait', async action => {
-    const { rejected, invitations } = await run(() => { throw new TypeError('Failed to fetch') }, action, true)
+    const { rejected, settledWhileHeld, heldInvitations } = await run(() => { throw new TypeError('Failed to fetch') }, action, true)
+    expect(settledWhileHeld).toBe(true) // the refetch is held: the mutation settled without waiting for it
     expect(rejected).toMatchObject({ name: 'HookError', cause: expect.any(TypeError) })
-    expect(invitations).toHaveLength(1) // the refetch is held: the mutation settled without waiting for it
+    expect(heldInvitations).toHaveLength(1)
   })
 })
 
