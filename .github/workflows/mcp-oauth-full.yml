@@ -13,6 +13,11 @@ name: MCP OAuth full battery
 # GitHub dispatches only a workflow file that exists on the default branch; --ref then picks the code it runs on.
 on:
   workflow_dispatch:
+  # TEMPORARY, removed before the merge: GitHub cannot dispatch a workflow that is not on the default branch yet,
+  # so this pull request runs it once to prove it works.
+  pull_request:
+    paths:
+      - '.github/workflows/mcp-oauth-full.yml'
 
 permissions:
   contents: read
