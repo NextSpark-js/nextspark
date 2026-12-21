@@ -23,6 +23,7 @@ import { getGlobalHooks } from '@/core/lib/plugins/hook-system'
 import {
   TeamService,
   TeamDeleteVetoedError,
+  TeamHasPaidSubscriptionError,
   TEAM_BEFORE_DELETE_HOOK,
   TEAM_DELETED_HOOK,
   PURGE_DELETED_TEAMS_ACTION,
@@ -39,6 +40,7 @@ beforeEach(() => {
   mockQueryOneWithRLS.mockResolvedValue(team)
   mockTx.mutate.mockResolvedValue({ rowCount: 1 })
   mockTx.query.mockResolvedValue([])
+  mockQueryWithRLS.mockResolvedValue([])
   mockScheduleAction.mockResolvedValue('action-1')
   getGlobalHooks().clear()
 })
@@ -146,6 +148,62 @@ describe('TeamService.delete', () => {
 
     expect(order).toEqual(['commit', 'after'])
     errors.mockRestore()
+  })
+})
+
+describe('TeamService.delete with a subscription (#738)', () => {
+  const paid = (status: string) => [{ id: 'sub-1', status }]
+
+  test.each(['active', 'trialing', 'past_due'])('a paid subscription that is %s refuses the deletion before anything changes', async status => {
+    mockQueryWithRLS.mockResolvedValue(paid(status))
+    const after = jest.fn()
+    getGlobalHooks().addAction(TEAM_DELETED_HOOK, after)
+
+    const error = await TeamService.delete('team-1', 'owner-1').catch(e => e)
+
+    expect(error).toBeInstanceOf(TeamHasPaidSubscriptionError)
+    expect(error.code).toBe('TEAM_HAS_PAID_SUBSCRIPTION')
+    expect(error.message).toMatch(/cancel/i)
+    const sql = sqlOf(mockQueryWithRLS)
+    expect(sql).toMatch(/FROM "subscriptions"/)
+    expect(sql).toMatch(/'active', 'trialing', 'past_due'/)
+    expect(sql).toMatch(/p\.type <> 'free'/)
+    expect(mockTx.mutate).not.toHaveBeenCalled()
+    expect(mockScheduleAction).not.toHaveBeenCalled()
+    expect(after).not.toHaveBeenCalled()
+  })
+
+  test('a free plan or a canceled subscription is not in the query, so the team deletes', async () => {
+    mockQueryWithRLS.mockResolvedValue([])
+    await expect(TeamService.delete('team-1', 'owner-1')).resolves.toBeUndefined()
+    expect(mockTx.commit).toHaveBeenCalledTimes(1)
+  })
+
+  test('the transaction locks the team row, then the subscriptions, before it marks the deletion', async () => {
+    const order: string[] = []
+    mockTx.query.mockImplementation(async (text: string) => {
+      order.push(String(text).replace(/\s+/g, ' ').trim().slice(0, 40))
+      return []
+    })
+    mockTx.mutate.mockImplementation(async () => { order.push('UPDATE teams'); return { rowCount: 1 } })
+
+    await TeamService.delete('team-1', 'owner-1')
+
+    expect(order[0]).toMatch(/^SELECT id FROM "teams"/)
+    expect(sqlOf(mockTx.query)).toMatch(/FOR UPDATE/)
+    expect(order[1]).toMatch(/FROM "subscriptions"/)
+    expect(order.indexOf('UPDATE teams')).toBeGreaterThan(1)
+  })
+
+  test('a paid subscription that shows up after the precheck rolls the deletion back', async () => {
+    mockTx.query.mockImplementation(async (text: string) => (String(text).includes('"subscriptions"') ? paid('active') : []))
+
+    await expect(TeamService.delete('team-1', 'owner-1')).rejects.toBeInstanceOf(TeamHasPaidSubscriptionError)
+
+    expect(mockTx.mutate).not.toHaveBeenCalled()
+    expect(mockTx.commit).not.toHaveBeenCalled()
+    expect(mockTx.rollback).toHaveBeenCalled()
+    expect(mockScheduleAction).not.toHaveBeenCalled()
   })
 })
 

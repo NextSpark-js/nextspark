@@ -33,6 +33,23 @@ export class TeamDeleteVetoedError extends Error {
   }
 }
 
+/** The team has a paid subscription that is still billing (`active`, `trialing` or `past_due`); the owner must cancel it first. */
+export class TeamHasPaidSubscriptionError extends Error {
+  readonly code = 'TEAM_HAS_PAID_SUBSCRIPTION'
+  constructor(message = 'This team has a paid subscription. Cancel it first, then delete the team.') {
+    super(message)
+    this.name = 'TeamHasPaidSubscriptionError'
+  }
+}
+
+// A paid plan (anything but 'free') whose subscription still bills. Deleting the team would purge the row and with it
+// the link to the Stripe/Polar subscription, which would keep charging.
+const PAID_SUBSCRIPTION_SQL = `FROM "subscriptions" s
+       JOIN "plans" p ON p.id = s."planId"
+       WHERE s."teamId" = $1
+         AND s.status IN ('active', 'trialing', 'past_due')
+         AND p.type <> 'free'`
+
 /** Retention of deleted teams in days: the configured value, or the default when it is not a number >= 0. */
 export function getDeletedTeamRetentionDays(): number {
   const configured = TEAMS_CONFIG?.options?.deletedRetentionDays
@@ -488,7 +505,13 @@ export class TeamService {
    * Delete team (soft delete)
    * Only the owner can delete a team, never the global team or the system admin team.
    *
-   * Runs the `team.before_delete` filter hooks first: a hook that throws vetoes the
+   * Refuses with TeamHasPaidSubscriptionError while the team has a paid subscription that is
+   * `active`, `trialing` or `past_due`: the owner cancels it first. A free plan or a canceled
+   * subscription does not block. The check runs once up front (for the message) and again inside
+   * the transaction under a lock on the team row and its subscriptions, so a subscription that
+   * is activated meanwhile cannot slip through.
+   *
+   * Runs the `team.before_delete` filter hooks next: a hook that throws vetoes the
    * deletion (TeamDeleteVetoedError carrying its message) and nothing changes. Then,
    * in one transaction, sets `deletedAt`, revokes every membership and deletes the
    * pending invitations. The row stays until the `teams:purge-deleted` scheduled
@@ -533,6 +556,11 @@ export class TeamService {
       throw new Error('The system admin team cannot be deleted')
     }
 
+    const billing = await queryWithRLS<{ id: string }>(`SELECT s.id ${PAID_SUBSCRIPTION_SQL} LIMIT 1`, [teamId], userId)
+    if (billing && billing.length > 0) {
+      throw new TeamHasPaidSubscriptionError()
+    }
+
     const hooks = getGlobalHooks()
     try {
       await hooks.applyFiltersStrict(TEAM_BEFORE_DELETE_HOOK, { teamId, team, userId })
@@ -544,6 +572,13 @@ export class TeamService {
     // Ownership was checked above and is part of the UPDATE, so a transfer in between cannot be raced.
     const tx = await getServiceTransactionClient()
     try {
+      // Lock the team row (a subscription insert holds a key share on it, so this waits for one in flight and
+      // blocks a later one until the commit), then the paid subscriptions: what is read here is what gets deleted.
+      await tx.query('SELECT id FROM "teams" WHERE id = $1 AND "deletedAt" IS NULL FOR UPDATE', [teamId])
+      const paid = await tx.query<{ id: string }>(`SELECT s.id ${PAID_SUBSCRIPTION_SQL} FOR UPDATE OF s`, [teamId])
+      if (paid.length > 0) {
+        throw new TeamHasPaidSubscriptionError()
+      }
       // "isGlobal" is cleared so the partial unique index does not keep a replacement from being created.
       const marked = await tx.mutate(
         `UPDATE "teams" SET "deletedAt" = NOW(), "isGlobal" = FALSE, "updatedAt" = NOW()

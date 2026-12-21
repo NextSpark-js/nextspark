@@ -19,6 +19,7 @@ const teamInvitationsRoute = await import(new URL('routes/api/v1/teams/[teamId]/
 const tokenRoute = await import(new URL('routes/api/v1/team-invitations/[token]/route.ts', CORE_SRC).href)
 const acceptRoute = await import(new URL('routes/api/v1/team-invitations/[token]/accept/route.ts', CORE_SRC).href)
 const declineRoute = await import(new URL('routes/api/v1/team-invitations/[token]/decline/route.ts', CORE_SRC).href)
+const teamRoute = await import(new URL('routes/api/v1/teams/[teamId]/route.ts', CORE_SRC).href)
 const membersRoute = await import(new URL('routes/api/v1/teams/[teamId]/members/route.ts', CORE_SRC).href)
 const { TeamInvitationService } = await import(new URL('lib/services/team-invitation.service.ts', CORE_SRC).href)
 const { auth } = await import(new URL('lib/auth.ts', CORE_SRC).href)
@@ -56,11 +57,11 @@ async function run(step: Step) {
     body: !('body' in step) || step.body === undefined ? undefined : JSON.stringify(step.body),
   })
   // /api/v1/team-invitations, /api/v1/team-invitations/<token>[/accept|/decline],
-  // /api/v1/teams/<teamId>/invitations or /api/v1/teams/<teamId>/members
+  // /api/v1/teams/<teamId> (the team itself), /api/v1/teams/<teamId>/invitations or /api/v1/teams/<teamId>/members
   const [, , , area, id, kind] = url.pathname.split('/')
   const module = area === 'team-invitations'
     ? id === undefined ? listRoute : kind === 'accept' ? acceptRoute : kind === 'decline' ? declineRoute : tokenRoute
-    : kind === 'members' ? membersRoute : teamInvitationsRoute
+    : kind === 'members' ? membersRoute : kind === undefined ? teamRoute : teamInvitationsRoute
   const response: Response = await module[step.method](request, { params: Promise.resolve(area === 'team-invitations' ? { token: id } : { teamId: id }) })
   const text = await response.text()
   let body: unknown

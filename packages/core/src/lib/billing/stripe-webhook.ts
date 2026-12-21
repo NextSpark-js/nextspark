@@ -27,7 +27,7 @@ import { getBillingGateway } from './gateways/factory'
 import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
 import { query, queryOne } from '../db'
 import { fallbackToDefaultPlan } from './default-plan'
-import { processWebhookEventOnce, webhookOutcomeResponse } from './webhook-events'
+import { processWebhookEventOnce, webhookOutcomeResponse, isPaidSubscriptionOnDeletedTeamError } from './webhook-events'
 import { subscriptionRowForNewSubscription } from './subscription-binding'
 import type Stripe from 'stripe'
 import type { InvoiceStatus, OneTimePaymentContext } from './types'
@@ -119,7 +119,7 @@ export async function handleStripeWebhook(
         default:
           console.log(`[stripe-webhook] Unhandled event type: ${event.type}`)
       }
-    })
+    }, isPaidSubscriptionOnDeletedTeamError)
     if (outcome !== 'processed') console.log(`[stripe-webhook] Event ${event.id}: ${outcome}, skipping`)
     return webhookOutcomeResponse(outcome)
   } catch (error) {

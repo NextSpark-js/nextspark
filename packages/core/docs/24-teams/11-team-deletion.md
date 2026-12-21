@@ -75,4 +75,4 @@ Register hooks once at server start (for example in a plugin's `onLoad`).
 
 ## API
 
-`DELETE /api/v1/teams/:teamId` answers `200 { deleted: true, id }`; `403 INSUFFICIENT_PERMISSIONS` (not the owner), `403 GLOBAL_TEAM_DELETE_FORBIDDEN` / `403 SYSTEM_TEAM_DELETE_FORBIDDEN` (the single-tenant global team and the system admin team, which would reopen the first-user bootstrap or drop the platform admin team, cannot be deleted), `404 TEAM_NOT_FOUND` (unknown or already deleted) and `409 TEAM_DELETE_VETOED` (a hook refused).
+`DELETE /api/v1/teams/:teamId` answers `200 { deleted: true, id }`; `403 INSUFFICIENT_PERMISSIONS` (not the owner), `403 GLOBAL_TEAM_DELETE_FORBIDDEN` / `403 SYSTEM_TEAM_DELETE_FORBIDDEN` (the single-tenant global team and the system admin team, which would reopen the first-user bootstrap or drop the platform admin team, cannot be deleted), `404 TEAM_NOT_FOUND` (unknown or already deleted) and `409 TEAM_HAS_PAID_SUBSCRIPTION` (the team has a paid subscription that is `active`, `trialing` or `past_due`: the owner cancels it first; a free plan or a canceled subscription does not block) and `409 TEAM_DELETE_VETOED` (a hook refused).

@@ -35,7 +35,6 @@ test('business metrics: users, sign-ups, paying teams and users, MRR per currenc
   for (const [i, id] of teams.entries()) {
     await owner.query(`INSERT INTO teams (id, name, slug, "ownerId") VALUES ($1, $1, $1, $2)`, [id, `u${(i % 11) + 1}`])
   }
-  await owner.query(`UPDATE teams SET "deletedAt" = now() WHERE id = 't-deleted'`)
   const sub = (team: string, plan: string, status: string, interval: string, extra: { user?: string; cancelAtPeriodEnd?: boolean; periodEnd?: string } = {}) =>
     owner.query(
       `INSERT INTO subscriptions ("teamId", "userId", "planId", status, "billingInterval", "cancelAtPeriodEnd", "currentPeriodStart", "currentPeriodEnd")
@@ -56,6 +55,8 @@ test('business metrics: users, sign-ups, paying teams and users, MRR per currenc
   await sub('t-deleted', 'pro', 'active', 'monthly', { user: 'u8' })        // soft-deleted team: not paying
   await sub('t-shared', 'pro', 'active', 'monthly', { user: 'u1' })         // u1 pays for a second team: one paying user
   await sub('t-odd', 'odd', 'active', 'monthly', { user: 'u2' })            // no currency: usd; u2 again
+  // deleted after it subscribed, the order of real life (migration 054 refuses a paid subscription on a deleted team)
+  await owner.query(`UPDATE teams SET "deletedAt" = now() WHERE id = 't-deleted'`)
 
   const m = await getBusinessMetrics(run)
   assert.equal(m.totalUsers, 11)
