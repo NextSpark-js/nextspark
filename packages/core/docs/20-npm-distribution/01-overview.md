@@ -164,8 +164,7 @@ The wizard writes `tsconfig.json` once; installs never touch it.
 
 | Version | Changes |
 |---------|---------|
-| 0.1.0 | Initial npm package structure |
-| 0.2.0 | **NPM Distribution v4** - Dual-mode alias system, external registries |
+| 0.1.0 | Initial npm package structure, dual-mode alias system, external registries |
 
 ## Related Documentation
 

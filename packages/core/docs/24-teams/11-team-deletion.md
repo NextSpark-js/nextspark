@@ -38,7 +38,7 @@ export const themeAppConfig: DeepPartial<AppConfig> = {
 
 A value that is not a number >= 0 falls back to 30.
 
-`TeamService.delete` schedules the first `teams:purge-deleted` run for the end of the retention. Each run purges what has expired and, while deleted teams are still waiting, schedules the next run for the earliest expiry, so a changed retention never strands a team. The action is registered by core and runs wherever `GET /api/v1/cron/process` runs (see [Scheduled Actions](../20-scheduled-actions/01-overview.md)). To purge on your own schedule, call `TeamService.purgeDeleted()` (returns the number of teams removed).
+`TeamService.delete` schedules the first `teams:purge-deleted` run for the end of the retention. Each run purges what has expired and, while deleted teams are still waiting, schedules the next run for the earliest expiry, so a changed retention never strands a team. The action is registered by core and runs wherever `GET /api/v1/cron/process` runs (see [Scheduled Actions](../27-scheduled-actions/01-overview.md)). To purge on your own schedule, call `TeamService.purgeDeleted()` (returns the number of teams removed).
 
 ## Hooks
 

@@ -590,7 +590,7 @@ The Scheduled Actions system provides:
 - Time-window deduplication
 - Built-in retry handling
 
-**See:** [Scheduled Actions Documentation](../20-scheduled-actions/01-overview.md)
+**See:** [Scheduled Actions Documentation](../27-scheduled-actions/01-overview.md)
 
 ```typescript
 import { scheduleAction } from '@nextsparkjs/core/lib/scheduled-actions'
@@ -622,7 +622,7 @@ await scheduleRecurringAction('billing:check-renewals', {}, 'daily')
 - Data export
 - Cleanup tasks
 - Batch processing
-- Webhook delivery (use [Scheduled Actions](../20-scheduled-actions/04-webhooks.md))
+- Webhook delivery (use [Scheduled Actions](../27-scheduled-actions/04-webhooks.md))
 
 **Key Features:**
 - Retry mechanisms

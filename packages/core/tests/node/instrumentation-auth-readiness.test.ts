@@ -61,6 +61,10 @@ throw error
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
   }).outputText)
   fs.writeFileSync(path.join(core, 'lib/scheduled-actions/index.js'), "export function initializeScheduledActions() { console.log('SCHEDULED_ACTIONS_INITIALIZED') }\nexport async function initializeRecurringActions() {}\n")
+  // register() awaits PluginService.initializeAll() (#743), and a structural failure of it rejects register() on
+  // purpose; the stand-in core has no plugin registry, so the service is stubbed: this test is about the readiness import
+  fs.mkdirSync(path.join(core, 'lib/services'), { recursive: true })
+  fs.writeFileSync(path.join(core, 'lib/services/plugin.service.js'), 'export const PluginService = { async initializeAll() {} }\n')
   // register() reads scheduledActions.requireRecurringSeed from the merged config (#435)
   fs.mkdirSync(path.join(core, 'lib/config'), { recursive: true })
   fs.writeFileSync(path.join(core, 'lib/config/config-sync.js'), 'export const APP_CONFIG_MERGED = { scheduledActions: {} }\n')
@@ -72,6 +76,7 @@ throw error
     .replace("'../lib/auth/e2e-fixed-otp'", "'../lib/auth/e2e-fixed-otp.js'")
     .replace("'../lib/scheduled-actions'", "'../lib/scheduled-actions/index.js'")
     .replace("'../lib/config/config-sync'", "'../lib/config/config-sync.js'")
+    .replace("'../lib/services/plugin.service'", "'../lib/services/plugin.service.js'")
   fs.mkdirSync(path.join(core, 'instrumentation'), { recursive: true })
   fs.writeFileSync(path.join(core, 'instrumentation/index.js'), coreInstrumentation)
   fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ type: 'module' }))

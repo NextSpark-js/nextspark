@@ -453,7 +453,7 @@ export function ClientDisplay({ result }: { result: string }) {
 
 ### Automatic Initialization
 
-**Plugins with `onLoad` hooks** are automatically initialized when the server starts:
+**Plugins with `onLoad` hooks** are automatically initialized when the server starts: `register()` in `instrumentation.ts` calls `PluginService.initializeAll()` and waits for it, with or without `cacheComponents`. Overlapping calls share one run, so each `onLoad` runs once. It is skipped during `next build`. An `onLoad` that throws is logged and the other plugins still load; if the initialization itself fails, `register()` rethrows and the server does not start. Roughly:
 
 ```typescript
 // core/lib/plugins/plugin-loader.ts
