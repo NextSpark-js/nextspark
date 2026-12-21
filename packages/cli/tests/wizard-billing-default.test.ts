@@ -25,12 +25,16 @@ test('billing left off writes features.billing: false to nextspark.config.ts, an
   const on = nextsparkConfigSource({ plugins: ['x'], template: 'crm', version: '1.0.0', billing: true })
   assert.match(off, /\n  features: \{ billing: false \},\n/)
   assert.doesNotMatch(on, /features/)
-  assert.match(on, /plugins: \["x"\],\n  template: \{ name: "crm", version: "1\.0\.0" \},\n\}\)\n$/)
+  assert.match(on, /plugins: \["x"\],\n  \/\/ [^\n]*\n  template: \{ name: "crm", version: "1\.0\.0" \},\n\}\)\n$/)
+})
+
+test('the file says template.version is the version the project was created with: update-core leaves it as it is', () => {
+  assert.match(nextsparkConfigSource({ plugins: [], template: 'starter', version: '1.0.0', billing: true }), /\n  \/\/ the template and the version this project was created with: [^\n]*update-core leaves it as it is\n  template:/)
 })
 
 test('a blog project keeps /posts out of its sitemap: the home is the archive its canonical points to (#725)', () => {
   const blog = nextsparkConfigSource({ plugins: [], template: 'blog', version: '1.0.0', billing: true })
-  assert.match(blog, /\n  sitemap: \{ exclude: \['\/posts', '\/posts\/page\/\*'\] \},\n  template: \{ name: "blog"/)
+  assert.match(blog, /\n  sitemap: \{ exclude: \['\/posts', '\/posts\/page\/\*'\] \},\n  \/\/ [^\n]*\n  template: \{ name: "blog"/)
   for (const template of ['starter', 'crm', 'productivity']) {
     assert.doesNotMatch(nextsparkConfigSource({ plugins: [], template, version: '1.0.0', billing: true }), /sitemap/, template)
   }

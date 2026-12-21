@@ -40,6 +40,14 @@ test('the preset is exported and shipped, and its fixed mapper targets are in th
   }
 })
 
+test('the preset maps the stylesheets of core to an empty module and no other .css import', () => {
+  const preset = require('@nextsparkjs/core/jest-preset')
+  const hit = (specifier: string) => Object.entries(preset.moduleNameMapper as Record<string, string>).find(([pattern]) => new RegExp(pattern).test(specifier))?.[1]
+  assert.match(hit('@nextsparkjs/core/styles/docs.css') ?? '', /__mocks__[\\/]style\.js$/)
+  assert.equal(hit('./project-own.css'), undefined)
+  assert.equal(hit('some-package/dist/theme.css'), undefined)
+})
+
 test('the starter config extends the preset instead of repeating the core mappers', () => {
   const config = fs.readFileSync(path.join(STARTER_JEST, 'jest.config.cjs'), 'utf8')
   assert.match(config, /require\('@nextsparkjs\/core\/jest-preset'\)/)

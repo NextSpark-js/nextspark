@@ -189,7 +189,7 @@ The reason in each row is one of `template-import` (a stable template imports it
 | --- | --- |
 | `./styles/utilities.css` | template-import — Imported by the starter globals.css. |
 | `./styles/fonts.css` | documented — The Geist @font-face rules and --font-geist-* variables. styles/utilities.css imports it; import it alone to get only the faces (#560). |
-| `./styles/docs.css` | template-import — Imported by the starter globals.css. |
+| `./styles/docs.css` | documented — The rules of the rendered docs pages (`.docs-main`, `.docs-content`), as plain CSS. Core's docs layout and docs content import it, so only the docs pages load it; a project created before 0.1.0-beta.212 imports it from its globals.css too, which still works. |
 
 ### Testing selectors
 

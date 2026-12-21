@@ -45,7 +45,6 @@
    classes correctly scoped to `@custom-variant dark` — the separate ui.css
    import is redundant. */
 @import "@nextsparkjs/core/styles/utilities.css";
-@import "@nextsparkjs/core/styles/docs.css";
 @source "../**/*.{js,ts,jsx,tsx}";
 /* Core package installed in the project */
 @source "../node_modules/@nextsparkjs/core/dist/**/*.js";

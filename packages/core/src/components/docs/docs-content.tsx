@@ -1,5 +1,6 @@
 'use client'
 
+import '@nextsparkjs/core/styles/docs.css'
 import { useEffect, useRef } from 'react'
 import { renderMermaid } from '../../lib/docs/mermaid'
 

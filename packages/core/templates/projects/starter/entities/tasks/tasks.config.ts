@@ -25,7 +25,11 @@ export const taskEntityConfig: EntityConfig = {
   // 2. ACCESS AND SCOPE CONFIGURATION
   // ==========================================
   access: {
-    public: false, // If accessible without authentication, requires RLS (anon can select)
+    // If accessible without authentication. Anonymous reads (the public list and archive, and GET /api/v1/tasks without a session)
+    // list only the rows whose `status` is 'published'. The statuses of tasks (todo, in-progress, review, done, blocked) have no
+    // 'published', so making this entity public lists nothing until you add that option to `status` in tasks.fields.ts;
+    // `nextspark prepare` warns about it.
+    public: false,
     api: true, // If has external API via API key
     metadata: true, // If supports metadata system
     shared: false, // CASE 2: Any authenticated user can access all records (no userId filter)

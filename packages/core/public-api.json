@@ -391,9 +391,9 @@
     },
     {
       "subpath": "./styles/docs.css",
-      "reason": "template-import",
+      "reason": "documented",
       "area": "Styles",
-      "note": "Imported by the starter globals.css."
+      "note": "The rules of the rendered docs pages (.docs-main, .docs-content), as plain CSS. Core's docs layout and docs content import it, so only the docs pages load it; a project created before 0.1.0-beta.212 imports it from its globals.css too, which still works."
     },
     {
       "subpath": "./selectors",

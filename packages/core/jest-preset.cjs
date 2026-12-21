@@ -21,6 +21,8 @@ const mocks = path.join(root, 'tests', 'jest', '__mocks__')
 
 module.exports = {
   moduleNameMapper: {
+    // A stylesheet imported by a component (the docs components import styles/docs.css) is not loaded in a Jest run
+    '^@nextsparkjs/core/styles/.*\\.css$': path.join(mocks, 'style.js'),
     // More specific subpaths first: Jest uses the first pattern that matches
     '^@nextsparkjs/core/selectors$': path.join(dist, 'lib/selectors/index.js'),
     '^@nextsparkjs/core/lib/selectors$': path.join(dist, 'lib/selectors/index.js'),
