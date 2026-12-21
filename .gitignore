@@ -78,3 +78,6 @@ apps/mobile/dist/
 memory/MEMORY.md
 /docs/superpowers
 /.playwright-mcp
+
+# Written by `next dev` when an AI agent runs it (Next 16 agent rules); the monorepo keeps its own agent guidance
+/apps/dev/AGENTS.md
