@@ -117,6 +117,24 @@ export function MediaDetailPanel({ media, onClose, showPreview = true, readOnly 
     }
   }
 
+  // QueryProvider has already put the translated text in error.message
+  const showError = (error: Error) => toast({ title: t('upload.error'), description: error.message, variant: 'destructive' })
+
+  const createAndAddTag = () => {
+    const name = newTagName.trim()
+    if (!name) return
+    createTagMutation.mutate(name, {
+      onSuccess: (tag) => {
+        if (tag?.id) {
+          addTagMutation.mutate({ mediaId: media.id, tagId: tag.id }, { onError: showError })
+        }
+        setNewTagName('')
+        setTagPopoverOpen(false)
+      },
+      onError: showError,
+    })
+  }
+
   const mimeShort = media.mimeType.split('/')[1]?.toUpperCase() || media.mimeType
 
   return (
@@ -256,7 +274,7 @@ export function MediaDetailPanel({ media, onClose, showPreview = true, readOnly 
                       type="button"
                       className="ml-0.5 rounded-full p-0.5 hover:bg-destructive/10 hover:text-destructive transition-colors"
                       onClick={() => {
-                        removeTagMutation.mutate({ mediaId: media.id, tagId: tag.id })
+                        removeTagMutation.mutate({ mediaId: media.id, tagId: tag.id }, { onError: showError })
                       }}
                     >
                       <XIcon className="h-3 w-3" />
@@ -292,7 +310,7 @@ export function MediaDetailPanel({ media, onClose, showPreview = true, readOnly 
                           className="cursor-pointer text-xs hover:bg-secondary"
                           style={tag.color ? { borderColor: tag.color } : undefined}
                           onClick={() => {
-                            addTagMutation.mutate({ mediaId: media.id, tagId: tag.id })
+                            addTagMutation.mutate({ mediaId: media.id, tagId: tag.id }, { onError: showError })
                             setTagPopoverOpen(false)
                           }}
                         >
@@ -315,15 +333,7 @@ export function MediaDetailPanel({ media, onClose, showPreview = true, readOnly 
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && newTagName.trim()) {
                           e.preventDefault()
-                          createTagMutation.mutate(newTagName.trim(), {
-                            onSuccess: (tag) => {
-                              if (tag?.id) {
-                                addTagMutation.mutate({ mediaId: media.id, tagId: tag.id })
-                              }
-                              setNewTagName('')
-                              setTagPopoverOpen(false)
-                            },
-                          })
+                          createAndAddTag()
                         }
                       }}
                     />
@@ -332,19 +342,7 @@ export function MediaDetailPanel({ media, onClose, showPreview = true, readOnly 
                       size="sm"
                       className="h-7 px-2 shrink-0"
                       disabled={!newTagName.trim() || createTagMutation.isPending}
-                      onClick={() => {
-                        if (newTagName.trim()) {
-                          createTagMutation.mutate(newTagName.trim(), {
-                            onSuccess: (tag) => {
-                              if (tag?.id) {
-                                addTagMutation.mutate({ mediaId: media.id, tagId: tag.id })
-                              }
-                              setNewTagName('')
-                              setTagPopoverOpen(false)
-                            },
-                          })
-                        }
-                      }}
+                      onClick={createAndAddTag}
                     >
                       <PlusIcon className="h-3 w-3" />
                     </Button>

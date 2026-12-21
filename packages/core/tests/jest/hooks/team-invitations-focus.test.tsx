@@ -18,17 +18,24 @@ const row = { id: '1', token: 't1', role: 'member', teamName: 'T', inviterName: 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 const client = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
-/** First list has the row, later ones (each takes 60 ms) are empty; the answer comes from `answer`. */
-function mockApi(answer: () => Response | Promise<Response>) {
+/**
+ * First list has the row, later ones are empty; the answer comes from `answer`.
+ * With `hold`, a later list does not answer until `release()`: the refetch is in flight for as long as the test needs, whatever the timing.
+ */
+const realFetch = global.fetch
+let release: () => void = () => {}
+function mockApi(answer: () => Response | Promise<Response>, hold = false) {
   let lists = 0
+  const gate = new Promise<void>(r => { release = r })
   global.fetch = (async (url: string) => {
     if (/\/(accept|decline)$/.test(String(url))) return answer()
-    await new Promise(r => setTimeout(r, 60))
+    if (lists > 0 && hold) await gate
     return json({ data: lists++ === 0 ? [row] : [] })
   }) as never
 }
 
 beforeEach(() => mockToastError.mockClear())
+afterEach(() => { release(); global.fetch = realFetch })
 
 describe('component: the focus after a refusal of an invitation answered elsewhere', () => {
   it('goes to the heading once the row has left (accept, 409)', async () => {
@@ -43,14 +50,13 @@ describe('component: the focus after a refusal of an invitation answered elsewhe
     fireEvent.click(button)
     await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1))
     await waitFor(() => expect(document.querySelector('[data-cy=invitations-for-you]')).toBeNull())
-    await act(async () => { await new Promise(r => setTimeout(r, 50)) })
-    expect(document.activeElement?.tagName).toBe('H1')
+    await waitFor(() => expect(document.activeElement?.tagName).toBe('H1'))
   })
 })
 
 describe('hook: when onSettled waits for the list', () => {
-  const run = async (answer: () => Response | Promise<Response>, action: 'acceptInvitationAsync' | 'declineInvitationAsync') => {
-    mockApi(answer)
+  const run = async (answer: () => Response | Promise<Response>, action: 'acceptInvitationAsync' | 'declineInvitationAsync', hold = false) => {
+    mockApi(answer, hold)
     const c = client()
     const { result } = renderHook(() => useTeamInvitations(), { wrapper: ({ children }) => <QueryClientProvider client={c}>{children}</QueryClientProvider> })
     await waitFor(() => expect(result.current.invitations).toHaveLength(1))
@@ -73,9 +79,9 @@ describe('hook: when onSettled waits for the list', () => {
   })
 
   it.each(['acceptInvitationAsync', 'declineInvitationAsync'] as const)('%s: a request with no answer does not wait', async action => {
-    const { rejected, invitations } = await run(() => { throw new TypeError('Failed to fetch') }, action)
+    const { rejected, invitations } = await run(() => { throw new TypeError('Failed to fetch') }, action, true)
     expect(rejected).toMatchObject({ name: 'HookError', cause: expect.any(TypeError) })
-    expect(invitations).toHaveLength(1) // the refetch (60 ms) had not finished when the mutation settled
+    expect(invitations).toHaveLength(1) // the refetch is held: the mutation settled without waiting for it
   })
 })
 
