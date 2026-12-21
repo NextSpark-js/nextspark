@@ -26,6 +26,7 @@ import { builtInWebhookRouteClosed } from './gateways/webhook-routes'
 import { getBillingGateway } from './gateways/factory'
 import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
 import { query, queryOne } from '../db'
+import { fallbackToDefaultPlan } from './default-plan'
 import { processWebhookEventOnce, webhookOutcomeResponse } from './webhook-events'
 import { subscriptionRowForNewSubscription } from './subscription-binding'
 import type Stripe from 'stripe'
@@ -404,19 +405,18 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
 
 /**
  * Handle customer.subscription.deleted
- * Subscription was canceled
+ * Subscription was canceled: the team goes back to the default plan (none in the paid model, #739)
  */
 async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
   console.log(`[stripe-webhook] Subscription deleted ${subscription.id}`)
 
-  await query(
-    `UPDATE subscriptions
-     SET status = 'canceled',
-         "canceledAt" = NOW(),
-         "updatedAt" = NOW()
-     WHERE "externalSubscriptionId" = $1`,
+  const ended = await query<{ id: string; teamId: string }>(
+    `SELECT id, "teamId" FROM subscriptions WHERE "externalSubscriptionId" = $1`,
     [subscription.id]
   )
+  for (const row of ended.rows) {
+    await fallbackToDefaultPlan(row.teamId, { endSubscriptionId: row.id, endStatus: 'canceled' })
+  }
 }
 
 /**
