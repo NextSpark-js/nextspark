@@ -716,7 +716,8 @@ screens' APIs, not a public surface.
 
 ## Testing
 
-The feature is tested in four layers. Each one sees what the one before it replaces with a stand-in.
+The feature is tested in five layers. Each one sees what the one before it replaces with a stand-in. The first four
+run on their own. The fifth, the full battery, never does: it is run by hand.
 
 | Layer | Where | Runs | What it replaces |
 |---|---|---|---|
@@ -724,39 +725,122 @@ The feature is tested in four layers. Each one sees what the one before it repla
 | The database rules | `tests/node/oauth-connections-pg.test.ts` | Every pull request (Node, throwaway PostgreSQL) | No HTTP: it runs the triggers, the locks and the two modules that rely on them |
 | The authorization server | `tests/node/mcp-oauth-sign-in.test.ts` | Every pull request (Node, throwaway PostgreSQL) | The real Better Auth, called through the auth route with no server listening; no token reaches `/api/mcp` |
 | One connection end to end | `scripts/auth/mcp-oauth-runtime-check.mjs` | Every pull request that changes a package (the `mcp-oauth-runtime` job of the *Generated projects* workflow) | Nothing of the app: a starter project installed from the packed packages, built with the feature on and served in production mode. Its client is registered by the signed-in user instead of publishing a metadata document |
+| The full battery | `scripts/auth/mcp-oauth-full-check.mjs` and `scripts/auth/mcp-oauth-browser-check.mjs` | **Never automatically.** By hand, locally or through the manual `mcp-oauth-full.yml` workflow | Nothing of the app: the built `apps/dev` with its seeded sample users and teams, served in production mode. The browser half drives Chromium through the pages |
 
 The runtime check does what a client and its user do, over HTTP: the two discovery documents, the `401` challenge,
 sign-in, the consent with one permission unticked, the token and its claims, `tools/list`, a read, a write, the
 `403 insufficient_scope` of the unticked permission, a refresh, the connection in the settings API and the
 disconnection. In CI the database is cut over to `nextspark_app` first, so every request goes through row-level
-security and only `no-shared-rate-limit` is accepted. It is the only layer that builds the feature the way a
-project that installs the packages gets it.
+security and only `no-shared-rate-limit` is accepted. It is the only automatic layer that builds the feature the way
+a project that installs the packages gets it.
 
-**Run it when you change this code.** A change under `lib/mcp`, to the auth plugins, to the consent or team pages,
-to the routes of the feature, to migration 052 or to the Better Auth version should not wait for CI to find out:
+### The full battery
 
-- **By hand, on a branch:** `gh workflow run generated-projects.yml --ref <branch>` runs the job without a pull
-  request.
-- **Locally:**
+The full battery is two scripts. It is not automatic by decision: it needs the seeded sample data of `apps/dev`,
+it takes minutes of deliberate waiting, and it changes the database it runs on. Nothing in the repository runs it
+on a push, a pull request or a schedule, and none should.
 
-  ```bash
-  pnpm setup:local                     # a starter project from this checkout's packages, in ../projects/test-local-packages
-  cd ../projects/test-local-packages
-  # nextspark.config.ts: features: { mcpOAuth: true }
-  # .env: DATABASE_URL of a throwaway local database, NEXT_PUBLIC_APP_URL=http://localhost:3990
-  pnpm db:migrate
-  NEXTSPARK_AUTH_RUNTIME_ONLY=email,google pnpm build
-  psql "<DATABASE_URL>" -c "ALTER ROLE nextspark_app LOGIN PASSWORD '<password>'"   # the cutover, once
-  cd -
-  node scripts/auth/mcp-oauth-runtime-check.mjs --app ../projects/test-local-packages --port 3990 \
-    --rls-database-url "postgresql://nextspark_app:<password>@localhost:5432/<database>"
-  ```
+- `scripts/auth/mcp-oauth-full-check.mjs` runs 184 checks over HTTP and SQL against the built `apps/dev`: the
+  discovery documents, the `401` challenge, the team picker, consent, the token claims, every MCP call and its
+  refusals (missing scopes, invalid tokens, protocol negatives), role changes and removal from a team, refresh
+  rotation and reuse, revocation, the audit trail, the connected-apps API, permission edits, key rotation,
+  password change, suspension and sign-out. Each section is listed at the top of the script.
+- `scripts/auth/mcp-oauth-browser-check.mjs` drives Chromium (Playwright) through the pages: the happy path (authorize
+  signed out, the login page, the password, the team picker, the consent screen, Allow, the code, the token,
+  `tools/list` and a read), a wrong password and then the right one, Deny on the consent screen, one permission
+  unticked on the consent screen, and the consent screen making a small constant number of requests while it is held
+  open.
 
-  Without `--rls-database-url` the server connects as the owner and accepts `rls-not-enforced`: the flow is
-  checked, row-level security is not, and the run says so. Never point it at a database other people use: it signs
-  a user up and writes a task.
+Both take the same options: `--app <built apps/dev dir>`, `--port` (default `3995`), `--rls-database-url`,
+`--json <file>`, `--request-timeout` (default `30000`). The browser check also takes `--shots <dir>` for screenshots.
+Both start the app themselves (`next start`) and stop it at the end.
 
-What no automated layer covers is a real client. Claude and ChatGPT register with a metadata document, renew and
+The browser check starts it with `NEXTSPARK_DEMO_MODE=true`. `apps/dev` restricts registration by domain, and in
+that mode a production build shows no password form on the login page unless the
+[demo mode](../14-deployment/11-demo-instance.md) is on. The variable is read when the server starts, so the same
+build serves both scripts. Nothing in the OAuth endpoints, the consent screen or the MCP resource depends on it.
+
+What they need:
+
+- `psql` on the `PATH`, and a PostgreSQL on this machine. The HTTP script refuses (exit `2`) any database host but
+  `localhost`, `127.0.0.1` or `::1`.
+- A database owner that is a superuser. Three checks of the "consent authority" section switch triggers off; without
+  it they are skipped and the run says so.
+- The seeded sample data and a build made with the feature on (below). The sample users' password is read from
+  `config/dev.config.ts` of the app (`devKeyring`); `MCP_FULL_CHECK_PASSWORD` overrides it. Neither script prints it.
+
+What the HTTP script changes in the database: it deletes every consent, suspends and demotes a sample user, changes
+and restores a password, expires the signing key, and creates OAuth clients and tasks. A second run on the same
+database works. **Never point it at a database other people use.**
+
+A run of the HTTP script takes about 5 minutes, about 4 of them waiting. The token endpoint allows 20 requests a
+minute; the rate limiter stays on, so the script waits out each `429` instead of switching it off. It also waits
+out the 30-second reuse window of a refresh token. Without `--rls-database-url` the server connects as the owner and
+accepts `rls-not-enforced`: the checks run, row-level security is not exercised, and the run says so.
+
+**Locally**, from the root of the repository, with a throwaway PostgreSQL and an empty database:
+
+```bash
+CYPRESS_INSTALL_BINARY=0 pnpm install --frozen-lockfile
+pnpm build:cli && pnpm build:core
+pnpm exec playwright install chromium                 # once, for the browser check
+# apps/dev/.env (there is no example in apps/dev; the root .env.example lists the variables):
+#   DATABASE_URL=postgresql://<superuser>@127.0.0.1:<port>/<database>?sslmode=disable
+#   BETTER_AUTH_SECRET=<random>  CRON_SECRET=<random>
+#   BETTER_AUTH_URL=http://localhost:3995  NEXT_PUBLIC_APP_URL=http://localhost:3995  PORT=3995
+#   NEXT_PUBLIC_APP_NAME=<name>  EMAIL_FROM=<address>  EMAIL_FROM_NAME=<name>
+pnpm db:seed                                          # migrations plus the sample data
+(cd apps/dev && MCP_OAUTH_ENABLED=true NEXTSPARK_AUTH_RUNTIME_ONLY=email,google \
+  NEXT_PUBLIC_APP_URL=http://localhost:3995 BETTER_AUTH_URL=http://localhost:3995 pnpm build)
+psql "<DATABASE_URL>" -c "ALTER ROLE nextspark_app LOGIN PASSWORD '<password>'"   # the cutover, once
+node scripts/auth/mcp-oauth-full-check.mjs --app apps/dev --port 3995 \
+  --rls-database-url 'postgresql://nextspark_app:<password>@127.0.0.1:<port>/<database>?sslmode=disable'
+node scripts/auth/mcp-oauth-browser-check.mjs --app apps/dev --port 3995 \
+  --rls-database-url 'postgresql://nextspark_app:<password>@127.0.0.1:<port>/<database>?sslmode=disable'
+```
+
+Keep `?sslmode=disable` on every URL: in production mode the app asks the database for SSL, and a local PostgreSQL
+without it answers every request with `500`. The MCP resource is `NEXT_PUBLIC_APP_URL`, fixed when the app is
+built, so the build and the `--port` must agree.
+
+**By dispatch**, when you do not want to set up a database:
+
+```bash
+gh workflow run mcp-oauth-full.yml --ref <branch>
+```
+
+The workflow starts a PostgreSQL service, does the steps above, runs both scripts (the second runs even if the first
+failed) and uploads their `--json` results as the `mcp-oauth-full-results` artifact. GitHub dispatches only a
+workflow file that exists on the default branch; `--ref` picks the code it runs on.
+
+### Which one to run when
+
+- **The runtime check, for any change to this code.** It is cheap, and CI runs it anyway. To run it on a branch
+  without a pull request: `gh workflow run generated-projects.yml --ref <branch>`.
+- **The full battery, before review of a change that touches the OAuth code paths:** `lib/mcp/oauth`, the auth
+  plugins, the consent and team pages, the routes of the feature or migration 052. Run it also for a Better Auth
+  upgrade, and before a release that advertises the feature. Say in the pull request that you ran it.
+
+To run the runtime check locally:
+
+```bash
+pnpm setup:local                     # a starter project from this checkout's packages, in ../projects/test-local-packages
+cd ../projects/test-local-packages
+# nextspark.config.ts: features: { mcpOAuth: true }
+# .env: DATABASE_URL of a throwaway local database, NEXT_PUBLIC_APP_URL=http://localhost:3990
+pnpm db:migrate
+NEXTSPARK_AUTH_RUNTIME_ONLY=email,google pnpm build
+psql "<DATABASE_URL>" -c "ALTER ROLE nextspark_app LOGIN PASSWORD '<password>'"   # the cutover, once
+cd -
+node scripts/auth/mcp-oauth-runtime-check.mjs --app ../projects/test-local-packages --port 3990 \
+  --rls-database-url "postgresql://nextspark_app:<password>@localhost:5432/<database>"
+```
+
+Without `--rls-database-url` the server connects as the owner and accepts `rls-not-enforced`: the flow is checked,
+row-level security is not, and the run says so. Never point it at a database other people use: it signs a user up
+and writes a task.
+
+What no layer covers is a real client. Claude and ChatGPT register with a metadata document, renew and
 reconnect in their own ways, and show their own confirmation screens: before a release that changes the flow,
 connect one of each to a deployed instance ([MCP Server: connecting a client](../05-api/20-mcp-server.md#connecting-an-mcp-client)).
 

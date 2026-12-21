@@ -532,10 +532,15 @@ Details (Redis, fail-open, `DISABLE_RATE_LIMITING`): see the `rate-limiting` ski
 - **A Better Auth upgrade**: re-read the column list at the top of migration 052 against the new version's
   schema, and run both node suites below.
 - **Before asking for review of a change to this code**, run the end-to-end check (see *How to test*), locally or
-  dispatched by hand on the branch, and say in the pull request that you did. This applies to anything under
-  `lib/mcp`, the auth plugins, the consent and team pages, the routes of the feature, migration 052 and a Better
-  Auth upgrade. When you work on this code for someone, remind them of it: the unit suites pass with the seams
-  between Better Auth, Next and the database broken.
+  dispatched by hand on the branch, and say in the pull request that you did. This applies to any change to this
+  code. For a change to the OAuth code paths (anything under `lib/mcp/oauth`, the auth plugins, the consent and team
+  pages, the routes of the feature, migration 052) and for a Better Auth upgrade, also run the **full battery**
+  locally, or tell the developer exactly how to run it (the commands are in *How to test*) and that they can
+  dispatch it by hand with `gh workflow run mcp-oauth-full.yml --ref <branch>`. Say in the pull request what was
+  run: the end-to-end check, the full battery, or neither and why. When you work on this code for someone, remind
+  them of it: the unit suites pass with the seams between Better Auth, Next and the database broken.
+- **The full battery is manual by decision of the project owner.** Never add `push`, `pull_request`, `schedule` or
+  any other automatic trigger to `mcp-oauth-full.yml`, and never call it from another workflow.
 
 ## How to test
 
@@ -556,6 +561,10 @@ node --test packages/core/scripts/build/registry/__tests__/mcp-scopes.test.mjs
 
 # One connection end to end against a built starter project: from the repository root (see below)
 node scripts/auth/mcp-oauth-runtime-check.mjs --app <built project> --port 3990 --rls-database-url <nextspark_app URL>
+
+# The full battery against the built apps/dev, by hand only: from the repository root (see below)
+node scripts/auth/mcp-oauth-full-check.mjs --app apps/dev --port 3995 --rls-database-url <nextspark_app URL>
+node scripts/auth/mcp-oauth-browser-check.mjs --app apps/dev --port 3995 --rls-database-url <nextspark_app URL>
 ```
 
 - **Jest suites**: `tests/jest/lib/mcp/**` (engine, audit, tool generator, executor, and `oauth/`:
@@ -593,6 +602,41 @@ node scripts/auth/mcp-oauth-runtime-check.mjs --app <built project> --port 3990 
     Never against a database other people use: it signs a user up and writes a task.
   - Its own tests: `node --test scripts/auth/mcp-oauth-runtime-check.test.mjs` (a stand-in server with one
     behaviour broken at a time).
+- **The full battery: `scripts/auth/mcp-oauth-full-check.mjs` and `scripts/auth/mcp-oauth-browser-check.mjs`.**
+  The first runs 184 checks over HTTP and SQL against the built `apps/dev` and its seeded sample users and teams:
+  every protocol rule, refusal and state change (the sections are listed in the header of the script). The second
+  drives Chromium (Playwright) through the pages: the happy path, a wrong password and then the right one, Deny on
+  the consent screen, one permission unticked, and the consent screen making a small constant number of requests
+  while it is held open. **It never runs automatically**; run it by hand when the change touches the OAuth code
+  paths (see *When you change this code*), for a Better Auth upgrade, and before a release that advertises the
+  feature.
+  - **What it needs**: `psql` on the PATH; a PostgreSQL on this machine whose owner is a superuser (three checks
+    switch triggers off; without it they are skipped and the run says so); `pnpm db:seed` (migrations and sample
+    data); a build of `apps/dev` made with `MCP_OAUTH_ENABLED=true`. The HTTP script refuses any database host but
+    localhost, 127.0.0.1 or ::1. It reads the sample users' password from `apps/dev/config/dev.config.ts`
+    (`MCP_FULL_CHECK_PASSWORD` overrides it); never write that password anywhere.
+    The browser check starts the server with `NEXTSPARK_DEMO_MODE=true`: `apps/dev` restricts registration by
+    domain, and a production build then shows no password form on the login page without the demo mode. The
+    variable is read when the server starts, so one build serves both scripts.
+  - **What it changes**: it deletes every consent of the database, suspends and demotes a sample user, changes and
+    restores a password, expires the signing key, and creates OAuth clients and tasks. **Never point it at a
+    database other people use.** A second run on the same database passes.
+  - **How long**: the HTTP script takes about 5 minutes, about 4 of them waiting: the token endpoint allows 20
+    requests a minute and the script waits out each `429` (the rate limiter stays on), and it waits out the
+    30-second reuse window of a refresh token. Do not shorten that by turning the limiter off.
+  - **Locally**, from the repository root: `CYPRESS_INSTALL_BINARY=0 pnpm install --frozen-lockfile`;
+    `pnpm build:cli && pnpm build:core`; `pnpm exec playwright install chromium`; an empty local database and an
+    `apps/dev/.env` with `DATABASE_URL=postgresql://<superuser>@127.0.0.1:<port>/<database>?sslmode=disable`,
+    `BETTER_AUTH_SECRET`, `CRON_SECRET` (random), `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` both
+    `http://localhost:3995`, `PORT=3995`, `NEXT_PUBLIC_APP_NAME`, `EMAIL_FROM` and `EMAIL_FROM_NAME` (keep
+    `?sslmode=disable`: in production mode a local PostgreSQL without SSL answers every request with 500);
+    `pnpm db:seed`; in `apps/dev`, `MCP_OAUTH_ENABLED=true NEXTSPARK_AUTH_RUNTIME_ONLY=email,google NEXT_PUBLIC_APP_URL=http://localhost:3995 BETTER_AUTH_URL=http://localhost:3995 pnpm build`;
+    `ALTER ROLE nextspark_app LOGIN PASSWORD '<password>'` in that database; then the two commands above, with
+    `--rls-database-url 'postgresql://nextspark_app:<password>@127.0.0.1:<port>/<database>?sslmode=disable'`. The
+    guide has the same steps: `packages/core/docs/06-authentication/14-mcp-browser-sign-in.md`, *The full battery*.
+  - **By dispatch**: `gh workflow run mcp-oauth-full.yml --ref <branch>`. It runs both scripts (the second even if
+    the first failed) and uploads their `--json` results. GitHub dispatches only a workflow that exists on the
+    default branch; `--ref` picks the code it runs on.
 - **A real client** is in no suite: Claude and ChatGPT register with a metadata document and renew and reconnect
   in their own ways. From Claude Code: `claude mcp add --transport http <name> <app-url>/api/mcp`, then `/mcp`
   to sign in. Better Auth's own limiter answers 429 to a bulk run of authorizations from one address.

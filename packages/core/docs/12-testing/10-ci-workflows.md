@@ -79,6 +79,9 @@ What CI does not do:
   (`theme-migrations.yml`, the `migrate` job of `generated-projects.yml`), not these tests.
 - No job runs against a real Redis. The procedure in
   [Verifying the shared rate limit with Redis](./12-shared-rate-limit-verification.md) is run by a person.
+- Nothing runs the full battery of MCP browser sign-in on its own. `mcp-oauth-full.yml` has only a `workflow_dispatch`
+  trigger: a person dispatches it. See
+  [MCP Browser Sign-in: Testing](../06-authentication/14-mcp-browser-sign-in.md#the-full-battery).
 - No job connects a real MCP client (Claude, ChatGPT) to a deployment.
 
 ## Install-once project templates
