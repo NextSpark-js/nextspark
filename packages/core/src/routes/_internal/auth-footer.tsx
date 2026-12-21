@@ -17,8 +17,8 @@ const LOCALE_CODE = /^[A-Za-z0-9-]+$/
  * `hidden`, so a screen reader reads one line, also under a CSP that drops the inline `<style>`. A project with its own `(auth)` layout renders none of this.
  */
 export async function AuthFooter() {
-  const { defaultLocale } = I18N_CONFIG
-  const locales = AUTH_IN_DEFAULT_LOCALE ? I18N_CONFIG.supportedLocales.filter(locale => LOCALE_CODE.test(locale)) : []
+  const { defaultLocale, supportedLocales }: { defaultLocale: string; supportedLocales: readonly string[] } = I18N_CONFIG
+  const locales = AUTH_IN_DEFAULT_LOCALE ? supportedLocales.filter(locale => LOCALE_CODE.test(locale)) : []
   if (locales.length < 2 || !locales.includes(defaultLocale)) {
     const t = await getAuthTranslations('auth.layout')
     return (
