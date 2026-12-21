@@ -859,7 +859,11 @@ Jest maps Better Auth and its OAuth packages to mocks, so the unit suites pass w
 a change to the OAuth plugins or a Better Auth upgrade, run the end-to-end check of the feature
 (`scripts/auth/mcp-oauth-runtime-check.mjs`: a built starter project, one MCP connection over HTTP, row-level
 security applied), locally or with `gh workflow run generated-projects.yml --ref <branch>`, and remind whoever you
-are working for to do it before review. The steps are in `mcp-server`, *How to test*.
+are working for to do it before review. For a Better Auth upgrade or a change to the OAuth plugins, also run the full
+battery (`scripts/auth/mcp-oauth-full-check.mjs` and `scripts/auth/mcp-oauth-browser-check.mjs`: 184 checks over HTTP
+and SQL, then the sign-in and consent pages in Chromium) locally, or tell them to run it or to dispatch
+`gh workflow run mcp-oauth-full.yml --ref <branch>`. It is manual by decision: never add an automatic trigger to it.
+The steps are in `mcp-server`, *How to test*.
 
 ### Other behaviour to know
 
