@@ -23,6 +23,7 @@ import { formatLocaleDate } from '@nextsparkjs/core/lib/i18n/format'
 import { withBasePath } from '@nextsparkjs/core/lib/base-path'
 import { useUserWithMetaSettings } from '@nextsparkjs/core/hooks/useUserSettings'
 import { SecurityPageSkeleton } from '@nextsparkjs/core/components/settings/SettingsPageSkeleton'
+import { ConnectedApps } from '@nextsparkjs/core/components/settings/ConnectedApps'
 import { sel } from '@nextsparkjs/core/lib/selectors'
 
 interface SessionRow {
@@ -191,6 +192,9 @@ function SecurityPage() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Applications connected by MCP browser sign-in; nothing in a project built without it */}
+          <ConnectedApps />
 
           <Card data-cy={sel('settings.security.sessions.container')}>
             <CardHeader>

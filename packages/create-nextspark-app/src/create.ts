@@ -308,7 +308,7 @@ export const ESSENTIAL_DEPENDENCIES = [
   'react',
   'react-dom',
   'next-intl@4.11.0',
-  'better-auth@~1.7.13',
+  'better-auth@~1.7.27',
   // better-auth pins this exact version and @better-auth/core requires it as a
   // peer, and a proxy.ts copied before 0.1.0-beta.196 imports it directly, so the
   // project declares it.

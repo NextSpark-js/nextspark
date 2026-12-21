@@ -231,7 +231,7 @@ access: {
 }
 ```
 
-- Both are keyed on the caller's role in the active team and apply alike to a session and an API key, through the REST routes, MCP and the server actions.
+- Both are keyed on the caller's role in the active team and apply alike to a session and an API key, through the REST routes, MCP and the server actions. An MCP connection made by browser sign-in (`features.mcpOAuth`) is handled as an API key here: inside the server it is a principal of type `'api-key'`, bound to the one team the user chose, with the scopes the user consented to cut down to what the user's role allows at that moment.
 - A hidden field cannot be sent either: a create or update that carries it answers `403 FIELD_MODIFICATION_DENIED`, like a field in `denyFields`. The block editor does not show the SEO columns or sidebar fields the record came without.
 - A hidden field cannot be used to filter, sort, search or list distinct values: for that role it behaves as a field that does not exist. A server action that lists without a team applies this for every role the user holds in any team, and strips each row with the role the user has in that row's team.
 - The six SEO columns of a builder entity (`seoTitle`, `seoDescription`, `seoKeywords`, `ogImage`, `noindex`, `nofollow`) can be named in `hideFields` and `denyFields` like a declared field. The public page of an item is public data and does not follow these rules.
