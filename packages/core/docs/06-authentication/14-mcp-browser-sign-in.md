@@ -22,6 +22,7 @@
 - [Which applications may connect](#which-applications-may-connect)
 - [Security model](#security-model)
 - [Internal API](#internal-api)
+- [Testing](#testing)
 - [Known limits](#known-limits)
 - [Related documentation](#related-documentation)
 
@@ -616,6 +617,10 @@ Also in the migration:
   service-only, so for a role that row-level security applies to it changes nothing.
 - The unique index `uq_oauth_consent_connection` on `oauthConsent("userId", "clientId", "referenceId")`: one consent
   per connection.
+- The function `purge_oauth_revocations(text)`, which the trigger functions call to drop a user's old revocation
+  rows. It is `SECURITY DEFINER` and only its owner may run it: the migration takes `EXECUTE` from `PUBLIC` and from
+  every other role that holds it (`nextspark_app` gets it from migration 022). The triggers run as their owner, so
+  they reach it whatever role fired them.
 - Every OAuth table, `jwks` and `oauthRevocation` included, has RLS enabled with a service-only policy. `jwks` holds
   the signing private key and the token tables hold credentials.
 
@@ -706,6 +711,54 @@ screens' APIs, not a public surface.
 | `GET` | `data`: the user's own connections. `managed`: other members' connections to the teams whose integrations the user manages |
 | `PATCH { clientId, teamId, scopes }` | Narrows one of the user's own connections to `scopes`, the entity permissions it keeps. Answers `changed: true` or `false`. `400 NO_PERMISSION_LEFT` when nothing would be left; `404` when there is no such connection |
 | `DELETE { clientId, teamId, userId? }` | Ends the user's own connection, or with `userId` another member's in a team the caller manages. `404` when there was nothing to end or the caller may not |
+
+---
+
+## Testing
+
+The feature is tested in four layers. Each one sees what the one before it replaces with a stand-in.
+
+| Layer | Where | Runs | What it replaces |
+|---|---|---|---|
+| Units | `tests/jest/lib/mcp/**`, the route, consent and rate-limit suites | Every pull request (Jest) | Better Auth and the database are mocks |
+| The database rules | `tests/node/oauth-connections-pg.test.ts` | Every pull request (Node, throwaway PostgreSQL) | No HTTP: it runs the triggers, the locks and the two modules that rely on them |
+| The authorization server | `tests/node/mcp-oauth-sign-in.test.ts` | Every pull request (Node, throwaway PostgreSQL) | The real Better Auth, called through the auth route with no server listening; no token reaches `/api/mcp` |
+| One connection end to end | `scripts/auth/mcp-oauth-runtime-check.mjs` | Every pull request that changes a package (the `mcp-oauth-runtime` job of the *Generated projects* workflow) | Nothing of the app: a starter project installed from the packed packages, built with the feature on and served in production mode. Its client is registered by the signed-in user instead of publishing a metadata document |
+
+The runtime check does what a client and its user do, over HTTP: the two discovery documents, the `401` challenge,
+sign-in, the consent with one permission unticked, the token and its claims, `tools/list`, a read, a write, the
+`403 insufficient_scope` of the unticked permission, a refresh, the connection in the settings API and the
+disconnection. In CI the database is cut over to `nextspark_app` first, so every request goes through row-level
+security and only `no-shared-rate-limit` is accepted. It is the only layer that builds the feature the way a
+project that installs the packages gets it.
+
+**Run it when you change this code.** A change under `lib/mcp`, to the auth plugins, to the consent or team pages,
+to the routes of the feature, to migration 052 or to the Better Auth version should not wait for CI to find out:
+
+- **By hand, on a branch:** `gh workflow run generated-projects.yml --ref <branch>` runs the job without a pull
+  request.
+- **Locally:**
+
+  ```bash
+  pnpm setup:local                     # a starter project from this checkout's packages, in ../projects/test-local-packages
+  cd ../projects/test-local-packages
+  # nextspark.config.ts: features: { mcpOAuth: true }
+  # .env: DATABASE_URL of a throwaway local database, NEXT_PUBLIC_APP_URL=http://localhost:3990
+  pnpm db:migrate
+  NEXTSPARK_AUTH_RUNTIME_ONLY=email,google pnpm build
+  psql "<DATABASE_URL>" -c "ALTER ROLE nextspark_app LOGIN PASSWORD '<password>'"   # the cutover, once
+  cd -
+  node scripts/auth/mcp-oauth-runtime-check.mjs --app ../projects/test-local-packages --port 3990 \
+    --rls-database-url "postgresql://nextspark_app:<password>@localhost:5432/<database>"
+  ```
+
+  Without `--rls-database-url` the server connects as the owner and accepts `rls-not-enforced`: the flow is
+  checked, row-level security is not, and the run says so. Never point it at a database other people use: it signs
+  a user up and writes a task.
+
+What no automated layer covers is a real client. Claude and ChatGPT register with a metadata document, renew and
+reconnect in their own ways, and show their own confirmation screens: before a release that changes the flow,
+connect one of each to a deployed instance ([MCP Server: connecting a client](../05-api/20-mcp-server.md#connecting-an-mcp-client)).
 
 ---
 

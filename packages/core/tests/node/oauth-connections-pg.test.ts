@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import pg from 'pg'
-import { CORE, cutoverDatabase, HAS_POSTGRES } from './_pg-cutover'
+import { asUser, CORE, cutoverDatabase, HAS_POSTGRES } from './_pg-cutover'
 
 const READ = 'tasks:read'
 const WRITE = 'tasks:write'
@@ -620,5 +620,32 @@ test('MCP browser sign-in: the rules the database holds', { skip: !HAS_POSTGRES 
     assert.equal(await revocations('u-ana'), 1)
     assert.equal(await revocations('u-bea'), 1)
     assert.deepEqual(await purgeExpiredOAuth(), { refreshTokens: 0, accessTokens: 0, clientAssertions: 0, teamSelections: 0, revocations: 0, signingKeys: 0 })
+  })
+
+  await t.test('the purge of revocations runs as its owner only: no other role may call it, and the triggers still reach it for a statement of the app role', async () => {
+    await reset()
+    const holders = (await owner.query(
+      `SELECT COALESCE(r.rolname, 'PUBLIC') AS holder
+         FROM pg_proc p
+         CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a
+         LEFT JOIN pg_roles r ON r.oid = a.grantee
+        WHERE p.oid = 'public.purge_oauth_revocations(text)'::regprocedure AND a.privilege_type = 'EXECUTE'`
+    )).rows.map(r => r.holder)
+    assert.deepEqual(holders, ['owner'])
+    await assert.rejects(db.app.query(`SELECT public.purge_oauth_revocations('u-left')`), { code: '42501' })
+
+    // a team owner removes a member through the app connection: the triggers end the member's connection, purge included
+    await owner.query(`
+      INSERT INTO "users" (id, email, name, role, "emailVerified", "createdAt", "updatedAt") VALUES
+        ('u-lead', 'lead@example.com', 'Lead', 'member', true, now(), now()),
+        ('u-left', 'left@example.com', 'Left', 'member', true, now(), now());
+      INSERT INTO teams (id, name, slug, "ownerId") VALUES ('team-p', 'Purge', 'purge', 'u-lead');
+      INSERT INTO team_members ("teamId", "userId", role) VALUES ('team-p', 'u-lead', 'owner'), ('team-p', 'u-left', 'member') ON CONFLICT DO NOTHING;`)
+    await consent('u-left', 'team-p', ['tasks:read'])
+    await token('u-left', 'team-p', ['tasks:read'])
+    const removed = await asUser(db.app)('u-lead', `DELETE FROM team_members WHERE "teamId" = 'team-p' AND "userId" = 'u-left'`)
+    assert.equal(removed.rowCount, 1)
+    assert.deepEqual(await tokensOf('u-left', 'team-p'), [])
+    assert.ok((await revocations('u-left')) >= 1)
   })
 })

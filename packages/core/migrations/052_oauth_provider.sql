@@ -265,6 +265,29 @@ AS $$
      AND id < (SELECT MAX(id) FROM public."oauthRevocation" WHERE "userId" = target);
 $$;
 
+-- Only its owner runs it. PostgreSQL gives EXECUTE on a new function to PUBLIC, and migration 022 to nextspark_app,
+-- so any role that connects could delete those rows with the owner's rights. Its only callers are the trigger
+-- functions below, which run as their owner (SECURITY DEFINER) whatever role fired them, so EXECUTE is taken from
+-- every other role that holds it.
+DO $$
+DECLARE
+  holder RECORD;
+BEGIN
+  FOR holder IN
+    SELECT DISTINCT a.grantee, r.rolname
+      FROM pg_proc p
+      CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a
+      LEFT JOIN pg_roles r ON r.oid = a.grantee
+     WHERE p.oid = 'public.purge_oauth_revocations(text)'::regprocedure AND a.grantee <> p.proowner
+  LOOP
+    IF holder.grantee = 0 THEN
+      REVOKE ALL ON FUNCTION public.purge_oauth_revocations(TEXT) FROM PUBLIC;
+    ELSE
+      EXECUTE format('REVOKE ALL ON FUNCTION public.purge_oauth_revocations(TEXT) FROM %I', holder.rolname);
+    END IF;
+  END LOOP;
+END $$;
+
 CREATE OR REPLACE FUNCTION public.record_oauth_connection_revoked()
 RETURNS trigger
 LANGUAGE plpgsql

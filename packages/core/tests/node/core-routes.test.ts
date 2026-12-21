@@ -178,6 +178,19 @@ test('@nextsparkjs/core exports ./routes/* and the manifest files', () => {
   assert.deepEqual(exports['./routes/*'], { types: './dist/routes/*.d.ts', import: './dist/routes/*.js', default: './dist/routes/*.js' })
 })
 
+/**
+ * A project type-checks the facades it generates against dist/routes/**.d.ts. A wildcard of a tsconfig `include`
+ * skips a directory whose name starts with a dot, so `.well-known` has an entry of its own: without it the
+ * JavaScript of those routes is built and their declarations are not, and a project that turns MCP browser sign-in
+ * on fails `next build` with TS7016.
+ */
+test('the declarations build takes every route module of the manifest', () => {
+  const { config } = ts.readConfigFile(path.join(CORE, 'tsconfig.dts.routes.json'), ts.sys.readFile)
+  const included = new Set(ts.parseJsonConfigFileContent(config, ts.sys, CORE).fileNames.map(file => path.relative(ROUTES, file)))
+  const missing = [...manifest, ...variantEntries].map(entry => path.relative(ROUTES, sourceOf(entry.specifier))).filter(file => !included.has(file))
+  assert.deepEqual(missing, [])
+})
+
 const distBuilt = fs.existsSync(path.join(DIST_ROUTES, 'manifest.json'))
 
 test('the built dist emits the same facades as the source (what a project that installs core reads)', { skip: !distBuilt && 'dist/routes is not built (pnpm --filter @nextsparkjs/core build:js)' }, async () => {

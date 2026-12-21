@@ -205,7 +205,7 @@ decided by PostgreSQL, and is only seen with two real connections. The test poin
 cluster, then imports the real `src/lib/db`, `connection-store` and `purge`. `connection-store.ts` imports no
 project configuration so that this is possible.
 
-**What it covers.** One top-level test with 28 cases (`node --test` reports 29 tests: the cases and the test that holds them):
+**What it covers.** One top-level test with 29 cases (`node --test` reports 30 tests: the cases and the test that holds them):
 
 | # | Case |
 | --- | --- |
@@ -237,6 +237,7 @@ project configuration so that this is possible.
 | 26 | Deleting a team ends every connection to it and leaves the connections to other teams |
 | 27 | A user who is deleted takes their connections with them, and nothing fails on the way |
 | 28 | `purgeExpiredOAuth` removes what expired and keeps a replaced token until its own expiry; a user's newest revocation stays |
+| 29 | `purge_oauth_revocations(text)` may be run by its owner only: `PUBLIC` and `nextspark_app` hold no `EXECUTE`, a direct call by the app role is refused (`42501`), and the triggers still reach it when a team owner removes a member through the app connection |
 
 Cases 12 and 13 follow a renewal step by step because Better Auth renews in separate statements: it reads the old
 token, marks it replaced, then writes the new one with the scopes it read. The test performs each step itself and
@@ -302,13 +303,49 @@ Core's Jest configuration maps `better-auth` and the OAuth packages of the featu
 (`tests/jest/__mocks__/better-auth-oauth.js`), so the authorization server never runs under Jest. The suite that
 runs the real library is `tests/node/mcp-oauth-sign-in.test.ts`: real Better Auth and core's real auth route, in a
 child process (`tests/node/fixtures/registration-gates/driver.mts`), against a throwaway cluster, with Google's
-token endpoint and the email provider stubbed. Its three tests check that an authorization sends a signed-out
+token endpoint and the email provider stubbed. Three of its tests check that an authorization sends a signed-out
 browser to the login page with its signed query, and that a Google sign-in and a sign-in link opened later both
-continue that authorization. It needs the same binaries and skips the same way.
+continue that authorization. The other two run it in production mode: connected as the owner of the tables the
+discovery documents under the auth route answer `503`, and connected as a role row-level security applies to they
+are served. It needs the same binaries and skips the same way.
 
-The full flow against a running app (discovery, client metadata documents, PKCE, consent, token, refresh,
-revocation, a real MCP client) has no suite in the repository. It was run by hand against a deployment, and is the
-"connect a real client" step of [MCP Browser Sign-In Deployment](../14-deployment/12-mcp-browser-sign-in.md#9-verify).
+It calls the auth route with no server listening, and no token it issues reaches `/api/mcp`. The suite that does
+both is not under `tests/`: see the next section.
+
+### One connection end to end: `scripts/auth/mcp-oauth-runtime-check.mjs`
+
+The check starts a built starter project (`next start`, production mode), installed from the packed packages with
+`features: { mcpOAuth: true }`, and walks one connection over HTTP as a client and its user do:
+
+| Step | What has to hold |
+| --- | --- |
+| `discovery` | Both metadata documents answer `200` and name the resource, the issuer, their endpoints and S256 alone |
+| `challenge` | `/api/mcp` with no credential answers `401` and points at the resource metadata |
+| `sign-in` | A new user signs in by email OTP (a stand-in for Resend) and has one team to connect |
+| `client` | The signed-in user registers a public client with a loopback redirect |
+| `authorize` | Signed out, the request is sent to the login page with its signed query; with the session, to the consent screen |
+| `consent` | Accepting with one permission unticked returns to the redirect URI with `code`, `state` and `iss` |
+| `token` | The code and its PKCE verifier buy a JWT: issuer, audience `/api/mcp`, the user's team, ten minutes, and the permissions left ticked |
+| `audience` | The REST API refuses that token |
+| `tools`, `read`, `write` | `initialize` and `tools/list` answer; a list tool runs; a create tool writes a row the session reads back through the REST API |
+| `scope-refused` | The tool of the unticked permission answers `403 insufficient_scope`, naming the scope |
+| `refresh` | The refresh token buys a new access token for the same team and is replaced |
+| `connections` | The settings API lists the connection with its team and permissions |
+| `disconnect` | Ending the connection refuses its access token and its refresh token at once |
+
+It runs in the `mcp-oauth-runtime` job of the *Generated projects* workflow, on every pull request that changes a
+package. The job cuts the database over to `nextspark_app` first and passes that role as `--rls-database-url`, so
+every request of the run goes through row-level security and the database half of the production gate has nothing
+to accept. A step that fails exits `1` and names itself; no message carries a token or a code. Its own tests
+(`scripts/auth/mcp-oauth-runtime-check.test.mjs`, run with the other script tests) start it against a stand-in
+server with one behaviour broken at a time and check that the right step fails.
+
+When to run it by hand, and how, is in
+[MCP Browser Sign-in: Testing](../06-authentication/14-mcp-browser-sign-in.md#testing).
+
+What no suite in the repository covers is a real client (client metadata documents, each client's own renewal and
+reconnection). That is the "connect a real client" step of
+[MCP Browser Sign-In Deployment](../14-deployment/12-mcp-browser-sign-in.md#9-verify).
 
 For a rule held outside the database, see
 [Verifying the shared rate limit with Redis](./12-shared-rate-limit-verification.md).
