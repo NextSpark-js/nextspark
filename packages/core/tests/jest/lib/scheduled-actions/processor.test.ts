@@ -6,7 +6,7 @@
 import { describe, test, expect, beforeEach, afterEach, jest } from '@jest/globals'
 import { processPendingActions } from '@/core/lib/scheduled-actions/processor'
 import { mutateWithRLS } from '@/core/lib/db'
-import { mockClaim, claimCall } from './_claim-mock'
+import { mockClaim, claimCall, isClaimSql } from './_claim-mock'
 import { registerScheduledAction, clearActionRegistry } from '@/core/lib/scheduled-actions/registry'
 import type { ScheduledAction } from '@/core/lib/scheduled-actions/types'
 
@@ -408,6 +408,106 @@ describe('Scheduled Actions Processor', () => {
       expect(result.failed).toBe(1)
       expect(result.errors[0].error).toContain('timeout')
     }, 2000)
+
+    test('aborts the signal the handler received when the timeout fires, and fails the attempt', async () => {
+      const mockAction = createMockAction({ actionType: 'abortable:timeout', attempts: 1, maxRetries: 1 })
+      mockClaim(mockMutateWithRLS, [mockAction])
+
+      let signalSeen: AbortSignal | undefined
+      let abortedAt: number | undefined
+      let sideEffect = false
+      registerScheduledAction('abortable:timeout', async (_payload, _action, ctx) => {
+        signalSeen = ctx?.signal
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(() => { sideEffect = true; resolve() }, 400)
+          ctx?.signal.addEventListener('abort', () => { abortedAt = Date.now(); clearTimeout(timer); resolve() })
+        })
+      }, { timeout: 50 })
+
+      const result = await processPendingActions()
+
+      expect(signalSeen).toBeInstanceOf(AbortSignal)
+      expect(abortedAt).toBeDefined()
+      expect(sideEffect).toBe(false) // the handler honoured the signal: its side effect never ran
+      expect(result.failed).toBe(1)
+      expect(result.errors[0].error).toContain('exceeded timeout')
+    }, 3000)
+
+    test('a handler that returns a promise its abort listener resolves still times out: failed and retried, never completed', async () => {
+      mockClaim(mockMutateWithRLS, [createMockAction({ actionType: 'resolves:on-abort', attempts: 1, maxRetries: 3 })])
+      // NOT an async function: the returned promise settles inside abort(), with no extra microtask in between
+      registerScheduledAction('resolves:on-abort', ((_payload: unknown, _action: ScheduledAction, ctx: { signal: AbortSignal }) =>
+        new Promise<void>(resolve => ctx.signal.addEventListener('abort', () => resolve()))) as never, { timeout: 50 })
+
+      const result = await processPendingActions()
+
+      const sqls = mockMutateWithRLS.mock.calls.map(call => String(call[0]))
+      expect(result.failed).toBe(1)
+      expect(result.succeeded).toBe(0)
+      expect(result.errors[0].error).toContain('exceeded timeout')
+      expect(sqls.some(sql => sql.includes("status = 'completed'"))).toBe(false)
+      expect(sqls.some(sql => sql.includes("status = 'pending'") && !isClaimSql(sql))).toBe(true) // rescheduled for retry
+    }, 3000)
+
+    test('a handler that finishes in time is not aborted', async () => {
+      mockClaim(mockMutateWithRLS, [createMockAction({ actionType: 'fast:action' })])
+      let signalSeen: AbortSignal | undefined
+      registerScheduledAction('fast:action', async (_payload, _action, ctx) => { signalSeen = ctx?.signal }, { timeout: 1000 })
+
+      const result = await processPendingActions()
+
+      expect(result.succeeded).toBe(1)
+      expect(signalSeen?.aborted).toBe(false)
+    })
+
+    test('a two-argument handler still works', async () => {
+      mockClaim(mockMutateWithRLS, [createMockAction({ actionType: 'legacy:action' })])
+      const handler = jest.fn(async (_payload: unknown, _action: ScheduledAction) => {})
+      registerScheduledAction('legacy:action', handler)
+
+      const result = await processPendingActions()
+
+      expect(result.succeeded).toBe(1)
+      expect(handler).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('Unknown recurring intervals', () => {
+    const writes = (match: string) => mockMutateWithRLS.mock.calls.filter(call => typeof call[0] === 'string' && call[0].includes(match))
+
+    test('a row with an unsupported interval fails without running the handler or retrying', async () => {
+      const { scheduleAction: mockScheduleAction } = require('@/core/lib/scheduled-actions/scheduler')
+      // attempts 1 of maxRetries 3: an ordinary failure would be rescheduled, this one must not be
+      mockClaim(mockMutateWithRLS, [createMockAction({ actionType: 'bad:interval', recurringInterval: 'every-day', attempts: 1, maxRetries: 3 })])
+      const handler = jest.fn(async () => {})
+      registerScheduledAction('bad:interval', handler)
+
+      const result = await processPendingActions()
+
+      expect(handler).not.toHaveBeenCalled()
+      expect(result.failed).toBe(1)
+      expect(result.errors[0].error).toContain('every-day')
+
+      const failedWrites = writes("status = 'failed'")
+      expect(failedWrites).toHaveLength(1)
+      expect(String(failedWrites[0][1])).toContain('every-day') // errorMessage names the interval
+      expect(writes("status = 'pending'").filter(call => !isClaimSql(call[0]))).toHaveLength(0) // no retry
+      expect(writes("status = 'completed'")).toHaveLength(0)
+      expect(mockScheduleAction).not.toHaveBeenCalled() // no next occurrence
+    })
+
+    test.each(['every-30-minutes', 'hourly', 'daily', 'weekly'])('the supported interval %s still runs and reschedules', async (interval) => {
+      const { scheduleAction: mockScheduleAction } = require('@/core/lib/scheduled-actions/scheduler')
+      mockClaim(mockMutateWithRLS, [createMockAction({ actionType: 'ok:interval', recurringInterval: interval })])
+      const handler = jest.fn(async () => {})
+      registerScheduledAction('ok:interval', handler)
+
+      const result = await processPendingActions()
+
+      expect(handler).toHaveBeenCalledTimes(1)
+      expect(result.succeeded).toBe(1)
+      expect(mockScheduleAction).toHaveBeenCalledTimes(1)
+    })
   })
 
   describe('Error Handling', () => {

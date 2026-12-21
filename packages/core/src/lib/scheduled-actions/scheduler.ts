@@ -12,7 +12,8 @@
 
 import { mutateWithRLS, getTransactionClient } from '../db'
 import { APP_CONFIG_MERGED } from '../config/config-sync'
-import type { ScheduleOptions, ScheduleTransaction } from './types'
+import { RECURRING_INTERVALS, isRecurringInterval } from './types'
+import type { RecurringInterval, ScheduleOptions, ScheduleTransaction } from './types'
 
 /**
  * A caller's transaction on the app role fails the INSERT with a bare RLS error; say what to pass instead.
@@ -56,6 +57,15 @@ export async function scheduleAction(
   // scheduledActions.enabled: false switches the system off: nothing is scheduled, and the caller is told why
   if (APP_CONFIG_MERGED.scheduledActions?.enabled === false) {
     throw new Error(`[ScheduledActions] Cannot schedule '${actionType}': scheduledActions.enabled is false in the app config`)
+  }
+
+  // An interval the processor cannot compute would be stored and then fail (or, once, run at the wrong time): refuse it here
+  const requestedInterval: unknown = options?.recurringInterval
+  if (requestedInterval !== undefined && requestedInterval !== null && !isRecurringInterval(requestedInterval)) {
+    throw new Error(
+      `[ScheduledActions] Cannot schedule '${actionType}': unsupported recurring interval ${JSON.stringify(requestedInterval)}. ` +
+      `Supported intervals: ${RECURRING_INTERVALS.join(', ')} (cron expressions are not supported)`
+    )
   }
 
   const dedupeConfig = APP_CONFIG_MERGED.scheduledActions?.deduplication
@@ -282,7 +292,7 @@ export async function scheduleAction(
  *
  * @param actionType - Action identifier
  * @param payload - Data to pass to the action handler
- * @param interval - Recurrence pattern ('hourly', 'daily', 'weekly', or cron expression)
+ * @param interval - Recurrence interval: 'every-30-minutes', 'hourly', 'daily' or 'weekly'. Anything else (including cron expressions) throws
  * @param options - Additional options (teamId, scheduledAt for first run)
  * @returns The created action ID (or the existing one)
  *
@@ -294,7 +304,7 @@ export async function scheduleAction(
 export async function scheduleRecurringAction(
   actionType: string,
   payload: unknown,
-  interval: string,
+  interval: RecurringInterval,
   options?: Omit<ScheduleOptions, 'recurringInterval'>
 ): Promise<string> {
   return scheduleAction(actionType, payload, {

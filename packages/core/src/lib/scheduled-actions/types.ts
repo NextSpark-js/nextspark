@@ -72,12 +72,37 @@ export interface ScheduledAction {
 }
 
 /**
+ * Recurrence intervals the scheduler supports. There is no cron-expression support: any other value is rejected
+ * by `scheduleAction` / `scheduleRecurringAction`, and a stored row that carries one is failed by the processor.
+ */
+export const RECURRING_INTERVALS = ['every-30-minutes', 'hourly', 'daily', 'weekly'] as const
+export type RecurringInterval = typeof RECURRING_INTERVALS[number]
+
+export function isRecurringInterval(value: unknown): value is RecurringInterval {
+  return typeof value === 'string' && (RECURRING_INTERVALS as readonly string[]).includes(value)
+}
+
+/**
+ * Third argument of an action handler.
+ */
+export interface ScheduledActionContext {
+  /**
+   * Aborted when the action exceeds its timeout. Aborting is COOPERATIVE: the processor stops waiting, fails the
+   * attempt (which may be retried) and aborts this signal, but it cannot stop code that ignores it. A handler with
+   * side effects must pass the signal on (`fetch(url, { signal })`) or check `signal.aborted` between steps, or the
+   * timed-out attempt may still finish while its retry runs.
+   */
+  signal: AbortSignal
+}
+
+/**
  * Action handler function signature
  * @param payload - The action payload (deserialized from JSONB)
  * @param action - The full action record
+ * @param context - Optional to declare: `{ signal }`, aborted on timeout. Handlers of two arguments keep working.
  */
 export interface ScheduledActionHandler {
-  (payload: unknown, action: ScheduledAction): Promise<void>
+  (payload: unknown, action: ScheduledAction, context: ScheduledActionContext): Promise<void>
 }
 
 /**
@@ -96,7 +121,7 @@ export interface ScheduledActionDefinition {
 export interface ScheduleOptions {
   scheduledAt?: Date          // Default: now
   teamId?: string             // Optional team context
-  recurringInterval?: 'hourly' | 'daily' | 'weekly' | string // cron expression
+  recurringInterval?: RecurringInterval // 'every-30-minutes' | 'hourly' | 'daily' | 'weekly'; cron expressions are not supported
   /**
    * Maximum value for the attempts counter before marking action as failed.
    * Represents total attempts (initial execution + retries), not retry count.
