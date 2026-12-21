@@ -16,7 +16,7 @@ import { mcp } from '@better-auth/mcp'
 import { withBasePath } from '../../base-path'
 import { queryOne } from '../../db'
 import { isClientAllowed } from './allowed-clients'
-import { consentWithinRolePlugin, refuseConsentSkippingClient, refuseUnlistedClient } from './consent-plugin'
+import { consentWithinRolePlugin, productionGateOnRequestPlugin, refuseConsentSkippingClient, refuseUnlistedClient } from './consent-plugin'
 import { purgeExpiredOAuthIfDue } from './purge'
 import { mcpOAuthAcceptedScopes, mcpOAuthResourceScopes } from './scopes'
 import { APIError } from 'better-auth'
@@ -74,6 +74,9 @@ export function mcpOAuthPlugins() {
   const acceptedScopes = [...OIDC_SCOPES, ...mcpOAuthAcceptedScopes()]
   const activeScopes = [...OIDC_SCOPES, ...mcpOAuthResourceScopes()]
   return [
+    // First: the OAuth provider answers its discovery documents from `onRequest`, and the first plugin to answer
+    // wins. While the production gate refuses, this one answers them 503 (./consent-plugin).
+    productionGateOnRequestPlugin(),
     // No `set-auth-jwt` header on session responses: the key signs OAuth access tokens only.
     // The signing key is replaced every SIGNING_KEY_ROTATION_SECONDS: a key that leaked stops being of use, and
     // nothing has to be done by hand. The key it replaces stays published for Better Auth's grace period (30

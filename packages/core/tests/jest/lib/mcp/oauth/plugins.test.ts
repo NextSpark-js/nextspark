@@ -18,6 +18,7 @@ jest.mock('@/core/lib/auth/suspension', () => ({ isSuspendedRole: () => false })
 jest.mock('@/core/lib/mcp/oauth/allowed-clients', () => ({ isClientAllowed: () => true }));
 jest.mock('@/core/lib/mcp/oauth/consent-plugin', () => ({
   consentWithinRolePlugin: () => ({ id: 'consent-within-role' }),
+  productionGateOnRequestPlugin: () => ({ id: 'production-gate-on-request' }),
   refuseConsentSkippingClient: jest.fn(),
   refuseUnlistedClient: jest.fn(),
 }));
@@ -66,6 +67,12 @@ describe('what the OAuth provider is configured with (#541)', () => {
     mcp.mockClear();
     expect(mcpOAuthPlugins()).toEqual([]);
     expect(mcp).not.toHaveBeenCalled();
+  });
+
+  it('puts the production gate before the provider: the provider answers its discovery documents from onRequest, and the first plugin to answer wins', () => {
+    const ids = (mcpOAuthPlugins() as Array<{ id: string }>).map(plugin => plugin.id);
+    expect(ids.indexOf('production-gate-on-request')).toBeGreaterThanOrEqual(0);
+    expect(ids.indexOf('production-gate-on-request')).toBeLessThan(ids.indexOf('mcp'));
   });
 
   it('accepts every scope a role can hold, and publishes and issues only the active ones', () => {

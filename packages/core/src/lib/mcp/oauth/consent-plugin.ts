@@ -72,6 +72,30 @@ const TAKES_ACCESS_AWAY = ['/oauth2/revoke', '/oauth2/delete-consent']
 export const isHeldByProductionGate = (path: string | undefined): boolean =>
   !!path && AUTHORIZATION_SERVER_PATH.test(path) && !TAKES_ACCESS_AWAY.includes(path)
 
+/**
+ * The discovery documents of the authorization server under the auth route: `<issuer>/.well-known/oauth-authorization-server`
+ * and `<issuer>/.well-known/openid-configuration` (and the RFC 8414 location when a request for it reaches the auth
+ * handler). They are not endpoints over HTTP: the OAuth provider answers them from its `onRequest`, which runs
+ * before any endpoint hook, so the hook of `consentWithinRolePlugin` never sees them. Seen on a deployment that
+ * connected as the table owner: every OAuth endpoint answered 503 and this document answered 200.
+ */
+const ISSUER_DISCOVERY = /\/\.well-known\/(?:oauth-authorization-server|openid-configuration)(?:\/|$)/
+
+/**
+ * The production gate (./production-gate) for those documents. It has to come BEFORE the OAuth provider in the
+ * list of plugins: Better Auth asks each plugin's `onRequest` in order and the first one that answers wins.
+ */
+export const productionGateOnRequestPlugin = (): BetterAuthPlugin => ({
+  id: 'mcp-production-gate',
+  onRequest: async request => {
+    if (!ISSUER_DISCOVERY.test(new URL(request.url).pathname)) return
+    if (await mcpOAuthRefusedByGate()) {
+      // A public document: a browser-based client reads the refusal too
+      return { response: new Response(NOT_AVAILABLE, { status: 503, headers: { 'Access-Control-Allow-Origin': '*' } }) }
+    }
+  },
+})
+
 /** The endpoints a client uses after it was authorized: exchanging a code, renewing a token, reading the identity. */
 const AFTER_AUTHORIZATION = ['/oauth2/token', '/oauth2/userinfo']
 

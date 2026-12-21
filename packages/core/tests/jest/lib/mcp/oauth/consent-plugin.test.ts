@@ -32,7 +32,7 @@ jest.mock('@/core/lib/mcp/oauth/team-selection', () => ({
   selectedTeam: (...args: unknown[]) => mockSelectedTeam(...args),
 }));
 
-import { consentedScopes, consentWithinRolePlugin, isHeldByProductionGate, refuseConsentSkippingClient, refuseUnlistedClient } from '@/core/lib/mcp/oauth/consent-plugin';
+import { consentedScopes, consentWithinRolePlugin, isHeldByProductionGate, productionGateOnRequestPlugin, refuseConsentSkippingClient, refuseUnlistedClient } from '@/core/lib/mcp/oauth/consent-plugin';
 
 const CHALLENGE = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
 const REQUESTED = 'openid offline_access tasks:read tasks:write tasks:delete customers:read';
@@ -77,6 +77,36 @@ describe('the production gate on the authorization server', () => {
     await expect(productionGate.handler({ path: '/oauth2/authorize' })).rejects.toMatchObject({
       body: { error: 'temporarily_unavailable', error_description: 'MCP browser sign-in is not available on this server.' },
     });
+  });
+});
+
+describe('the production gate on the discovery documents under the auth route', () => {
+  // The OAuth provider answers these from its `onRequest`, before any endpoint hook runs: the hook above never sees
+  // them over HTTP. Seen on a deployment that connected as the table owner: the document was served with 200.
+  const onRequest = productionGateOnRequestPlugin().onRequest as unknown as (request: Request) => Promise<{ response: Response } | undefined>;
+  const get = (path: string) => onRequest(new Request(`https://app.example.com${path}`));
+
+  it('answers 503 for the authorization server metadata and the OpenID configuration while the gate refuses', async () => {
+    mockGateRefuses.mockResolvedValue(true);
+    for (const path of ['/api/auth/.well-known/oauth-authorization-server', '/api/auth/.well-known/openid-configuration',
+      '/.well-known/oauth-authorization-server/api/auth', '/base/api/auth/.well-known/oauth-authorization-server']) {
+      const answer = await get(path);
+      expect([path, answer?.response.status]).toEqual([path, 503]);
+      expect(await answer!.response.text()).toBe('MCP browser sign-in is not available on this server.');
+    }
+  });
+
+  it('answers nothing, so the provider serves them, while the gate does not refuse', async () => {
+    await expect(get('/api/auth/.well-known/oauth-authorization-server')).resolves.toBeUndefined();
+    await expect(get('/api/auth/.well-known/openid-configuration')).resolves.toBeUndefined();
+  });
+
+  it('leaves every other request alone without asking the gate', async () => {
+    mockGateRefuses.mockResolvedValue(true);
+    for (const path of ['/api/auth/sign-in/email', '/api/auth/get-session', '/api/auth/jwks', '/api/auth/oauth2/revoke', '/api/auth/oauth2/token']) {
+      await expect(get(path)).resolves.toBeUndefined();
+    }
+    expect(mockGateRefuses).not.toHaveBeenCalled();
   });
 });
 
