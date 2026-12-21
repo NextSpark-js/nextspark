@@ -267,6 +267,70 @@ jobs:
       - name: Check sign-in, session, sign-out and rate limit on the real Better Auth
         run: node scripts/auth/auth-runtime-check.mjs --app "$PROJECT/app" --port 3980 --allowed-domain example.com
 
+  # MCP browser sign-in (OAuth 2.1) as a project that installs the packages gets it, one connection end to end. Core's
+  # suites test its parts behind stand-ins: Jest maps Better Auth to a mock, the Node tests call the auth route without
+  # a server, and none hands a token Better Auth issued to /api/mcp. The starter is built with the feature on, its
+  # database is cut over to nextspark_app so row-level security applies to every request, and the check walks over HTTP:
+  # discovery, the 401 challenge, sign-in, consent with a permission unticked, the token, a read, a write, the refused
+  # scope, a refresh and the disconnection. Its own job because the feature is a build-time opt-in the other jobs must
+  # not carry.
+  mcp-oauth-runtime:
+    needs: pack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: dbuser
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up the repository
+        uses: ./.github/actions/setup
+        with:
+          node-version: ${{ env.NODE_OLDEST }}
+
+      - name: Create the project
+        uses: ./.github/actions/create-project
+        with:
+          theme: starter
+
+      # Both are fixed when the project is built: the routes of the feature exist only with the flag, and the MCP
+      # resource is NEXT_PUBLIC_APP_URL, which has to be the URL the check serves the project on.
+      - name: Turn MCP browser sign-in on, at the URL of the check
+        working-directory: ${{ runner.temp }}/project/app
+        run: |
+          # the generated config has a `features` entry when billing was left out, and none otherwise
+          if grep -q 'features: {' nextspark.config.ts; then
+            sed -i 's#features: {#features: { mcpOAuth: true,#' nextspark.config.ts
+          else
+            sed -i 's#defineConfig({#defineConfig({\n  features: { mcpOAuth: true },#' nextspark.config.ts
+          fi
+          grep -q 'mcpOAuth: true' nextspark.config.ts
+          sed -i 's#^NEXT_PUBLIC_APP_URL=.*#NEXT_PUBLIC_APP_URL=http://localhost:3990#' .env
+          grep -q '^NEXT_PUBLIC_APP_URL=http://localhost:3990$' .env
+
+      - name: Migrate, build and serve the project
+        uses: ./.github/actions/build-project
+
+      # The cutover of docs/10-backend/03-rls-policies.md: migration 022 creates the role without a login
+      - name: Give nextspark_app a login
+        run: PGPASSWORD=postgres psql -h localhost -U dbuser -d app -v ON_ERROR_STOP=1 -c "ALTER ROLE nextspark_app LOGIN PASSWORD 'app-role'"
+
+      - name: Check one MCP connection end to end, with row-level security applied
+        run: node scripts/auth/mcp-oauth-runtime-check.mjs --app "$PROJECT/app" --port 3990 --rls-database-url 'postgresql://nextspark_app:app-role@localhost:5432/app?sslmode=disable'
+
   # The package managers a generated project supports. The project's pnpm comes from Corepack, and the step after the
   # create fails if the pnpm that ran in the project is not the matrix one.
   pnpm:

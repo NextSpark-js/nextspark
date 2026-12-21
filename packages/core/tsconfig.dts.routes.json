@@ -7,6 +7,7 @@
   "compilerOptions": {
     "noCheck": true
   },
-  "include": ["src/routes/**/*.ts", "src/routes/**/*.tsx", "src/nextspark-registries.d.ts"],
+  // A wildcard skips a directory whose name starts with a dot: .well-known is named
+  "include": ["src/routes/**/*.ts", "src/routes/**/*.tsx", "src/routes/.well-known/**/*.ts", "src/nextspark-registries.d.ts"],
   "exclude": ["node_modules", "dist", "**/*.test.ts", "**/*.test.tsx", "src/routes/**/presets.ts"]
 }

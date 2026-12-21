@@ -147,8 +147,11 @@ Three things to know for project code, clients and operations:
 - `scripts/test/throwaway-postgres.cjs`: `HAS_POSTGRES` now requires the `postgres` binary as well as `initdb`
   and `pg_ctl`. A machine with the client tools only (Homebrew's `libpq`) used to try to start a cluster and fail;
   its PostgreSQL suites are now skipped. A project's `db` Jest project uses the same helper.
-- New: `tests/node/oauth-connections-pg.test.ts`, 28 cases on the rules migration 052 keeps in the database. See
+- New: `tests/node/oauth-connections-pg.test.ts`, 29 cases on the rules migration 052 keeps in the database. See
   [Integration Testing](../12-testing/07-integration-testing.md#postgresql-integration-tests-in-core-testsnode).
+- New: `scripts/auth/mcp-oauth-runtime-check.mjs`, one connection end to end over HTTP against a built starter
+  project, run by the `mcp-oauth-runtime` job of the *Generated projects* workflow. See
+  [MCP Browser Sign-in: Testing](../06-authentication/14-mcp-browser-sign-in.md#testing).
 - New: `scripts/build/registry/__tests__/mcp-scopes.test.mjs` (the generator of `mcp-scopes.ts`) and
   `tests/node/mcp-oauth-auth-graph.test.ts` (sign-in adds no path from `lib/auth` to the entity registry, the scope
   registry or the `mcp.ts` files).
