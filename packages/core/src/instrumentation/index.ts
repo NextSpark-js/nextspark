@@ -99,6 +99,11 @@ export async function register(): Promise<void> {
     let seeding = false
     try {
       const { APP_CONFIG_MERGED } = await import('../lib/config/config-sync')
+      // scheduledActions.enabled: false: no handlers, no recurring seed, and requireRecurringSeed has nothing to wait for
+      if (APP_CONFIG_MERGED.scheduledActions?.enabled === false) {
+        console.log('[Instrumentation] Scheduled actions are disabled (scheduledActions.enabled is false), skipping')
+        return
+      }
       requireSeed = Boolean(APP_CONFIG_MERGED.scheduledActions?.requireRecurringSeed) && process.env.NEXT_PHASE !== 'phase-production-build'
       const {
         initializeScheduledActions,

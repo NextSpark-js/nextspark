@@ -17,6 +17,7 @@ import {
   cleanupOldActions
 } from '@nextsparkjs/core/lib/scheduled-actions'
 import type { ProcessResult } from '@nextsparkjs/core/lib/scheduled-actions'
+import { APP_CONFIG_MERGED } from '@nextsparkjs/core/lib/config'
 import { secretsMatch } from '@nextsparkjs/core/lib/security/secret-compare'
 
 /**
@@ -62,6 +63,23 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       )
     }
 
+    // scheduledActions.enabled: false: nothing is processed or cleaned up, and the cron service still gets a 200
+    if (APP_CONFIG_MERGED.scheduledActions?.enabled === false) {
+      console.log('[Cron] Scheduled actions are disabled (scheduledActions.enabled is false), nothing processed')
+      return NextResponse.json(
+        {
+          success: true,
+          data: {
+            processing: { processed: 0, succeeded: 0, failed: 0, errors: [] } satisfies ProcessResult,
+            cleanup: { deletedCount: 0 },
+            executionTime: Date.now() - startTime
+          },
+          info: { timestamp: new Date().toISOString() }
+        },
+        { status: 200 }
+      )
+    }
+
     console.log('[Cron] Starting scheduled actions processing')
 
     // Process pending actions (batch size from scheduledActions.batchSize, 10 by default)
@@ -69,7 +87,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     // Optionally run cleanup (every 24th run if called every hour)
     // For now, run cleanup every time (can be optimized later)
-    const cleanupCount = await cleanupOldActions(7)
+    // Retention comes from scheduledActions.retentionDays (7 by default), which cleanupOldActions reads
+    const cleanupCount = await cleanupOldActions()
 
     const executionTime = Date.now() - startTime
 

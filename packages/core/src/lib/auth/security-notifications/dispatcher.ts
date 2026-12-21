@@ -28,7 +28,7 @@
  */
 
 import type { NextRequest, NextResponse } from 'next/server'
-import { AUTH_CONFIG, I18N_CONFIG, APP_NAME } from '../../config'
+import { AUTH_CONFIG, I18N_CONFIG, APP_NAME, APP_CONFIG_MERGED } from '../../config'
 import { queryWithRLS, mutateWithRLS } from '../../db'
 import { scheduleAction, isActionRegistered } from '../../scheduled-actions'
 import { registerSecurityNotificationAction } from '../../scheduled-actions/handlers/security-notification'
@@ -96,6 +96,9 @@ async function queueNotification(
   payload: Omit<SecurityNotificationActionPayload, 'entityId' | 'entityType'>,
 ): Promise<void> {
   if (!payload.to) return // no recipient → nothing to send
+  // scheduledActions.enabled: false (#742) is a setting, not a failure: nothing can be queued, so the email is skipped
+  // quietly here (the login is still recorded). scheduleAction itself keeps throwing for a project's own callers.
+  if (APP_CONFIG_MERGED.scheduledActions?.enabled === false) return
   ensureHandlerRegistered()
   await scheduleAction(ACTION_TYPE, {
     ...payload,

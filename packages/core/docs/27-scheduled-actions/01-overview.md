@@ -335,7 +335,7 @@ Navigate to **DevTools > Acciones Programadas** (`/devtools/scheduled-actions`) 
 
 - [Configuration](./02-configuration.md) - Full configuration options
 - [Action Handlers](./03-action-handlers.md) - Creating custom handlers
-- [Webhooks](./04-webhooks.md) - Multi-endpoint webhook system
+- [Webhook recipe](./04-webhooks.md) - Project code that delivers events to webhooks (not part of core)
 - [API Reference](./05-api-reference.md) - Endpoint documentation
 - [Deduplication](./06-deduplication.md) - Time-window deduplication
 

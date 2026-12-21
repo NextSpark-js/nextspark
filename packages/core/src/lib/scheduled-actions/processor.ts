@@ -40,6 +40,12 @@ const DEFAULT_CONCURRENCY_LIMIT = 1 // Sequential by default for backward compat
 export async function processPendingActions(
   batchSize?: number
 ): Promise<ProcessResult> {
+  // scheduledActions.enabled: false: nothing is processed and the database is not touched
+  if (APP_CONFIG_MERGED.scheduledActions?.enabled === false) {
+    console.log('[ScheduledActions] Disabled (scheduledActions.enabled is false), nothing processed')
+    return { processed: 0, succeeded: 0, failed: 0, errors: [] }
+  }
+
   const effectiveBatchSize = batchSize ?? APP_CONFIG_MERGED.scheduledActions?.batchSize ?? DEFAULT_BATCH_SIZE
   const concurrencyLimit = APP_CONFIG_MERGED.scheduledActions?.concurrencyLimit ?? DEFAULT_CONCURRENCY_LIMIT
 

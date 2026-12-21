@@ -19,6 +19,7 @@ import { queryWithRLS } from '@nextsparkjs/core/lib/db'
 import type { ScheduledAction } from '@nextsparkjs/core/lib/scheduled-actions/types'
 import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit'
 import { corsPreflight } from '@nextsparkjs/core/lib/api/cors-response'
+import { APP_CONFIG_MERGED } from '@nextsparkjs/core/lib/config'
 import { executeAction } from '@nextsparkjs/core/lib/scheduled-actions/processor'
 
 export const POST = withRateLimitTier(async (request: NextRequest) => {
@@ -33,6 +34,11 @@ export const POST = withRateLimitTier(async (request: NextRequest) => {
   // Check DevTools access permission
   if (!canAccessDevtoolsApi(authResult)) {
     return createDevtoolsAccessDeniedResponse()
+  }
+
+  // scheduledActions.enabled: false: nothing runs, not even by hand, and pending rows stay pending
+  if (APP_CONFIG_MERGED.scheduledActions?.enabled === false) {
+    return createApiError('Scheduled actions are disabled (scheduledActions.enabled is false in the app config)', 409, undefined, 'SCHEDULED_ACTIONS_DISABLED')
   }
 
   try {

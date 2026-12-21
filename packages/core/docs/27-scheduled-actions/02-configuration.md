@@ -68,8 +68,8 @@ export const APP_CONFIG_OVERRIDES = {
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `enabled` | `boolean` | `true` | Enable/disable scheduled actions system |
-| `retentionDays` | `number` | `7` | Days to keep completed/failed actions before cleanup |
+| `enabled` | `boolean` | `true` | `false` switches the system off: `scheduleAction` and `scheduleRecurringAction` throw, `processPendingActions` returns `processed: 0` without a database call, the server registers no handlers and seeds no recurring actions, and `/api/v1/cron/process` answers 200 with `processed: 0` |
+| `retentionDays` | `number` | `7` | Days to keep completed/failed actions; the cron route's cleanup deletes older ones |
 | `batchSize` | `number` | `10` | Maximum actions processed per cron invocation |
 | `defaultTimeout` | `number` | `30000` | Timeout per action in milliseconds |
 | `concurrencyLimit` | `number` | `1` | Max parallel action executions (1 = sequential) |
