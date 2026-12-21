@@ -387,7 +387,7 @@ function scheduleAction(
 function scheduleRecurringAction(
   actionType: string,
   payload: unknown,
-  interval: string,
+  interval: 'every-30-minutes' | 'hourly' | 'daily' | 'weekly', // anything else throws; cron expressions are not supported
   options?: Omit<ScheduleOptions, 'recurringInterval'>
 ): Promise<string>
 

@@ -182,6 +182,18 @@ test('runWizard reports every preserved proxy file accurately', async () => {
   }
 })
 
+test('the generated CLAUDE.md imports AGENTS.md with an @-import, not a markdown link', () => {
+  const project = mkdtempSync(join(tmpdir(), 'nextspark-claude-import-'))
+  try {
+    writeAiOnboarding(project)
+    const claude = readFileSync(join(project, 'CLAUDE.md'), 'utf8')
+    assert.ok(claude.split('\n').some((line) => line === '@AGENTS.md'), 'a line that is exactly @AGENTS.md')
+    assert.doesNotMatch(claude, /\[AGENTS\.md\]\(/)
+  } finally {
+    rmSync(project, { recursive: true, force: true })
+  }
+})
+
 test('onboarding remains small, does not overwrite user rules, and does not install an AI pack', () => {
   const project = mkdtempSync(join(tmpdir(), 'nextspark-onboarding-'))
   try {

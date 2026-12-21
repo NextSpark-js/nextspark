@@ -155,7 +155,7 @@ See [11-alias-system.md](./11-alias-system.md) for complete alias resolution det
 ```json
 {
   "name": "@nextspark/core",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

@@ -18,6 +18,17 @@ jest.mock('@/core/lib/db', () => ({
   queryOneWithRLS: mockQueryOneWithRLS
 }))
 
+// The jobs end a subscription through fallbackToDefaultPlan (#739), which ends it and puts the team on the default
+// plan in one transaction (covered against a real database in default-plan-fallback.test.ts). Here the stand-in
+// runs the ending UPDATE through the same mock, so the sequence of queries these tests describe is unchanged.
+const mockFallbackToDefaultPlan = jest.fn(
+  async (_teamId: string, options: { endSubscriptionId: string; endStatus: string }) =>
+    mockQueryWithRLS(`UPDATE subscriptions SET status = '${options.endStatus}', "updatedAt" = NOW() WHERE id = $1`, [options.endSubscriptionId])
+)
+jest.mock('@/core/lib/billing/default-plan', () => ({
+  fallbackToDefaultPlan: (teamId: string, options: { endSubscriptionId: string; endStatus: string }) => mockFallbackToDefaultPlan(teamId, options),
+}))
+
 // Import after mocks are set up
 import { expireTrials, handlePastDueGracePeriod, resetMonthlyUsage } from '@/core/lib/billing/jobs'
 
@@ -76,6 +87,15 @@ describe('Billing Lifecycle Jobs', () => {
           expect.stringContaining('trial_expired')
         ])
       )
+    })
+
+    test('an expired trial ends through the default plan fallback of its team (#739)', async () => {
+      mockQueryWithRLS.mockResolvedValue([])
+      mockQueryWithRLS.mockResolvedValueOnce([{ id: 'sub-1', teamId: 'team-1' }])
+
+      await expireTrials()
+
+      expect(mockFallbackToDefaultPlan).toHaveBeenCalledWith('team-1', { endSubscriptionId: 'sub-1', endStatus: 'expired' })
     })
 
     test('should handle no expired trials', async () => {

@@ -77,6 +77,20 @@ export async function register(): Promise<void> {
     // Production only, not awaited: one warning when DATABASE_URL's role skips RLS, or applies RLS with no DATABASE_SERVICE_URL (#492), never a delay or an error at start
     void import('../lib/rls-runtime').then(({ logRlsBypassAtStartup }) => logRlsBypassAtStartup()).catch(() => {})
 
+    // Plugin onLoad hooks run here, once per server: the root layout of a cacheComponents project (layout.ppr.tsx)
+    // never calls initializeAll() (#743). Idempotent and shared with layout.tsx, which still calls it. Not during
+    // next build: onLoad is server runtime setup. A failure of the initialization itself (one plugin's onLoad error
+    // is caught inside the service) stops the server: nothing else would initialize the plugins.
+    if (process.env.NEXT_PHASE !== 'phase-production-build') {
+      try {
+        const { PluginService } = await import('../lib/services/plugin.service')
+        await PluginService.initializeAll()
+      } catch (error) {
+        console.error(`[Instrumentation] Failed to initialize plugins (#743): ${error instanceof Error ? error.message : error}. The server will not start.`)
+        throw error
+      }
+    }
+
     console.log('[Instrumentation] Initializing scheduled actions system...')
 
     // A project whose work depends on the recurring actions sets scheduledActions.requireRecurringSeed: the server
@@ -85,6 +99,11 @@ export async function register(): Promise<void> {
     let seeding = false
     try {
       const { APP_CONFIG_MERGED } = await import('../lib/config/config-sync')
+      // scheduledActions.enabled: false: no handlers, no recurring seed, and requireRecurringSeed has nothing to wait for
+      if (APP_CONFIG_MERGED.scheduledActions?.enabled === false) {
+        console.log('[Instrumentation] Scheduled actions are disabled (scheduledActions.enabled is false), skipping')
+        return
+      }
       requireSeed = Boolean(APP_CONFIG_MERGED.scheduledActions?.requireRecurringSeed) && process.env.NEXT_PHASE !== 'phase-production-build'
       const {
         initializeScheduledActions,

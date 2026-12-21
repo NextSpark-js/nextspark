@@ -10,6 +10,7 @@
  */
 
 import { queryWithRLS, queryOneWithRLS } from '../db'
+import { fallbackToDefaultPlan } from './default-plan'
 
 export interface JobResult {
   processed: number
@@ -36,12 +37,8 @@ export async function expireTrials(): Promise<JobResult> {
 
   for (const trial of expiredTrials) {
     try {
-      await queryWithRLS(
-        `UPDATE subscriptions
-         SET status = 'expired', "updatedAt" = NOW()
-         WHERE id = $1`,
-        [trial.id]
-      )
+      // Expired, and the team goes back to the default plan (none in the paid model, #739)
+      await fallbackToDefaultPlan(trial.teamId, { endSubscriptionId: trial.id, endStatus: 'expired' })
 
       // Log event
       await logLifecycleEvent(trial.id, 'trial_expired')
@@ -62,8 +59,8 @@ export async function handlePastDueGracePeriod(): Promise<JobResult> {
   const result: JobResult = { processed: 0, errors: [] }
   // Grace period: 3 days (hardcoded in query for security)
 
-  const expiredPastDue = await queryWithRLS<{ id: string }>(
-    `SELECT id FROM subscriptions
+  const expiredPastDue = await queryWithRLS<{ id: string; teamId: string }>(
+    `SELECT id, "teamId" FROM subscriptions
      WHERE status = 'past_due'
        AND "updatedAt" < NOW() - INTERVAL '3 days'
      FOR UPDATE SKIP LOCKED`
@@ -73,12 +70,8 @@ export async function handlePastDueGracePeriod(): Promise<JobResult> {
 
   for (const sub of expiredPastDue) {
     try {
-      await queryWithRLS(
-        `UPDATE subscriptions
-         SET status = 'expired', "updatedAt" = NOW()
-         WHERE id = $1`,
-        [sub.id]
-      )
+      // Expired, and the team goes back to the default plan (none in the paid model, #739)
+      await fallbackToDefaultPlan(sub.teamId, { endSubscriptionId: sub.id, endStatus: 'expired' })
 
       await logLifecycleEvent(sub.id, 'past_due_expired')
       result.processed++

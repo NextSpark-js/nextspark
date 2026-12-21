@@ -104,7 +104,7 @@ describe('team join writes', () => {
     const response = await accept(json('http://localhost:3000/api/v1/team-invitations/tok/accept'), { params: Promise.resolve({ token: 'tok' }) })
 
     expect(response.status).toBe(404)
-    expect(mockTx.queryOne.mock.calls[0][0]).toMatch(/"deletedAt" IS NULL FOR SHARE/)
+    expect(mockTx.queryOne.mock.calls[0][0]).toMatch(/"deletedAt" IS NULL FOR UPDATE/)
     expect(mockTx.mutate).not.toHaveBeenCalled()
     expect(mockTx.query).not.toHaveBeenCalled()
     expect(mockTx.rollback).toHaveBeenCalledTimes(1)

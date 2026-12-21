@@ -148,7 +148,7 @@ export async function registerRecurringActions(): Promise<void> {
 | Type | Trigger | Created By | Example |
 |------|---------|------------|---------|
 | **One-time** | Entity event | Entity hooks | `content:publish` when content.status='scheduled' |
-| **Recurring** | Cron interval | `registerRecurringActions()` | `social:refresh-tokens` every 30 min |
+| **Recurring** | Fixed interval (`every-30-minutes`, `hourly`, `daily`, `weekly`) | `registerRecurringActions()` | `social:refresh-tokens` every 30 min |
 
 > **✅ ALWAYS use `instrumentation.ts`** for scheduled actions initialization.
 > This is the correct place because:
@@ -370,12 +370,12 @@ export async function registerRecurringActions(): Promise<void> {
 
   if (existing.length > 0) return
 
-  // Available intervals: 'every-minute', 'every-5-minutes', 'every-15-minutes',
-  //                      'every-30-minutes', 'every-hour', 'every-6-hours', 'every-day'
+  // Supported intervals (nothing else, no cron expressions; any other value throws):
+  //   'every-30-minutes' | 'hourly' | 'daily' | 'weekly'
   await scheduleRecurringAction(
     'report:generate',
     { reportType: 'daily-summary' },
-    'every-day'
+    'daily'
   )
 }
 ```
@@ -468,11 +468,11 @@ await scheduleRecurringAction(
   }
 )
 
-// Example 2: Rolling - Check external API every 15 minutes
+// Example 2: Rolling - Check external API every 30 minutes
 await scheduleRecurringAction(
   'external:sync',
   { endpoint: 'https://api.example.com' },
-  'every-15-minutes',
+  'every-30-minutes',
   {
     recurrenceType: 'rolling'
   }
@@ -683,7 +683,7 @@ export async function register() {
 
 ## Documentation
 
-Full documentation: `core/docs/20-scheduled-actions/`
+Full documentation: `core/docs/27-scheduled-actions/`
 - `01-overview.md` - System overview
 - `02-scheduling.md` - Scheduling patterns
 - `03-handlers.md` - Handler development

@@ -390,6 +390,16 @@ describe('Scheduled Actions Scheduler', () => {
       }
     })
 
+    test.each(['every-day', 'every-6-hours', 'every-15-minutes', '0 * * * *', '', 'Daily'])('rejects the unsupported interval %p without touching the database', async (interval) => {
+      await expect(scheduleRecurringAction('test:action', {}, interval as never)).rejects.toThrow(/interval/i)
+      expect(mockGetTransactionClient).not.toHaveBeenCalled()
+      expect(mockMutateWithRLS).not.toHaveBeenCalled()
+    })
+
+    test('the error names the offending interval and the supported ones', async () => {
+      await expect(scheduleRecurringAction('test:action', {}, 'every-day' as never)).rejects.toThrow(/every-day.*every-30-minutes.*hourly.*daily.*weekly/s)
+    })
+
     test('should accept recurrenceType option', async () => {
       await scheduleRecurringAction('token:refresh', {}, 'every-30-minutes', {
         recurrenceType: 'rolling'

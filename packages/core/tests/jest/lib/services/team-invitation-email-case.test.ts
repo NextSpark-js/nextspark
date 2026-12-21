@@ -5,11 +5,14 @@
 const mockQueryWithRLS = jest.fn()
 const mockQueryOneWithRLS = jest.fn()
 const mockMutateWithRLS = jest.fn()
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const mockTx = require('./_invite-tx').makeInviteTx((...args: unknown[]) => mockMutateWithRLS(...args))
 
 jest.mock('@/core/lib/db', () => ({
   queryWithRLS: (...args: unknown[]) => mockQueryWithRLS(...args),
   queryOneWithRLS: (...args: unknown[]) => mockQueryOneWithRLS(...args),
   mutateWithRLS: (...args: unknown[]) => mockMutateWithRLS(...args),
+  getServiceTransactionClient: async () => mockTx,
 }))
 jest.mock('@/core/lib/api/rate-limit', () => ({ checkRateLimit: () => ({ allowed: true, resetTime: 0 }) }))
 jest.mock('@/core/lib/services/membership.service', () => ({

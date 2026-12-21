@@ -24,6 +24,7 @@ jest.mock('@/core/lib/config', () => ({
   },
   I18N_CONFIG: { defaultLocale: 'en' },
   APP_NAME: 'TestApp',
+  APP_CONFIG_MERGED: { scheduledActions: { enabled: true } },
 }))
 
 jest.mock('@/core/lib/db', () => ({
@@ -48,7 +49,9 @@ import { dispatchSecurityNotificationsForRequest } from '@/core/lib/auth/securit
 import { queryWithRLS, mutateWithRLS } from '@/core/lib/db'
 import { scheduleAction } from '@/core/lib/scheduled-actions'
 import { auth } from '@/core/lib/auth'
-import { AUTH_CONFIG } from '@/core/lib/config'
+import { AUTH_CONFIG, APP_CONFIG_MERGED } from '@/core/lib/config'
+import { isActionRegistered } from '@/core/lib/scheduled-actions'
+import { registerSecurityNotificationAction } from '@/core/lib/scheduled-actions/handlers/security-notification'
 
 const mockQuery = queryWithRLS as jest.MockedFunction<typeof queryWithRLS>
 const mockMutate = mutateWithRLS as jest.MockedFunction<typeof mutateWithRLS>
@@ -306,6 +309,40 @@ describe('dispatchSecurityNotificationsForRequest', () => {
           makeRes(200, { user: { id: 'u1', email: 'u1@example.com' } }),
         ),
       ).resolves.toBeUndefined()
+    })
+  })
+  // #742: with scheduledActions.enabled false nothing can be queued; that is a setting, so the email is skipped
+  // quietly while the login is still recorded (no stack in the log on every sign-in)
+  describe('with scheduledActions.enabled false (#742)', () => {
+    const config = APP_CONFIG_MERGED as unknown as { scheduledActions: { enabled: boolean } }
+    let consoleError: ReturnType<typeof jest.spyOn>
+    beforeEach(() => {
+      config.scheduledActions.enabled = false
+      ;(isActionRegistered as jest.Mock).mockReturnValue(false)
+      consoleError = jest.spyOn(console, 'error').mockImplementation(() => {})
+    })
+    afterEach(() => {
+      config.scheduledActions.enabled = true
+      ;(isActionRegistered as jest.Mock).mockReturnValue(true)
+      consoleError.mockRestore()
+    })
+
+    test('a sign-in from a new device is recorded, and no email is queued or logged as a failure', async () => {
+      mockQuery.mockResolvedValue([])
+      await dispatchSecurityNotificationsForRequest(
+        makeReq(SIGN_IN, { headers: { 'user-agent': 'x' } }),
+        makeRes(200, { user: { id: 'u1', email: 'u1@example.com' } }),
+      )
+      expect(mockMutate).toHaveBeenCalledTimes(1) // the login_events row
+      expect(registerSecurityNotificationAction).not.toHaveBeenCalled()
+      expect(mockSchedule).not.toHaveBeenCalled()
+      expect(consoleError).not.toHaveBeenCalled()
+    })
+
+    test('a password change queues nothing and logs no failure', async () => {
+      await dispatchSecurityNotificationsForRequest(makeReq(CHANGE_PW), makeRes(200, { user: { id: 'u2', email: 'u2@example.com' } }))
+      expect(mockSchedule).not.toHaveBeenCalled()
+      expect(consoleError).not.toHaveBeenCalled()
     })
   })
 })

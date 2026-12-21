@@ -210,7 +210,7 @@ DELETE /api/v1/teams/:teamId
 
 - `403 Forbidden` - Not team owner
 - `404 Not Found` - Unknown or already deleted team
-- `409 Conflict` - A `team.before_delete` hook refused the deletion (`TEAM_DELETE_VETOED`, the message says why)
+- `409 Conflict` - The team has a paid subscription that is `active`, `trialing` or `past_due` (`TEAM_HAS_PAID_SUBSCRIPTION`: cancel it first), or a `team.before_delete` hook refused the deletion (`TEAM_DELETE_VETOED`, the message says why)
 
 ---
 

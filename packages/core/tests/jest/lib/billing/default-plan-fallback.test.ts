@@ -1,0 +1,282 @@
+/**
+ * #739: a team that loses its paid plan falls back to `billingConfig.defaultPlan`, against a real PostgreSQL with
+ * core's migrations. `customer.subscription.deleted` (signed event through the webhook handler) and the two expiry
+ * jobs (trial end, past_due grace period) leave the team on the default plan with a real subscription row, and
+ * `fallbackToDefaultPlan` is idempotent and respects the unique index of live subscriptions. In the `paid` model
+ * (`defaultPlan: null`) a team without payment has no plan and nothing is created.
+ *
+ * Only the signature check is mocked. The test starts a throwaway cluster with initdb and pg_ctl.
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { Client } from 'pg'
+import type { Subscription } from '@nextsparkjs/core/lib/billing/types'
+import { HAS_POSTGRES, startCluster, type ThrowawayCluster } from '../../../support/throwaway-postgres'
+
+jest.mock('@nextsparkjs/core/lib/billing/gateways/factory', () => ({
+  getBillingGateway: async () => ({ verifyWebhookSignature: (payload: string) => JSON.parse(payload) }),
+}))
+
+const CORE = path.resolve(__dirname, '../../../..')
+const describeWithPostgres = HAS_POSTGRES ? describe : describe.skip
+
+function stripeRequest(event: object) {
+  const map = new Map([['stripe-signature', 'sig']])
+  return {
+    text: async () => JSON.stringify(event),
+    headers: { get: (name: string) => map.get(name) ?? null, forEach: (fn: (v: string, k: string) => void) => map.forEach(fn) },
+  } as never
+}
+
+describeWithPostgres('billing: fall back to the default plan (#739)', () => {
+  let cluster: ThrowawayCluster
+  let db: Client
+  let handleStripeWebhook: typeof import('@nextsparkjs/core/lib/billing/stripe-webhook').handleStripeWebhook
+  let jobs: typeof import('@nextsparkjs/core/lib/billing/jobs')
+  let PlanService: typeof import('@nextsparkjs/core/lib/services/plan.service').PlanService
+  let TeamService: typeof import('@nextsparkjs/core/lib/services/team.service').TeamService
+  let registry: { defaultPlan: string | null }
+  let closePool: () => Promise<void>
+  let n = 0
+
+  beforeAll(async () => {
+    cluster = await startCluster('default-plan-fallback-pg')
+    const url = `postgresql://owner@127.0.0.1:${cluster.port}/postgres?sslmode=disable`
+    db = new Client({ connectionString: url })
+    db.on('error', () => {})
+    await db.connect()
+    for (const file of fs.readdirSync(path.join(CORE, 'migrations')).filter(f => f.endsWith('.sql') && f !== '090_sample_data.sql').sort()) {
+      await db.query(fs.readFileSync(path.join(CORE, 'migrations', file), 'utf8'))
+    }
+    await db.query(`
+      INSERT INTO users (id, email, name, role, "emailVerified") VALUES ('u1', 'u1@example.test', 'U1', 'member', true);
+      INSERT INTO plans (id, slug, name, type) VALUES ('plan-free', 'free', 'Free', 'free'), ('plan-pro', 'pro', 'Pro', 'paid'), ('plan-basic', 'basic', 'Basic', 'free');
+    `)
+    process.env.DATABASE_URL = url
+    delete process.env.DATABASE_SERVICE_URL
+    handleStripeWebhook = require('@nextsparkjs/core/lib/billing/stripe-webhook').handleStripeWebhook
+    jobs = require('@nextsparkjs/core/lib/billing/jobs')
+    PlanService = require('@nextsparkjs/core/lib/services/plan.service').PlanService
+    TeamService = require('@nextsparkjs/core/lib/services/team.service').TeamService
+    registry = require('@nextsparkjs/registries/billing-registry').BILLING_REGISTRY
+    closePool = () => require('@nextsparkjs/core/lib/db').pool.end()
+    jest.spyOn(console, 'log').mockImplementation(() => {})
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+  }, 120000)
+
+  afterAll(async () => {
+    await closePool?.()
+    await db?.end()
+    cluster?.stop()
+  })
+
+  beforeEach(() => { registry.defaultPlan = 'free' })
+
+  /** A team with one subscription to `plan-pro` in `status`; returns the ids. */
+  async function teamOnPro(status: string, extra: { trialEndsAt?: string; updatedAt?: string; external?: boolean } = {}) {
+    const id = ++n
+    const team = `team-${id}`
+    const sub = `sub-${id}`
+    const external = extra.external === false ? null : `sub_ext_${id}`
+    await db.query(`INSERT INTO teams (id, name, slug, "ownerId") VALUES ($1, $1, $1, 'u1')`, [team])
+    await db.query(
+      `INSERT INTO subscriptions (id, "teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd", "externalSubscriptionId", "trialEndsAt")
+       VALUES ($1, $2, 'plan-pro', $3, now(), now() + interval '1 month', $4, $5)`,
+      [sub, team, status, external, extra.trialEndsAt ?? null]
+    )
+    if (extra.updatedAt) {
+      // the trigger stamps updatedAt on every update: switch it off to age the row
+      await db.query(`ALTER TABLE subscriptions DISABLE TRIGGER subscriptions_set_updated_at`)
+      await db.query(`UPDATE subscriptions SET "updatedAt" = $2 WHERE id = $1`, [sub, extra.updatedAt])
+      await db.query(`ALTER TABLE subscriptions ENABLE TRIGGER subscriptions_set_updated_at`)
+    }
+    return { team, sub, external }
+  }
+
+  const rowsOf = async (team: string) =>
+    (await db.query(
+      `SELECT s.id, s.status, p.slug, s."externalSubscriptionId", s."canceledAt" FROM subscriptions s JOIN plans p ON p.id = s."planId" WHERE s."teamId" = $1 ORDER BY s."createdAt", s.id`,
+      [team]
+    )).rows
+  const liveOf = async (team: string) =>
+    (await db.query(
+      `SELECT s.id, s.status, p.slug FROM subscriptions s JOIN plans p ON p.id = s."planId" WHERE s."teamId" = $1 AND s.status IN ('active','trialing','past_due')`,
+      [team]
+    )).rows
+
+  const deleted = async (external: string, eventId: string) => {
+    const response = await handleStripeWebhook(stripeRequest({ id: eventId, type: 'customer.subscription.deleted', data: { object: { id: external } } }))
+    expect(response.status).toBe(200)
+  }
+
+  test('customer.subscription.deleted: the paid subscription is canceled and the team is on the default plan with a real subscription', async () => {
+    const { team, sub, external } = await teamOnPro('active')
+    await deleted(external!, `evt_del_${team}`)
+
+    const rows = await rowsOf(team)
+    expect(rows.find(r => r.id === sub)).toMatchObject({ status: 'canceled', slug: 'pro' })
+    const live = await liveOf(team)
+    expect(live).toHaveLength(1)
+    expect(live[0]).toMatchObject({ status: 'active', slug: 'free' })
+    expect(live[0].id).toBeTruthy()
+    expect(live[0].id).not.toBe(sub)
+  })
+
+  test('customer.subscription.deleted for an old subscription leaves a newer live subscription of the team alone', async () => {
+    const { team, external } = await teamOnPro('canceled')
+    await db.query(
+      `INSERT INTO subscriptions (id, "teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd", "externalSubscriptionId")
+       VALUES ('sub-new-' || $1::text, $2, 'plan-pro', 'active', now(), now() + interval '1 month', 'sub_ext_new')`,
+      [team, team]
+    )
+    await deleted(external!, `evt_del_old_${team}`)
+
+    expect(await liveOf(team)).toEqual([expect.objectContaining({ slug: 'pro', status: 'active' })])
+  })
+
+  test('the grace period of a past_due subscription ends on the default plan', async () => {
+    const { team, sub } = await teamOnPro('past_due', { updatedAt: '2020-01-01T00:00:00Z' })
+    const result = await jobs.handlePastDueGracePeriod()
+
+    expect(result.errors).toEqual([])
+    expect((await rowsOf(team)).find(r => r.id === sub)).toMatchObject({ status: 'expired' })
+    expect(await liveOf(team)).toEqual([expect.objectContaining({ slug: 'free', status: 'active' })])
+  })
+
+  test('an expired trial ends on the default plan', async () => {
+    const { team, sub } = await teamOnPro('trialing', { trialEndsAt: '2020-01-01T00:00:00Z', external: false })
+    const result = await jobs.expireTrials()
+
+    expect(result.errors).toEqual([])
+    expect((await rowsOf(team)).find(r => r.id === sub)).toMatchObject({ status: 'expired' })
+    expect(await liveOf(team)).toEqual([expect.objectContaining({ slug: 'free', status: 'active' })])
+  })
+
+  test('fallbackToDefaultPlan is idempotent: twice leaves one live subscription, and a later fallback reactivates the old default row', async () => {
+    const { team } = await teamOnPro('canceled')
+    const { fallbackToDefaultPlan } = require('@nextsparkjs/core/lib/billing/default-plan')
+
+    const first = await fallbackToDefaultPlan(team)
+    const second = await fallbackToDefaultPlan(team)
+    expect(first).toMatchObject({ status: 'active' })
+    expect(second.id).toBe(first.id)
+    expect(await liveOf(team)).toHaveLength(1)
+
+    // the team pays again and cancels again: the default row is reactivated, not duplicated
+    await db.query(`UPDATE subscriptions SET status = 'canceled' WHERE id = $1`, [first.id])
+    const third = await fallbackToDefaultPlan(team)
+    expect(third.id).toBe(first.id)
+    expect((await rowsOf(team)).filter(r => r.slug === 'free')).toHaveLength(1)
+    expect(await liveOf(team)).toEqual([expect.objectContaining({ slug: 'free', status: 'active' })])
+  })
+
+  test('fallbackToDefaultPlan ends the previous subscription it is given and uses the configured default slug', async () => {
+    registry.defaultPlan = 'basic'
+    const { team, sub } = await teamOnPro('active')
+    const { fallbackToDefaultPlan } = require('@nextsparkjs/core/lib/billing/default-plan')
+
+    const result = await fallbackToDefaultPlan(team, { endSubscriptionId: sub, endStatus: 'canceled' })
+
+    expect(result).toMatchObject({ status: 'active' })
+    expect((await rowsOf(team)).find(r => r.id === sub)).toMatchObject({ status: 'canceled' })
+    expect(await liveOf(team)).toEqual([expect.objectContaining({ slug: 'basic' })])
+  })
+
+  test('inside an open service transaction the fallback joins it: a rollback afterwards undoes it (#739)', async () => {
+    const { team, sub } = await teamOnPro('active')
+    const { fallbackToDefaultPlan } = require('@nextsparkjs/core/lib/billing/default-plan')
+    const { withServiceTransaction } = require('@nextsparkjs/core/lib/db')
+    const before = await rowsOf(team)
+
+    await expect(withServiceTransaction(async () => {
+      const result: Subscription = await fallbackToDefaultPlan(team, { endSubscriptionId: sub, endStatus: 'canceled' })
+      expect(result).toMatchObject({ status: 'active' })
+      throw new Error('claim lost')
+    })).rejects.toThrow('claim lost')
+
+    expect(await rowsOf(team)).toEqual(before)
+    expect(await liveOf(team)).toEqual([expect.objectContaining({ id: sub, slug: 'pro' })])
+  })
+
+  test('withServiceTransaction alone is unchanged: a nested call is independent and its writes survive the outer rollback', async () => {
+    const { team } = await teamOnPro('active')
+    const { withServiceTransaction, query } = require('@nextsparkjs/core/lib/db')
+
+    await expect(withServiceTransaction(async () => {
+      await withServiceTransaction(async () => {
+        await query(`UPDATE subscriptions SET status = 'paused' WHERE "teamId" = $1`, [team])
+      })
+      throw new Error('outer fails')
+    })).rejects.toThrow('outer fails')
+
+    expect((await rowsOf(team)).map(r => r.status)).toEqual(['paused'])
+  })
+
+  test('a late webhook for a deleted team ends the previous subscription and creates nothing (#739)', async () => {
+    const { team, sub, external } = await teamOnPro('active')
+    await db.query(`UPDATE teams SET "deletedAt" = now() WHERE id = $1`, [team])
+    await deleted(external!, `evt_del_deleted_team_${team}`)
+
+    expect((await rowsOf(team)).map(r => [r.id, r.status])).toEqual([[sub, 'canceled']])
+    expect(await liveOf(team)).toEqual([])
+  })
+
+  test('a default plan that is not free creates nothing, in the fallback and in TeamService.create (#739)', async () => {
+    registry.defaultPlan = 'pro'
+    const { team, sub, external } = await teamOnPro('active')
+    await deleted(external!, `evt_del_nonfree_${team}`)
+    expect((await rowsOf(team)).map(r => [r.id, r.status])).toEqual([[sub, 'canceled']])
+    expect(await liveOf(team)).toEqual([])
+
+    const created = await TeamService.create('u1', 'Non-free default team')
+    expect(await liveOf(created.id)).toEqual([])
+  })
+
+  test('a trial on the default plan that expires leaves the team on the default plan, active, on the same row (#739)', async () => {
+    const id = ++n
+    const team = `team-${id}`
+    await db.query(`INSERT INTO teams (id, name, slug, "ownerId") VALUES ($1, $1, $1, 'u1')`, [team])
+    await db.query(
+      `INSERT INTO subscriptions (id, "teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd", "trialEndsAt")
+       VALUES ($1, $2, 'plan-free', 'trialing', now(), now() + interval '1 month', '2020-01-01T00:00:00Z')`,
+      [`sub-${id}`, team]
+    )
+    const result = await jobs.expireTrials()
+
+    expect(result.errors).toEqual([])
+    expect(await rowsOf(team)).toEqual([expect.objectContaining({ id: `sub-${id}`, slug: 'free', status: 'active' })])
+  })
+
+  test('paid model (defaultPlan null): a team that loses its subscription has no plan, and getDefault() is null', async () => {
+    registry.defaultPlan = null
+    const { team, sub, external } = await teamOnPro('active')
+    const { fallbackToDefaultPlan } = require('@nextsparkjs/core/lib/billing/default-plan')
+
+    await deleted(external!, `evt_del_paid_${team}`)
+
+    expect((await rowsOf(team)).map(r => [r.id, r.status])).toEqual([[sub, 'canceled']])
+    expect(await liveOf(team)).toEqual([])
+    expect(await fallbackToDefaultPlan(team)).toBeNull()
+    expect(await rowsOf(team)).toHaveLength(1)
+    expect(await PlanService.getDefault()).toBeNull()
+  })
+
+  test('paid model: the grace period ends with no plan', async () => {
+    registry.defaultPlan = null
+    const { team } = await teamOnPro('past_due', { updatedAt: '2020-01-01T00:00:00Z' })
+    await jobs.handlePastDueGracePeriod()
+    expect(await liveOf(team)).toEqual([])
+    expect(await rowsOf(team)).toHaveLength(1)
+  })
+
+  test('TeamService.create subscribes the team to the configured default plan, and to none in the paid model', async () => {
+    registry.defaultPlan = 'basic'
+    const withBasic = await TeamService.create('u1', 'Basic team')
+    expect(await liveOf(withBasic.id)).toEqual([expect.objectContaining({ slug: 'basic', status: 'active' })])
+
+    registry.defaultPlan = null
+    const paid = await TeamService.create('u1', 'Paid team')
+    expect(await liveOf(paid.id)).toEqual([])
+  })
+})

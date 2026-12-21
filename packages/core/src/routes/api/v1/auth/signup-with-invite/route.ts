@@ -10,8 +10,10 @@ import {
   addCorsHeaders,
   readJsonObject,
 } from '@nextsparkjs/core/lib/api/helpers'
+import { canInviteMembers } from '@nextsparkjs/core/lib/teams/helpers'
+import { lockTeamForSeats, checkSeatCapacity, seatLimitRefusal } from '@nextsparkjs/core/lib/teams/seat-capacity'
 import type { TeamInvitation, TeamMember } from '@nextsparkjs/core/lib/teams/types'
-import { AUTH_CONFIG, I18N_CONFIG } from '@nextsparkjs/core/lib/config'
+import { AUTH_CONFIG, I18N_CONFIG, TEAMS_CONFIG } from '@nextsparkjs/core/lib/config'
 import { isPasswordLoginEnabled } from '@nextsparkjs/core/lib/auth/auth-methods'
 import { withSignupContext } from '@nextsparkjs/core/lib/auth-context'
 import { isRegistrationRefusal } from '@nextsparkjs/core/lib/auth/registration-errors'
@@ -110,6 +112,12 @@ export const POST = withRateLimitTier(withApiLogging(
         return addCorsHeaders(response, req)
       }
 
+      // single-user is a team of one: an invitation sent before the mode changed does not add a second member
+      if (!canInviteMembers(TEAMS_CONFIG?.mode)) {
+        const response = createApiError('Invitations are not available in single-user mode', 403, null, 'INVITATIONS_DISABLED')
+        return addCorsHeaders(response, req)
+      }
+
       // Check if invitation is pending
       if (invitation.status !== 'pending') {
         const response = createApiError(
@@ -126,6 +134,20 @@ export const POST = withRateLimitTier(withApiLogging(
       if (expiresAt < new Date()) {
         const response = createApiError('Invitation has expired', 410, null, 'INVITATION_EXPIRED')
         return addCorsHeaders(response, req)
+      }
+
+      // A full team refuses before the account exists (checked again, under the team lock, when the member row is written)
+      const preCheck = await getTransactionClient(undefined, { service: true })
+      try {
+        if (await lockTeamForSeats(preCheck, invitation.teamId)) {
+          const capacity = await checkSeatCapacity(preCheck, invitation.teamId, 'join')
+          if (!capacity.allowed) {
+            const refusal = seatLimitRefusal(capacity)
+            return addCorsHeaders(createApiError(refusal.error, refusal.status, refusal.details, refusal.code), req)
+          }
+        }
+      } finally {
+        await preCheck.rollback()
       }
 
       // Step 2: Create the user. Wrapped in the signup context to skip automatic
@@ -255,16 +277,22 @@ export const POST = withRateLimitTier(withApiLogging(
       const tx = await getTransactionClient(userId, { service: true })
 
       try {
-        // The team must still be active; the share lock makes a concurrent TeamService.delete wait for this join
-        const activeTeam = await tx.queryOne(
-          'SELECT 1 FROM "teams" WHERE id = $1 AND "deletedAt" IS NULL FOR SHARE',
-          [invitation.teamId]
-        )
-        if (!activeTeam) {
+        // The team must still be active; the lock makes a concurrent TeamService.delete wait for this join, and puts the
+        // seat count after the accepts and invitations before it
+        if (!(await lockTeamForSeats(tx, invitation.teamId))) {
           // The team was deleted after the invitation was read: the account above stays created (without a team)
           await tx.rollback()
           const response = createApiError('Team not found', 404, null, 'TEAM_NOT_FOUND')
           return addCorsHeaders(response, req)
+        }
+
+        // The invitation holds its seat: only the members count. The account above stays created and can sign in and
+        // accept the invitation, still pending, when a seat is free
+        const capacity = await checkSeatCapacity(tx, invitation.teamId, 'join')
+        if (!capacity.allowed) {
+          await tx.rollback()
+          const refusal = seatLimitRefusal(capacity)
+          return addCorsHeaders(createApiError(refusal.error, refusal.status, refusal.details, refusal.code), req)
         }
 
         // Add user as team member

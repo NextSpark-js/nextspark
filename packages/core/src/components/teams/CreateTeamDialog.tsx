@@ -70,7 +70,11 @@ export function CreateTeamDialog({ open, onOpenChange }: CreateTeamDialogProps) 
       setDescription('')
     } catch (error) {
       const code = (error as { code?: string })?.code
-      toast.error(code === 'SLUG_EXISTS' ? t('errors.slugExists') : error instanceof Error ? error.message : t('errors.permissionDenied'))
+      toast.error(
+        code === 'SLUG_EXISTS' ? t('errors.slugExists')
+        : code === 'MAX_TEAMS_REACHED' ? t('errors.maxTeamsReached')
+        : error instanceof Error ? error.message : t('errors.permissionDenied')
+      )
     } finally {
       submitting.current = false
     }

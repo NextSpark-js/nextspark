@@ -68,7 +68,7 @@ Key differences from the default layout:
 - **Sync function** (not async) — enables PPR static shell
 - **StaticIntlProvider** — bypasses `NextIntlClientProvider` which accesses headers/cookies
 - **Build-time constants** — locale, theme mode, and messages imported from registry
-- **No PluginService.initializeAll()** — plugins initialize on-demand
+- **No PluginService.initializeAll()** — plugin `onLoad` hooks run once at server start, from `register()` in `instrumentation.ts`
 
 ### 6. Add `'use cache'` to data fetchers (optional)
 
