@@ -49,6 +49,8 @@ describe('translateApiError', () => {
     });
     expect(msg).toContain('plan');
     expect(msg).toContain('tasks');
+    // the API answers the same code for a team that has no subscription at all, so the message does not say which
+    expect(msg).toContain('no active plan');
     expect(msg).not.toMatch(/rate limit/i);
     expect(msg).not.toMatch(/wait before retrying/i);
   });
