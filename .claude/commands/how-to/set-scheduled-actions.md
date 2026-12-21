@@ -64,7 +64,8 @@ Scheduled Actions let you run tasks in the background:
 │  ─────────────────────────────────────────  │
 │                                             │
 │  • One-time tasks (run at specific time)    │
-│  • Recurring tasks (cron expressions)       │
+│  • Recurring tasks (every-30-minutes,       │
+│    hourly, daily, weekly)                   │
 │  • Webhook-triggered tasks                  │
 │  • Queue-based processing                   │
 │                                             │
@@ -259,12 +260,9 @@ await ScheduledActionService.schedule({
   teamId: 'team-789',  // For team context
 })
 
-// 2. Schedule a recurring action (cron)
-await ScheduledActionService.scheduleRecurring({
-  type: 'cleanup-expired-sessions',
-  payload: {},
-  cron: '0 2 * * *',  // Every day at 2 AM
-  name: 'Daily Session Cleanup',
+// 2. Schedule a recurring action ('every-30-minutes' | 'hourly' | 'daily' | 'weekly', no cron expressions)
+await scheduleRecurringAction('cleanup-expired-sessions', {}, 'daily', {
+  scheduledAt: new Date('2024-01-15T02:00:00Z'),  // first run; then every 24 hours
 })
 
 // 3. Schedule relative to an event
@@ -277,24 +275,15 @@ await ScheduledActionService.scheduleRelative({
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-📋 Cron Expression Examples:
+📋 Supported recurring intervals:
 
 ```
-* * * * *
-│ │ │ │ │
-│ │ │ │ └── Day of week (0-6, Sunday=0)
-│ │ │ └──── Month (1-12)
-│ │ └────── Day of month (1-31)
-│ └──────── Hour (0-23)
-└────────── Minute (0-59)
-
-Common patterns:
-• '0 * * * *'     - Every hour
-• '0 0 * * *'     - Every day at midnight
-• '0 9 * * 1'     - Every Monday at 9 AM
-• '0 0 1 * *'     - First day of month
-• '*/15 * * * *'  - Every 15 minutes
+'every-30-minutes' | 'hourly' | 'daily' | 'weekly'
 ```
+
+Any other value (including cron expressions such as '0 * * * *') is rejected by
+scheduleRecurringAction. The HTTP cron trigger that calls /api/v1/cron/process is
+a separate thing: it is configured on your hosting platform, not per action.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
