@@ -357,10 +357,13 @@ export interface WebhooksConfig {
  * Core provides defaults, themes can override.
  */
 export interface ScheduledActionsConfig {
-  /** Enable/disable scheduled actions system */
+  /**
+   * Enable/disable scheduled actions system. `false`: scheduling throws, the processor and the cron route do nothing
+   * (the route answers 200 with `processed: 0`), and the server registers no handlers and seeds no recurring actions.
+   */
   enabled: boolean
 
-  /** Retention period for completed/failed actions in days */
+  /** Retention period for completed/failed actions in days; the cron route's cleanup uses it */
   retentionDays: number
 
   /** Maximum actions to process per cron run */

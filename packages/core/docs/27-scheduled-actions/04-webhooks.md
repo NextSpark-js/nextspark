@@ -1,11 +1,13 @@
 ---
-title: Webhook System
-description: Multi-endpoint webhook routing and delivery for entity events
+title: Webhook Recipe
+description: A recipe for delivering entity events to external webhooks with a scheduled-action handler you write in your project
 ---
 
-# Webhook System
+# Webhook Recipe
 
-The Scheduled Actions webhook system provides automatic delivery of entity lifecycle events to external systems. It supports multiple endpoints with pattern-based routing.
+> **This is a recipe, not a feature of core.** Core ships no `webhook:send` handler, no entity hooks that enqueue one, and nothing that reads `scheduledActions.webhooks` (the `webhooks` and `webhookUrl` config keys are typed but no core code reads them). The handlers core registers are `pattern:invalidate-cache`, `auth:security-notification` and `teams:purge-deleted`. Everything below is **project code**: a handler you add to your project that calls a webhook, plus the hooks and the config reading you write yourself. Copy what you need and adapt it.
+
+This recipe shows how to deliver entity lifecycle events to external systems from a scheduled action, with several endpoints and pattern-based routing.
 
 ## How It Works
 
@@ -20,6 +22,8 @@ Entity Event ──▶ Hook ──▶ Schedule Action ──▶ Processor ──
 4. **Delivery:** Processor sends HTTP POST to endpoint URL
 
 ## Configuration
+
+The `scheduledActions.webhooks` block below is read by the handler you write (see "Webhook Handler Implementation"), not by core.
 
 ### Multi-Endpoint Setup
 
@@ -143,7 +147,9 @@ await scheduleAction('webhook:send', {
 
 ## Entity Hook Integration
 
-### Automatic Webhook Scheduling
+These hooks are also yours to write; core registers none that enqueue webhooks.
+
+### Webhook Scheduling
 
 ```typescript
 // lib/scheduled-actions/entity-hooks.ts
@@ -221,10 +227,12 @@ export function registerSubscriptionWebhooks() {
 
 ## Webhook Handler Implementation
 
-### Core Handler
+### Handler (project code)
+
+Put this in your project and register it with your other handlers; core does not include it.
 
 ```typescript
-// core/lib/scheduled-actions/handlers/webhook.ts
+// your project, e.g. lib/scheduled-actions/webhook.ts
 import { registerScheduledAction } from '../registry'
 import { APP_CONFIG_MERGED } from '@nextsparkjs/core/lib/config/config-sync'
 

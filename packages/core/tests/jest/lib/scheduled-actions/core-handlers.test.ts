@@ -40,7 +40,8 @@ import {
   getActionHandler,
   registerScheduledAction,
 } from '@/core/lib/scheduled-actions/registry'
-import { queryWithRLS, mutateWithRLS } from '@/core/lib/db'
+import { mutateWithRLS } from '@/core/lib/db'
+import { mockClaim } from './_claim-mock'
 import { setEntityRegistry } from '@/core/lib/entities/queries'
 import type { ScheduledAction } from '@/core/lib/scheduled-actions/types'
 
@@ -57,16 +58,16 @@ describe('core scheduled-action handlers', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     clearActionRegistry()
-    ;(mutateWithRLS as jest.Mock).mockResolvedValue({ rowCount: 1, rows: [] } as never)
+    mockClaim(mutateWithRLS as jest.Mock, [])
     mockSend.mockResolvedValue({ success: true } as never)
     mockGetUsages.mockResolvedValue({ usages: [], total: 0 } as never)
   })
 
   test('the processor runs auth:security-notification and pattern:invalidate-cache with an empty registry', async () => {
-    ;(queryWithRLS as jest.Mock).mockResolvedValue([
+    mockClaim(mutateWithRLS as jest.Mock, [
       action('a1', 'auth:security-notification', { to: 'u@example.com', type: 'passwordChanged', locale: 'en' }),
       action('a2', 'pattern:invalidate-cache', { patternId: 'p1', userId: 'u1' }),
-    ] as never)
+    ])
 
     const result = await processPendingActions()
 
@@ -80,9 +81,9 @@ describe('core scheduled-action handlers', () => {
     // a module graph where no entity route ran: its entity registry is empty
     setEntityRegistry({})
     mockGetUsages.mockResolvedValue({ usages: [{ entityType: 'posts', entityId: 'e1', entitySlug: 'hello' }], total: 1 } as never)
-    ;(queryWithRLS as jest.Mock).mockResolvedValue([
+    mockClaim(mutateWithRLS as jest.Mock, [
       action('a2', 'pattern:invalidate-cache', { patternId: 'p1', userId: 'u1' }),
-    ] as never)
+    ])
 
     await processPendingActions()
 
@@ -93,9 +94,9 @@ describe('core scheduled-action handlers', () => {
   test('a handler the project registered under a core name is kept', async () => {
     const projectHandler = jest.fn(async () => {})
     registerScheduledAction('auth:security-notification', projectHandler)
-    ;(queryWithRLS as jest.Mock).mockResolvedValue([
+    mockClaim(mutateWithRLS as jest.Mock, [
       action('a1', 'auth:security-notification', { to: 'u@example.com', type: 'passwordChanged' }),
-    ] as never)
+    ])
 
     await processPendingActions()
 
