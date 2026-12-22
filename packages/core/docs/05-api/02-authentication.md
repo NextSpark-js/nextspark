@@ -134,11 +134,11 @@ your_test_api_key_here...   // Development key
    ↓
 4. Query database for matching hash
    ↓
-   SELECT * FROM api_keys WHERE key_hash = $1
+   SELECT * FROM "api_key" WHERE "keyHash" = $1
    ↓
 5. Validate key is active and not expired
    ↓
-   IF key.active && key.expiresAt > now()
+   IF key.status = 'active' && (no key.expiresAt || key.expiresAt > now())
    ↓
 6. Load user and scopes
    ↓
@@ -731,8 +731,8 @@ async function createApiKey(userId: string, name: string, scopes: string[]) {
 
   // 3. Store in database (hash only, not raw key)
   await mutateOne(
-    `INSERT INTO api_keys (user_id, name, key_hash, key_prefix, scopes, active, expires_at)
-     VALUES ($1, $2, $3, $4, $5, true, NOW() + INTERVAL '365 days')
+    `INSERT INTO "api_key" ("userId", name, "keyHash", "keyPrefix", scopes, status, "expiresAt")
+     VALUES ($1, $2, $3, $4, $5, 'active', NOW() + INTERVAL '365 days')
      RETURNING id`,
     [userId, name, hash, prefix, scopes]
   )
@@ -1278,7 +1278,7 @@ const key = 'pk_live_...'  // Wrong prefix (pk vs sk)
 **3. Expired or Revoked Key**
 ```sql
 -- Check key status
-SELECT active, expires_at FROM api_keys WHERE key_prefix = 'sk_live_abc12345';
+SELECT status, "expiresAt" FROM "api_key" WHERE "keyPrefix" = 'sk_live_abc12345';
 ```
 
 **4. Session Expired**
@@ -1319,7 +1319,7 @@ log too; the route is named there.
 **1. Missing Required Scope**
 ```typescript
 // Check key scopes
-SELECT scopes FROM api_keys WHERE key_prefix = 'sk_live_abc12345';
+SELECT scopes FROM "api_key" WHERE "keyPrefix" = 'sk_live_abc12345';
 // ['products:read']
 
 // Need products:write for POST
