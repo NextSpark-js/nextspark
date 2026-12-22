@@ -4,7 +4,7 @@
  * A tag that cannot be added, removed or created shows the (already translated) error, like the other writes of the panel.
  */
 import { describe, expect, it, jest, beforeEach } from '@jest/globals'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 
 const toast = jest.fn()
 jest.mock('../../../../src/hooks/useToast', () => ({ useToast: () => ({ toast }) }))
@@ -16,8 +16,9 @@ jest.mock('../../../../src/components/ui/popover', () => ({
   PopoverContent: ({ children }: any) => <div>{children}</div>,
 }))
 
-// every mutation fails: `mutate(vars, { onSuccess?, onError })` reports the same error the provider has already translated
-const fail = (error: Error) => ({ mutate: (_v: unknown, o?: { onError?: (e: Error) => void }) => o?.onError?.(error), isPending: false })
+// every mutation fails with the error the provider has already translated
+const fail = (error: Error) => ({ mutateAsync: () => Promise.reject(error), isPending: false })
+const settle = () => act(async () => {})
 let createSucceeds = false
 const error = new Error('Sin conexión')
 jest.mock('../../../../src/hooks/useMedia', () => ({
@@ -41,15 +42,17 @@ const shown = () => expect(toast).toHaveBeenCalledWith({ title: 'tags.title', de
 beforeEach(() => { toast.mockClear(); createSucceeds = false })
 
 describe('MediaDetailPanel: a failed tag write shows the error', () => {
-  it('removing a tag', () => {
+  it('removing a tag', async () => {
     render(<MediaDetailPanel media={media} showPreview={false} />)
     fireEvent.click(screen.getByText('Used').querySelector('button')!)
+    await settle()
     shown()
   })
 
-  it('adding an existing tag', () => {
+  it('adding an existing tag', async () => {
     render(<MediaDetailPanel media={media} showPreview={false} />)
     fireEvent.click(screen.getByText('Free'))
+    await settle()
     shown()
   })
 
@@ -64,15 +67,17 @@ describe('MediaDetailPanel: a failed tag write shows the error', () => {
     expect(toast).toHaveBeenCalledTimes(2)
   })
 
-  it('the tag was created but could not be added to the file: with Enter and with the button', () => {
+  it('the tag was created but could not be added to the file: with Enter and with the button', async () => {
     createSucceeds = true
     render(<MediaDetailPanel media={media} showPreview={false} />)
     const input = screen.getByPlaceholderText('tags.createPlaceholder')
     fireEvent.change(input, { target: { value: 'New' } })
     fireEvent.keyDown(input, { key: 'Enter' })
+    await settle()
     shown()
     fireEvent.change(input, { target: { value: 'New' } })
     fireEvent.click(input.nextElementSibling!)
+    await settle()
     expect(toast).toHaveBeenCalledTimes(2)
   })
 })

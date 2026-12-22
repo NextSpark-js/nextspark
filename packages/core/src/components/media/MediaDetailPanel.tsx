@@ -118,6 +118,8 @@ export function MediaDetailPanel({ media, onClose, showPreview = true, readOnly 
   }
 
   // QueryProvider has already put the translated text in error.message
+  // Tags are added and removed with mutateAsync: the callbacks of mutate() run only for its last call, so of two quick
+  // changes that fail one would say nothing
   const showError = (error: Error) => toast({ title: t('tags.title'), description: error.message, variant: 'destructive' })
 
   const createAndAddTag = () => {
@@ -126,7 +128,7 @@ export function MediaDetailPanel({ media, onClose, showPreview = true, readOnly 
     createTagMutation.mutate(name, {
       onSuccess: (tag) => {
         if (tag?.id) {
-          addTagMutation.mutate({ mediaId: media.id, tagId: tag.id }, { onError: showError })
+          addTagMutation.mutateAsync({ mediaId: media.id, tagId: tag.id }).catch(showError)
         }
         setNewTagName('')
         setTagPopoverOpen(false)
@@ -274,7 +276,7 @@ export function MediaDetailPanel({ media, onClose, showPreview = true, readOnly 
                       type="button"
                       className="ml-0.5 rounded-full p-0.5 hover:bg-destructive/10 hover:text-destructive transition-colors"
                       onClick={() => {
-                        removeTagMutation.mutate({ mediaId: media.id, tagId: tag.id }, { onError: showError })
+                        removeTagMutation.mutateAsync({ mediaId: media.id, tagId: tag.id }).catch(showError)
                       }}
                     >
                       <XIcon className="h-3 w-3" />
@@ -310,7 +312,7 @@ export function MediaDetailPanel({ media, onClose, showPreview = true, readOnly 
                           className="cursor-pointer text-xs hover:bg-secondary"
                           style={tag.color ? { borderColor: tag.color } : undefined}
                           onClick={() => {
-                            addTagMutation.mutate({ mediaId: media.id, tagId: tag.id }, { onError: showError })
+                            addTagMutation.mutateAsync({ mediaId: media.id, tagId: tag.id }).catch(showError)
                             setTagPopoverOpen(false)
                           }}
                         >

@@ -1,8 +1,8 @@
 /**
  * A request that never got an answer: the browser is offline, or the server cannot be reached (refused, DNS, cut).
- * `fetch` rejects with a `TypeError`, and a body cut half way rejects `response.json()` with the same one. Its text is
- * fixed by each browser (Chromium "Failed to fetch", WebKit "Load failed", Firefox "NetworkError when attempting to
- * fetch resource."), so it is read here, on purpose and anchored: a `TypeError` of the code itself ("Cannot read
+ * `fetch` rejects with a `TypeError`, and in Chromium and WebKit a body cut half way rejects `response.json()` with
+ * the same one (Firefox gives another text there, which shows as it is). The text is fixed by each browser (Chromium
+ * "Failed to fetch", WebKit "Load failed", Firefox "NetworkError when attempting to fetch resource."), so it is read here, on purpose and anchored: a `TypeError` of the code itself ("Cannot read
  * properties of undefined", a malformed URL) never matches. If a browser changes its text the person sees the raw
  * message, as before. The texts shown (`permissions.offline`, `permissions.unreachable`, in the visitor's language) are
  * set by the query provider; without it `networkText()` is empty and the error shows as before.

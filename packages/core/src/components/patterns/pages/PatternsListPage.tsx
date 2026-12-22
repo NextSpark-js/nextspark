@@ -24,6 +24,7 @@ import { PatternDeleteDialog } from '../PatternDeleteDialog'
 import { useEntityConfig } from '../../../hooks/useEntityConfig'
 import { useUrlFilters, type FilterSchema, type EntityFiltersReturn } from '../../../hooks/useUrlFilters'
 import { listEntityData, deleteEntityData, entityMutations } from '../../../lib/api/entities'
+import { networkText } from '../../../lib/api/offline'
 import { useTeam } from '../../../hooks/useTeam'
 import { usePermission } from '../../../lib/permissions/hooks'
 import type { Permission } from '../../../lib/permissions/types'
@@ -222,7 +223,7 @@ export default function PatternsListPage() {
       await loadData(false)
     } catch (err) {
       console.error(`[PatternsListPage] Error deleting pattern:`, err)
-      toast.error(text('deleteError', { message: err instanceof Error ? err.message : text('unknownError') }))
+      toast.error(text('deleteError', { message: networkText(err) || (err instanceof Error ? err.message : text('unknownError')) }))
     } finally {
       setIsDeleting(false)
       setIsDeleteDialogOpen(false)
@@ -238,7 +239,7 @@ export default function PatternsListPage() {
       await loadData(false)
     } catch (err) {
       console.error(`[PatternsListPage] Error bulk deleting patterns:`, err)
-      toast.error(text('deleteError', { message: err instanceof Error ? err.message : text('unknownError') }))
+      toast.error(text('deleteError', { message: networkText(err) || (err instanceof Error ? err.message : text('unknownError')) }))
       throw err
     }
   }, [entityType, loadData, text])
