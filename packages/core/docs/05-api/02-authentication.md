@@ -717,7 +717,7 @@ under `api.scopes` in `config/app.config.ts`, and a plugin with `apiScopes` in i
 ```typescript
 // Generate API key
 import { ApiKeyManager } from '@nextsparkjs/core/lib/api/keys'
-import { mutateOne } from '@nextsparkjs/core/lib/db'
+import { mutateWithRLS } from '@nextsparkjs/core/lib/db'
 
 async function createApiKey(userId: string, name: string, scopes: string[]) {
   // 1. Generate secure key
@@ -730,11 +730,12 @@ async function createApiKey(userId: string, name: string, scopes: string[]) {
   }
 
   // 3. Store in database (hash only, not raw key)
-  await mutateOne(
+  await mutateWithRLS(
     `INSERT INTO "api_key" ("userId", name, "keyHash", "keyPrefix", scopes, status, "expiresAt")
      VALUES ($1, $2, $3, $4, $5, 'active', NOW() + INTERVAL '365 days')
      RETURNING id`,
-    [userId, name, hash, prefix, scopes]
+    [userId, name, hash, prefix, scopes],
+    userId
   )
 
   // 4. Return key to user (ONLY TIME IT'S SHOWN)
@@ -1382,8 +1383,8 @@ core's clients send (`x-team-id`, `x-builder-source`, `x-signup-intent`, `x-veri
 - [ ] API key format is correct (`sk_{env}_{64 hex chars}`)
 - [ ] Authorization header present (`Authorization: Bearer sk_...`)
 - [ ] Key exists in database
-- [ ] Key is active (`active = true`)
-- [ ] Key not expired (`expires_at > now()`)
+- [ ] Key is active (`status = 'active'`)
+- [ ] Key not expired (`"expiresAt"` is null or later than `now()`)
 - [ ] Key has required scopes
 - [ ] Rate limit not exceeded
 
