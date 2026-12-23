@@ -30,6 +30,9 @@ jest.mock('@/core/lib/services/plan.service', () => ({
   },
 }))
 
+const mockExpireTrials = jest.fn()
+jest.mock('@/core/lib/billing/jobs', () => ({ expireTrials: () => mockExpireTrials() }))
+
 // Mock UsageService
 jest.mock('@/core/lib/services/usage.service', () => ({
   UsageService: {
@@ -767,29 +770,20 @@ describe('SubscriptionService', () => {
   // BACKGROUND JOBS
   // ===========================================
 
+  // Against a real database in tests/jest/lib/billing/default-plan-fallback.test.ts
   describe('processExpiredTrials', () => {
-    it('updates expired trial subscriptions and returns count', async () => {
-      // First call: SELECT expired trials
-      // Second call: UPDATE
-      mockQueryWithRLS
-        .mockResolvedValueOnce([{ id: 'sub-1', planId: 'plan-1' }, { id: 'sub-2', planId: 'plan-1' }])
-        .mockResolvedValueOnce([])
+    it('counts the trials that became active and the ones that expired', async () => {
+      mockQueryWithRLS.mockResolvedValueOnce([{ id: 'sub-1' }]) // UPDATE to active
+      mockExpireTrials.mockResolvedValueOnce({ processed: 2, errors: [] })
 
-      const result = await SubscriptionService.processExpiredTrials()
-
-      expect(result).toBe(2)
-      // Verify both SELECT and UPDATE were called
-      expect(mockQueryWithRLS).toHaveBeenCalledTimes(2)
+      expect(await SubscriptionService.processExpiredTrials()).toBe(3)
     })
 
-    it('returns 0 when no expired trials', async () => {
-      mockQueryWithRLS.mockResolvedValue([])
+    it('fails when a trial could not be expired', async () => {
+      mockQueryWithRLS.mockResolvedValueOnce([])
+      mockExpireTrials.mockResolvedValueOnce({ processed: 1, errors: ['Failed to expire trial sub-2'] })
 
-      const result = await SubscriptionService.processExpiredTrials()
-
-      expect(result).toBe(0)
-      // Should only make the SELECT query, not UPDATE
-      expect(mockQueryWithRLS).toHaveBeenCalledTimes(1)
+      await expect(SubscriptionService.processExpiredTrials()).rejects.toThrow('sub-2')
     })
   })
 })

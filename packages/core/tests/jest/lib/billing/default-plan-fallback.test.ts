@@ -153,6 +153,17 @@ describeWithPostgres('billing: fall back to the default plan (#739)', () => {
     expect(await liveOf(team)).toEqual([expect.objectContaining({ slug: 'free', status: 'active' })])
   })
 
+  test('the lifecycle cron (processExpiredTrials) leaves an expired trial on the default plan, and a paid one active (#739)', async () => {
+    const free = await teamOnPro('trialing', { trialEndsAt: '2020-01-01T00:00:00Z', external: false })
+    const paid = await teamOnPro('trialing', { trialEndsAt: '2020-01-01T00:00:00Z' })
+    const { SubscriptionService } = require('@nextsparkjs/core/lib/services/subscription.service')
+
+    expect(await SubscriptionService.processExpiredTrials()).toBe(2)
+    expect((await rowsOf(free.team)).find(r => r.id === free.sub)).toMatchObject({ status: 'expired' })
+    expect(await liveOf(free.team)).toEqual([expect.objectContaining({ slug: 'free', status: 'active' })])
+    expect(await liveOf(paid.team)).toEqual([expect.objectContaining({ id: paid.sub, slug: 'pro', status: 'active' })])
+  })
+
   test('fallbackToDefaultPlan is idempotent: twice leaves one live subscription, and a later fallback reactivates the old default row', async () => {
     const { team } = await teamOnPro('canceled')
     const { fallbackToDefaultPlan } = require('@nextsparkjs/core/lib/billing/default-plan')
