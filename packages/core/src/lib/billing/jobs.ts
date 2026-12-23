@@ -9,12 +9,32 @@
  * P1: Lifecycle Management
  */
 
-import { queryWithRLS, queryOneWithRLS } from '../db'
+import { queryWithRLS, queryOne, withServiceTransactionOrJoin } from '../db'
 import { fallbackToDefaultPlan } from './default-plan'
 
 export interface JobResult {
   processed: number
   errors: string[]
+}
+
+const TRIAL_DUE = `status = 'trialing' AND "trialEndsAt" < NOW() AND "externalSubscriptionId" IS NULL`
+// Grace period: 3 days (hardcoded for security)
+const PAST_DUE_DUE = `status = 'past_due' AND "updatedAt" < NOW() - INTERVAL '3 days'`
+
+/**
+ * Expires a subscription the job listed, and the team goes back to the default plan (none in the paid model, #739).
+ * It looks at it again first: a payment can arrive between the list and its turn, and a paid one stays as it is. The
+ * team is locked before the subscription, the order fallbackToDefaultPlan has.
+ *
+ * @returns whether it expired
+ */
+async function expireIfStillDue(sub: { id: string; teamId: string }, due: string): Promise<boolean> {
+  return withServiceTransactionOrJoin(async () => {
+    await queryOne(`SELECT id FROM "teams" WHERE id = $1 FOR UPDATE`, [sub.teamId])
+    if (!(await queryOne(`SELECT id FROM "subscriptions" WHERE id = $1 AND ${due} FOR UPDATE`, [sub.id]))) return false
+    await fallbackToDefaultPlan(sub.teamId, { endSubscriptionId: sub.id, endStatus: 'expired' })
+    return true
+  })
 }
 
 /**
@@ -27,9 +47,7 @@ export async function expireTrials(): Promise<JobResult> {
   // Find trials that should expire
   const expiredTrials = await queryWithRLS<{ id: string; teamId: string }>(
     `SELECT id, "teamId" FROM subscriptions
-     WHERE status = 'trialing'
-       AND "trialEndsAt" < NOW()
-       AND "externalSubscriptionId" IS NULL
+     WHERE ${TRIAL_DUE}
      FOR UPDATE SKIP LOCKED`
   )
 
@@ -37,8 +55,7 @@ export async function expireTrials(): Promise<JobResult> {
 
   for (const trial of expiredTrials) {
     try {
-      // Expired, and the team goes back to the default plan (none in the paid model, #739)
-      await fallbackToDefaultPlan(trial.teamId, { endSubscriptionId: trial.id, endStatus: 'expired' })
+      if (!(await expireIfStillDue(trial, TRIAL_DUE))) continue
 
       // Log event
       await logLifecycleEvent(trial.id, 'trial_expired')
@@ -53,16 +70,13 @@ export async function expireTrials(): Promise<JobResult> {
 
 /**
  * Handle past_due subscriptions - expire after grace period (3 days)
- * GRACE_PERIOD_DAYS is hardcoded to prevent SQL injection
  */
 export async function handlePastDueGracePeriod(): Promise<JobResult> {
   const result: JobResult = { processed: 0, errors: [] }
-  // Grace period: 3 days (hardcoded in query for security)
 
   const expiredPastDue = await queryWithRLS<{ id: string; teamId: string }>(
     `SELECT id, "teamId" FROM subscriptions
-     WHERE status = 'past_due'
-       AND "updatedAt" < NOW() - INTERVAL '3 days'
+     WHERE ${PAST_DUE_DUE}
      FOR UPDATE SKIP LOCKED`
   )
 
@@ -70,8 +84,7 @@ export async function handlePastDueGracePeriod(): Promise<JobResult> {
 
   for (const sub of expiredPastDue) {
     try {
-      // Expired, and the team goes back to the default plan (none in the paid model, #739)
-      await fallbackToDefaultPlan(sub.teamId, { endSubscriptionId: sub.id, endStatus: 'expired' })
+      if (!(await expireIfStillDue(sub, PAST_DUE_DUE))) continue
 
       await logLifecycleEvent(sub.id, 'past_due_expired')
       result.processed++

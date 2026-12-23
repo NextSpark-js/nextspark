@@ -9,7 +9,7 @@ export const examples: BlockExample[] = [
       content: 'Powerful features to help you build, launch, and grow your business',
       backgroundColor: 'white',
       columns: '3',
-      features: [
+      items: [
         {
           title: 'Team Collaboration',
           description: 'Work together in real-time with your entire team',
@@ -36,7 +36,7 @@ export const examples: BlockExample[] = [
       content: 'All the tools you need in one platform',
       backgroundColor: 'gray-50',
       columns: '4',
-      features: [
+      items: [
         {
           title: 'Secure Storage',
           description: 'Enterprise-grade encryption for all your files',

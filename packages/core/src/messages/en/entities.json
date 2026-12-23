@@ -364,6 +364,7 @@
     "ENTITY_FORBIDDEN": "You do not have the necessary permissions to perform this action.",
     "ENTITY_ITEM_NOT_FOUND": "The requested item was not found.",
     "ENTITY_INVALID_DATA": "The provided data is not valid. Please review the form.",
+    "INVALID_FIELD_VALUE": "A name or a title cannot contain the characters '<' or '>'.",
     "ENTITY_SERVER_ERROR": "Internal server error. Please try again later."
   }
 }

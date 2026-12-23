@@ -41,6 +41,11 @@ export function effectiveSeatLimit(planLimit: number | null | undefined, configL
   return finite.length === 0 ? -1 : Math.min(...finite)
 }
 
+/** The seat limit of a team on that plan, or of a team without a plan; -1 when there is none. */
+export function seatLimitOf(planSlug: string | undefined): number {
+  return effectiveSeatLimit(planSlug ? PlanService.getLimits(planSlug)['team_members'] : undefined, TEAMS_CONFIG?.options?.maxMembersPerTeam)
+}
+
 /**
  * Locks the team row until the transaction ends. False when the team does not exist or was deleted: the caller answers
  * "team not found".
@@ -58,8 +63,7 @@ export async function checkSeatCapacity(tx: SeatTransaction, teamId: string, act
      ORDER BY s."createdAt" DESC LIMIT 1`,
     [teamId]
   )
-  const planLimit = subscription ? PlanService.getLimits(subscription.slug)['team_members'] : undefined
-  const limit = effectiveSeatLimit(planLimit, TEAMS_CONFIG?.options?.maxMembersPerTeam)
+  const limit = seatLimitOf(subscription?.slug)
 
   const counts = await tx.queryOne<{ members: string; reserved: string }>(
     `SELECT

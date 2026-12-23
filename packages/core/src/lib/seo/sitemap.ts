@@ -11,7 +11,7 @@
  */
 
 import type { MetadataRoute } from 'next'
-import { getEntityItemPath } from '../entities/schema-generator'
+import { getEntityBasePath, getEntityItemPath } from '../entities/schema-generator'
 import { hasPublicItemPage } from '../entities/public-item-page'
 import type { EntityConfig } from '../entities/types'
 
@@ -73,11 +73,24 @@ function lastModified(value: SitemapRow['updatedAt']): Date | undefined {
 }
 
 /**
- * The sitemap lists only entities with a base path and `access.public: true` whose items have a public page: a builder
- * entity, or one that says so with `ui.public.hasSinglePage` (a project's own page at `<basePath>/<slug>`, #551).
+ * The sitemap lists the items only of entities with a base path and `access.public: true` whose items have a public page:
+ * a builder entity, or one that says so with `ui.public.hasSinglePage` (a project's own page at `<basePath>/<slug>`, #551).
+ * Their archive is listed on its own terms (`sitemapArchivePath`).
  */
 export function isSitemapEntity(config: EntityConfig): boolean {
   return hasPublicItemPage(config) && config.access?.public === true && getEntityItemPath(config, 'x') !== undefined
+}
+
+/**
+ * The path of the public archive page of an entity, or undefined when it has none to list: the entity is public and says
+ * it has an archive (`ui.public.hasArchivePage`). One whose items have a page is archived at its base path; any other is
+ * served by the host at `/<slug>`, unless it is disabled (and, as the route's own guard says, an entity without a base
+ * path must be `enabled`). An archive at the site root is the home page, which the static paths list (#730).
+ */
+export function sitemapArchivePath(config: EntityConfig): string | undefined {
+  if (config.access?.public !== true || !config.ui?.public?.hasArchivePage) return undefined
+  const path = isSitemapEntity(config) ? getEntityBasePath(config) : config.enabled === false || (!getEntityBasePath(config) && !config.enabled) ? undefined : `/${config.slug}`
+  return !path || path === '/' ? undefined : path.replace(/\/$/, '')
 }
 
 export function buildSitemap(input: BuildSitemapInput): MetadataRoute.Sitemap {
@@ -91,11 +104,9 @@ export function buildSitemap(input: BuildSitemapInput): MetadataRoute.Sitemap {
 
   for (const path of input.staticPaths ?? []) add(path)
   for (const { config, rows } of input.entities ?? []) {
+    const archive = sitemapArchivePath(config)
+    if (archive) add(archive)
     if (!isSitemapEntity(config)) continue
-    if (config.ui?.public?.hasArchivePage) {
-      const archive = getEntityItemPath(config, '')
-      if (archive && archive !== '/') add(archive.replace(/\/$/, ''))
-    }
     for (const row of rows) add(encodePath(getEntityItemPath(config, row.slug)!), lastModified(row.updatedAt))
   }
   for (const path of input.urls ?? []) add(path)

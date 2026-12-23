@@ -15,7 +15,10 @@ const mockQueryOneWithRLS = jest.fn()
 
 jest.mock('@/core/lib/db', () => ({
   queryWithRLS: mockQueryWithRLS,
-  queryOneWithRLS: mockQueryOneWithRLS
+  queryOneWithRLS: mockQueryOneWithRLS,
+  // The second look at a listed subscription: still due here (one that was paid: default-plan-fallback.test.ts)
+  queryOne: async () => ({ id: 'still-due' }),
+  withServiceTransactionOrJoin: (fn: () => Promise<unknown>) => fn(),
 }))
 
 // The jobs end a subscription through fallbackToDefaultPlan (#739), which ends it and puts the team on the default

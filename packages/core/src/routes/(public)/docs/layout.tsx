@@ -1,3 +1,4 @@
+import '@nextsparkjs/core/styles/docs.css'
 import { DocsLayout } from '@nextsparkjs/core/components/docs/docs-layout'
 import { DocsSidebar } from '@nextsparkjs/core/components/docs/docs-sidebar'
 import { DOCS_REGISTRY } from '@nextsparkjs/registries/docs-registry'

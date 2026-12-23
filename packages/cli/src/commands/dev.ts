@@ -31,6 +31,18 @@ export async function prepareHost(coreDir: string, projectRoot: string): Promise
   return true;
 }
 
+/**
+ * What to set when the dev server runs on another port than the local address of the app, or null. Sign-in refuses an
+ * origin it does not know with only "Invalid origin", and the links of the emails go to that address. An address that
+ * is not local (a tunnel, a domain, a local https proxy) says nothing about the port.
+ */
+export function portMismatchWarning(port: string, appUrl: string | undefined): string | null {
+  if (!appUrl || !URL.canParse(appUrl)) return null;
+  const url = new URL(appUrl);
+  if (url.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(url.hostname) || (url.port || '80') === port) return null;
+  return `The app runs on port ${port}, but NEXT_PUBLIC_APP_URL is ${url.origin}: sign-in can answer "Invalid origin". Set NEXT_PUBLIC_APP_URL and BETTER_AUTH_URL to http://localhost:${port} in .env, or use the port of that address.`;
+}
+
 export async function devCommand(options: DevOptions): Promise<void> {
   const spinner = ora('Starting development environment...').start();
 
@@ -107,6 +119,8 @@ export async function devCommand(options: DevOptions): Promise<void> {
 
     const bundlerLabel = options.turbopack ? 'Turbopack' : 'Webpack';
     console.log(chalk.green(`\n[Dev] Starting Next.js dev server on port ${options.port} (${bundlerLabel})...`));
+    const portWarning = portMismatchWarning(options.port, process.env.NEXT_PUBLIC_APP_URL);
+    if (portWarning) console.warn(chalk.yellow(`[Dev] ${portWarning}`));
 
     const devProcess = spawnNext(projectRoot, nextArgs, {
       stdio: 'inherit',

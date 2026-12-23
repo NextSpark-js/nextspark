@@ -40,13 +40,15 @@ export interface HookError extends Error {
   apiCode?: string
   /** Values for the `{placeholders}` of the translated text. */
   values?: Record<string, string>
+  /** What made the request fail before an answer came (the `TypeError` `fetch` rejected with). */
+  cause?: unknown
 }
 
 /** A plain `Error` with the fields of `HookError` (a function, not a class: it adds the least code to a route). */
 export function hookError(
   code: HookErrorCode,
   fallbackMessage: string,
-  options: { status?: number; serverMessage?: string; apiCode?: string; values?: Record<string, string> } = {}
+  options: { status?: number; serverMessage?: string; apiCode?: string; values?: Record<string, string>; cause?: unknown } = {}
 ): HookError {
   return Object.assign(new Error(options.serverMessage || fallbackMessage), { name: 'HookError', code, ...options })
 }

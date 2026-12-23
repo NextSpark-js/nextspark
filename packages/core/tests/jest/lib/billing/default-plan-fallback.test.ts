@@ -153,6 +153,36 @@ describeWithPostgres('billing: fall back to the default plan (#739)', () => {
     expect(await liveOf(team)).toEqual([expect.objectContaining({ slug: 'free', status: 'active' })])
   })
 
+  test('the lifecycle cron (processExpiredTrials) leaves an expired trial on the default plan, and a paid one active (#739)', async () => {
+    const free = await teamOnPro('trialing', { trialEndsAt: '2020-01-01T00:00:00Z', external: false })
+    const paid = await teamOnPro('trialing', { trialEndsAt: '2020-01-01T00:00:00Z' })
+    const { SubscriptionService } = require('@nextsparkjs/core/lib/services/subscription.service')
+
+    expect(await SubscriptionService.processExpiredTrials()).toBe(2)
+    expect((await rowsOf(free.team)).find(r => r.id === free.sub)).toMatchObject({ status: 'expired' })
+    expect(await liveOf(free.team)).toEqual([expect.objectContaining({ slug: 'free', status: 'active' })])
+    expect(await liveOf(paid.team)).toEqual([expect.objectContaining({ id: paid.sub, slug: 'pro', status: 'active' })])
+  })
+
+  test.each([
+    ['expireTrials', 'trialing', { trialEndsAt: '2020-01-01T00:00:00Z', external: false }],
+    ['handlePastDueGracePeriod', 'past_due', { updatedAt: '2020-01-01T00:00:00Z' }],
+  ] as const)('%s leaves alone a subscription that is paid after the job listed it', async (job, status, options) => {
+    const teams = [await teamOnPro(status, options), await teamOnPro(status, options)]
+    // While the job expires the first one, the payment of the other arrives
+    await db.query(`
+      CREATE FUNCTION pay_the_other() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN UPDATE subscriptions SET status = 'active' WHERE status = OLD.status AND id <> OLD.id; RETURN NULL; END $$;
+      CREATE TRIGGER pay_the_other AFTER UPDATE ON subscriptions FOR EACH ROW WHEN (NEW.status = 'expired') EXECUTE FUNCTION pay_the_other()`)
+    try {
+      expect(await jobs[job]()).toEqual({ processed: 1, errors: [] })
+    } finally {
+      await db.query(`DROP FUNCTION pay_the_other() CASCADE`)
+    }
+    const live = (await Promise.all(teams.map(({ team }) => liveOf(team)))).flat()
+    expect(live.map(row => row.slug).sort()).toEqual(['free', 'pro'])
+  })
+
   test('fallbackToDefaultPlan is idempotent: twice leaves one live subscription, and a later fallback reactivates the old default row', async () => {
     const { team } = await teamOnPro('canceled')
     const { fallbackToDefaultPlan } = require('@nextsparkjs/core/lib/billing/default-plan')
@@ -246,6 +276,58 @@ describeWithPostgres('billing: fall back to the default plan (#739)', () => {
 
     expect(result.errors).toEqual([])
     expect(await rowsOf(team)).toEqual([expect.objectContaining({ id: `sub-${id}`, slug: 'free', status: 'active' })])
+  })
+
+  /** Usage of a subscription as `{ 'slug/period': value }`. */
+  const usageOf = async (sub: string) =>
+    Object.fromEntries((await db.query(`SELECT "limitSlug", "periodKey", "currentValue" FROM usage WHERE "subscriptionId" = $1`, [sub])).rows
+      .map(r => [`${r.limitSlug}/${r.periodKey}`, r.currentValue]))
+  const setUsage = (sub: string, limitSlug: string, periodKey: string, value: number) =>
+    db.query(`INSERT INTO usage ("subscriptionId", "limitSlug", "periodKey", "currentValue", "lastIncrementAt") VALUES ($1, $2, $3, $4, now())`, [sub, limitSlug, periodKey, value])
+
+  test('what the team used on the paid plan still counts on the default plan, once, however many times the event arrives (#739)', async () => {
+    const { team, sub, external } = await teamOnPro('active')
+    await setUsage(sub, 'tasks', 'all_time', 7)
+    await setUsage(sub, 'api_calls', '2026-12', 5)
+
+    await deleted(external!, `evt_del_usage_${team}`)
+    const [live] = await liveOf(team)
+    expect(live.slug).toBe('free')
+    expect(await usageOf(live.id)).toEqual({ 'tasks/all_time': 7, 'api_calls/2026-12': 5 })
+    expect(await usageOf(sub)).toEqual({})
+
+    await deleted(external!, `evt_del_usage_again_${team}`)
+    expect(await usageOf(live.id)).toEqual({ 'tasks/all_time': 7, 'api_calls/2026-12': 5 })
+  })
+
+  test('a reactivated default row adds the usage of the paid subscription to the one it already had (#739)', async () => {
+    const { team, sub } = await teamOnPro('active')
+    const { fallbackToDefaultPlan } = require('@nextsparkjs/core/lib/billing/default-plan')
+    await db.query(
+      `INSERT INTO subscriptions (id, "teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd")
+       VALUES ('sub-free-' || $1::text, $1, 'plan-free', 'canceled', now(), now())`,
+      [team]
+    )
+    await setUsage(`sub-free-${team}`, 'tasks', 'all_time', 40)
+    await setUsage(sub, 'tasks', 'all_time', 7)
+
+    const live = await fallbackToDefaultPlan(team, { endSubscriptionId: sub })
+    expect(live.id).toBe(`sub-free-${team}`)
+    expect(await usageOf(live.id)).toEqual({ 'tasks/all_time': 47 })
+  })
+
+  test('the usage of a trial on the default plan stays as it was: it is the same row (#739)', async () => {
+    const team = `team-${++n}`
+    await db.query(`INSERT INTO teams (id, name, slug, "ownerId") VALUES ($1, $1, $1, 'u1')`, [team])
+    await db.query(
+      `INSERT INTO subscriptions (id, "teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd", "trialEndsAt")
+       VALUES ('sub-' || $1::text, $1, 'plan-free', 'trialing', now(), now() + interval '1 month', '2020-01-01T00:00:00Z')`,
+      [team]
+    )
+    await setUsage(`sub-${team}`, 'tasks', 'all_time', 7)
+    await jobs.expireTrials()
+
+    expect(await usageOf(`sub-${team}`)).toEqual({ 'tasks/all_time': 7 })
   })
 
   test('paid model (defaultPlan null): a team that loses its subscription has no plan, and getDefault() is null', async () => {

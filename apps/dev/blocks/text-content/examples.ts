@@ -23,8 +23,8 @@ export const examples: BlockExample[] = [
         </ul>
       `,
       backgroundColor: 'white',
-      maxWidth: '4xl',
-      textAlign: 'left',
+      maxWidth: 'lg',
+      alignment: 'left',
     },
   },
 ]

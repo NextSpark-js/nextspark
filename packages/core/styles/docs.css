@@ -1,113 +1,204 @@
 /* =============================================
    DOCUMENTATION - Markdown Styles
    Styles for rendered markdown content in docs pages.
-   These styles USE theme variables (--foreground, --muted, etc.)
-   Include this file in your theme's globals.css
+   Plain CSS on the theme variables (--foreground, --muted, --border, --primary, ...), with no Tailwind
+   directive, so the file works wherever it is imported: the docs components of core import it, and
+   only the pages that render them load it. The element of a selector is the one in `:where()`
+   (`.docs-content :where(h2)`), which keeps the specificity of the rules as small as it can be and still be what it was
+   when this file was imported at the top of globals.css: a rule of the project on `.docs-content h2` wins, one on
+   `.docs-content code` does not reach into `pre code`, and `main p` or `main a` still lose. They are not in a layer,
+   so they win over the reset of Tailwind. A project created before 0.1.0-beta.212 imports it from its globals.css
+   as well: see the changelog for what that changes.
    ============================================= */
 
 /* The column of a docs page does not count its content in its width, so a code block or a table cannot make it wider than the screen */
-.docs-main {
+div:where(.docs-main) {
   contain: inline-size;
 }
 
-.docs-content {
-  @apply space-y-4;
+:where(.docs-content) {
   /* A long word or URL wraps instead of widening the page */
   overflow-wrap: break-word;
 }
 
+/* The space between the blocks of a page (zero specificity, as `space-y-4` was: a margin of a rule below wins) */
+:where(.docs-content > :not(:last-child)) {
+  margin-block-start: 0;
+  margin-block-end: calc(var(--spacing, 0.25rem) * 4);
+}
+
 /* A heading reached by a #anchor link stops below the sticky bar of a narrow screen (about 4.6rem) */
 /* (the page title is the h1 of .docs-main, outside .docs-content) */
-:is(.docs-main, .docs-content) :is(h1, h2, h3, h4, h5, h6)[id] {
+:is(.docs-main, .docs-content) :where(h1, h2, h3, h4, h5, h6)[id] {
   scroll-margin-top: 5rem;
 }
 
-.docs-content h2 {
-  @apply text-2xl font-bold mt-8 mb-4 border-b pb-2 border-border;
+.docs-content :where(h2) {
+  margin-top: calc(var(--spacing, 0.25rem) * 8);
+  margin-bottom: calc(var(--spacing, 0.25rem) * 4);
+  border-bottom-style: solid;
+  border-bottom-width: 1px;
+  border-color: var(--border);
+  padding-bottom: calc(var(--spacing, 0.25rem) * 2);
+  font-size: var(--text-2xl, 1.5rem);
+  line-height: var(--text-2xl--line-height, calc(2 / 1.5));
+  font-weight: var(--font-weight-bold, 700);
 }
 
-.docs-content h3 {
-  @apply text-xl font-semibold mt-6 mb-3;
+.docs-content :where(h3) {
+  margin-top: calc(var(--spacing, 0.25rem) * 6);
+  margin-bottom: calc(var(--spacing, 0.25rem) * 3);
+  font-size: var(--text-xl, 1.25rem);
+  line-height: var(--text-xl--line-height, calc(1.75 / 1.25));
+  font-weight: var(--font-weight-semibold, 600);
 }
 
-.docs-content h4 {
-  @apply text-lg font-semibold mt-4 mb-2;
+.docs-content :where(h4) {
+  margin-top: calc(var(--spacing, 0.25rem) * 4);
+  margin-bottom: calc(var(--spacing, 0.25rem) * 2);
+  font-size: var(--text-lg, 1.125rem);
+  line-height: var(--text-lg--line-height, calc(1.75 / 1.125));
+  font-weight: var(--font-weight-semibold, 600);
 }
 
-.docs-content p {
-  @apply leading-7 text-foreground;
+.docs-content :where(p) {
+  line-height: calc(var(--spacing, 0.25rem) * 7);
+  color: var(--foreground);
 }
 
-.docs-content code {
-  @apply bg-muted px-1.5 py-0.5 rounded text-sm font-mono text-foreground;
+.docs-content :where(code) {
+  border-radius: 0.25rem;
+  background-color: var(--muted);
+  padding-inline: calc(var(--spacing, 0.25rem) * 1.5);
+  padding-block: calc(var(--spacing, 0.25rem) * 0.5);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);
+  font-size: var(--text-sm, 0.875rem);
+  line-height: var(--text-sm--line-height, calc(1.25 / 0.875));
+  color: var(--foreground);
 }
 
-.docs-content pre {
-  @apply bg-muted p-4 rounded-lg overflow-x-auto my-4 border border-border;
+.docs-content :where(pre) {
+  margin-block: calc(var(--spacing, 0.25rem) * 4);
+  overflow-x: auto;
+  border-radius: var(--radius-lg, var(--radius, 0.5rem));
+  border-style: solid;
+  border-width: 1px;
+  border-color: var(--border);
+  background-color: var(--muted);
+  padding: calc(var(--spacing, 0.25rem) * 4);
 }
 
-.docs-content pre code {
-  @apply bg-transparent p-0;
+.docs-content :where(pre) code {
+  background-color: transparent;
+  padding: 0;
 }
 
-.docs-content ul {
-  @apply list-disc list-inside space-y-2 text-foreground;
+.docs-content :where(ul) {
+  list-style-position: inside;
+  list-style-type: disc;
+  color: var(--foreground);
 }
 
-.docs-content ol {
-  @apply list-decimal list-inside space-y-2 text-foreground;
+.docs-content :where(ol) {
+  list-style-position: inside;
+  list-style-type: decimal;
+  color: var(--foreground);
 }
 
-.docs-content li {
-  @apply leading-7;
+:where(.docs-content ul > :not(:last-child), .docs-content ol > :not(:last-child)) {
+  margin-block-start: 0;
+  margin-block-end: calc(var(--spacing, 0.25rem) * 2);
 }
 
-.docs-content a {
-  @apply text-primary underline-offset-4 hover:underline transition-colors;
+.docs-content :where(li) {
+  line-height: calc(var(--spacing, 0.25rem) * 7);
 }
 
-.docs-content blockquote {
-  @apply border-l-4 border-primary pl-4 italic text-muted-foreground my-4;
+.docs-content :where(a) {
+  color: var(--primary);
+  text-underline-offset: 4px;
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+  transition-timing-function: var(--default-transition-timing-function, cubic-bezier(0.4, 0, 0.2, 1));
+  transition-duration: var(--default-transition-duration, 150ms);
 }
 
-.docs-content table {
-  @apply w-full border-collapse my-4;
+@media (hover: hover) {
+  .docs-content :where(a):hover {
+    text-decoration-line: underline;
+  }
+}
+
+.docs-content :where(blockquote) {
+  margin-block: calc(var(--spacing, 0.25rem) * 4);
+  border-left-style: solid;
+  border-left-width: 4px;
+  border-color: var(--primary);
+  padding-left: calc(var(--spacing, 0.25rem) * 4);
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+
+.docs-content :where(table) {
+  margin-block: calc(var(--spacing, 0.25rem) * 4);
+  width: 100%;
+  border-collapse: collapse;
   /* A wide table scrolls on its own instead of widening the page */
   display: block;
   overflow-x: auto;
 }
 
-.docs-content thead {
-  @apply border-b-2 border-border;
+.docs-content :where(thead) {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-color: var(--border);
 }
 
-.docs-content th {
-  @apply text-left p-2 font-semibold bg-muted;
+.docs-content :where(th) {
+  background-color: var(--muted);
+  padding: calc(var(--spacing, 0.25rem) * 2);
+  text-align: left;
+  font-weight: var(--font-weight-semibold, 600);
 }
 
-.docs-content td {
-  @apply p-2 border-b border-border;
+.docs-content :where(td) {
+  border-bottom-style: solid;
+  border-bottom-width: 1px;
+  border-color: var(--border);
+  padding: calc(var(--spacing, 0.25rem) * 2);
 }
 
-.docs-content img {
-  @apply rounded-lg my-4 max-w-full h-auto;
+.docs-content :where(img) {
+  margin-block: calc(var(--spacing, 0.25rem) * 4);
+  height: auto;
+  max-width: 100%;
+  border-radius: var(--radius-lg, var(--radius, 0.5rem));
 }
 
-.docs-content hr {
-  @apply my-8 border-border;
+.docs-content :where(hr) {
+  margin-block: calc(var(--spacing, 0.25rem) * 8);
+  border-color: var(--border);
 }
 
 /* Mermaid diagrams: rendered client-side from a <pre class="mermaid"> marker */
-.docs-content pre.mermaid {
-  @apply my-6 p-0 bg-transparent border-0 text-center overflow-x-auto;
+.docs-content :where(pre).mermaid {
+  margin-block: calc(var(--spacing, 0.25rem) * 6);
+  overflow-x: auto;
+  border-style: solid;
+  border-width: 0;
+  background-color: transparent;
+  padding: 0;
+  text-align: center;
   line-height: normal;
 }
 
-.docs-content pre.mermaid svg {
-  @apply max-w-full h-auto;
+.docs-content :where(pre).mermaid :where(svg) {
+  height: auto;
+  max-width: 100%;
 }
 
 /* Raw source shown briefly before the client render replaces it */
-.docs-content pre.mermaid:not([data-processed="true"]) {
-  @apply text-sm text-muted-foreground;
+.docs-content :where(pre).mermaid:not([data-processed="true"]) {
+  font-size: var(--text-sm, 0.875rem);
+  line-height: var(--text-sm--line-height, calc(1.25 / 0.875));
+  color: var(--muted-foreground);
 }

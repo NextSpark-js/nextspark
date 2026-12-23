@@ -23,11 +23,15 @@ jest.mock('@/core/lib/services/plan.service', () => ({
     getDefault: jest.fn(),
     getFeatures: jest.fn(),
     getLimit: jest.fn(),
+    getLimits: jest.fn(),
     isUpgrade: jest.fn(),
     getConfig: jest.fn(),
     getPriceId: jest.fn(),
   },
 }))
+
+const mockExpireTrials = jest.fn()
+jest.mock('@/core/lib/billing/jobs', () => ({ expireTrials: () => mockExpireTrials() }))
 
 // Mock UsageService
 jest.mock('@/core/lib/services/usage.service', () => ({
@@ -64,6 +68,7 @@ jest.mock('@/core/lib/registries/billing-registry', () => ({
       projects: { resetPeriod: 'monthly', name: 'Projects' },
       members: { resetPeriod: 'monthly', name: 'Team Members' },
       api_calls: { resetPeriod: 'monthly', name: 'API Calls' },
+      team_members: { resetPeriod: 'never', name: 'Team Members' },
     },
     actionMappings: {
       permissions: { create_project: 'projects.create' },
@@ -395,6 +400,18 @@ describe('SubscriptionService', () => {
 
       expect(result.allowed).toBe(true)
       expect(result.max).toBe(-1)
+    })
+
+    it('counts the members of the team for team_members, which no usage row records (#744)', async () => {
+      mockQueryOneWithRLS
+        .mockResolvedValueOnce(mockSubscriptionWithPlan) // getActive
+        .mockResolvedValueOnce({ currentValue: 4 }) // members of the team
+      mockPlanService.getLimits.mockReturnValue({ team_members: 3 })
+
+      const result = await SubscriptionService.checkQuota('team-456', 'team_members')
+
+      expect(result).toMatchObject({ allowed: false, current: 4, max: 3, remaining: 0 })
+      expect(mockQueryOneWithRLS.mock.calls.at(-1)![0]).toMatch(/COUNT.*FROM "team_members"/)
     })
 
     it('returns not allowed when no active subscription', async () => {
@@ -753,29 +770,20 @@ describe('SubscriptionService', () => {
   // BACKGROUND JOBS
   // ===========================================
 
+  // Against a real database in tests/jest/lib/billing/default-plan-fallback.test.ts
   describe('processExpiredTrials', () => {
-    it('updates expired trial subscriptions and returns count', async () => {
-      // First call: SELECT expired trials
-      // Second call: UPDATE
-      mockQueryWithRLS
-        .mockResolvedValueOnce([{ id: 'sub-1', planId: 'plan-1' }, { id: 'sub-2', planId: 'plan-1' }])
-        .mockResolvedValueOnce([])
+    it('counts the trials that became active and the ones that expired', async () => {
+      mockQueryWithRLS.mockResolvedValueOnce([{ id: 'sub-1' }]) // UPDATE to active
+      mockExpireTrials.mockResolvedValueOnce({ processed: 2, errors: [] })
 
-      const result = await SubscriptionService.processExpiredTrials()
-
-      expect(result).toBe(2)
-      // Verify both SELECT and UPDATE were called
-      expect(mockQueryWithRLS).toHaveBeenCalledTimes(2)
+      expect(await SubscriptionService.processExpiredTrials()).toBe(3)
     })
 
-    it('returns 0 when no expired trials', async () => {
-      mockQueryWithRLS.mockResolvedValue([])
+    it('fails when a trial could not be expired', async () => {
+      mockQueryWithRLS.mockResolvedValueOnce([])
+      mockExpireTrials.mockResolvedValueOnce({ processed: 1, errors: ['Failed to expire trial sub-2'] })
 
-      const result = await SubscriptionService.processExpiredTrials()
-
-      expect(result).toBe(0)
-      // Should only make the SELECT query, not UPDATE
-      expect(mockQueryWithRLS).toHaveBeenCalledTimes(1)
+      await expect(SubscriptionService.processExpiredTrials()).rejects.toThrow('sub-2')
     })
   })
 })

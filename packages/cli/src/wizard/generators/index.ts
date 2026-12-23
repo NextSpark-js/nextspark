@@ -477,7 +477,7 @@ export function nextsparkConfigSource({ plugins, template, version, billing }: {
   const features = billing ? '' : '  features: { billing: false },\n'
   // the blog's archive is its home (#725): `/posts` has its canonical there, so the sitemap does not list it, nor the `noindex` pages under `/posts/page/`
   const sitemap = template === 'blog' ? "  sitemap: { exclude: ['/posts', '/posts/page/*'] },\n" : ''
-  return `import { defineConfig } from '@nextsparkjs/core/lib/config'\n\nexport default defineConfig({\n  plugins: ${JSON.stringify(plugins)},\n${features}${sitemap}  template: { name: ${JSON.stringify(template)}, version: ${JSON.stringify(version)} },\n})\n`
+  return `import { defineConfig } from '@nextsparkjs/core/lib/config'\n\nexport default defineConfig({\n  plugins: ${JSON.stringify(plugins)},\n${features}${sitemap}  // the template and the version this project was created with: a record, nothing reads it and update-core leaves it as it is\n  template: { name: ${JSON.stringify(template)}, version: ${JSON.stringify(version)} },\n})\n`
 }
 
 export interface ProjectGenerationResult {

@@ -91,12 +91,17 @@ describe('Settings Security Sessions', { tags: ['@settings', '@security', '@SEC_
     // A valid key with the widest scope, made by the signed-in developer
     cy.request({ method: 'POST', url: '/api/v1/api-keys', body: { name: 'sec-sess-001', scopes: ['*'] } }).then(({ body }) => {
       const { id, key } = body.data
-      // The session cookie wins over the header, so clear it: the request is the key's alone
+      // The session cookie wins over the header, so clear it: the request is the key's alone.
+      // The statuses are kept and checked after the key is deleted: an assertion that fails first must not leave an active key behind (#732)
+      const statuses: number[] = []
       cy.clearAllCookies()
-      cy.request({ url: SESSIONS, headers: { 'x-api-key': 'nsk_invalid' }, failOnStatusCode: false }).its('status').should('be.oneOf', [401, 403])
-      cy.request({ url: SESSIONS, headers: { 'x-api-key': key }, failOnStatusCode: false }).its('status').should('eq', 403)
+      cy.request({ url: SESSIONS, headers: { 'x-api-key': 'nsk_invalid' }, failOnStatusCode: false }).then(({ status }) => statuses.push(status))
+      cy.request({ url: SESSIONS, headers: { 'x-api-key': key }, failOnStatusCode: false }).then(({ status }) => statuses.push(status))
       signIn()
-      cy.request({ method: 'DELETE', url: `/api/v1/api-keys/${id}` }).its('status').should('eq', 200)
+      cy.request({ method: 'DELETE', url: `/api/v1/api-keys/${id}` }).its('status').should('eq', 200).then(() => {
+        expect(statuses[0], 'an invalid key').to.be.oneOf([401, 403])
+        expect(statuses[1], 'a valid key').to.eq(403)
+      })
     })
   })
 })

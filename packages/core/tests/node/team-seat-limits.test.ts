@@ -57,6 +57,21 @@ test('inviting past the seat limit of the plan is refused, and a pending invitat
   assert.equal((await invite('uy@example.test')).status, 201)
 })
 
+test('a team over its seats still lists and cancels its pending invitations', { skip, timeout: 300000 }, async t => {
+  const { invite, owner, run, keys } = await seed(t, 'starter')
+  assert.equal((await invite('ui@example.test')).status, 201)
+  // the team goes back to the free plan (1 seat) with the invitation pending
+  await owner.query(`UPDATE subscriptions SET "planId" = 'free' WHERE "teamId" = 'team-1'`)
+  const [{ id }] = (await owner.query(`SELECT id FROM team_invitations`)).rows
+  const [list, cancel] = run([
+    { method: 'GET', path: '/api/v1/teams/team-1/invitations', key: keys.uo },
+    { method: 'DELETE', path: `/api/v1/teams/team-1/invitations?id=${id}`, key: keys.uo },
+  ])
+  assert.equal(list.status, 200, JSON.stringify(list.body))
+  assert.equal(list.body.data.length, 1)
+  assert.equal(cancel.status, 200, JSON.stringify(cancel.body))
+})
+
 test('a plan of 1 seat (free) refuses the first invitation', { skip, timeout: 300000 }, async t => {
   const { invite } = await seed(t, 'free')
   const refused = await invite('ui@example.test')

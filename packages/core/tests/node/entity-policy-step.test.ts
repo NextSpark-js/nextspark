@@ -250,6 +250,30 @@ test('--dry-run writes nothing and lists the policies a real run corrects', { sk
   }
 })
 
+test('--dry-run says before the list of policies that a pending migration may already make those changes', { skip, timeout: 240000 }, async () => {
+  const { p } = await migrated('earlier')
+  try {
+    await p.client.query(`
+      DROP POLICY pages_metas_auth_all ON pages_metas;
+      CREATE POLICY pages_metas_auth_all ON pages_metas FOR ALL TO authenticated USING (true) WITH CHECK (true);
+    `)
+    // nothing pending: the list is what the run does, and carries no caveat
+    const settled = p.migrate('--dry-run').out
+    assert.match(settled, /would correct/)
+    assert.doesNotMatch(settled, /may already make some of these changes/)
+
+    await p.client.query(`DELETE FROM _migrations WHERE filename = '050_team_invitations_select_policy.sql'`)
+    const dry = p.migrate('--dry-run').out
+    const header = dry.indexOf('would correct')
+    const caveat = dry.indexOf('may already make some of these changes')
+    assert.ok(header > 0 && caveat > header, 'the caveat follows the header of the list')
+    assert.ok(caveat < dry.indexOf('"pages_metas_auth_all" on pages_metas: would try to replace'), 'and comes before the first line of the list')
+    assert.doesNotMatch(dry, /the list above is what the database has today/)
+  } finally {
+    await p.end()
+  }
+})
+
 test('as nextspark_app, a member of one team reads and writes only the rows of their team in the three tables after a fresh migration', { skip, timeout: 240000 }, async () => {
   const { p } = await migrated('earlier')
   const login = 'app_login_733'

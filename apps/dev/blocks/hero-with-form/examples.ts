@@ -6,11 +6,11 @@ export const examples: BlockExample[] = [
     description: 'Hero with email signup form',
     props: {
       title: 'Start Growing Your Business Today',
-      content: 'Join over 10,000 businesses using our platform to streamline their operations and boost productivity.',
-      formPlaceholder: 'Enter your email',
-      formButtonText: 'Get Started',
+      subtitle: 'Join over 10,000 businesses using our platform to streamline their operations and boost productivity.',
+      backgroundImage: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1920',
+      submitButtonText: 'Get Started',
+      formAction: 'https://example.com/leads',
       backgroundColor: 'primary',
-      textColor: 'light',
     },
   },
 ]
