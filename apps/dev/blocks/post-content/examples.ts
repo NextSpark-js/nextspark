@@ -27,7 +27,7 @@ export const examples: BlockExample[] = [
         <p>Learn more by exploring our <a href="/docs">documentation</a> or reaching out to our support team.</p>
       `,
       backgroundColor: 'white',
-      maxWidth: '4xl',
+      maxWidth: 'wide',
     },
   },
 ]

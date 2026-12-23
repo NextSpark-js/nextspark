@@ -8,8 +8,8 @@ export const examples: BlockExample[] = [
       title: 'Our Journey',
       content: 'Key milestones in our growth story',
       backgroundColor: 'white',
-      orientation: 'vertical',
-      events: [
+      layout: 'vertical',
+      items: [
         {
           date: '2020',
           title: 'Company Founded',
@@ -45,8 +45,8 @@ export const examples: BlockExample[] = [
       title: 'Product Roadmap',
       content: 'What we are building next',
       backgroundColor: 'gray-50',
-      orientation: 'horizontal',
-      events: [
+      layout: 'horizontal',
+      items: [
         {
           date: 'Q1 2024',
           title: 'Advanced Analytics',

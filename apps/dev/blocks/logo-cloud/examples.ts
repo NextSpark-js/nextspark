@@ -9,23 +9,23 @@ export const examples: BlockExample[] = [
       backgroundColor: 'gray-50',
       logos: [
         {
-          name: 'Vercel',
-          imageUrl: 'https://assets.vercel.com/image/upload/front/favicon/vercel/180x180.png',
+          image: 'https://assets.vercel.com/image/upload/front/favicon/vercel/180x180.png',
+          alt: 'Vercel',
           url: 'https://vercel.com',
         },
         {
-          name: 'Next.js',
-          imageUrl: 'https://assets.vercel.com/image/upload/v1662130559/nextjs/Icon_dark_background.png',
+          image: 'https://assets.vercel.com/image/upload/v1662130559/nextjs/Icon_dark_background.png',
+          alt: 'Next.js',
           url: 'https://nextjs.org',
         },
         {
-          name: 'Supabase',
-          imageUrl: 'https://supabase.com/brand-assets/supabase-logo-icon.png',
+          image: 'https://supabase.com/brand-assets/supabase-logo-icon.png',
+          alt: 'Supabase',
           url: 'https://supabase.com',
         },
         {
-          name: 'Stripe',
-          imageUrl: 'https://images.ctfassets.net/fzn2n1nzq965/HTTOloNPhisV9P4hlMPNA/cacf1bb88b9fc492dfad34378d844280/Stripe_icon_-_square.svg',
+          image: 'https://images.ctfassets.net/fzn2n1nzq965/HTTOloNPhisV9P4hlMPNA/cacf1bb88b9fc492dfad34378d844280/Stripe_icon_-_square.svg',
+          alt: 'Stripe',
           url: 'https://stripe.com',
         },
       ],
