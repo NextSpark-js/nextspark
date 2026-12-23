@@ -164,6 +164,25 @@ describeWithPostgres('billing: fall back to the default plan (#739)', () => {
     expect(await liveOf(paid.team)).toEqual([expect.objectContaining({ id: paid.sub, slug: 'pro', status: 'active' })])
   })
 
+  test.each([
+    ['expireTrials', 'trialing', { trialEndsAt: '2020-01-01T00:00:00Z', external: false }],
+    ['handlePastDueGracePeriod', 'past_due', { updatedAt: '2020-01-01T00:00:00Z' }],
+  ] as const)('%s leaves alone a subscription that is paid after the job listed it', async (job, status, options) => {
+    const teams = [await teamOnPro(status, options), await teamOnPro(status, options)]
+    // While the job expires the first one, the payment of the other arrives
+    await db.query(`
+      CREATE FUNCTION pay_the_other() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN UPDATE subscriptions SET status = 'active' WHERE status = OLD.status AND id <> OLD.id; RETURN NULL; END $$;
+      CREATE TRIGGER pay_the_other AFTER UPDATE ON subscriptions FOR EACH ROW WHEN (NEW.status = 'expired') EXECUTE FUNCTION pay_the_other()`)
+    try {
+      expect(await jobs[job]()).toEqual({ processed: 1, errors: [] })
+    } finally {
+      await db.query(`DROP FUNCTION pay_the_other() CASCADE`)
+    }
+    const live = (await Promise.all(teams.map(({ team }) => liveOf(team)))).flat()
+    expect(live.map(row => row.slug).sort()).toEqual(['free', 'pro'])
+  })
+
   test('fallbackToDefaultPlan is idempotent: twice leaves one live subscription, and a later fallback reactivates the old default row', async () => {
     const { team } = await teamOnPro('canceled')
     const { fallbackToDefaultPlan } = require('@nextsparkjs/core/lib/billing/default-plan')
