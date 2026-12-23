@@ -18,6 +18,7 @@ import {
   hasFeature as checkFeatureInList,
 } from '../billing/helpers'
 import { getBillingGateway } from '../billing/gateways/factory'
+import { seatLimitOf } from '../teams/seat-capacity'
 // Note: checkDowngrade is imported dynamically in changePlan() to avoid circular dependency
 import type {
   Plan,
@@ -922,8 +923,9 @@ export class SubscriptionService {
       }
     }
 
-    // Get plan limit value
-    const max = PlanService.getLimit(subscription.plan.slug, limitSlug)
+    // Get plan limit value. The seats have the limit that inviting and accepting apply (#744)
+    const isSeats = limitSlug === 'team_members'
+    const max = isSeats ? seatLimitOf(subscription.plan.slug) : PlanService.getLimit(subscription.plan.slug, limitSlug)
 
     // Unlimited
     if (max === -1) {
@@ -936,17 +938,21 @@ export class SubscriptionService {
       }
     }
 
-    // Get current usage
-    const periodKey = getPeriodKey(limitConfig.resetPeriod)
-    const usage = await queryOneWithRLS<Usage>(
-      `
+    // Get current usage: the members are counted, since no usage row records them
+    const usage = isSeats
+      ? await queryOneWithRLS<Pick<Usage, 'currentValue'>>(
+          `SELECT COUNT(*)::int AS "currentValue" FROM "team_members" WHERE "teamId" = $1`,
+          [teamId]
+        )
+      : await queryOneWithRLS<Usage>(
+          `
       SELECT * FROM "usage"
       WHERE "subscriptionId" = $1
         AND "limitSlug" = $2
         AND "periodKey" = $3
       `,
-      [subscription.id, limitSlug, periodKey]
-    )
+          [subscription.id, limitSlug, getPeriodKey(limitConfig.resetPeriod)]
+        )
 
     const current = usage?.currentValue ?? 0
     const remaining = max - current

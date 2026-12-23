@@ -71,7 +71,8 @@ export class TeamInvitationService {
 
     const membership = await MembershipService.get(actor.id, teamId)
     const actionResult = membership.canPerformAction('team.members.invite')
-    if (actionResult.allowed === false) {
+    // A full team is refused below, by the count under the team's lock, with its own code and text (#744)
+    if (actionResult.allowed === false && !(actionResult.reason === 'quota_exceeded' && actionResult.meta?.limitSlug === 'team_members')) {
       return {
         success: false,
         status: 403,

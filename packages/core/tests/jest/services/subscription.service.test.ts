@@ -23,6 +23,7 @@ jest.mock('@/core/lib/services/plan.service', () => ({
     getDefault: jest.fn(),
     getFeatures: jest.fn(),
     getLimit: jest.fn(),
+    getLimits: jest.fn(),
     isUpgrade: jest.fn(),
     getConfig: jest.fn(),
     getPriceId: jest.fn(),
@@ -64,6 +65,7 @@ jest.mock('@/core/lib/registries/billing-registry', () => ({
       projects: { resetPeriod: 'monthly', name: 'Projects' },
       members: { resetPeriod: 'monthly', name: 'Team Members' },
       api_calls: { resetPeriod: 'monthly', name: 'API Calls' },
+      team_members: { resetPeriod: 'never', name: 'Team Members' },
     },
     actionMappings: {
       permissions: { create_project: 'projects.create' },
@@ -395,6 +397,18 @@ describe('SubscriptionService', () => {
 
       expect(result.allowed).toBe(true)
       expect(result.max).toBe(-1)
+    })
+
+    it('counts the members of the team for team_members, which no usage row records (#744)', async () => {
+      mockQueryOneWithRLS
+        .mockResolvedValueOnce(mockSubscriptionWithPlan) // getActive
+        .mockResolvedValueOnce({ currentValue: 4 }) // members of the team
+      mockPlanService.getLimits.mockReturnValue({ team_members: 3 })
+
+      const result = await SubscriptionService.checkQuota('team-456', 'team_members')
+
+      expect(result).toMatchObject({ allowed: false, current: 4, max: 3, remaining: 0 })
+      expect(mockQueryOneWithRLS.mock.calls.at(-1)![0]).toMatch(/COUNT.*FROM "team_members"/)
     })
 
     it('returns not allowed when no active subscription', async () => {
