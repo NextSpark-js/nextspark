@@ -16,6 +16,7 @@ test('no warning when the port matches, or the app is behind a tunnel or a domai
   assert.equal(portMismatchWarning('3000', 'http://localhost:3000'), null)
   assert.equal(portMismatchWarning('3000', 'http://localhost:3000/base'), null)
   assert.equal(portMismatchWarning('3000', 'https://demo.example.com'), null)
+  assert.equal(portMismatchWarning('3000', 'https://localhost'), null) // a local https proxy
   assert.equal(portMismatchWarning('3000', undefined), null)
   assert.equal(portMismatchWarning('3000', 'localhost'), null)
 })
