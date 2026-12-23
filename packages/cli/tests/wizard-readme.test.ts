@@ -40,6 +40,12 @@ test('a new project gets a README with its name, how to run it, its environment 
   })
 })
 
+test('the README says the port pnpm dev uses and what to set together to change it', () => {
+  const readme = projectReadme(config, tmpdir())
+  assert.match(readme, /pnpm dev .*http:\/\/localhost:3000/)
+  for (const name of ['`PORT`', '`NEXT_PUBLIC_APP_URL`', '`BETTER_AUTH_URL`']) assert.ok(readme.includes(name), name)
+})
+
 test('a README that is already there only has its title replaced', async () => {
   await inProject(async (root) => {
     await writeFile(join(root, 'README.md'), '# Starter Theme\n\nMy notes\n')
