@@ -13,6 +13,27 @@ import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
 import { query, queryOne, withServiceTransactionOrJoin } from '../db'
 import type { Subscription } from './types'
 
+/**
+ * Hands the usage of an ended subscription to the one that replaces it: the quota is the team's, and what it created on
+ * the paid plan still counts. Added to what the other row already had, since each use is recorded in one row only.
+ * `usage_events` keep the subscription they happened under; the reports by user read them by team.
+ */
+async function moveUsage(fromId: string, toId: string): Promise<void> {
+  if (fromId === toId) return
+  await query(
+    `WITH moved AS (
+       DELETE FROM "usage" WHERE "subscriptionId" = $1
+       RETURNING "limitSlug", "periodKey", "currentValue", "lastIncrementAt"
+     )
+     INSERT INTO "usage" ("subscriptionId", "limitSlug", "periodKey", "currentValue", "lastIncrementAt")
+     SELECT $2, "limitSlug", "periodKey", "currentValue", "lastIncrementAt" FROM moved
+     ON CONFLICT ("subscriptionId", "limitSlug", "periodKey") DO UPDATE
+     SET "currentValue" = "usage"."currentValue" + EXCLUDED."currentValue",
+         "lastIncrementAt" = GREATEST("usage"."lastIncrementAt", EXCLUDED."lastIncrementAt")`,
+    [fromId, toId]
+  )
+}
+
 export interface FallbackOptions {
   /** The subscription that just ended: it is closed in the same transaction as the fallback. */
   endSubscriptionId?: string
@@ -24,7 +45,8 @@ export interface FallbackOptions {
  * Ends `endSubscriptionId` (when given) and leaves the team with a live subscription to the default plan.
  * Idempotent and transactional: a team that already has a live subscription (`active`, `trialing`, `past_due`, the
  * ones the unique index allows one of) keeps it, so a late event for an old subscription never replaces a newer
- * one; an old subscription to the default plan is reactivated instead of a second row being created.
+ * one; an old subscription to the default plan is reactivated instead of a second row being created. The usage of the
+ * ended subscription goes with the team.
  *
  * @returns the live subscription, or `null` when the model has no default plan, the plan is not in the database, or
  *   the team does not exist
@@ -85,6 +107,7 @@ export async function fallbackToDefaultPlan(teamId: string, options: FallbackOpt
          RETURNING *`,
         [previous.id]
       )
+      if (endSubscriptionId) await moveUsage(endSubscriptionId, previous.id)
       return reactivated.rows[0]
     }
 
@@ -94,6 +117,7 @@ export async function fallbackToDefaultPlan(teamId: string, options: FallbackOpt
        RETURNING *`,
       [teamId, plan.id]
     )
+    if (endSubscriptionId) await moveUsage(endSubscriptionId, created.rows[0].id)
     return created.rows[0]
   })
 }
