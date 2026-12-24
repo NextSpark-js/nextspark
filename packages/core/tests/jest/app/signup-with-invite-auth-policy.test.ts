@@ -39,6 +39,12 @@ jest.mock('@nextsparkjs/core/lib/api/helpers', () => ({
 jest.mock('@nextsparkjs/core/lib/api/rate-limit', () => ({ withRateLimitTier: (handler: unknown) => handler }))
 jest.mock('@nextsparkjs/core/lib/auth-context', () => ({ withSignupContext: jest.fn((_value, fn: () => unknown) => fn()) }))
 jest.mock('@nextsparkjs/core/lib/base-path', () => ({ withBasePath: (path: string) => path }))
+// The real seat helpers, with checkSeatCapacity replaceable per test (a team that fills up between the two checks)
+const mockCheckSeatCapacity = jest.fn()
+jest.mock('@nextsparkjs/core/lib/teams/seat-capacity', () => {
+  const actual = jest.requireActual('@nextsparkjs/core/lib/teams/seat-capacity') as Record<string, unknown>
+  return { ...actual, checkSeatCapacity: mockCheckSeatCapacity }
+})
 
 import { POST } from '@/app/api/v1/auth/signup-with-invite/route'
 
@@ -73,6 +79,8 @@ describe('signup-with-invite password policy', () => {
     mockTx.queryOne.mockResolvedValue({ '?column?': 1 } as never) // the team is active
     mockFindUserByEmail.mockResolvedValue(null as never)
     mockCreateUser.mockResolvedValue({ id: 'user-1' } as never)
+    mockMutate.mockResolvedValue({ rows: [], rowCount: 1 } as never)
+    mockCheckSeatCapacity.mockResolvedValue({ allowed: true, limit: -1, members: 1, reserved: 0 } as never)
   })
 
   test('with password login off it creates an OTP-only account and accepts the invitation', async () => {
@@ -171,7 +179,7 @@ describe('signup-with-invite password policy', () => {
     })
   })
 
-  test('a team deleted after the invitation was read answers 404 TEAM_NOT_FOUND; the account stays created', async () => {
+  test('a team deleted after the invitation was read answers 404 TEAM_NOT_FOUND and removes the account it created', async () => {
     mockAuthConfig.emailAndPassword = { enabled: false }
     mockTx.queryOne.mockResolvedValue(null as never)
 
@@ -181,8 +189,54 @@ describe('signup-with-invite password policy', () => {
     expect(await response.json()).toMatchObject({ code: 'TEAM_NOT_FOUND' })
     expect(mockCreateUser).toHaveBeenCalledTimes(1)
     expect(mockTx.query).not.toHaveBeenCalled()
-    expect(mockTx.rollback).toHaveBeenCalledTimes(1)
+    // the seat pre-check before the account and the join after it each end in a rollback
+    expect(mockTx.rollback).toHaveBeenCalledTimes(2)
     expect(mockTx.commit).not.toHaveBeenCalled()
+    expect(mockMutate).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM "users"'), ['user-1'], undefined, { service: true })
+  })
+
+  test('the last seat taken between the check and the join answers 403 SEAT_LIMIT_REACHED and removes the account it created', async () => {
+    mockAuthConfig.emailAndPassword = { enabled: false }
+    const full = { allowed: false, limit: 2, members: 2, reserved: 1 }
+    mockCheckSeatCapacity
+      .mockResolvedValueOnce({ allowed: true, limit: 2, members: 1, reserved: 2 } as never) // before the account
+      .mockResolvedValueOnce(full as never) // under the lock, when the member row would be written
+
+    const response = await POST(request({}))
+
+    expect(response.status).toBe(403)
+    expect(await response.json()).toMatchObject({ code: 'SEAT_LIMIT_REACHED' })
+    expect(mockCreateUser).toHaveBeenCalledTimes(1)
+    expect(mockTx.query).not.toHaveBeenCalled() // no member row, the invitation stays pending
+    expect(mockTx.commit).not.toHaveBeenCalled()
+    const [sql, params, userId, options] = mockMutate.mock.calls[0] as [string, unknown[], unknown, unknown]
+    expect(sql).toContain('DELETE FROM "users" WHERE id = $1')
+    // the guard of #324: never a user that belongs to or owns a team
+    expect(sql).toContain('NOT EXISTS (SELECT 1 FROM "team_members"')
+    expect(sql).toContain('NOT EXISTS (SELECT 1 FROM "teams" WHERE "ownerId"')
+    expect([params, userId, options]).toEqual([['user-1'], undefined, { service: true }])
+  })
+
+  test('a failed removal still answers the refusal (the account stays, able to accept the invitation later)', async () => {
+    mockAuthConfig.emailAndPassword = { enabled: false }
+    mockCheckSeatCapacity
+      .mockResolvedValueOnce({ allowed: true, limit: 2, members: 1, reserved: 2 } as never)
+      .mockResolvedValueOnce({ allowed: false, limit: 2, members: 2, reserved: 1 } as never)
+    mockMutate.mockRejectedValue(new Error('connection lost') as never)
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {})
+
+    const response = await POST(request({}))
+
+    expect(response.status).toBe(403)
+    expect(await response.json()).toMatchObject({ code: 'SEAT_LIMIT_REACHED' })
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('Failed to remove account user-1'), expect.any(Error))
+    error.mockRestore()
+  })
+
+  test('a join that succeeds removes nothing', async () => {
+    mockAuthConfig.emailAndPassword = { enabled: false }
+    expect((await POST(request({}))).status).toBe(201)
+    expect(mockMutate).not.toHaveBeenCalled()
   })
 
   describe('refusals while creating the OTP-only account', () => {

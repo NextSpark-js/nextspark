@@ -132,7 +132,7 @@ export class TeamMembership implements TeamMembershipData {
    * }
    */
   hasFeature(feature: string): boolean {
-    return this.features.includes(feature)
+    return this.features.includes('*') || this.features.includes(feature)
   }
 
   /**
@@ -275,8 +275,10 @@ export class TeamMembership implements TeamMembershipData {
     }
 
     // 5. Check quota (if action maps to a limit) via actionMappings
+    // Not the seats: `lib/teams/seat-capacity` counts them under the team's lock when it adds one, and the same permission
+    // lists and cancels invitations, which a full team has to be able to do (#744)
     const consumedLimit = BILLING_REGISTRY.actionMappings?.limits?.[action]
-    if (consumedLimit) {
+    if (consumedLimit && consumedLimit !== 'team_members') {
       const quotaCheck = this.checkQuota(consumedLimit, options?.incrementQuota ?? 1)
       if (!quotaCheck.allowed) {
         return {

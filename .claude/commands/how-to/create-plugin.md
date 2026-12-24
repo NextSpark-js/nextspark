@@ -242,7 +242,7 @@ export const myPluginConfig: PluginConfig = {
 
   // Lifecycle hooks
   hooks: {
-    // Called when plugin is first loaded
+    // Runs once per server, at startup (skipped during next build)
     async onLoad() {
       console.log('[My Plugin] Loading...')
 
@@ -251,21 +251,6 @@ export const myPluginConfig: PluginConfig = {
       if (!apiKey) {
         throw new Error('MY_PLUGIN_API_KEY is required')
       }
-    },
-
-    // Called when plugin is activated
-    async onActivate() {
-      console.log('[My Plugin] Activated')
-    },
-
-    // Called when plugin is deactivated
-    async onDeactivate() {
-      console.log('[My Plugin] Deactivated')
-    },
-
-    // Called when plugin is unloaded
-    async onUnload() {
-      console.log('[My Plugin] Cleanup...')
     },
   },
 
@@ -278,10 +263,8 @@ export default myPluginConfig
 
 **📋 Lifecycle Hooks:**
 
-- `onLoad` - Initialize resources, validate config
-- `onActivate` - Start background tasks
-- `onDeactivate` - Pause/stop tasks
-- `onUnload` - Cleanup resources
+- `onLoad` - Initialize resources, validate config. `register()` in `instrumentation.ts` runs it once per server and waits for it; it is skipped during `next build`. If it throws, the error is logged, the other plugins still load and the server still starts.
+- `onActivate`, `onDeactivate`, `onUnload` - Typed in `PluginHooks` but never invoked by core. Do not rely on them.
 
 ```
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

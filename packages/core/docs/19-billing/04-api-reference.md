@@ -325,7 +325,7 @@ POST /api/v1/billing/change-plan
       "status": "active",
       "plan": { "slug": "pro", "name": "Pro Plan" }
     },
-    "warnings": ["You have 150 contacts but new plan allows 100. Excess will be read-only."]
+    "warnings": ["You have 150 contacts but new plan allows 100. You will not be able to create new ones until you are under the limit."]
   }
 }
 ```
@@ -355,9 +355,11 @@ POST /api/v1/billing/webhooks/stripe
 **Handled Events:**
 - `checkout.session.completed` - Subscription created
 - `invoice.paid` - Payment successful
-- `invoice.payment_failed` - Payment failed
+- `invoice.payment_failed` - Payment failed: the subscription becomes `past_due`
 - `customer.subscription.updated` - Subscription changed
-- `customer.subscription.deleted` - Subscription canceled
+- `customer.subscription.deleted` - Subscription canceled: the row becomes `canceled` and the team gets a live subscription to `billing.defaultPlan`, or none when `defaultPlan` is `null` (the paid model). One transaction; a team that already has a newer live subscription keeps it
+
+Invoices are matched to their subscription by `invoice.parent.subscription_details.subscription` (Stripe API `basil` and later) or the legacy `invoice.subscription`. See [Default plan](./02-configuration.md#default-plan) for the fallback.
 
 ---
 
@@ -373,8 +375,8 @@ GET /api/cron/billing/lifecycle
 - `Authorization: Bearer {CRON_SECRET}`
 
 **Tasks:**
-- Expire trials past `trialEndsAt`
-- Handle `past_due` grace period (3 days)
+- Expire trials past `trialEndsAt`: the row becomes `expired` and the team falls back to `defaultPlan` (none when it is `null`)
+- Handle `past_due` grace period (3 days): the same, for a subscription still `past_due` 3 days after its last update
 - Reset monthly usage counters (1st of month)
 
 **Response:**

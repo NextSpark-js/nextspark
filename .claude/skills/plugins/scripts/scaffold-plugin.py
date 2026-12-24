@@ -105,10 +105,9 @@ export const {c}Config: PluginConfig = {{
   components: {{ {P}Widget: undefined }},
   services: {{ use{P}: undefined }},
   hooks: {{
-    async onLoad() {{ console.log('[{P}] Loading...') }},
-    async onActivate() {{ console.log('[{P}] Activated') }},
-    async onDeactivate() {{ console.log('[{P}] Deactivated') }},
-    async onUnload() {{ console.log('[{P}] Unloaded') }}
+    // onLoad runs once per server, from instrumentation (skipped during next build).
+    // onActivate, onDeactivate and onUnload are typed but core never calls them.
+    async onLoad() {{ console.log('[{P}] Loading...') }}
   }}
 }}
 

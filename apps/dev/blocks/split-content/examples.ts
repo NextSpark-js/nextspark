@@ -7,7 +7,7 @@ export const examples: BlockExample[] = [
     props: {
       title: 'Built for Teams',
       content: 'Collaborate seamlessly with powerful tools designed for modern workplaces. Share ideas, track progress, and achieve more together.',
-      imageUrl: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800',
+      image: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800',
       imageAlt: 'Team collaboration',
       imagePosition: 'left',
       cta: {
@@ -24,7 +24,7 @@ export const examples: BlockExample[] = [
     props: {
       title: 'Analytics That Matter',
       content: 'Make data-driven decisions with comprehensive analytics and reporting. Gain insights into user behavior, track key metrics, and optimize your strategy.',
-      imageUrl: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800',
+      image: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800',
       imageAlt: 'Analytics dashboard',
       imagePosition: 'right',
       cta: {

@@ -108,6 +108,22 @@ test('the preview lists the files the wizard generates, and no others', async ()
   assert.equal(getPreview(base, 'starter', path.join(os.tmpdir(), 'no-templates-here')), null)
 })
 
+test('the AGENTS.md of a project links the tutorial at the release tag of the CLI, whose version core is pinned to', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nextspark-agents-'))
+  const saved = process.env.NEXTSPARK_CLI_VERSION
+  try {
+    process.env.NEXTSPARK_CLI_VERSION = '1.2.3-beta.4'
+    writeAiOnboarding(dir)
+    const text = fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8')
+    assert.match(text, /nextspark\/v1\.2\.3-beta\.4\/packages\/core\/docs\/02-getting-started\/04-first-project\.md/)
+    assert.doesNotMatch(text, /nextspark\/main\//)
+  } finally {
+    if (saved === undefined) delete process.env.NEXTSPARK_CLI_VERSION
+    else process.env.NEXTSPARK_CLI_VERSION = saved
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('the AGENTS.md of a project says the legacy pack is not installed, until the wizard installs it', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nextspark-agents-'))
   try {

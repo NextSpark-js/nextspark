@@ -15,6 +15,7 @@ import type { UserActionsDialogProps } from './UserActionsDialog';
 import { useTranslations } from 'next-intl';
 import type { UserRole } from '../../../types/user.types';
 import { withBasePath } from '../../../lib/base-path'
+import { networkText } from '../../../lib/api/offline'
 
 /** The part of a user the actions need; the table and the detail page both pass theirs. */
 export interface ActionUser {
@@ -152,7 +153,7 @@ export function useUserActions({ onDone }: { onDone?: (type: UserActionType, use
           onClick: () => {
             perform(back).then(
               () => { toast({ title: t('toast.undone'), description: name }); refresh(); },
-              (e: Error) => toast({ title: t('toast.error'), description: e.message, variant: "destructive" }),
+              (e: Error) => toast({ title: t('toast.error'), description: networkText(e) || e.message, variant: "destructive" }),
             );
           },
         },

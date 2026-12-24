@@ -260,6 +260,26 @@ export const POST = withRateLimitTier(withApiLogging(async (req: NextRequest): P
     const tx = await getServiceTransactionClient()
 
     try {
+      // maxTeamsPerUser: the teams the user owns. The per-user lock puts two creations of one user one after the other
+      const maxTeamsPerUser = options?.maxTeamsPerUser
+      if (typeof maxTeamsPerUser === 'number' && maxTeamsPerUser >= 0) {
+        await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`teams:create:${userId}`])
+        const owned = await tx.queryOne<{ count: string }>(
+          'SELECT COUNT(*) AS count FROM "teams" WHERE "ownerId" = $1 AND "deletedAt" IS NULL',
+          [userId]
+        )
+        if (parseInt(owned?.count ?? '0', 10) >= maxTeamsPerUser) {
+          await tx.rollback()
+          const response = createApiError(
+            `You can own at most ${maxTeamsPerUser} teams`,
+            403,
+            { limit: maxTeamsPerUser },
+            'MAX_TEAMS_REACHED'
+          )
+          return addCorsHeaders(response, req)
+        }
+      }
+
       // Create team WITHOUT type column
       const [team] = await tx.query<Team>(
         `INSERT INTO "teams" (name, slug, description, "ownerId")

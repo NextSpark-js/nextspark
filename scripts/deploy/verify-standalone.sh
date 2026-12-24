@@ -239,6 +239,8 @@ COUNT=$(ls "$PACKAGES"/*.tgz 2>/dev/null | wc -l | tr -d ' ')
 log "$COUNT tarballs in $PACKAGES"
 [[ $COUNT -eq 13 ]] || die "expected 13 tarballs, found $COUNT"
 rm -rf "$WORK/project"; mkdir -p "$WORK/project"; ln -sfn "$PACKAGES" "$WORK/project/.packages"
+# create-nextspark-app refuses pnpm 9 (this repository's): the project's pnpm is pinned here, and Corepack resolves it
+printf '{"packageManager":"pnpm@%s"}\n' "${PROJECT_PNPM:-10.34.6}" > "$WORK/project/package.json"
 [[ -f "$REPO_ROOT/packages/create-nextspark-app/dist/index.js" ]] || die "packages/create-nextspark-app/dist is missing (pack builds it)"
 log "creating the starter from the tarballs"
 ( cd "$WORK/project" && node "$REPO_ROOT/packages/create-nextspark-app/dist/index.js" app --theme starter --type web --name app --slug app --description "Standalone check" -y < /dev/null ) > "$LOGS/create.log" 2>&1 \

@@ -27,8 +27,8 @@ interface BillingConfig {
   /** Default currency (ISO 4217) */
   currency: string
 
-  /** Default plan slug for new teams */
-  defaultPlan: string
+  /** Plan a new team starts on and a team falls back to when its paid subscription ends; null in the paid model (no plan without payment) */
+  defaultPlan: string | null
 
   /** Feature definitions */
   features: Record<string, FeatureDefinition>
@@ -215,6 +215,13 @@ export const billingConfig: BillingConfig = {
 }
 ```
 
+### Default plan
+
+`defaultPlan` is the plan a new team starts on, and the plan a team goes back to when its paid subscription ends: Stripe's `customer.subscription.deleted`, the end of a trial, or the end of the 3-day grace period of a `past_due` subscription. The old subscription is closed (`canceled` or `expired`) and the team gets a live subscription to the default plan, so its quotas read that plan's limits. Nothing is created when a subscription is read.
+
+- **free and freemium:** a plan slug, normally `'free'`. The slug must be one of `plans` and that plan must have `type: 'free'`: `prepare` and `build` fail otherwise (a string default is the free floor a team falls back to without paying). With `plans: []` (a free app with no plans) any slug is accepted.
+- **paid (an app whose plans are all paid):** `null`. Without payment there is no plan: a new team has none, and a team whose subscription ends has none. The wizard writes `defaultPlan: null` for the paid model.
+
 ## Feature Definitions
 
 Features are boolean capabilities that plans can include or exclude.
@@ -323,6 +330,45 @@ When a user performs an action (e.g., `'projects.create'`):
 1. **Permission Check:** If `permissions['projects.create']` exists, verify RBAC
 2. **Feature Check:** If `features['projects.create']` exists, verify plan feature
 3. **Quota Check:** If `limits['projects.create']` exists, verify available quota
+
+### What enforces each action
+
+A mapping is a rule, not a gate: it takes effect where some code asks for it. Core asks for the actions it performs
+itself; every other name is one your project invented, and the server refuses nothing until your code asks.
+
+| Action | Enforced by the server | When the plan refuses |
+|--------|------------------------|-----------------------|
+| `{entity}.create` (`tasks.create`), mapped to a feature, a limit or both | `POST /api/v1/{entity}`, the MCP create tool and the `createEntity` action | The API: `403 FEATURE_NOT_IN_PLAN` or `429 QUOTA_EXCEEDED`. The action: `{ success: false, error }`. MCP: the reason, as text |
+| `api.generate_key`, mapped to a **feature** (keys are not counted, so do not map it to a limit) | `POST /api/v1/api-keys` | `403 FEATURE_NOT_IN_PLAN` |
+| `team.members.invite` | The invitation routes and the `inviteMember` action; the seats are counted when one is taken | `403` |
+| `team.billing.manage` | Checkout, portal, change plan and cancel | `403` |
+| `team.edit`, `team.members.view`, `team.members.remove`, `team.members.update_role`, `team.billing.view` | The team, members, invoices, subscription and usage routes. They are permissions first: map one only if a plan really should take it away | `403` (listing the members: `404`) |
+| Any other: `analytics.view_advanced`, `webhooks.create`, `auth.configure_sso`, `customers.bulk_import`, `api.call`, `files.upload`… | **Not by core.** They drive the UI (`FeatureGate`, `useQuotaCheck`) and `POST /api/v1/billing/check-action` | What your code answers |
+
+`{entity}` is the entity's slug. Hiding a button is not a refusal: guard the route or the server action that does the
+work, too.
+
+```typescript
+import { SubscriptionService } from '@nextsparkjs/core/lib/services'
+import { createApiError } from '@nextsparkjs/core/lib/api/error-response'
+
+const check = await SubscriptionService.canPerformAction(userId, teamId, 'customers.bulk_import')
+if (!check.allowed) {
+  return createApiError('Your plan does not include this', 403, undefined, 'FEATURE_NOT_IN_PLAN')
+}
+```
+
+- **An API key belongs to a user, not to a team.** The plan is checked when the key is created, for the team that is
+  active then. A key that exists keeps working after a downgrade, and in the user's other teams.
+- **`api.call` and `files.upload` are not counted by core.** Record them with `UsageService.track()` where they happen,
+  and check them there.
+- **Services do not ask.** `GenericEntityService.create()` and your own entity services write what they are told: check
+  the plan before you call them.
+- **A superadmin and a developer skip features and quotas** of `{entity}.create` and `api.generate_key`, and so does a
+  project with no plans (`plans: []`). The `team.*` actions in the table have no such exception, but for listing the
+  members of a team.
+- **A key that was deactivated can be activated again** (`PATCH /api/v1/api-keys/{id}`) without asking the plan: it is a
+  key that exists.
 
 ### Mapping Examples
 

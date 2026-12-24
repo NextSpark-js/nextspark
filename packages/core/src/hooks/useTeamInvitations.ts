@@ -25,13 +25,20 @@ export function useTeamInvitations() {
     staleTime: 2 * 60 * 1000 // 2 minutes
   })
 
+  // the list is fetched again after every answer (a row answered elsewhere leaves it) and awaited, so focus moves once the row is gone;
+  // only a request that got no answer (`cause`) does not wait: with the server down the fetch retries for seconds before the person reads the error
+  const settled = (_data: unknown, error: Error | null) => {
+    const fetched = queryClient.invalidateQueries({ queryKey: ['team-invitations'] })
+    if (!(error && 'cause' in error && error.cause)) return fetched
+  }
+
   const acceptInvitationMutation = useMutation({
     mutationFn: async (token: string) => {
       // a request that fails: the same coded error as a refused answer, so the catalog's text shows, not the browser's English
       const response = await fetch(withBasePath(`/api/v1/team-invitations/${token}/accept`), {
         method: 'POST'
-      }).catch(() => {
-        throw hookError('TEAM_INVITATION_ACCEPT_FAILED', 'Failed to accept invitation')
+      }).catch(cause => {
+        throw hookError('TEAM_INVITATION_ACCEPT_FAILED', 'Failed to accept invitation', { cause })
       })
 
       if (!response.ok) {
@@ -42,8 +49,7 @@ export function useTeamInvitations() {
     },
     // the promise is returned so that mutateAsync resolves once the teams are fetched again (TEAMS_QUERY_KEY of TeamContext)
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['user-teams'] }),
-    // also after a refusal, so a row that was answered elsewhere leaves the list
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['team-invitations'] })
+    onSettled: settled
   })
 
   const declineInvitationMutation = useMutation({
@@ -51,8 +57,8 @@ export function useTeamInvitations() {
       // a request that fails: the same coded error as a refused answer, so the catalog's text shows, not the browser's English
       const response = await fetch(withBasePath(`/api/v1/team-invitations/${token}/decline`), {
         method: 'POST'
-      }).catch(() => {
-        throw hookError('TEAM_INVITATION_DECLINE_FAILED', 'Failed to decline invitation')
+      }).catch(cause => {
+        throw hookError('TEAM_INVITATION_DECLINE_FAILED', 'Failed to decline invitation', { cause })
       })
 
       if (!response.ok) {
@@ -61,7 +67,7 @@ export function useTeamInvitations() {
 
       return response.json()
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['team-invitations'] })
+    onSettled: settled
   })
 
   return {

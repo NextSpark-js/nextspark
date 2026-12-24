@@ -36,7 +36,7 @@ export interface PlanDefinition {
 export interface BillingConfig {
   provider: 'stripe' | 'custom'
   currency: string
-  defaultPlan: string
+  defaultPlan: string | null
   features: Record<string, FeatureDefinition>
   limits: Record<string, LimitDefinition>
   plans: PlanDefinition[]
@@ -149,7 +149,8 @@ export const BILLING_REGISTRY: BillingConfig = {
   actionMappings: {
     permissions: {},
     features: {},
-    limits: {},
+    // As the templates map it: inviting passes the plan's quota check before the seat count of the invitation (#744)
+    limits: { 'team.members.invite': 'team_members' },
   },
 }
 

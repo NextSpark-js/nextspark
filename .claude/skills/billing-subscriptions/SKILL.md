@@ -22,7 +22,7 @@ Configuration Layer:
 config/billing.config.ts
 ├── provider: 'stripe' | 'polar'  # (paddle, lemonsqueezy, mercadopago: type defined, not yet implemented)
 ├── currency: 'usd' | 'eur' | ...
-├── defaultPlan: 'free'
+├── defaultPlan: 'free' | null  # string | null: a free plan's slug, or null when every plan is paid
 ├── features: { featureSlug: FeatureDefinition }
 ├── limits: { limitSlug: LimitDefinition }
 ├── plans: PlanDefinition[]
@@ -238,7 +238,17 @@ export class StripeGateway implements BillingGateway {
 | `invoice.paid` | Update period dates, sync invoice |
 | `invoice.payment_failed` | Mark subscription as `past_due` |
 | `customer.subscription.updated` | Sync status and plan changes |
-| `customer.subscription.deleted` | Mark subscription as `canceled` |
+| `customer.subscription.deleted` | Mark subscription as `canceled` and move the team to `defaultPlan` (a live subscription row; none when `defaultPlan` is `null`) |
+
+Stripe invoices since API version `basil` reference their subscription in `invoice.parent.subscription_details.subscription`; core reads that first and still accepts the legacy `invoice.subscription`, then the invoice lines as a last resort (see `invoiceSubscriptionId` in `core/lib/billing/stripe-webhook.ts`).
+
+**Fallback to the default plan.** `fallbackToDefaultPlan` (`core/lib/billing/default-plan.ts`) runs on three paths:
+
+1. `customer.subscription.deleted` (the ended row becomes `canceled`)
+2. The end of a trial (the lifecycle job, `trialEndsAt` passed; the row becomes `expired`)
+3. The end of the `past_due` grace period (the lifecycle job, 3 days without an update; the row becomes `expired`)
+
+Each closes the ended subscription and gives the team a live subscription (`active`) to `defaultPlan` in one transaction, reactivating an older row of that plan when there is one. A team that already has a newer live subscription (`active`, `trialing` or `past_due`) keeps it, so a late event for an old subscription never replaces it. With `defaultPlan: null` (the all-paid model) the old row is closed and the team is left with no plan. See [Default plan](../../../packages/core/docs/19-billing/02-configuration.md#default-plan).
 
 ### Stripe Webhook Route (Provider-Specific)
 
@@ -621,6 +631,10 @@ actionMappings: {
 }
 ```
 
+Core enforces `{entity}.create` (API, MCP, `createEntity`) and `api.generate_key` (`POST /api/v1/api-keys`). Any other
+mapped action only drives the UI and `check-action`: the route or server action that performs it must call
+`SubscriptionService.canPerformAction(userId, teamId, action)` and refuse.
+
 ### Layer 3: Usage Limits (Quotas)
 
 ```typescript
@@ -648,6 +662,8 @@ import type { BillingConfig } from '@nextsparkjs/core/lib/billing/config-types'
 export const billingConfig: BillingConfig = {
   provider: 'stripe',  // or 'polar'
   currency: 'usd',
+  // string | null. A slug must name a plan with type 'free' (prepare/build fail otherwise);
+  // null when every plan is paid: no plan without payment, and no fallback when a subscription ends
   defaultPlan: 'free',
 
   plans: [

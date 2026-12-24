@@ -35,7 +35,7 @@ describe('docs layout', () => {
   test('the docs route layout (a server component) does not count its content in its width, and has no Suspense boundary', () => {
     const layout = read('routes/(public)/docs/layout.tsx')
     expect(layout).toMatch(/className="docs-main flex-1/)
-    expect(fs.readFileSync(path.resolve(srcRoot, '../styles/docs.css'), 'utf8')).toMatch(/\.docs-main \{[^}]*contain: inline-size/)
+    expect(fs.readFileSync(path.resolve(srcRoot, '../styles/docs.css'), 'utf8')).toMatch(/div:where\(\.docs-main\) \{[^}]*contain: inline-size/)
     expect(layout).not.toMatch(/Suspense/)
   })
 
@@ -46,8 +46,8 @@ describe('docs layout', () => {
 
   test('the docs stylesheet lets a table scroll and keeps a heading below the sticky bar', () => {
     const css = fs.readFileSync(path.resolve(srcRoot, '../styles/docs.css'), 'utf8')
-    expect(css).toMatch(/\.docs-content table \{[^}]*overflow-x: auto/)
-    expect(css).toMatch(/:is\(\.docs-main, \.docs-content\) :is\(h1, h2, h3, h4, h5, h6\)\[id\] \{[^}]*scroll-margin-top/)
+    expect(css).toMatch(/\.docs-content :where\(table\) \{[^}]*overflow-x: auto/)
+    expect(css).toMatch(/:is\(\.docs-main, \.docs-content\) :where\(h1, h2, h3, h4, h5, h6\)\[id\] \{[^}]*scroll-margin-top/)
   })
 })
 

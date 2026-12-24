@@ -8,7 +8,7 @@
  * @module TeamInvitationService
  */
 
-import { queryOneWithRLS, queryWithRLS, mutateWithRLS } from '../db'
+import { queryOneWithRLS, queryWithRLS, mutateWithRLS, getServiceTransactionClient } from '../db'
 import { checkRateLimit } from '../api/rate-limit'
 import { RATE_LIMITS } from '../api/keys'
 import { inviteMemberSchema } from '../teams/schema'
@@ -16,7 +16,9 @@ import { canInviteToRole, hierarchyRoleFor } from '../teams/permissions'
 import { MembershipService } from './membership.service'
 import { EmailFactory } from '../email/factory'
 import { sendTeamInvitationEmail } from '../email/send'
-import { I18N_CONFIG, APP_NAME } from '../config'
+import { I18N_CONFIG, APP_NAME, TEAMS_CONFIG } from '../config'
+import { canInviteMembers } from '../teams/helpers'
+import { lockTeamForSeats, checkSeatCapacity, seatLimitRefusal } from '../teams/seat-capacity'
 import { withBasePath } from '../base-path'
 import { resolveAppUrl } from '../utils/base-url'
 import type { Team, TeamInvitation, TeamRole } from '../teams/types'
@@ -60,6 +62,11 @@ export class TeamInvitationService {
 
     if (!teamId || teamId.trim() === '') {
       return { success: false, status: 400, code: 'MISSING_TEAM_ID', error: 'Team ID is required' }
+    }
+
+    // single-user is a team of one: nobody is invited, whatever the role of the caller
+    if (!canInviteMembers(TEAMS_CONFIG?.mode)) {
+      return { success: false, status: 403, code: 'INVITATIONS_DISABLED', error: 'Invitations are not available in single-user mode' }
     }
 
     const membership = await MembershipService.get(actor.id, teamId)
@@ -141,22 +148,31 @@ export class TeamInvitationService {
     const expiresAt = new Date()
     expiresAt.setDate(expiresAt.getDate() + INVITATION_VALID_DAYS)
 
-    // The share lock makes a concurrent TeamService.delete wait for this insert, so it cannot
-    // leave a pending invitation behind in a team it just deleted.
-    let result: Awaited<ReturnType<typeof mutateWithRLS<TeamInvitation>>>
+    // One transaction on the service connection (FOR UPDATE on teams is subject to the update policy, owners only; the
+    // permission to invite was checked above). The team lock serializes this count with the accepts and the other
+    // invitations of the team, and makes a concurrent TeamService.delete wait for the insert, so it cannot leave a
+    // pending invitation behind in a team it just deleted. A pending invitation reserves a seat.
+    const tx = await getServiceTransactionClient()
+    let invitation: TeamInvitation | undefined
     try {
-      result = await mutateWithRLS<TeamInvitation>(
+      if (!(await lockTeamForSeats(tx, teamId))) {
+        await tx.rollback()
+        return { success: false, status: 404, code: 'TEAM_NOT_FOUND', error: 'Team not found' }
+      }
+      const capacity = await checkSeatCapacity(tx, teamId, 'invite')
+      if (!capacity.allowed) {
+        await tx.rollback()
+        return { success: false, ...seatLimitRefusal(capacity) }
+      }
+      invitation = await tx.queryOne<TeamInvitation>(
         `INSERT INTO "team_invitations" ("teamId", email, role, status, token, "invitedBy", "expiresAt")
-         SELECT t.id, $2, $3, 'pending', $4, $5, $6 FROM "teams" t
-         WHERE t.id = $1 AND t."deletedAt" IS NULL
-         FOR SHARE OF t
+         VALUES ($1, $2, $3, 'pending', $4, $5, $6)
          RETURNING *`,
-        [teamId, email, role, token, actor.id, expiresAt.toISOString()],
-        actor.id,
-        // Service connection: FOR SHARE on teams is subject to the update policy (owners only); the permission to invite was checked above
-        { service: true }
-      )
+        [teamId, email, role, token, actor.id, expiresAt.toISOString()]
+      ) ?? undefined
+      await tx.commit()
     } catch (error) {
+      await tx.rollback()
       // Two invitations to the same address at once: the unique index of pending invitations lets one in
       const { code, constraint } = error as { code?: string; constraint?: string }
       if (code === '23505' && constraint === 'idx_unique_pending_invitation') {
@@ -164,7 +180,6 @@ export class TeamInvitationService {
       }
       throw error
     }
-    const invitation = result.rows[0]
     if (!invitation) {
       return { success: false, status: 404, code: 'TEAM_NOT_FOUND', error: 'Team not found' }
     }

@@ -13,7 +13,7 @@ import { isServableSlug } from '../entities/public-item-slug'
 import type { EntityConfig } from '../entities/types'
 import { publishedAtClause } from '../entities/published-at'
 import { builderSeoColumns } from '../entities/portable/response-shape'
-import { isSitemapEntity, type SitemapEntity, type SitemapRow } from './sitemap'
+import { isSitemapEntity, sitemapArchivePath, type SitemapEntity, type SitemapRow } from './sitemap'
 
 export const SITEMAP_MAX_URLS = 50_000
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/
@@ -38,13 +38,17 @@ export async function readPublishedEntries(config: EntityConfig, run: RunQuery, 
 }
 
 /**
- * The public entities among `configs` with their published rows. An entity that is not public (`isSitemapEntity`) is not
- * even queried; one whose read fails is left out and `failed` says so, so the others are still listed.
+ * The public entities among `configs` with their published rows. An entity whose items have no page (`isSitemapEntity`) is
+ * not queried, and one with an archive only (`sitemapArchivePath`) is listed with no rows; one whose read fails is left out and `failed` says so, so the others are still listed.
  */
 export async function readEntities(configs: readonly EntityConfig[], run: RunQuery): Promise<{ entities: SitemapEntity[]; failed: boolean }> {
   const entities: SitemapEntity[] = []
   let failed = false
-  for (const config of configs.filter(isSitemapEntity)) {
+  for (const config of configs) {
+    if (!isSitemapEntity(config)) {
+      if (sitemapArchivePath(config)) entities.push({ config, rows: [] })
+      continue
+    }
     try {
       entities.push({ config, rows: await readPublishedEntries(config, run) })
     } catch (error) {

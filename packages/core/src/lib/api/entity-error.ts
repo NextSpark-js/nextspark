@@ -2,7 +2,8 @@ import { hookError, type HookErrorCode } from '../../hooks/hook-error'
 
 /**
  * The error of a failed entity request (#722): the English text a project sees today, with a `code` the page translates
- * (`entities.errors.<code>`). A status with no text of its own here shows the API's own message when it sent one.
+ * (`entities.errors.<code>`; the API's own code first, when the catalog has it). A status with no text of its own here
+ * shows the API's own message when it sent one.
  * Loaded on a failure only (`failed()` in entities.ts).
  */
 export type EntityOperation = 'list' | 'get' | 'create' | 'update' | 'delete'
@@ -17,11 +18,11 @@ const TEXTS: Record<EntityOperation, Record<number, string>> = {
   delete: { 401: 'You do not have permission to delete this item. Please sign in again.', 403: 'You do not have the necessary permissions to delete this item.', 404: 'The item you are trying to delete was not found.' },
 }
 
-export function entityError(response: Response, errorData: { message?: string }, entityType: string, operation: EntityOperation) {
+export function entityError(response: Response, errorData: { message?: string; code?: string }, entityType: string, operation: EntityOperation) {
   const { status } = response
   const text = status >= 500 ? 'Internal server error. Please try again later.' : TEXTS[operation][status]
   const apiMessage = errorData.message && !errorData.message.includes('API key') ? errorData.message : undefined
-  if (text) return hookError(status >= 500 ? 'ENTITY_SERVER_ERROR' : STATUS_CODES[status], text, { status })
+  if (text) return hookError(status >= 500 ? 'ENTITY_SERVER_ERROR' : STATUS_CODES[status], text, { status, apiCode: errorData.code })
   if (apiMessage) return hookError('ENTITY_REQUEST_FAILED', apiMessage, { status, serverMessage: apiMessage })
   const fallback = `Failed to ${operation === 'list' || operation === 'get' ? 'load' : operation} ${entityType}`
   return hookError(CODES[operation], fallback, { status, values: { entity: entityType, entities: entityType } })

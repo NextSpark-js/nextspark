@@ -1,0 +1,33 @@
+name: Use a supported pnpm for generated projects
+description: >-
+  The repository builds with the pnpm of its packageManager (9), but create-nextspark-app refuses it: a generated project
+  needs pnpm 10.34.6 or later. This puts a Corepack pnpm on the PATH for the steps after it, which resolves the version
+  from the nearest packageManager, so the repository keeps pnpm 9 and a project directory with its own pin gets that one.
+  The one place the pnpm of the generated projects is pinned for the workflows.
+
+inputs:
+  pnpm:
+    description: Exact pnpm version the generated projects install and build with. Empty uses the pin below (10.34.6).
+    default: ''
+  dir:
+    description: A directory to pin with a package.json packageManager. Empty leaves it to the caller.
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Use a supported pnpm for generated projects
+      shell: bash
+      env:
+        INPUT_PNPM: ${{ inputs.pnpm }}
+      run: |
+        PNPM="${INPUT_PNPM:-10.34.6}" # the one pin of the generated projects' pnpm for the workflows
+        if [ -n "${{ inputs.dir }}" ]; then
+          mkdir -p "${{ inputs.dir }}"
+          printf '{"packageManager":"pnpm@%s"}\n' "$PNPM" > "${{ inputs.dir }}/package.json"
+        fi
+        mkdir -p "$RUNNER_TEMP/pnpm-bin"
+        corepack enable --install-directory "$RUNNER_TEMP/pnpm-bin" pnpm
+        echo "$RUNNER_TEMP/pnpm-bin" >> "$GITHUB_PATH"
+        echo 'COREPACK_ENABLE_DOWNLOAD_PROMPT=0' >> "$GITHUB_ENV"
+        echo "PROJECT_PNPM=$PNPM" >> "$GITHUB_ENV"

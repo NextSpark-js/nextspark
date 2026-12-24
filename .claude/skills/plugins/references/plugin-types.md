@@ -110,11 +110,9 @@ export const aiChatConfig: PluginConfig = {
   },
 
   hooks: {
+    // The only hook core invokes: once per server, at startup (not during next build)
     async onLoad() {
       console.log('[AI Chat] Validating API keys...')
-    },
-    async onActivate() {
-      console.log('[AI Chat] Initializing chat service...')
     }
   }
 }

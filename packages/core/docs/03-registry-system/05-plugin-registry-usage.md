@@ -440,19 +440,24 @@ export const ROUTE_METADATA = {
 
 ### Plugin Initialization
 
+You do not call an initialization function. When the server starts, `register()` in `instrumentation.ts` calls `PluginService.initializeAll()` and awaits it; it is skipped during `next build`. Each plugin's `onLoad` runs once, in registry order. An `onLoad` that throws is logged and the other plugins still load; it does not stop startup.
+
+With `NEXTSPARK_DEBUG_PLUGINS=true` the service logs each step:
+
+```
+[Plugin Registry] Initializing plugin system...
+[Plugin Registry] Found 1 plugins to initialize
+[Plugin Registry] Loading plugin: AI Assistant
+[Plugin Registry] Plugin AI Assistant loaded successfully
+[Plugin Registry] Plugin system initialized successfully
+```
+
+Code that must wait for the plugins can await the same call, which returns the run already started:
+
 ```typescript
-import { initializeAllPlugins } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
-// Called at app startup (server-side only)
-await initializeAllPlugins()
-
-// Executes onLoad hooks for all plugins
-// Output:
-// [Plugin Registry] Initializing plugin system...
-// [Plugin Registry] Found 1 plugins to initialize
-// [Plugin Registry] Loading plugin: ai
-// [Plugin Registry] ✅ Plugin ai loaded successfully
-// [Plugin Registry] ✅ Plugin system initialized successfully
+await PluginService.initializeAll()
 ```
 
 ### Plugin Hooks (plugin.config.ts)
@@ -467,17 +472,12 @@ export const aiPluginConfig: PluginConfig = {
   version: '1.0.0',
   
   hooks: {
-    // Called during plugin initialization
+    // Runs once at server start, from instrumentation (not during next build)
     onLoad: async () => {
       console.log('AI Plugin loaded')
       // Initialize connections, validate API keys, etc.
-    },
-    
-    // Called before app shutdown
-    onUnload: async () => {
-      console.log('AI Plugin unloading')
-      // Cleanup connections, save state, etc.
     }
+    // onActivate, onDeactivate and onUnload are typed but core never calls them
   },
   
   // API functions exported from plugin

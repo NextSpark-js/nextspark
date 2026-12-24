@@ -364,6 +364,7 @@
     "ENTITY_FORBIDDEN": "No tienes los permisos necesarios para realizar esta acción.",
     "ENTITY_ITEM_NOT_FOUND": "No se encontró el elemento solicitado.",
     "ENTITY_INVALID_DATA": "Los datos no son válidos. Revisa el formulario.",
+    "INVALID_FIELD_VALUE": "Un nombre o un título no puede contener los caracteres '<' ni '>'.",
     "ENTITY_SERVER_ERROR": "Error interno del servidor. Inténtalo de nuevo más tarde."
   }
 }

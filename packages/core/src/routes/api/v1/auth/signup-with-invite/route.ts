@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import * as z from 'zod'
 import { auth } from '@nextsparkjs/core/lib/auth'
-import { queryOneWithRLS, getTransactionClient } from '@nextsparkjs/core/lib/db'
+import { queryOneWithRLS, mutateWithRLS, getTransactionClient } from '@nextsparkjs/core/lib/db'
 import {
   createApiResponse,
   createApiError,
@@ -10,8 +10,10 @@ import {
   addCorsHeaders,
   readJsonObject,
 } from '@nextsparkjs/core/lib/api/helpers'
+import { canInviteMembers } from '@nextsparkjs/core/lib/teams/helpers'
+import { lockTeamForSeats, checkSeatCapacity, seatLimitRefusal } from '@nextsparkjs/core/lib/teams/seat-capacity'
 import type { TeamInvitation, TeamMember } from '@nextsparkjs/core/lib/teams/types'
-import { AUTH_CONFIG, I18N_CONFIG } from '@nextsparkjs/core/lib/config'
+import { AUTH_CONFIG, I18N_CONFIG, TEAMS_CONFIG } from '@nextsparkjs/core/lib/config'
 import { isPasswordLoginEnabled } from '@nextsparkjs/core/lib/auth/auth-methods'
 import { withSignupContext } from '@nextsparkjs/core/lib/auth-context'
 import { isRegistrationRefusal } from '@nextsparkjs/core/lib/auth/registration-errors'
@@ -35,6 +37,28 @@ const signupWithInviteSchema = z.object({
   lastName: z.string().max(100).optional(),
   inviteToken: z.string().optional(),
 })
+
+/**
+ * Removes the account this request just created when it could not join the team (the last seat was taken, or the
+ * team deleted, after the check before creating it), so the refusal leaves nothing behind: the invitation stays
+ * pending and the person signs up again once a seat is free. The guard of the sign-up team failure (#324): a user
+ * that already belongs to or owns a team is never removed. A failed removal keeps the account, which can sign in and
+ * accept the invitation later.
+ */
+async function removeUnjoinedAccount(userId: string): Promise<void> {
+  try {
+    await mutateWithRLS(
+      `DELETE FROM "users" WHERE id = $1
+         AND NOT EXISTS (SELECT 1 FROM "team_members" WHERE "userId" = $1)
+         AND NOT EXISTS (SELECT 1 FROM "teams" WHERE "ownerId" = $1)`,
+      [userId],
+      undefined,
+      { service: true }
+    )
+  } catch (error) {
+    console.error(`[signup-with-invite] Failed to remove account ${userId} after the team refused it:`, error)
+  }
+}
 
 // POST /api/v1/auth/signup-with-invite - Create account and auto-accept invitation
 export const POST = withRateLimitTier(withApiLogging(
@@ -110,6 +134,12 @@ export const POST = withRateLimitTier(withApiLogging(
         return addCorsHeaders(response, req)
       }
 
+      // single-user is a team of one: an invitation sent before the mode changed does not add a second member
+      if (!canInviteMembers(TEAMS_CONFIG?.mode)) {
+        const response = createApiError('Invitations are not available in single-user mode', 403, null, 'INVITATIONS_DISABLED')
+        return addCorsHeaders(response, req)
+      }
+
       // Check if invitation is pending
       if (invitation.status !== 'pending') {
         const response = createApiError(
@@ -128,11 +158,26 @@ export const POST = withRateLimitTier(withApiLogging(
         return addCorsHeaders(response, req)
       }
 
+      // A full team refuses before the account exists (checked again, under the team lock, when the member row is written)
+      const preCheck = await getTransactionClient(undefined, { service: true })
+      try {
+        if (await lockTeamForSeats(preCheck, invitation.teamId)) {
+          const capacity = await checkSeatCapacity(preCheck, invitation.teamId, 'join')
+          if (!capacity.allowed) {
+            const refusal = seatLimitRefusal(capacity)
+            return addCorsHeaders(createApiError(refusal.error, refusal.status, refusal.details, refusal.code), req)
+          }
+        }
+      } finally {
+        await preCheck.rollback()
+      }
+
       // Step 2: Create the user. Wrapped in the signup context to skip automatic
       // team creation (the user is added to the invited team instead) and to create
       // the account verified, without a verification email: the invitation proves
-      // email ownership. If a later step fails, the account can already sign in and
-      // accept the invitation, which is still pending.
+      // email ownership. A team that refuses the join in step 3 (full or deleted)
+      // removes the account again; any other later failure leaves it able to sign in
+      // and accept the invitation, which is still pending.
       let userId: string | undefined
       const signupContext = { skipTeamCreation: true, invitedTeamId: invitation.teamId, emailVerified: true }
       const name = firstName && lastName ? `${firstName} ${lastName}` : firstName || ''
@@ -255,16 +300,24 @@ export const POST = withRateLimitTier(withApiLogging(
       const tx = await getTransactionClient(userId, { service: true })
 
       try {
-        // The team must still be active; the share lock makes a concurrent TeamService.delete wait for this join
-        const activeTeam = await tx.queryOne(
-          'SELECT 1 FROM "teams" WHERE id = $1 AND "deletedAt" IS NULL FOR SHARE',
-          [invitation.teamId]
-        )
-        if (!activeTeam) {
-          // The team was deleted after the invitation was read: the account above stays created (without a team)
+        // The team must still be active; the lock makes a concurrent TeamService.delete wait for this join, and puts the
+        // seat count after the accepts and invitations before it
+        if (!(await lockTeamForSeats(tx, invitation.teamId))) {
+          // The team was deleted after the invitation was read: the account above is removed again
           await tx.rollback()
+          await removeUnjoinedAccount(userId)
           const response = createApiError('Team not found', 404, null, 'TEAM_NOT_FOUND')
           return addCorsHeaders(response, req)
+        }
+
+        // The invitation holds its seat: only the members count. When the last seat was taken after the check above
+        // (the limit dropped below the invitations held), the account above is removed and the invitation stays pending
+        const capacity = await checkSeatCapacity(tx, invitation.teamId, 'join')
+        if (!capacity.allowed) {
+          await tx.rollback()
+          await removeUnjoinedAccount(userId)
+          const refusal = seatLimitRefusal(capacity)
+          return addCorsHeaders(createApiError(refusal.error, refusal.status, refusal.details, refusal.code), req)
         }
 
         // Add user as team member

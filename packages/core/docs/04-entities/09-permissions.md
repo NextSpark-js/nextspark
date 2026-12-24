@@ -53,7 +53,7 @@ export const PERMISSIONS_CONFIG_OVERRIDES: ThemePermissionsConfig = {
 }
 ```
 
-> **Owner and `roles`:** `owner` receives every declared permission, including one declared with `roles: []` (read it as "no role except owner"). To keep an action from everyone else, list `['owner']`. See [How owner is resolved](../14-permissions/03-permission-service.md#how-owner-is-resolved).
+> **Owner and `roles`:** `owner` receives every declared permission, including one declared with `roles: []` (read it as "no role except owner"). To keep an action from everyone else, list `['owner']`. See [How owner is resolved](../25-permissions/03-permission-service.md#how-owner-is-resolved).
 
 ### Permission ID Format
 
@@ -306,8 +306,8 @@ entities: {
 ## See Also
 
 - **[Theme Permissions Configuration](../06-authentication/10-permissions-config.md)** - Full config reference
-- **[Permission Service](../14-permissions/03-permission-service.md)** - API reference
-- **[Teams Permissions](../10-teams/06-permissions.md)** - Team-level permissions
+- **[Permission Service](../25-permissions/03-permission-service.md)** - API reference
+- **[Teams Permissions](../24-teams/06-permissions.md)** - Team-level permissions
 - **[Validation](./10-validation.md)** - Validation system
 
 ---

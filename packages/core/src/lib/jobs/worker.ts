@@ -32,6 +32,8 @@ interface BossJob {
   id: string
   data: unknown
   retryCount: number
+  /** pg-boss aborts it when the job expires or the worker stops */
+  signal?: AbortSignal
 }
 
 export interface JobsWorkerOptions {
@@ -133,7 +135,7 @@ export async function startJobsWorker(options: JobsWorkerOptions): Promise<JobsW
           const definition = options.getHandler(queue.handler)
           if (!definition) throw new Error(`No handler registered for action type: ${queue.handler}`)
           log(`${queue.name}: running job ${job.id} (attempt ${job.retryCount + 1} of ${queue.retryLimit + 1})`)
-          await definition.handler(job.data, asAction(job, queue))
+          await definition.handler(job.data, asAction(job, queue), { signal: job.signal ?? new AbortController().signal })
         }
       })
     }

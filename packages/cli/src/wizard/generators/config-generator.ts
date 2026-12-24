@@ -533,9 +533,11 @@ NODE_ENV="development"
 ${config.features.billing ? `# =============================================================================
 # STRIPE (Billing)
 # =============================================================================
-STRIPE_SECRET_KEY="sk_test_..."
-STRIPE_WEBHOOK_SECRET="whsec_..."
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_..."
+# Left empty on purpose: a placeholder value would pass the "not configured" check and
+# end in raw Stripe API errors. Uncomment and set the real keys from the Stripe dashboard.
+# STRIPE_SECRET_KEY=
+# STRIPE_WEBHOOK_SECRET=
+# NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=
 ` : '# Billing is disabled - no Stripe configuration needed'}
 
 # =============================================================================
@@ -576,7 +578,7 @@ ${description ? `${description}\n\n` : ''}Built with NextSpark.
 pnpm install       # the wizard already did it; run it again after cloning
 pnpm db:migrate    # create the tables in the database of .env
 pnpm db:seed       # optional, for local development: sample users and data
-pnpm dev           # starts the app at the NEXT_PUBLIC_APP_URL of .env
+pnpm dev           # starts the app at http://localhost:3000
 \`\`\`
 
 For production, \`pnpm build\` and then \`pnpm start\`. \`pnpm exec nextspark doctor\` checks the setup.
@@ -585,6 +587,9 @@ For production, \`pnpm build\` and then \`pnpm start\`. \`pnpm exec nextspark do
 
 \`.env\` was created from \`.env.example\`. Set \`DATABASE_URL\` to your PostgreSQL database and keep your own
 \`BETTER_AUTH_SECRET\`. \`.env.example\` lists the optional variables (email, storage, OAuth).
+
+To develop on another port, set \`PORT\` in \`.env\` together with the address in \`NEXT_PUBLIC_APP_URL\` and
+\`BETTER_AUTH_URL\`: sign-in only accepts the address of the app.
 
 ## Where to start
 

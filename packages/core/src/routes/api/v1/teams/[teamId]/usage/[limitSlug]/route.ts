@@ -10,7 +10,11 @@ import { validateAndAuthenticateRequest, createApiResponse, createApiError, read
 import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit'
 import { corsPreflight } from '@nextsparkjs/core/lib/api/cors-response'
 import { SubscriptionService, UsageService, MembershipService } from '@nextsparkjs/core/lib/services'
+import * as z from 'zod'
 import { trackUsageSchema } from '@nextsparkjs/core/lib/billing/schema'
+
+// Over HTTP usage only goes up; giving quota back is for the server code that knows what was freed (UsageService.track)
+const reportUsageSchema = trackUsageSchema.extend({ delta: z.number().int().positive() })
 
 interface RouteParams {
   params: Promise<{ teamId: string; limitSlug: string }>
@@ -78,7 +82,7 @@ export const POST = withRateLimitTier(async function POST(request: NextRequest, 
 
     const parsedBody = await readJsonObject(request)
     if (parsedBody.error) return parsedBody.error
-    const data = trackUsageSchema.parse({
+    const data = reportUsageSchema.parse({
       ...parsedBody.data,
       limitSlug,
     })

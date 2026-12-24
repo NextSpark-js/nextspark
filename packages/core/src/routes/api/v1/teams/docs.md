@@ -58,6 +58,10 @@ Create a new team. The creating user becomes the team owner.
 }
 ```
 
+Only in `multi-tenant` mode (`403 TEAM_CREATION_DISABLED` otherwise). `teams.options.allowCreateTeams: false` lets a user own one team at most, and `teams.options.maxTeamsPerUser` (a number `>= 0`; `-1` or `null` means no limit) caps the teams a user owns that are not deleted; either refusal is `403 MAX_TEAMS_REACHED` (with `maxTeamsPerUser`, the limit is in `details.limit`).
+
+**Errors:** `400 VALIDATION_ERROR`, `403 TEAM_CREATION_DISABLED`, `403 MAX_TEAMS_REACHED`, `409 SLUG_EXISTS`.
+
 ### Get Team Details
 `GET /api/v1/teams/[teamId]`
 
@@ -98,6 +102,8 @@ Update team settings. Requires `teams.update` permission (owner/admin).
 `DELETE /api/v1/teams/[teamId]`
 
 Delete a team. Requires owner role. Personal teams cannot be deleted.
+
+**Errors:** `403 INSUFFICIENT_PERMISSIONS` (not the owner), `403 PERSONAL_TEAM_DELETE_FORBIDDEN`, `403 GLOBAL_TEAM_DELETE_FORBIDDEN`, `403 SYSTEM_TEAM_DELETE_FORBIDDEN`, `404 TEAM_NOT_FOUND`, `409 TEAM_HAS_PAID_SUBSCRIPTION` (a paid subscription that is `active`, `trialing` or `past_due`: cancel it first), `409 TEAM_DELETE_VETOED` (a `team.before_delete` hook refused).
 
 ---
 
@@ -154,6 +160,10 @@ Create an invitation for a new team member. Requires `members.invite` permission
 
 **Role Hierarchy:** Users can only invite to roles below their own level, the same rule as changing a role (an admin invites members and viewers, not admins).
 
+**Seats:** a pending invitation that has not expired holds a seat. Inviting is refused with `403 SEAT_LIMIT_REACHED` when members plus pending invitations already reach the team's limit: the smaller finite value of the plan's `team_members` limit and `teams.options.maxMembersPerTeam` (`-1`, `null` or no value means unlimited). `details` carries `limit`, `members` and `pendingInvitations`.
+
+**Errors:** `400 VALIDATION_ERROR`, `403 FORBIDDEN`, `403 ROLE_HIERARCHY_VIOLATION`, `403 INVITATIONS_DISABLED` (`single-user` mode), `403 SEAT_LIMIT_REACHED`, `404 TEAM_NOT_FOUND`, `409 ALREADY_MEMBER`, `409 INVITATION_EXISTS`, `429 RATE_LIMIT_EXCEEDED`.
+
 ### Update Member Role
 `PATCH /api/v1/teams/[teamId]/members/[memberId]`
 
@@ -205,9 +215,14 @@ Returns pending invitations for a team.
 - `status` (string, optional): Filter by status (pending, accepted, expired)
 
 ### Create Invitation
-`POST /api/v1/teams/[teamId]/invitations`
+Invitations are created with `POST /api/v1/teams/[teamId]/members` (see Invite Member); this route has no `POST`.
 
-Same as POST /members - creates a new invitation.
+### Cancel Invitation
+`DELETE /api/v1/teams/[teamId]/invitations?id=[invitationId]`
+
+Cancels a pending invitation, which frees the seat it held. Requires `team.members.invite`.
+
+Accepting (`POST /api/v1/team-invitations/[token]/accept`) and `POST /api/v1/auth/signup-with-invite` also answer `403 SEAT_LIMIT_REACHED` when the team is full (they count members only, since the invitation already holds its seat; the invitation stays pending) and `403 INVITATIONS_DISABLED` in `single-user` mode.
 
 ---
 
@@ -321,12 +336,18 @@ Switch the user's active team context. Sets a cookie for server-side access.
 | 401 | AUTHENTICATION_FAILED | Missing or invalid authentication |
 | 403 | INSUFFICIENT_PERMISSIONS | User lacks required permissions |
 | 403 | ROLE_HIERARCHY_VIOLATION | Cannot invite to higher role |
+| 403 | TEAM_CREATION_DISABLED | Team creation is only available in `multi-tenant` mode |
+| 403 | MAX_TEAMS_REACHED | The user already owns `maxTeamsPerUser` teams, or already owns one with `allowCreateTeams: false` |
+| 403 | INVITATIONS_DISABLED | Invitations are not used in `single-user` mode |
+| 403 | SEAT_LIMIT_REACHED | The team has no free seat (members plus pending invitations when inviting; members when accepting) |
 | 403 | NOT_TEAM_MEMBER | User is not a member of the team |
 | 403 | PERSONAL_TEAM_DELETE_FORBIDDEN | Cannot delete personal teams |
 | 404 | TEAM_NOT_FOUND | Team not found or no access |
 | 409 | ALREADY_MEMBER | User is already a team member |
 | 409 | INVITATION_EXISTS | Pending invitation already exists |
 | 409 | SLUG_EXISTS | Team slug already taken |
+| 409 | TEAM_HAS_PAID_SUBSCRIPTION | The team has a paid subscription that is `active`, `trialing` or `past_due`; cancel it before deleting the team |
+| 409 | TEAM_DELETE_VETOED | A `team.before_delete` hook refused the deletion |
 
 ## Related APIs
 

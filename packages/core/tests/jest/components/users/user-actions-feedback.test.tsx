@@ -31,6 +31,7 @@ import { preloadUserActionsMenu, preloadUserActionsDialog } from '@/core/compone
 // the menu and its dialog load on demand (#589); the tests start with them loaded
 beforeAll(async () => { await preloadUserActionsMenu(); await preloadUserActionsDialog() })
 import { undoRequest } from '@/core/components/users/tables/UserActions'
+import { setNetworkTexts } from '@/core/lib/api/offline'
 
 const user = (over = {}) => ({ id: 'u1', email: 'blake@x', firstName: 'Blake', lastName: 'Burton', fullName: 'Blake Burton', role: 'member', emailVerified: false, createdAt: '2026-10-13T00:00:00Z', updatedAt: '2026-10-13T00:00:00Z', ...over })
 
@@ -87,6 +88,22 @@ describe('the toast after an action', () => {
     expect(toast.title).toBe('Blake Burton suspended')
     expect(toast.description).toBe('2 sessions closed and 1 API key deactivated.')
     expect(toast.action.label).toBe('Undo')
+  })
+
+  it('an Undo that gets no answer shows the translated text, not the one of the browser', async () => {
+    setNetworkTexts('Sin conexión', 'Sin respuesta')
+    const realFetch = global.fetch
+    global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch')) as never
+    try {
+      open('Suspend User')
+      confirmWith('Suspend user')
+      act(() => callbacks().onSuccess({}))
+      await act(async () => mockToast.mock.calls[0][0].action.onClick())
+      expect(mockToast.mock.calls[1][0]).toMatchObject({ description: 'Sin respuesta', variant: 'destructive' })
+    } finally {
+      global.fetch = realFetch
+      setNetworkTexts('', '')
+    }
   })
 
   it('names the user that was verified or deleted, without Undo (the API cannot take them back)', () => {

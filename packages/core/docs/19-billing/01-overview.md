@@ -25,7 +25,7 @@ RESULT = Permission (RBAC) AND Feature (Plan) AND Quota (Limits)
 | **Feature** | Subscription Plan | Does the plan include this feature? |
 | **Quota** | Usage Tracking | Is there available quota for this action? |
 
-**Important:** These three layers are **complementary**, not alternatives. An action is only allowed if ALL three conditions are met. See [Teams Permissions](../10-teams/06-permissions.md) for RBAC details.
+**Important:** These three layers are **complementary**, not alternatives. An action is only allowed if ALL three conditions are met. See [Teams Permissions](../24-teams/06-permissions.md) for RBAC details.
 
 ### Plans
 
@@ -105,6 +105,10 @@ actionMappings: {
   }
 }
 ```
+
+Core enforces the actions it performs itself (`{entity}.create`, `api.generate_key`, `team.members.invite`,
+`team.billing.manage`). Any other is enforced where your code asks: see
+[What enforces each action](./02-configuration.md#what-enforces-each-action).
 
 ## Architecture
 
@@ -300,6 +304,6 @@ project's own.
 
 ## Related Documentation
 
-- [Teams Permissions](../10-teams/06-permissions.md) - RBAC layer (Layer 1)
+- [Teams Permissions](../24-teams/06-permissions.md) - RBAC layer (Layer 1)
 - [Registry System](../03-registry-system/) - Configuration loading
 - [API Authentication](../05-api/) - Dual auth pattern

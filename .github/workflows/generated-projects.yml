@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, 'integration/**']
     paths:
       - 'packages/**'
       - 'plugins/**'
@@ -128,8 +128,8 @@ jobs:
         if: matrix.publicArchive
         working-directory: ${{ runner.temp }}/project/app
         run: |
-          sed -i 's#public: false, // If accessible#public: true, // If accessible#; s#hasArchivePage: false#hasArchivePage: true#' entities/tasks/tasks.config.ts
-          grep -q 'public: true, // If accessible' entities/tasks/tasks.config.ts
+          sed -i 's#public: false,#public: true,#; s#hasArchivePage: false#hasArchivePage: true#' entities/tasks/tasks.config.ts
+          grep -q 'public: true,' entities/tasks/tasks.config.ts
           grep -q 'hasArchivePage: true' entities/tasks/tasks.config.ts
 
       # --locales en,es must give what choosing both in the prompts gives: the es catalogs next to the en ones, both
@@ -465,6 +465,9 @@ jobs:
         with:
           name: create-nextspark-app-dist
           path: packages/create-nextspark-app/dist
+
+      - name: Use a supported pnpm for the generated project
+        uses: ./.github/actions/project-pnpm
 
       - name: Deploy the starter as standalone output and check it
         run: scripts/deploy/verify-standalone.sh --packages "$RUNNER_TEMP/packages" --work "$RUNNER_TEMP/standalone" --logs "$RUNNER_TEMP/standalone-logs"

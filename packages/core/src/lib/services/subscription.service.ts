@@ -18,6 +18,8 @@ import {
   hasFeature as checkFeatureInList,
 } from '../billing/helpers'
 import { getBillingGateway } from '../billing/gateways/factory'
+import { expireTrials } from '../billing/jobs'
+import { seatLimitOf } from '../teams/seat-capacity'
 // Note: checkDowngrade is imported dynamically in changePlan() to avoid circular dependency
 import type {
   Plan,
@@ -922,8 +924,9 @@ export class SubscriptionService {
       }
     }
 
-    // Get plan limit value
-    const max = PlanService.getLimit(subscription.plan.slug, limitSlug)
+    // Get plan limit value. The seats have the limit that inviting and accepting apply (#744)
+    const isSeats = limitSlug === 'team_members'
+    const max = isSeats ? seatLimitOf(subscription.plan.slug) : PlanService.getLimit(subscription.plan.slug, limitSlug)
 
     // Unlimited
     if (max === -1) {
@@ -936,17 +939,21 @@ export class SubscriptionService {
       }
     }
 
-    // Get current usage
-    const periodKey = getPeriodKey(limitConfig.resetPeriod)
-    const usage = await queryOneWithRLS<Usage>(
-      `
+    // Get current usage: the members are counted, since no usage row records them
+    const usage = isSeats
+      ? await queryOneWithRLS<Pick<Usage, 'currentValue'>>(
+          `SELECT COUNT(*)::int AS "currentValue" FROM "team_members" WHERE "teamId" = $1`,
+          [teamId]
+        )
+      : await queryOneWithRLS<Usage>(
+          `
       SELECT * FROM "usage"
       WHERE "subscriptionId" = $1
         AND "limitSlug" = $2
         AND "periodKey" = $3
       `,
-      [subscription.id, limitSlug, periodKey]
-    )
+          [subscription.id, limitSlug, getPeriodKey(limitConfig.resetPeriod)]
+        )
 
     const current = usage?.currentValue ?? 0
     const remaining = max - current
@@ -1067,43 +1074,30 @@ export class SubscriptionService {
 
   /**
    * Process expired trials (batch job)
-   * Moves trialing subscriptions to active or expired
+   * A trial with a subscription at the payment provider becomes active; one without it expires, and its team goes back
+   * to the default plan (none in the paid model, #739)
    *
    * @returns Number of subscriptions processed
+   * @throws when a trial could not be expired; the rest are processed first
    *
    * @example
    * const count = await SubscriptionService.processExpiredTrials()
    * console.log(`Processed ${count} expired trials`)
    */
   static async processExpiredTrials(): Promise<number> {
-    // Get all expired trials
-    const expiredTrials = await queryWithRLS<{ id: string; planId: string }>(
-      `
-      SELECT id, "planId" FROM "subscriptions"
-      WHERE status = 'trialing'
-        AND "trialEndsAt" < NOW()
-      `
-    )
-
-    if (expiredTrials.length === 0) {
-      return 0
-    }
-
-    // Update to active (assuming they have valid payment) or expired
-    await queryWithRLS(
+    const activated = await queryWithRLS<{ id: string }>(
       `
       UPDATE "subscriptions"
-      SET
-        status = CASE
-          WHEN "externalSubscriptionId" IS NOT NULL THEN 'active'
-          ELSE 'expired'
-        END,
-        "updatedAt" = NOW()
+      SET status = 'active', "updatedAt" = NOW()
       WHERE status = 'trialing'
         AND "trialEndsAt" < NOW()
+        AND "externalSubscriptionId" IS NOT NULL
+      RETURNING id
       `
     )
+    const { processed, errors } = await expireTrials()
+    if (errors.length > 0) throw new Error(errors.join('; '))
 
-    return expiredTrials.length
+    return activated.length + processed
   }
 }

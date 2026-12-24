@@ -100,6 +100,7 @@ describe('verify-email page', () => {
   test.each([
     ['an invalid link', () => new Response('{"message":"Invalid token","code":"INVALID_TOKEN"}', { status: 400 }), 'errors.invalidToken'],
     ['an expired link', () => new Response('{"message":"Token expired","code":"TOKEN_EXPIRED"}', { status: 400 }), 'errors.tokenExpired'],
+    ['a link whose account is not found', () => new Response('{"message":"User not found","code":"USER_NOT_FOUND"}', { status: 401 }), 'errors.userNotFound'],
     ['another error code', () => new Response('{"message":"Boom","code":"OTHER"}', { status: 400 }), 'errors.verificationFailed'],
     ['an answer that is not JSON', () => new Response('<html>Bad gateway</html>', { status: 502 }), 'errors.verificationFailed'],
     ['a network failure', () => { throw new TypeError('Failed to fetch') }, 'errors.unexpectedError'],
@@ -109,6 +110,6 @@ describe('verify-email page', () => {
     render(<VerifyEmailPage />)
 
     expect((await screen.findByText(key)).closest('[data-cy="verify-email-error-message"]')).not.toBeNull()
-    expect(document.body.textContent).not.toMatch(/Invalid token|Token expired|Boom|Bad gateway|INVALID_TOKEN/)
+    expect(document.body.textContent).not.toMatch(/Invalid token|Token expired|Boom|Bad gateway|INVALID_TOKEN|User not found|USER_NOT_FOUND/)
   })
 })

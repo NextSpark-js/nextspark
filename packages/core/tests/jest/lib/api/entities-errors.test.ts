@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals'
 
 jest.mock('@/core/lib/entities/client-entity-meta', () => ({ getClientEntityApiPath: () => 'tasks', getClientEntityConfigs: () => ({}) }))
 
+import { useTranslations } from 'next-intl'
+import { hookErrorMessage } from '@/core/hooks/hook-error-message'
 import { createEntityData, deleteEntityData, getEntityData, listEntityData, updateEntityData } from '@/core/lib/api/entities'
 
 const answer = (status: number, body: unknown = {}) => { global.fetch = (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch }
@@ -29,5 +31,14 @@ describe('entity client errors', () => {
     expect(await failure(() => createEntityData('tasks', {}))).toMatchObject({ code: 'ENTITY_REQUEST_FAILED', message: 'Title is taken', serverMessage: 'Title is taken' })
     answer(409)
     expect(await failure(() => createEntityData('tasks', {}))).toMatchObject({ code: 'ENTITY_CREATE_FAILED', message: 'Failed to create tasks' })
+  })
+
+  // The API names the reason in `code`: the page shows the text the catalog has for it instead of "not valid"
+  test('a name or title with HTML shows its own text', async () => {
+    answer(400, { error: "Field 'title' must not contain HTML markup", code: 'INVALID_FIELD_VALUE' })
+    const t = useTranslations('entities')
+    for (const run of [() => createEntityData('tasks', {}), () => updateEntityData('tasks', '1', {})]) {
+      expect(hookErrorMessage(await failure(run), t as never)).toBe(t('errors.INVALID_FIELD_VALUE'))
+    }
   })
 })

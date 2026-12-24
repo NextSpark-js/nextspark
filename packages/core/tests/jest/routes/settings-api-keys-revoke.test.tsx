@@ -9,6 +9,7 @@ import path from 'node:path'
 
 jest.mock('next-intl', () => jest.requireActual('../__mocks__/next-intl.js'))
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }))
+jest.mock('@/core/contexts/TeamContext', () => ({ useOptionalTeamContext: () => null }))
 jest.mock('@/core/components/api/keys/CreateApiKeyDialog', () => ({ CreateApiKeyDialog: () => null }))
 jest.mock('@/core/components/api/keys/ApiKeyDisplay', () => ({ ApiKeyDisplay: () => null }))
 jest.mock('@/core/components/ui/dropdown-menu', () => {

@@ -205,10 +205,10 @@ function packagesWithInstallScripts(): string[] {
 
 test('the pnpm that installs the project chooses the local ui override placement', async () => {
   const scenarios: Scenario[] = [
-    { callerPnpm: '9.0.0', projectPnpm: '9.0.0' },
+    { callerPnpm: '9.0.0', projectPnpm: '10.34.6' },
     { callerPnpm: '9.0.0', projectPnpm: '11.17.0' },
-    { callerPnpm: '11.17.0', projectPnpm: '9.0.0' },
-    { callerPnpm: '11.17.0', projectPnpm: '10.34.5' },
+    { callerPnpm: '11.17.0', projectPnpm: '10.34.6' },
+    { callerPnpm: '11.17.0', projectPnpm: '12.0.0' },
     { callerPnpm: '11.17.0', projectPnpm: '11.17.0' },
   ]
   const expectedUiOverride = 'file:../../caller/.packages/nextsparkjs-ui-0.1.0-beta.189.tgz'
@@ -492,7 +492,7 @@ test('each pnpm builds a NextSpark package from a local tarball under the pnpm-w
 test('the wizard gets the local plugin tarballs at core\'s version, and only those', async () => {
   const created = await create({
     callerPnpm: '9.0.0',
-    projectPnpm: '9.0.0',
+    projectPnpm: '10.34.6',
     extraTarballs: [
       'nextsparkjs-plugin-ai-0.1.0-beta.189.tgz',
       'nextsparkjs-plugin-langchain-0.1.0-beta.189.tgz',
@@ -505,7 +505,7 @@ test('the wizard gets the local plugin tarballs at core\'s version, and only tho
 })
 
 test('without local plugin tarballs the wizard is started as before', async () => {
-  const created = await create({ callerPnpm: '9.0.0', projectPnpm: '9.0.0' })
+  const created = await create({ callerPnpm: '9.0.0', projectPnpm: '10.34.6' })
   assert.equal(created.wizardPluginTarballs, '')
 })
 
@@ -513,7 +513,7 @@ test('without local plugin tarballs the wizard is started as before', async () =
 // the CLI it runs is this installer's version and not `latest`
 test('without local tarballs the project installs core, the CLI and ui at the installer\'s own version (#475)', async () => {
   const own = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
-  const { added } = await create({ callerPnpm: '9.0.0', projectPnpm: '9.0.0', tarballs: [] })
+  const { added } = await create({ callerPnpm: '9.0.0', projectPnpm: '10.34.6', tarballs: [] })
   for (const name of ['core', 'cli', 'ui']) {
     assert.ok(added.includes(`@nextsparkjs/${name}@${own}`), `expected @nextsparkjs/${name}@${own} in: ${added.join(' ')}`)
   }

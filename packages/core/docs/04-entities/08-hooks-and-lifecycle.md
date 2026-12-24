@@ -476,37 +476,39 @@ export async function betterHook(context: HookContext): Promise<HookResult> {
 
 ## Scheduling Webhooks from Hooks
 
-Use the **Scheduled Actions** system to defer webhook delivery and external notifications:
+Use the **Scheduled Actions** system to defer webhook delivery and other external notifications out of the request. Core ships no webhook handler: `webhook:send` below is an action type your project registers, as in the [Webhook recipe](../27-scheduled-actions/04-webhooks.md).
 
 ```typescript
 import { scheduleAction } from '@nextsparkjs/core/lib/scheduled-actions'
-import { hookSystem } from '@nextsparkjs/core/lib/plugins/hook-system'
+import { addAction } from '@nextsparkjs/core/lib/plugins/hook-system'
 
-// Schedule webhook when entity is created
-hookSystem.register('entity.tasks.created', async ({ entity, teamId }) => {
+// Schedule a webhook when a task is created (hookData.data is the new row)
+addAction('entity.tasks.created', async (hookData: Record<string, unknown>) => {
+  const task = hookData.data as { id: string; teamId?: string }
   await scheduleAction('webhook:send', {
     eventType: 'task:created',
     entityType: 'task',
-    entityId: entity.id,
-    data: entity
-  }, { teamId })
+    entityId: task.id,
+    data: task
+  }, { teamId: task.teamId })
 })
 ```
 
-**Benefits:**
+**What core provides:**
 - Deferred execution (doesn't block the request)
-- Automatic deduplication (prevents double-fire bugs)
-- Multi-endpoint routing based on event patterns
-- Automatic retry on failure
+- Time-window deduplication of actions whose payload has an `entityId` (absorbs double fires)
+- Automatic retry when the handler throws
 
-**See:** [Scheduled Actions - Webhooks](../20-scheduled-actions/04-webhooks.md)
+**What the project provides:** the `webhook:send` handler, its endpoint routing and the URLs it posts to.
+
+**See:** [Scheduled Actions - Webhook recipe](../27-scheduled-actions/04-webhooks.md)
 
 ## Next Steps
 
 1. **[Validation](./10-validation.md)** - Validation system
 2. **[Advanced Patterns](./11-advanced-patterns.md)** - Advanced patterns with hooks
 3. **[Examples](./12-examples.md)** - Complete examples with hooks
-4. **[Scheduled Actions](../20-scheduled-actions/01-overview.md)** - Background task processing with webhooks
+4. **[Scheduled Actions](../27-scheduled-actions/01-overview.md)** - Background task processing
 
 ---
 

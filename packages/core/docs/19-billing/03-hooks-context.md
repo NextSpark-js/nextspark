@@ -318,6 +318,9 @@ function Settings() {
 }
 ```
 
+`FeatureGate` hides content, and refuses nothing on the server: the route behind it has to check the plan too. See
+[What enforces each action](./02-configuration.md#what-enforces-each-action).
+
 ### FeatureGate Props
 
 | Prop | Type | Default | Description |

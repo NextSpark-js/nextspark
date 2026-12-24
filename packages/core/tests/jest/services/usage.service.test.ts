@@ -420,6 +420,10 @@ describe('UsageService', () => {
       expect(mockTx.query).toHaveBeenCalled() // usage_events insert
       expect(mockTx.queryOne).toHaveBeenCalled() // usage upsert
       expect(mockTx.commit).toHaveBeenCalled()
+      // #745: deleting what was never counted must not leave quota below 0, on the first row nor on the next ones
+      const [upsert] = mockTx.queryOne.mock.calls.at(-1) as [string]
+      expect(upsert).toContain('GREATEST($4::int, 0)')
+      expect(upsert).toContain('GREATEST("usage"."currentValue" + $4::int, 0)')
     })
 
     it('throws error for empty teamId', async () => {

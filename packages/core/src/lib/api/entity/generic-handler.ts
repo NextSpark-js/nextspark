@@ -47,10 +47,8 @@ import { logGenericHandlerUsage, type AuditContext } from './audit-log'
 import { checkPermission, declaredPublishPermission, publishPermissionFor } from '../../permissions/check'
 import type { Permission } from '../../permissions/types'
 import { filterPatternReferencesToTeam } from '../../blocks/team-pattern-references'
-import { SubscriptionService } from '../../services/subscription.service'
-import { UsageService } from '../../services/usage.service'
+import { planRefusal, trackEntityUsage } from '../../billing/plan-refusal'
 import { LIKE_ESCAPE_CLAUSE, MAX_SEARCH_TERM_LENGTH, containsPattern, nullsLast, searchTermLength } from '../../utils/like-pattern'
-import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
 import { debugLog } from '../../utils/debug-log'
 
 // ==========================================
@@ -1892,29 +1890,10 @@ async function handleGenericCreateImpl(request: NextRequest, audit: AuditContext
       }
     })
 
-    // ── Billing quota check ──────────────────────────────────────────
-    // If the billing config has a limit mapping for "{entity}.create",
-    // verify the team hasn't exceeded its plan quota before inserting.
-    const createAction = `${entityConfig.slug}.create`
-    const limitSlug = BILLING_REGISTRY?.actionMappings?.limits?.[createAction]
-
-    if (limitSlug) {
-      const actionResult = await SubscriptionService.canPerformAction(
-        authResult.user!.id,
-        teamId,
-        createAction
-      )
-      if (!actionResult.allowed) {
-        const statusCode = actionResult.reason === 'quota_exceeded' ? 429 : 403
-        const response = createApiError(
-          // @ts-expect-error — pre-existing type error, tracked in https://github.com/NextSpark-js/nextspark/issues/131
-          actionResult.message || `Quota exceeded for ${entityConfig.slug}`,
-          statusCode,
-          undefined,
-          actionResult.reason === 'quota_exceeded' ? 'QUOTA_EXCEEDED' : 'FEATURE_NOT_IN_PLAN'
-        )
-        return addCorsHeaders(response, request)
-      }
+    // The team's plan: the feature and the limit that the billing config maps to "{entity}.create" (#745)
+    const refusal = await planRefusal(authResult.user!.id, teamId, `${entityConfig.slug}.create`)
+    if (refusal) {
+      return addCorsHeaders(createApiError(refusal.message, refusal.status, undefined, refusal.code), request)
     }
 
     const insertQuery = `
@@ -1950,19 +1929,8 @@ async function handleGenericCreateImpl(request: NextRequest, audit: AuditContext
     // Extract the generated ID from the insert result
     const createdEntityId = String(insertResult.rows[0]?.id)
 
-    // ── Usage tracking (fire-and-forget) ──────────────────────────────
-    // After the insert is committed (and its status checked), increment the usage counter for this entity.
-    if (limitSlug) {
-      UsageService.track({
-        teamId,
-        userId: authResult.user!.id,
-        limitSlug,
-        delta: 1,
-        action: createAction,
-        resourceType: entityConfig.slug,
-        resourceId: createdEntityId,
-      }).catch(() => {}) // Silent — never break entity creation
-    }
+    // Counted once the insert is committed and its status checked
+    trackEntityUsage({ teamId, userId: authResult.user!.id, slug: entityConfig.slug, delta: 1, resourceId: createdEntityId })
 
     // Get the created item with full data (include all fields for read operations)
     // Always include system fields (id, userId, teamId, createdAt, updatedAt)
@@ -2795,20 +2763,7 @@ async function handleGenericDeleteImpl(request: NextRequest, audit: AuditContext
       // Don't fail the request if hooks fail
     }
 
-    // ── Usage tracking: decrement on delete (fire-and-forget) ────────
-    const deleteAction = `${entityConfig.slug}.create`
-    const deleteLimitSlug = BILLING_REGISTRY?.actionMappings?.limits?.[deleteAction]
-    if (deleteLimitSlug) {
-      UsageService.track({
-        teamId,
-        userId: authResult.user!.id,
-        limitSlug: deleteLimitSlug,
-        delta: -1,
-        action: `${entityConfig.slug}.delete`,
-        resourceType: entityConfig.slug,
-        resourceId: id,
-      }).catch(() => {}) // Silent — never break entity deletion
-    }
+    trackEntityUsage({ teamId, userId: authResult.user!.id, slug: entityConfig.slug, delta: -1, resourceId: id })
 
     const response = createApiResponse({ success: true, id })
     return addCorsHeaders(response, request)

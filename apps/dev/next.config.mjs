@@ -214,7 +214,8 @@ const nextConfig = {
       "font-src 'self' data:",
       // wss: needed for Next.js hot reload in development
       `connect-src 'self' https://api.stripe.com${!isProduction ? ' wss:' : ''}${withConsent(consent.connect)}`,
-      "frame-src 'self' https://js.stripe.com https://hooks.stripe.com",
+      // YouTube and Vimeo: the video-hero block embeds them
+      "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://www.youtube.com https://player.vimeo.com",
       // Allow embedding in iframes from same origin (needed for page builder preview)
       "frame-ancestors 'self'",
       "object-src 'none'",

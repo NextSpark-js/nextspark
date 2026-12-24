@@ -249,26 +249,39 @@ ${exclusions}`
 }
 
 /**
- * Major version of the pnpm that will install `projectPath`, or null when it
- * cannot be determined. This runs the same `pnpm` command with the same cwd
- * as the later `pnpm add`: Corepack therefore resolves packageManager from
- * projectPath's ancestors, not from the directory that launched this CLI.
- * A project in a different workspace can consequently use a different pnpm.
+ * Version of the pnpm that will install the project, or null when it cannot be determined.
+ * `cwd` is an existing directory (the project's closest existing parent): Corepack resolves
+ * packageManager from there, as it will for the later `pnpm add` inside the new project.
  */
-function getPnpmMajorVersion(projectPath: string): number | null {
+function getPnpmVersion(cwd: string): { major: number; minor: number; patch: number; text: string } | null {
   try {
     const pnpm = packageManagerCommand('pnpm', ['--version'])
     const output = execFileSync(pnpm.command, pnpm.args, {
       shell: pnpm.shell, windowsHide: pnpm.windowsHide,
-      cwd: projectPath,
+      cwd,
       encoding: 'utf-8',
       stdio: ['ignore', 'pipe', 'ignore'],
     })
-    const match = /^(\d+)\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(output.trim())
-    return match ? Number.parseInt(match[1], 10) : null
+    const text = output.trim()
+    const match = /^(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(text)
+    if (!match) return null
+    return { major: Number(match[1]), minor: Number(match[2]), patch: Number(match[3]), text }
   } catch {
     return null
   }
+}
+
+/** The documented pnpm range: 10.34.6 or later 10.x, 11 and 12. */
+export function isSupportedPnpm(v: { major: number; minor: number; patch: number }): boolean {
+  if (v.major === 10) return v.minor > 34 || (v.minor === 34 && v.patch >= 6)
+  return v.major === 11 || v.major === 12
+}
+
+/** The closest directory that exists, from where pnpm can be asked for its version. */
+function nearestExistingDir(target: string): string {
+  let dir = path.dirname(path.resolve(target))
+  while (!fs.existsSync(dir) && path.dirname(dir) !== dir) dir = path.dirname(dir)
+  return fs.existsSync(dir) ? dir : process.cwd()
 }
 
 /**
@@ -332,10 +345,34 @@ export async function createProject(options: ProjectOptions): Promise<void> {
     }
   }
 
+  // Before anything is written: the pnpm that will install the project must exist and be in the
+  // documented range. The project folder does not exist yet, so ask from its closest existing
+  // parent, where Corepack resolves the same pnpm.
+  const pnpmVersion = getPnpmVersion(nearestExistingDir(projectPath))
+  if (!pnpmVersion) {
+    throw new Error('Could not determine the pnpm version that will install this project. Install pnpm 10.34.6 or later (https://pnpm.io/installation) and make sure `pnpm --version` works, then run this command again.')
+  }
+  if (!isSupportedPnpm(pnpmVersion)) {
+    throw new Error(`pnpm ${pnpmVersion.text} is not supported: create-nextspark-app needs pnpm 10.34.6 or later (10.x, 11 or 12). Install a supported pnpm (https://pnpm.io/installation) and run this command again.`)
+  }
+  const pnpmMajor = pnpmVersion.major
+
   console.log()
   console.log(chalk.bold(`  Creating ${chalk.cyan(projectName)}...`))
   console.log()
 
+  // What a failure rolls back: a folder this run created is removed; one that already existed (empty,
+  // checked above) is emptied again; one with files in it never gets here.
+  const existed = await fs.pathExists(projectPath)
+  const rollback = async () => {
+    if (!existed) {
+      await fs.remove(projectPath)
+      return
+    }
+    for (const entry of await fs.readdir(projectPath)) await fs.remove(path.join(projectPath, entry))
+  }
+
+  try {
   // Step 1: Create directory
   const dirSpinner = ora('  Creating project directory...').start()
   await fs.ensureDir(projectPath)
@@ -474,14 +511,8 @@ export async function createProject(options: ProjectOptions): Promise<void> {
       `file:${path.relative(projectPath, file).split(path.sep).join('/')}`,
     ])
   )
-  const pnpmMajor = nestedTarballs.length > 0 ? getPnpmMajorVersion(projectPath) : null
-  if (nestedTarballs.length > 0 && pnpmMajor === null) {
-    // pnpm 9/10 read package.json while pnpm 11 reads pnpm-workspace.yaml.
-    // Guessing one for an unknown version would make a local nested tarball
-    // unresolvable in the other, so fail before writing either configuration.
-    throw new Error('Could not determine the pnpm version that will install this project; cannot safely configure local-tarball overrides.')
-  }
-  if (pnpmMajor !== null && pnpmMajor < 11) {
+  // pnpm 10 reads overrides from package.json, pnpm 11 and later from pnpm-workspace.yaml
+  if (pnpmMajor < 11) {
     packageJson.pnpm = {
       overrides,
     }
@@ -494,7 +525,7 @@ export async function createProject(options: ProjectOptions): Promise<void> {
     buildWorkspaceYaml(
       allowlistEntries(projectPath, localTarballs),
       releaseAgeExclusions(),
-      pnpmMajor !== null && pnpmMajor >= 11 ? overrides : {},
+      pnpmMajor >= 11 ? overrides : {},
     )
   )
   pkgSpinner.succeed('  package.json created')
@@ -595,6 +626,10 @@ export async function createProject(options: ProjectOptions): Promise<void> {
   }
   if (result.status !== 0) {
     throw new Error(`Wizard failed with exit code ${result.status}`)
+  }
+  } catch (error) {
+    await rollback().catch(() => {})
+    throw error
   }
 
   // After the install (the wizard runs it), so the lockfile is in the first commit

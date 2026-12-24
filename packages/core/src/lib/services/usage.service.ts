@@ -372,7 +372,8 @@ export class UsageService {
         ]
       )
 
-      // 2. Update or insert usage aggregate
+      // 2. Update or insert usage aggregate. Never below 0: deleting a record that was not counted (or was counted in
+      // an earlier period) must not leave credit
       const usage = await tx.queryOne<Usage>(
         `
         INSERT INTO "usage" (
@@ -381,10 +382,10 @@ export class UsageService {
           "periodKey",
           "currentValue",
           "lastIncrementAt"
-        ) VALUES ($1, $2, $3, $4, NOW())
+        ) VALUES ($1, $2, $3, GREATEST($4::int, 0), NOW())
         ON CONFLICT ("subscriptionId", "limitSlug", "periodKey")
         DO UPDATE SET
-          "currentValue" = "usage"."currentValue" + $4,
+          "currentValue" = GREATEST("usage"."currentValue" + $4::int, 0),
           "lastIncrementAt" = NOW()
         RETURNING *
         `,
@@ -594,12 +595,12 @@ export class UsageService {
         SUM(ue.delta)::int as "totalUsage"
       FROM "usage_events" ue
       LEFT JOIN "users" u ON u.id = ue."userId"
-      WHERE ue."subscriptionId" = $1
+      WHERE ue."teamId" = $1
         AND ue."periodKey" = $2
       GROUP BY ue."userId", u.name, u.email, ue."limitSlug"
       ORDER BY "totalUsage" DESC
       `,
-      [subscription.id, periodKey]
+      [teamId, periodKey]
     )
 
     // Calculate percentages
@@ -653,14 +654,14 @@ export class UsageService {
         SUM(ue.delta)::int as "totalUsage"
       FROM "usage_events" ue
       LEFT JOIN "users" u ON u.id = ue."userId"
-      WHERE ue."subscriptionId" = $1
+      WHERE ue."teamId" = $1
         AND ue."limitSlug" = $2
         AND ue."periodKey" = $3
       GROUP BY ue."userId", u.name
       ORDER BY "totalUsage" DESC
       LIMIT $4
       `,
-      [subscription.id, limitSlug, periodKey, limit]
+      [teamId, limitSlug, periodKey, limit]
     )
 
     // Calculate total for percentages

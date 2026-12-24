@@ -11,6 +11,9 @@
  *   answers 500 and the gateway's retry processes the event;
  * - the process dies mid-way: the row stays 'processing'; once its claim is older than the lease, the next
  *   retry takes it over.
+ * - `handle` throws an error the caller's `isTerminalError` calls terminal (a retry would fail the same way, as with a
+ *   paid subscription on a deleted team): the claim is marked processed in a transaction of its own, after the
+ *   rollback, and the outcome is 'processed', so the handler answers 200 and the gateway stops retrying.
  * A delivery that arrives while another one holds a live claim gets 'in_progress': answer it with a non-2xx
  * so the gateway retries it later, because the delivery holding the claim may still fail. A delivery whose claim was
  * taken over while `handle` ran (its lease ran out) rolls back and gets 'in_progress' too.
@@ -44,6 +47,15 @@ const CLEANUP_BATCH = 1000
 let nextCleanupAt = 0
 let warnedRetentionFloor = false
 
+/**
+ * True for the refusal of the `subscriptions_paid_needs_live_team` trigger (migration 054): a paid subscription was
+ * activated on a deleted team, which cannot be undeleted, so no retry can ever succeed.
+ */
+export function isPaidSubscriptionOnDeletedTeamError(error: unknown): boolean {
+  const { code, constraint } = (error ?? {}) as { code?: unknown; constraint?: unknown }
+  return code === '23514' && constraint === 'subscriptions_paid_needs_live_team'
+}
+
 const CLAIM_LOST = new Error('The webhook event claim was taken over by another delivery')
 
 // The claim and its release run on the pool, never in a transaction of the caller: the claim must commit on its own.
@@ -53,13 +65,15 @@ async function poolQueryOne<T>(text: string, params: unknown[]): Promise<T | nul
 
 /**
  * Runs `handle` for an event unless another delivery already processed it or is processing it.
- * Rethrows what `handle` throws, after releasing the claim.
+ * Rethrows what `handle` throws, after releasing the claim, unless `isTerminalError` says a retry cannot help.
+ * The classifier runs after the rollback: the error is never caught inside `handle`, whose transaction is aborted.
  */
 export async function processWebhookEventOnce(
   gateway: string,
   eventId: string,
   eventType: string | null,
-  handle: () => Promise<void>
+  handle: () => Promise<void>,
+  isTerminalError?: (error: unknown) => boolean
 ): Promise<WebhookEventOutcome> {
   // A conflict updates (and returns) the row only when its claim is a dead delivery's; otherwise nothing comes back.
   const claim = await poolQueryOne<{ id: string; claimedAt: string }>(
@@ -96,6 +110,24 @@ export async function processWebhookEventOnce(
     })
   } catch (error) {
     if (error === CLAIM_LOST) return 'in_progress'
+    if (isTerminalError?.(error)) {
+      try {
+        // a transaction of its own: the one of `handle` is rolled back, and nothing it wrote is kept
+        const marked = await servicePool.query(
+          `UPDATE "billing_webhook_events" SET status = 'processed', "processedAt" = clock_timestamp()
+           WHERE id = $1 AND "claimedAt" = $2::timestamptz AND status = 'processing'`,
+          [claim.id, claim.claimedAt]
+        )
+        if (marked.rowCount) {
+          // no payload and no error message: only what identifies the event
+          console.warn(`[webhook-events] ${gateway} event ${eventId} (${eventType ?? 'unknown type'}) refused for good and recorded as processed`)
+          cleanUpNowAndThen()
+          return 'processed'
+        }
+      } catch (markError) {
+        console.error('[webhook-events] Could not record a refused event as processed:', markError)
+      }
+    }
     // status: a COMMIT the server applied but whose answer was lost throws here too, and must not delete the event
     await servicePool.query(
       `DELETE FROM "billing_webhook_events" WHERE id = $1 AND "claimedAt" = $2::timestamptz AND status = 'processing'`,

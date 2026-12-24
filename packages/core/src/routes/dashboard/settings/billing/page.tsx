@@ -150,7 +150,7 @@ function BillingPage() {
                 <>
                   <Separator />
 
-                  <div className="flex justify-between items-center">
+                  <div className="flex flex-wrap justify-between items-center gap-4">
                     <div>
                       <h4 className="font-medium">{t('billing.upgrade.title')}</h4>
                       <p className="text-sm text-muted-foreground">
@@ -219,7 +219,7 @@ function BillingPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center justify-between gap-4 p-4 rounded-lg bg-muted/50">
+              <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-lg bg-muted/50">
                 <div className="flex items-center gap-3">
                   <AlertCircle className="h-5 w-5 text-muted-foreground" />
                   <div>
@@ -265,7 +265,7 @@ function BillingPage() {
               <>
                 <Separator className="my-6" />
 
-                <div className="flex justify-between items-center">
+                <div className="flex flex-wrap justify-between items-center gap-4">
                   <div>
                     <h4 className="font-medium">{t('billing.upgrade.ready')}</h4>
                     <p className="text-sm text-muted-foreground">
