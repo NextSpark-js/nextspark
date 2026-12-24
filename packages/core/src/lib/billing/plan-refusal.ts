@@ -20,6 +20,9 @@ export interface PlanRefusal {
 const mapped = (map: Record<string, string> | undefined, action: string) =>
   map && Object.hasOwn(map, action) ? map[action] : undefined
 
+/** With no plan declared nobody has a subscription: there is nothing to refuse and nothing to count */
+const noPlans = () => BILLING_REGISTRY?.plans?.length === 0
+
 /**
  * Why the team's plan refuses the action, or null when it may go on. An action that no feature and no limit names has
  * nothing to check, and costs no query.
@@ -28,6 +31,8 @@ export async function planRefusal(userId: string, teamId: string, action: string
   const feature = mapped(BILLING_REGISTRY?.actionMappings?.features, action)
   const limit = mapped(BILLING_REGISTRY?.actionMappings?.limits, action)
   if (!feature && !limit) return null
+  // A permission mapped to the action is still asked: canPerformAction checks it before it looks at the plans
+  if (noPlans() && !mapped(BILLING_REGISTRY?.actionMappings?.permissions, action)) return null
 
   const result = await SubscriptionService.canPerformAction(userId, teamId, action)
   if (result.allowed) return null
@@ -49,7 +54,7 @@ export async function planRefusal(userId: string, teamId: string, action: string
 export function trackEntityUsage(params: { teamId: string; userId: string; slug: string; delta: number; resourceId?: string }): void {
   const { teamId, userId, slug, delta, resourceId } = params
   const limitSlug = mapped(BILLING_REGISTRY?.actionMappings?.limits, `${slug}.create`)
-  if (!limitSlug || delta === 0) return
+  if (!limitSlug || delta === 0 || noPlans()) return
   UsageService.track({
     teamId,
     userId,

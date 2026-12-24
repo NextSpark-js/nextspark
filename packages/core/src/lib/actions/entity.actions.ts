@@ -635,11 +635,17 @@ export async function deleteEntities(
 
     // Use efficient batch delete (hooks are executed if enabled)
     // SECURITY: Pass teamId to prevent cross-team access for multi-team users
-    const deletedCount = await GenericEntityService.deleteMany(entitySlug, ids, userId, {
-      executeHooks: true, // Execute hooks for each entity
-      teamId, // Team isolation
-    })
-    trackEntityUsage({ teamId, userId, slug: entitySlug, delta: -deletedCount })
+    let deletedCount = 0
+    try {
+      deletedCount = await GenericEntityService.deleteMany(entitySlug, ids, userId, {
+        executeHooks: true, // Execute hooks for each entity
+        teamId, // Team isolation
+        onDeleted: () => { deletedCount++ },
+      })
+    } finally {
+      // Each record is deleted on its own: those that went before a failure are gone, and stop counting
+      trackEntityUsage({ teamId, userId, slug: entitySlug, delta: -deletedCount })
+    }
 
     // Revalidate caches
     revalidatePath(`/dashboard/${entitySlug}`)

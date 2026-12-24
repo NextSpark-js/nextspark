@@ -338,10 +338,11 @@ itself; every other name is one your project invented, and the server refuses no
 
 | Action | Enforced by the server | When the plan refuses |
 |--------|------------------------|-----------------------|
-| `{entity}.create` (`tasks.create`), mapped to a feature, a limit or both | `POST /api/v1/{entity}`, the MCP create tool and the `createEntity` action | `403 FEATURE_NOT_IN_PLAN` or `429 QUOTA_EXCEEDED` |
-| `api.generate_key` | `POST /api/v1/api-keys` | `403 FEATURE_NOT_IN_PLAN` |
+| `{entity}.create` (`tasks.create`), mapped to a feature, a limit or both | `POST /api/v1/{entity}`, the MCP create tool and the `createEntity` action | The API: `403 FEATURE_NOT_IN_PLAN` or `429 QUOTA_EXCEEDED`. The action: `{ success: false, error }`. MCP: the reason, as text |
+| `api.generate_key`, mapped to a **feature** (keys are not counted, so do not map it to a limit) | `POST /api/v1/api-keys` | `403 FEATURE_NOT_IN_PLAN` |
 | `team.members.invite` | The invitation routes and the `inviteMember` action; the seats are counted when one is taken | `403` |
 | `team.billing.manage` | Checkout, portal, change plan and cancel | `403` |
+| `team.edit`, `team.members.view`, `team.members.remove`, `team.members.update_role`, `team.billing.view` | The team, members, invoices, subscription and usage routes. They are permissions first: map one only if a plan really should take it away | `403` |
 | Any other: `analytics.view_advanced`, `webhooks.create`, `auth.configure_sso`, `customers.bulk_import`, `api.call`, `files.upload`… | **Not by core.** They drive the UI (`FeatureGate`, `useQuotaCheck`) and `POST /api/v1/billing/check-action` | What your code answers |
 
 `{entity}` is the entity's slug. Hiding a button is not a refusal: guard the route or the server action that does the
@@ -363,7 +364,11 @@ if (!check.allowed) {
   and check them there.
 - **Services do not ask.** `GenericEntityService.create()` and your own entity services write what they are told: check
   the plan before you call them.
-- **A superadmin and a developer skip features and quotas**, and so does a project with no plans (`plans: []`).
+- **A superadmin and a developer skip features and quotas** of `{entity}.create` and `api.generate_key`, and so does a
+  project with no plans (`plans: []`). The `team.*` actions have no such exception: a feature mapped to one is asked of
+  everybody.
+- **A key that was deactivated can be activated again** (`PATCH /api/v1/api-keys/{id}`) without asking the plan: it is a
+  key that exists.
 
 ### Mapping Examples
 

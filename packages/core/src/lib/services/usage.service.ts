@@ -372,7 +372,8 @@ export class UsageService {
         ]
       )
 
-      // 2. Update or insert usage aggregate
+      // 2. Update or insert usage aggregate. Never below 0: deleting a record that was not counted (or was counted in
+      // an earlier period) must not add quota
       const usage = await tx.queryOne<Usage>(
         `
         INSERT INTO "usage" (
@@ -381,10 +382,10 @@ export class UsageService {
           "periodKey",
           "currentValue",
           "lastIncrementAt"
-        ) VALUES ($1, $2, $3, $4, NOW())
+        ) VALUES ($1, $2, $3, GREATEST($4::int, 0), NOW())
         ON CONFLICT ("subscriptionId", "limitSlug", "periodKey")
         DO UPDATE SET
-          "currentValue" = "usage"."currentValue" + $4,
+          "currentValue" = GREATEST("usage"."currentValue" + $4::int, 0),
           "lastIncrementAt" = NOW()
         RETURNING *
         `,

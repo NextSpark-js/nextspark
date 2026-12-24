@@ -127,6 +127,8 @@ describe('POST /api/v1/teams/[teamId]/usage/[limitSlug]', () => {
   describe('values', () => {
     describeRejectedValues(invoke, [
       ['a delta given text', { delta: 'one', action: 'create' }],
+      ['a delta that gives quota back', { delta: -5, action: 'create' }],
+      ['a delta of 0', { delta: 0, action: 'create' }],
       ['a delta given an object', { delta: { n: 1 }, action: 'create' }],
       ['an action given a number', { delta: 1, action: 5 }],
     ], { code: 'VALIDATION_ERROR' })

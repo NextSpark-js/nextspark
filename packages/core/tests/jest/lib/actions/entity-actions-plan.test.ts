@@ -15,13 +15,15 @@ const mockCan = jest.fn()
 jest.mock('@/core/lib/services/subscription.service', () => ({ SubscriptionService: { canPerformAction: (...args: unknown[]) => mockCan(...args) } }))
 const mockTrack = jest.fn()
 jest.mock('@/core/lib/services/usage.service', () => ({ UsageService: { track: (...args: unknown[]) => mockTrack(...args) } }))
+const mockPlans: Array<{ slug: string }> = []
 const mockMappings = { features: {} as Record<string, string>, limits: {} as Record<string, string> }
-jest.mock('@nextsparkjs/registries/billing-registry', () => ({ BILLING_REGISTRY: { plans: [], actionMappings: mockMappings } }))
+jest.mock('@nextsparkjs/registries/billing-registry', () => ({ BILLING_REGISTRY: { plans: mockPlans, actionMappings: mockMappings } }))
 
 import { createEntity, deleteEntity, deleteEntities } from '@/core/lib/actions/entity.actions'
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockPlans.splice(0, mockPlans.length, { slug: 'free' })
   mockMappings.features = {}
   mockMappings.limits = { 'pets.create': 'pets' }
   mockCan.mockResolvedValue({ allowed: true })
@@ -62,6 +64,27 @@ it('a delete that removed nothing counts nothing, and a failure to count does no
   expect(mockTrack).not.toHaveBeenCalled()
   mockTrack.mockRejectedValue(new Error('no subscription'))
   expect(await createEntity('pets', { name: 'Rex' })).toMatchObject({ success: true })
+})
+
+it('a batch that stops halfway counts the records that did go', async () => {
+  mockService.deleteMany.mockImplementation(async (_slug: string, _ids: string[], _user: string, { onDeleted }: { onDeleted: () => void }) => {
+    onDeleted()
+    onDeleted()
+    throw new Error('Operation cancelled by hook')
+  })
+  jest.spyOn(console, 'error').mockImplementation(() => {})
+  expect(await deleteEntities('pets', ['a', 'b', 'c'])).toMatchObject({ success: false })
+  expect(mockTrack.mock.calls.map(([usage]) => usage.delta)).toEqual([-2])
+})
+
+it('a project with no plans asks nothing and counts nothing, whatever it maps', async () => {
+  mockPlans.length = 0
+  mockMappings.features = { 'pets.create': 'pet_registry' }
+  expect(await createEntity('pets', { name: 'Rex' })).toMatchObject({ success: true })
+  await deleteEntity('pets', 'pet-1')
+  await deleteEntities('pets', ['a', 'b'])
+  expect(mockCan).not.toHaveBeenCalled()
+  expect(mockTrack).not.toHaveBeenCalled()
 })
 
 it('an entity that no mapping names asks the plan nothing', async () => {

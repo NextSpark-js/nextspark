@@ -4,7 +4,7 @@
  */
 
 import { harness, makeRequest, SESSION_AUTH, type MockResponse } from './__helpers__/generic-handler-harness'
-import { handleGenericCreate } from '@/core/lib/api/entity/generic-handler'
+import { handleGenericCreate, handleGenericDelete } from '@/core/lib/api/entity/generic-handler'
 
 const { mocks } = harness
 const { BILLING_REGISTRY } = jest.requireMock('@nextsparkjs/registries/billing-registry')
@@ -57,6 +57,14 @@ it('a limit is still counted after the create', async () => {
   map({}, { 'pets.create': 'pets' })
   expect((await create()).status).toBe(201)
   expect(mocks.usageTrack).toHaveBeenCalledWith(expect.objectContaining({ limitSlug: 'pets', delta: 1, action: 'pets.create', resourceId: 'pet-1' }))
+})
+
+it('a delete gives the unit back', async () => {
+  map({}, { 'pets.create': 'pets' })
+  const request = makeRequest({ method: 'DELETE', headers: { 'x-team-id': 'team-1' } })
+  const response = (await handleGenericDelete(request, { params: Promise.resolve({ entity: 'pets', id: 'pet-1' }) } as never)) as unknown as MockResponse
+  expect(response.status).toBe(200)
+  expect(mocks.usageTrack).toHaveBeenCalledWith(expect.objectContaining({ limitSlug: 'pets', delta: -1, action: 'pets.delete', resourceId: 'pet-1' }))
 })
 
 it('an entity that no mapping names asks the plan nothing', async () => {

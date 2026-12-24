@@ -132,7 +132,7 @@ export class TeamMembership implements TeamMembershipData {
    * }
    */
   hasFeature(feature: string): boolean {
-    return this.features.includes(feature)
+    return this.features.includes('*') || this.features.includes(feature)
   }
 
   /**

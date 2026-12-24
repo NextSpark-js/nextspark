@@ -19,7 +19,7 @@ jest.mock('@nextsparkjs/registries/billing-registry', () => ({ BILLING_REGISTRY:
 const mockAuthenticate = jest.fn()
 jest.mock('@nextsparkjs/core/lib/api/auth/dual-auth', () => ({
   authenticateRequest: (...args: unknown[]) => mockAuthenticate(...args),
-  resolveTeamContext: async () => 'team-1',
+  resolveTeamContext: async (request: Request) => request.headers.get('x-team-id'),
   createAuthFailureResponse: () => NextResponse.json({}, { status: 401 }),
 }))
 const mockValidateScopes = jest.fn()
@@ -47,7 +47,8 @@ import { POST } from '../../../src/routes/api/v1/api-keys/route'
 
 /** The team's subscription, or none */
 function onPlan(plan: string | null) {
-  mockQueryOne.mockImplementation(async (sql: string) => {
+  mockQueryOne.mockImplementation(async (sql: string, params: unknown[]) => {
+    if (!/FROM "users"/.test(sql) && !params.includes('team-1')) throw new Error('asked about another team')
     if (/FROM "users"/.test(sql)) return { role: 'member' }
     if (/FROM "team_members"/.test(sql)) return { role: 'owner', userRole: 'member' }
     if (/FROM "subscriptions"/.test(sql)) return plan && { id: 's-1', status: 'active', plan: { slug: plan } }
@@ -56,7 +57,7 @@ function onPlan(plan: string | null) {
 }
 
 const create = () =>
-  POST(new NextRequest('http://localhost/api/v1/api-keys', { method: 'POST', body: JSON.stringify({ name: 'k', scopes: ['users:read'] }) }), undefined as never)
+  POST(new NextRequest('http://localhost/api/v1/api-keys', { method: 'POST', headers: { 'x-team-id': 'team-1' }, body: JSON.stringify({ name: 'k', scopes: ['users:read'] }) }), undefined as never)
 
 beforeEach(() => {
   jest.clearAllMocks()

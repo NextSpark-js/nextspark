@@ -265,7 +265,7 @@ function ApiKeysPage() {
               </CardContent>
             </Card>
           ))
-        ) : apiKeys?.length === 0 ? (
+        ) : apiKeys?.length === 0 ? !isFeatureBlocked && (
           <Card data-cy={sel('settings.apiKeys.list.empty')}>
             <CardContent className="flex flex-col items-center justify-center py-12">
               <Key className="h-12 w-12 text-muted-foreground mb-4" />
@@ -273,12 +273,10 @@ function ApiKeysPage() {
               <p className="text-muted-foreground text-center mb-4">
                 {t('emptyDescription')}
               </p>
-              {!isFeatureBlocked && (
-                <Button onClick={() => setShowCreateDialog(true)} disabled={checkingPlan} data-cy={sel('settings.apiKeys.createButton')}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  {t('createFirst')}
-                </Button>
-              )}
+              <Button onClick={() => setShowCreateDialog(true)} disabled={checkingPlan} data-cy={sel('settings.apiKeys.createButton')}>
+                <Plus className="h-4 w-4 mr-2" />
+                {t('createFirst')}
+              </Button>
             </CardContent>
           </Card>
         ) : (

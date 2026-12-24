@@ -190,6 +190,10 @@ describe('TeamMembership Class', () => {
       expect(membership.hasFeature('api_access')).toBe(false)
     })
 
+    it('a plan with every feature (*) includes any of them, as in SubscriptionService', () => {
+      expect(createMembership({ features: ['*'] }).hasFeature('any_feature')).toBe(true)
+    })
+
     it('should handle empty features array', () => {
       const membership = createMembership({ features: [] })
 
