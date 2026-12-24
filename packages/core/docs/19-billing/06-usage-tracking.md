@@ -99,6 +99,9 @@ await UsageService.track({
 // Both usage aggregate and usage_events are updated atomically
 ```
 
+Core counts by itself the entity records created and deleted through the API, MCP and the entity server actions, for a
+limit mapped to `{entity}.create`. Anything else is counted where your code calls `track()`.
+
 ## Checking Quotas
 
 ### SubscriptionService.checkQuota()
@@ -289,7 +292,7 @@ export async function resetMonthlyUsage(): Promise<JobResult> {
 When a team downgrades and exceeds new limits:
 
 1. **Downgrade allowed immediately**
-2. **Existing resources remain accessible** (read-only for excess)
+2. **Existing resources remain accessible**, readable and editable
 3. **New resources blocked** until under limit
 
 ```typescript

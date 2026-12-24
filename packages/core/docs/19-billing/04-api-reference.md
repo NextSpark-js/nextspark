@@ -325,7 +325,7 @@ POST /api/v1/billing/change-plan
       "status": "active",
       "plan": { "slug": "pro", "name": "Pro Plan" }
     },
-    "warnings": ["You have 150 contacts but new plan allows 100. Excess will be read-only."]
+    "warnings": ["You have 150 contacts but new plan allows 100. You will not be able to create new ones until you are under the limit."]
   }
 }
 ```

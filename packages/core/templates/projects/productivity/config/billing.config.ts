@@ -164,6 +164,9 @@ export const billingConfig: BillingConfig = {
       'team.billing.manage': 'team.billing.manage',
     },
 
+    // Feature requirements per action
+    // Core enforces `{entity}.create` and `api.generate_key`. Any other action here only drives the UI (FeatureGate) and
+    // check-action: the server code that performs it has to ask SubscriptionService.canPerformAction.
     features: {
       'analytics.view_advanced': 'advanced_analytics',
       'api.generate_key': 'api_access',

@@ -45,6 +45,7 @@ import { entityRegistry } from '../entities/registry'
 import { isApiOperationEnabled } from '../entities/api-access'
 import { getAuthorizationSession } from '../auth/authorization-session'
 import { checkPermission } from '../permissions/check'
+import { planRefusal, trackEntityUsage } from '../billing/plan-refusal'
 import { actionRateLimitError } from './rate-limit'
 import { actionErrorMessage } from './errors'
 import { MAX_BATCH_DELETE_IDS } from './types'
@@ -178,6 +179,10 @@ export async function createEntity<T = unknown>(
     const limited = await actionRateLimitError(userId, 'write')
     if (limited) return { success: false, error: limited }
 
+    // The team's plan, as the API checks it (#745)
+    const refusal = await planRefusal(userId, teamId, `${entitySlug}.create`)
+    if (refusal) return { success: false, error: refusal.message }
+
     // 4. Create entity via service
     const result = await GenericEntityService.create<T>(
       entitySlug,
@@ -185,6 +190,7 @@ export async function createEntity<T = unknown>(
       teamId,
       data
     )
+    trackEntityUsage({ teamId, userId, slug: entitySlug, delta: 1, resourceId: (result as { id?: string } | null)?.id })
 
     // 5. Revalidate caches
     revalidatePath(`/dashboard/${entitySlug}`)
@@ -382,6 +388,7 @@ export async function deleteEntity(
     if (!deleted) {
       return { success: false, error: 'Entity not found or not authorized' }
     }
+    trackEntityUsage({ teamId, userId, slug: entitySlug, delta: -1, resourceId: id })
 
     // 5. Revalidate caches
     revalidatePath(`/dashboard/${entitySlug}`)
@@ -632,6 +639,7 @@ export async function deleteEntities(
       executeHooks: true, // Execute hooks for each entity
       teamId, // Team isolation
     })
+    trackEntityUsage({ teamId, userId, slug: entitySlug, delta: -deletedCount })
 
     // Revalidate caches
     revalidatePath(`/dashboard/${entitySlug}`)
