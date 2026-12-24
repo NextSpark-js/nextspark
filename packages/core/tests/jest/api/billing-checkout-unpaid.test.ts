@@ -1,6 +1,6 @@
 /**
  * A team whose unpaid subscription our grace period ended subscribes again: the provider is still retrying the old one,
- * so the checkout cancels it there first, and starts nothing when the provider does not confirm it.
+ * so the checkout cancels it there before it hands out the payment page, and hands out none when it is not confirmed.
  */
 import { routeHarness, makeReq, asJson, sessionAs, MEMBER } from './input-validation/__helpers__/route-harness'
 import { BillingOperationNotSupportedError } from '@/core/lib/billing/gateways/errors'
@@ -9,6 +9,7 @@ jest.mock('@/core/lib/services', () => ({
   MembershipService: { get: async () => ({ canPerformAction: () => ({ allowed: true }) }) },
   SubscriptionService: { getActive: async () => ({ id: 'sub-free', status: 'active', externalSubscriptionId: null, externalCustomerId: null }) },
 }))
+let scheduled = false
 const calls: string[] = []
 const mockGateway = {
   cancelSubscriptionImmediately: jest.fn(),
@@ -25,25 +26,42 @@ const closed = () => routeHarness.mocks.queryWithRLS.mock.calls.filter(([sql]: u
 beforeEach(() => {
   routeHarness.reset()
   calls.length = 0
+  scheduled = false
   jest.clearAllMocks()
   routeHarness.mocks.authenticateRequest.mockResolvedValue(sessionAs(MEMBER))
   routeHarness.mocks.queryWithRLS.mockImplementation(async (sql: string) =>
-    /^SELECT id, "externalSubscriptionId"/.test(sql) ? [{ id: 'sub-old', externalSubscriptionId: 'ext_old', externalCustomerId: 'cus_1' }] : [])
+    /^SELECT id, "externalSubscriptionId"/.test(sql) ? [{ id: 'sub-old', externalSubscriptionId: 'ext_old', cancelAtPeriodEnd: scheduled }] : [])
+  routeHarness.mocks.queryOneWithRLS.mockImplementation(async (sql: string) => /^SELECT "externalCustomerId"/.test(sql) ? { externalCustomerId: 'cus_1' } : null)
   mockGateway.cancelSubscriptionImmediately.mockImplementation(async (id: string) => { calls.push(`cancel ${id}`) })
   jest.spyOn(console, 'error').mockImplementation(() => {})
   jest.spyOn(console, 'warn').mockImplementation(() => {})
 })
 
-test('the unpaid subscription is canceled before the checkout, which reuses its customer', async () => {
+test('the unpaid subscription is canceled before the payment page is handed out, and its customer is kept', async () => {
   expect((await start()).status).toBe(200)
-  expect(calls).toEqual(['cancel ext_old', 'checkout cus_1'])
+  expect(calls).toEqual(['checkout cus_1', 'cancel ext_old'])
   expect(closed()).toHaveLength(1)
 })
 
 test('a provider with no immediate cancellation stops the future payments', async () => {
   mockGateway.cancelSubscriptionImmediately.mockRejectedValue(new BillingOperationNotSupportedError('no'))
   expect((await start()).status).toBe(200)
-  expect(calls).toEqual(['cancel-later ext_old', 'checkout cus_1'])
+  expect(calls).toEqual(['checkout cus_1', 'cancel-later ext_old'])
+})
+
+test('one already canceled at such a provider is not canceled again', async () => {
+  scheduled = true
+  mockGateway.cancelSubscriptionImmediately.mockRejectedValue(new BillingOperationNotSupportedError('no'))
+  expect((await start()).status).toBe(200)
+  expect(calls).toEqual(['checkout cus_1'])
+  expect(closed()).toHaveLength(1)
+})
+
+test('a plan the provider refuses leaves the old subscription alone', async () => {
+  mockGateway.createCheckoutSession.mockRejectedValueOnce(new Error('No price ID configured'))
+  expect((await start()).status).toBe(500)
+  expect(mockGateway.cancelSubscriptionImmediately).not.toHaveBeenCalled()
+  expect(closed()).toHaveLength(0)
 })
 
 test.each([
@@ -55,9 +73,10 @@ test.each([
   expect(closed()).toHaveLength(1)
 })
 
-test.each([[500], [403], [undefined]])('the provider does not confirm it (%s): no checkout, and the row stays for the next try', async statusCode => {
+test.each([[500], [403], [undefined]])('the provider does not confirm it (%s): no payment page, and the row stays for the next try', async statusCode => {
   mockGateway.cancelSubscriptionImmediately.mockRejectedValue(Object.assign(new Error('refused'), { statusCode }))
-  expect((await start()).status).toBe(500)
-  expect(calls).toEqual([])
+  const response = await start()
+  expect(response.status).toBe(500)
+  expect(JSON.stringify(await response.json())).not.toContain('pay.example.test')
   expect(closed()).toHaveLength(0)
 })

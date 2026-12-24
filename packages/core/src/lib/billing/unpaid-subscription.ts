@@ -1,10 +1,11 @@
 /**
  * A subscription our grace period ended is still alive at the provider, which keeps retrying its payment. A team that
- * subscribes again would then pay for both, so the checkout cancels the old one at the provider first.
+ * subscribes again would then pay for both, so the checkout route cancels the old one at the provider before it hands out
+ * the new payment page.
  */
 
 import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
-import { queryWithRLS } from '../db'
+import { queryOneWithRLS, queryWithRLS } from '../db'
 import { getBillingGateway } from './gateways/factory'
 import { isBillingOperationNotSupported } from './gateways/errors'
 
@@ -17,30 +18,41 @@ function isAlreadyOver(error: unknown): boolean {
   return statusCode === 404 || /already.?cancell?ed|is_canceled/i.test(`${name} ${message}`)
 }
 
+/** The customer the team last had at the configured provider: with it Stripe gives no second free trial. */
+export async function previousCustomerId(teamId: string): Promise<string | null> {
+  const row = await queryOneWithRLS<{ externalCustomerId: string }>(
+    `SELECT "externalCustomerId" FROM "subscriptions"
+     WHERE "teamId" = $1 AND "externalCustomerId" IS NOT NULL AND ("paymentProvider" IS NULL OR "paymentProvider" = $2)
+     ORDER BY "createdAt" DESC LIMIT 1`,
+    [teamId, BILLING_REGISTRY.provider]
+  )
+  return row?.externalCustomerId ?? null
+}
+
 /**
- * Cancels the team's unpaid subscriptions at the provider and closes their rows. Call it before a new checkout.
+ * Cancels the team's unpaid subscriptions at the provider and closes their rows. Call it before the customer can pay a
+ * new checkout.
  *
- * @returns the customer they belong to at the provider, for the new checkout to reuse; null when there is none
  * @throws when the provider does not confirm it (network, 5xx, permissions): a checkout is not safe then
  */
-export async function cancelUnpaidSubscriptions(teamId: string): Promise<string | null> {
+export async function cancelUnpaidSubscriptions(teamId: string): Promise<void> {
   // An `expired` row with "canceledAt" and no scheduled cancellation was ended by the provider, not by the grace period
-  const unpaid = await queryWithRLS<{ id: string; externalSubscriptionId: string; externalCustomerId: string | null }>(
-    `SELECT id, "externalSubscriptionId", "externalCustomerId" FROM "subscriptions"
+  const unpaid = await queryWithRLS<{ id: string; externalSubscriptionId: string; cancelAtPeriodEnd: boolean }>(
+    `SELECT id, "externalSubscriptionId", "cancelAtPeriodEnd" FROM "subscriptions"
      WHERE "teamId" = $1 AND status = 'expired' AND ("canceledAt" IS NULL OR "cancelAtPeriodEnd") AND "externalSubscriptionId" IS NOT NULL
        AND ("paymentProvider" IS NULL OR "paymentProvider" = $2)
      ORDER BY "createdAt" DESC`,
     [teamId, BILLING_REGISTRY.provider]
   )
-  if (unpaid.length === 0) return null
+  if (unpaid.length === 0) return
 
   const gateway = await getBillingGateway()
-  for (const { id, externalSubscriptionId } of unpaid) {
+  for (const { id, externalSubscriptionId, cancelAtPeriodEnd } of unpaid) {
     try {
       await gateway.cancelSubscriptionImmediately(externalSubscriptionId).catch(error => {
         // Lemon Squeezy: its cancellation stops the future payments, which is what matters here
-        if (isBillingOperationNotSupported(error)) return gateway.cancelSubscriptionAtPeriodEnd(externalSubscriptionId)
-        throw error
+        if (!isBillingOperationNotSupported(error)) throw error
+        if (!cancelAtPeriodEnd) return gateway.cancelSubscriptionAtPeriodEnd(externalSubscriptionId)
       })
     } catch (error) {
       if (!isAlreadyOver(error)) throw error
@@ -51,5 +63,4 @@ export async function cancelUnpaidSubscriptions(teamId: string): Promise<string 
       [id]
     )
   }
-  return unpaid.find(row => row.externalCustomerId)?.externalCustomerId ?? null
 }

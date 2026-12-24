@@ -219,7 +219,7 @@ async function handleSubscriptionCreated(data: Record<string, unknown>) {
            status = $2,
            "paymentProvider" = 'polar',
            "updatedAt" = NOW()
-       WHERE "externalCustomerId" = $3`,
+       WHERE "externalCustomerId" = $3 AND ("externalSubscriptionId" IS NULL OR "externalSubscriptionId" = $1)`,
       [polarSubId, status, polarCustomerId]
     )
   }
@@ -292,7 +292,7 @@ async function handleOrderPaid(
       `UPDATE subscriptions
        SET status = 'active',
            "updatedAt" = NOW()
-       WHERE "externalSubscriptionId" = $1`,
+       WHERE "externalSubscriptionId" = $1 AND status <> 'canceled'`,
       [subscriptionId]
     )
 

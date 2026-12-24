@@ -187,6 +187,11 @@ describeWithPostgres('billing: fall back to the default plan (#739)', () => {
     expect(mockCancel.mock.calls).toEqual([[external]])
     expect((await rowsOf(team)).find(r => r.id === sub)).toMatchObject({ status: 'canceled' })
     expect(await liveOf(team)).toEqual([expect.objectContaining({ slug: 'free' })])
+
+    // its old invoice, paid by hand: recorded, and the canceled subscription does not come back
+    expect(await stripeEvent(`evt_old_${team}`, 'invoice.paid', { id: `in_${team}`, subscription: external, created: 1798000000, total: 2900, currency: 'usd' })).toBe(200)
+    expect(await liveOf(team)).toEqual([expect.objectContaining({ slug: 'free' })])
+    expect((await db.query(`SELECT status FROM invoices WHERE "teamId" = $1`, [team])).rows).toEqual([{ status: 'paid' }])
   })
 
   test('an expired trial ends on the default plan', async () => {

@@ -192,14 +192,14 @@ async function handleSubscriptionEvent(event: LemonSqueezyEvent) {
     : null
   if (!planId) console.warn(`[lemonsqueezy-webhook] Variant ${attributes.variant_id} is not a plan's variant in the database, keeping the current plan`)
 
-  // A cancelled or a resumed subscription is 'active' for us whether it is paid or not, so an unpaid one stays as it is
+  // Cancelling, resuming, pausing or unpausing says nothing about the payment, so an unpaid subscription stays as it is
   // until its payment: Lemon Squeezy always sends subscription_payment_success when a failed one is recovered
   await query(
     `UPDATE subscriptions
      SET "externalSubscriptionId" = $1,
          "externalCustomerId" = COALESCE($2, "externalCustomerId"),
          "paymentProvider" = 'lemonsqueezy',
-         status = CASE WHEN $3 = 'active' AND "externalSubscriptionId" = $1 AND status IN ('past_due', 'expired', 'canceled') THEN status ELSE $3 END,
+         status = CASE WHEN $3 IN ('active', 'paused') AND "externalSubscriptionId" = $1 AND status IN ('past_due', 'expired', 'canceled') THEN status ELSE $3 END,
          "cancelAtPeriodEnd" = $4,
          "canceledAt" = CASE WHEN $5 THEN COALESCE("canceledAt", NOW()) ELSE NULL END,
          "currentPeriodEnd" = COALESCE($6::timestamptz, "currentPeriodEnd"),

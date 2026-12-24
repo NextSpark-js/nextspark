@@ -316,6 +316,8 @@ describeWithPostgres('Lemon Squeezy webhook', () => {
     try {
       expect((await post(subscriptionEvent('subscription_cancelled', { status: 'cancelled', cancelled: true, ends_at: '2026-11-01T00:00:00.000000Z', updated_at: '2026-10-01T00:00:00.000000Z' }, null, '7780'))).status).toBe(200)
       expect(await row('sub-3')).toMatchObject({ status: 'past_due', cancelAtPeriodEnd: true })
+      expect((await post(subscriptionEvent('subscription_paused', { status: 'paused', updated_at: '2026-10-01T00:00:01.000000Z' }, null, '7780'))).status).toBe(200)
+      expect(await row('sub-3')).toMatchObject({ status: 'past_due' })
     } finally {
       await db.query(`UPDATE subscriptions SET status = 'active', "paymentProvider" = NULL, "externalSubscriptionId" = NULL, "cancelAtPeriodEnd" = false, "canceledAt" = NULL, metadata = '{}'::jsonb WHERE id = 'sub-3'`)
     }

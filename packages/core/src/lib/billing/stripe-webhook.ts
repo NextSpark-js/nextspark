@@ -275,6 +275,7 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
 
   console.log(`[stripe-webhook] Invoice paid for subscription ${subscriptionId}`)
 
+  // An old invoice can be paid after its subscription was canceled: it is recorded, and nothing comes back
   await endDefaultPlanForPaid(subscriptionId)
   if (invoice.lines?.data?.[0]) {
     const line = invoice.lines.data[0]
@@ -284,7 +285,7 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
            "currentPeriodStart" = to_timestamp($1),
            "currentPeriodEnd" = to_timestamp($2),
            "updatedAt" = NOW()
-       WHERE "externalSubscriptionId" = $3`,
+       WHERE "externalSubscriptionId" = $3 AND status <> 'canceled'`,
       [line.period.start, line.period.end, subscriptionId]
     )
   } else {
@@ -292,7 +293,7 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
       `UPDATE subscriptions
        SET status = 'active',
            "updatedAt" = NOW()
-       WHERE "externalSubscriptionId" = $1`,
+       WHERE "externalSubscriptionId" = $1 AND status <> 'canceled'`,
       [subscriptionId]
     )
   }
