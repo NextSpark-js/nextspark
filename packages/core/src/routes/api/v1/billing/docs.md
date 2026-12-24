@@ -48,7 +48,7 @@ Returns available subscription plans. Public plans visible to all, hidden plans 
 
 Creates a Stripe Checkout session for subscription upgrade. Returns a URL to redirect the user.
 
-**Required Permission:** `billing.checkout` (team owner/admin)
+**Required Permission:** `team.billing.manage` (owner by default)
 
 **Request Body:**
 ```json
@@ -74,11 +74,11 @@ Creates a Stripe Checkout session for subscription upgrade. Returns a URL to red
 ```
 
 ### Open Customer Portal
-`GET /api/v1/billing/portal`
+`POST /api/v1/billing/portal`
 
 Creates a Stripe Customer Portal session for managing payment methods and viewing invoices.
 
-**Required Permission:** `billing.portal` (team owner/admin)
+**Required Permission:** `team.billing.manage` (owner by default)
 
 **Response:**
 ```json
@@ -95,13 +95,13 @@ Creates a Stripe Customer Portal session for managing payment methods and viewin
 
 Change the current subscription to a different plan.
 
-**Required Permission:** `billing.change_plan` (team owner/admin)
+**Required Permission:** `team.billing.manage` (owner by default). A `past_due` subscription answers `400`: the payment comes first (`checkout` too).
 
 **Request Body:**
 ```json
 {
   "planSlug": "enterprise",
-  "billingPeriod": "yearly"
+  "billingInterval": "yearly"
 }
 ```
 
@@ -110,7 +110,7 @@ Change the current subscription to a different plan.
 
 Cancel the current subscription. Cancellation takes effect at the end of the billing period.
 
-**Required Permission:** `billing.cancel` (team owner/admin)
+**Required Permission:** `team.billing.manage` (owner by default)
 
 **Response:**
 ```json

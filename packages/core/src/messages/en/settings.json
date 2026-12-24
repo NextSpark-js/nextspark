@@ -240,7 +240,8 @@
       "addCard": "Add a card to upgrade your plan",
       "addButton": "Add Payment Method",
       "managed": "Your payment method is in the billing portal",
-      "managedDescription": "Change your card, pay an invoice or see your receipts there"
+      "managedDescription": "Change your card, pay an invoice or see your receipts there",
+      "managedByOwner": "The owner of the team can open it"
     },
     "billingHistory": {
       "title": "Billing History",
@@ -300,7 +301,8 @@
     },
     "pastDue": {
       "title": "Your last payment failed",
-      "description": "Update your payment method to keep your plan."
+      "description": "Update your payment method to keep your plan.",
+      "askOwner": "Ask the owner of the team to update the payment method."
     }
   },
   "teams": {

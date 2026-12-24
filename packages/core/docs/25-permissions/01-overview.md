@@ -144,7 +144,7 @@ if (membership.hasMinHierarchy(50)) {
                     ▼
 3. membership.canPerformAction('entity.action')
    - Check membership (role != null)
-   - Check subscription status (active/trialing)
+   - Check subscription status (active, trialing or past_due)
    - Check permission (RBAC)
    - Check feature (plan-based)
    - Check quota (usage limits)

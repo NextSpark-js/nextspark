@@ -36,6 +36,7 @@ import {
   type LemonSqueezyWebhookExtensions,
 } from '@nextsparkjs/core/lib/billing/lemonsqueezy-webhook'
 import { subscriptionRowForNewSubscription } from '@nextsparkjs/core/lib/billing/subscription-binding'
+import { endDefaultPlanForPaid } from '@nextsparkjs/core/lib/billing/default-plan'
 
 /** Loads a project's Lemon Squeezy webhook extensions; core's route passes none. */
 export type LemonSqueezyWebhookExtensionsLoader = () => Promise<LemonSqueezyWebhookExtensions>
@@ -191,12 +192,16 @@ async function handleSubscriptionEvent(event: LemonSqueezyEvent) {
     : null
   if (!planId) console.warn(`[lemonsqueezy-webhook] Variant ${attributes.variant_id} is not a plan's variant in the database, keeping the current plan`)
 
+  // 'cancelled' says nothing about the payment: an unpaid subscription stays unpaid until one succeeds
+  const paymentUnknown = attributes.status === 'cancelled'
+  if (status === 'active' && !paymentUnknown) await endDefaultPlanForPaid(subscription.id)
+
   await query(
     `UPDATE subscriptions
      SET "externalSubscriptionId" = $1,
          "externalCustomerId" = COALESCE($2, "externalCustomerId"),
          "paymentProvider" = 'lemonsqueezy',
-         status = $3,
+         status = CASE WHEN $12 AND "externalSubscriptionId" = $1 AND status IN ('past_due', 'expired') THEN status ELSE $3 END,
          "cancelAtPeriodEnd" = $4,
          "canceledAt" = CASE WHEN $5 THEN COALESCE("canceledAt", NOW()) ELSE NULL END,
          "currentPeriodEnd" = COALESCE($6::timestamptz, "currentPeriodEnd"),
@@ -219,6 +224,7 @@ async function handleSubscriptionEvent(event: LemonSqueezyEvent) {
       plan?.interval ?? null,
       updatedAt,
       row.id,
+      paymentUnknown,
     ]
   )
 

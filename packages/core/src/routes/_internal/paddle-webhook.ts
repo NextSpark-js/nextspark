@@ -34,6 +34,7 @@ import { getBillingGateway } from '@nextsparkjs/core/lib/billing/gateways/factor
 import { processWebhookEventOnce, webhookOutcomeResponse, isPaidSubscriptionOnDeletedTeamError } from '@nextsparkjs/core/lib/billing/webhook-events'
 import { isValidPaddleTeamToken, paddleTeamTokenSecret } from '@nextsparkjs/core/lib/billing/paddle-webhook'
 import { subscriptionRowForNewSubscription } from '@nextsparkjs/core/lib/billing/subscription-binding'
+import { endDefaultPlanForPaid } from '@nextsparkjs/core/lib/billing/default-plan'
 
 type Entity = Record<string, unknown> & { id: string }
 
@@ -129,6 +130,12 @@ async function handleSubscriptionEvent(event: PaddleEvent) {
     ? (await queryOne<{ id: string }>(`SELECT id FROM plans WHERE slug = $1 LIMIT 1`, [plan.slug]))?.id ?? null
     : null
   if (!planId) console.warn(`[paddle-webhook] Subscription ${subscription.id} has no plan's price in the database, keeping the current plan`)
+
+  // Not for an event the UPDATE below ignores: it would leave the team without its default plan
+  if (status === 'active' && await queryOne(
+    `SELECT id FROM subscriptions WHERE id = $1 AND status = 'expired' AND NOT COALESCE((metadata->>'paddleOccurredAt')::timestamptz > $2::timestamptz, false)`,
+    [row.id, event.occurredAt]
+  )) await endDefaultPlanForPaid(subscription.id)
 
   // The occurred_at guard is in the UPDATE: it compares with microseconds, and holds against the row as locked.
   const updated = await query(

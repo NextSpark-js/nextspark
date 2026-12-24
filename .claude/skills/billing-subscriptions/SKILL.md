@@ -246,7 +246,7 @@ Stripe invoices since API version `basil` reference their subscription in `invoi
 
 1. `customer.subscription.deleted` (the ended row becomes `canceled`)
 2. The end of a trial (the lifecycle job, `trialEndsAt` passed; the row becomes `expired`)
-3. The end of the `past_due` grace period (the lifecycle job, 3 days without an update; the row becomes `expired`)
+3. The end of the `past_due` grace period (the lifecycle job, 3 days after the first failed payment, `pastDueSince`; the row becomes `expired`)
 
 Each closes the ended subscription and gives the team a live subscription (`active`) to `defaultPlan` in one transaction, reactivating an older row of that plan when there is one. A team that already has a newer live subscription (`active`, `trialing` or `past_due`) keeps it, so a late event for an old subscription never replaces it. With `defaultPlan: null` (the all-paid model) the old row is closed and the team is left with no plan. See [Default plan](../../../packages/core/docs/19-billing/02-configuration.md#default-plan).
 

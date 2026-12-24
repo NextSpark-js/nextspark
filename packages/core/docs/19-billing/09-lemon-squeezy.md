@@ -108,7 +108,7 @@ Every subscription event carries the whole subscription object, and the row is s
 |---|---|---|
 | `subscription_created` | bound to the team (see below), set from the object | `lifecycle` / `succeeded` |
 | `subscription_updated` | set from the object | none |
-| `subscription_cancelled` | `cancelAtPeriodEnd = true`, `canceledAt` set, status stays `active` until it expires | `lifecycle` / `succeeded` |
+| `subscription_cancelled` | `cancelAtPeriodEnd = true`, `canceledAt` set, status stays `active` until it expires (an unpaid subscription stays `past_due`) | `lifecycle` / `succeeded` |
 | `subscription_resumed` | `cancelAtPeriodEnd = false`, `canceledAt` cleared | `lifecycle` / `succeeded` |
 | `subscription_expired` | `status = 'expired'` | `lifecycle` / `succeeded` |
 | `subscription_paused` | `status = 'paused'` | `lifecycle` / `succeeded` |
@@ -117,7 +117,7 @@ Every subscription event carries the whole subscription object, and the row is s
 | `subscription_payment_failed` | `active` or `trialing` → `past_due` | `payment` / `failed` |
 | `order_created` | none | a one-time order: `payment` / `succeeded` on the team's subscription row, then the project's extension |
 
-Lemon Squeezy statuses map to ours as `on_trial` → `trialing`, `active` → `active`, `paused` → `paused`, `past_due` and `unpaid` → `past_due`, `cancelled` → `active` (with `cancelAtPeriodEnd`), `expired` → `expired`. The `lifecycle` rows carry `{ event, lemonSqueezyEventId, lemonSqueezySubscriptionId }` in `metadata`, the `payment` rows `{ lemonSqueezyEventId, billingReason }`.
+Lemon Squeezy statuses map to ours as `on_trial` → `trialing`, `active` → `active`, `paused` → `paused`, `past_due` and `unpaid` → `past_due`, `cancelled` → `active` (with `cancelAtPeriodEnd`; a `past_due` or `expired` row keeps its status), `expired` → `expired`. The `lifecycle` rows carry `{ event, lemonSqueezyEventId, lemonSqueezySubscriptionId }` in `metadata`, the `payment` rows `{ lemonSqueezyEventId, billingReason }`.
 
 An event older than the last one applied to the row (its `updated_at` is earlier than the `metadata.lemonSqueezyUpdatedAt` of the row) does not move the row back, since Lemon Squeezy may deliver a retry after a newer event.
 

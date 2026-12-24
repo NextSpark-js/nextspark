@@ -121,3 +121,30 @@ export async function fallbackToDefaultPlan(teamId: string, options: FallbackOpt
     return created.rows[0]
   })
 }
+
+/**
+ * The way back of the fallback: call it before a webhook sets subscription `externalSubscriptionId` active. When our
+ * grace period expired it and the provider then collects the payment, the team's live row is the default plan, and
+ * idx_subscriptions_unique_active allows one: that row is closed and its usage goes back with the team. Only an
+ * `expired` subscription comes back; a `canceled` one was ended by the provider.
+ */
+export async function endDefaultPlanForPaid(externalSubscriptionId: string): Promise<void> {
+  await withServiceTransactionOrJoin(async () => {
+    const paid = await queryOne<{ id: string; teamId: string }>(
+      `SELECT id, "teamId" FROM "subscriptions" WHERE "externalSubscriptionId" = $1 AND status = 'expired' LIMIT 1`,
+      [externalSubscriptionId]
+    )
+    if (!paid) return
+    await queryOne(`SELECT id FROM "teams" WHERE id = $1 FOR UPDATE`, [paid.teamId])
+    const ended = await query<{ id: string }>(
+      `UPDATE "subscriptions" s
+       SET status = 'canceled', "canceledAt" = NOW(), "updatedAt" = NOW()
+       FROM "plans" p
+       WHERE p.id = s."planId" AND p.type = 'free' AND s."teamId" = $1 AND s."externalSubscriptionId" IS NULL
+         AND s.status IN ('active', 'trialing', 'past_due')
+       RETURNING s.id`,
+      [paid.teamId]
+    )
+    for (const row of ended.rows) await moveUsage(row.id, paid.id)
+  })
+}

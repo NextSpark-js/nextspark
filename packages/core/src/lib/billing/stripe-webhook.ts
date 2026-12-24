@@ -26,7 +26,7 @@ import { builtInWebhookRouteClosed } from './gateways/webhook-routes'
 import { getBillingGateway } from './gateways/factory'
 import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
 import { query, queryOne } from '../db'
-import { fallbackToDefaultPlan } from './default-plan'
+import { endDefaultPlanForPaid, fallbackToDefaultPlan } from './default-plan'
 import { processWebhookEventOnce, webhookOutcomeResponse, isPaidSubscriptionOnDeletedTeamError } from './webhook-events'
 import { subscriptionRowForNewSubscription } from './subscription-binding'
 import type Stripe from 'stripe'
@@ -275,6 +275,7 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
 
   console.log(`[stripe-webhook] Invoice paid for subscription ${subscriptionId}`)
 
+  await endDefaultPlanForPaid(subscriptionId)
   if (invoice.lines?.data?.[0]) {
     const line = invoice.lines.data[0]
     await query(
@@ -317,7 +318,7 @@ async function handlePaymentFailed(invoice: Stripe.Invoice) {
     `UPDATE subscriptions
      SET status = 'past_due',
          "updatedAt" = NOW()
-     WHERE "externalSubscriptionId" = $1`,
+     WHERE "externalSubscriptionId" = $1 AND status <> 'canceled'`,
     [subscriptionId]
   )
 
@@ -390,6 +391,8 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
       }
     }
   }
+
+  if (ourStatus === 'active') await endDefaultPlanForPaid(subscription.id)
 
   // subscriptionId is always the last param for the WHERE clause
   const subIdIdx = paramIdx++

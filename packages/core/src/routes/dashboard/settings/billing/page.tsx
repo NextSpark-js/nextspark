@@ -30,6 +30,8 @@ import type { Permission } from '@nextsparkjs/core/lib/permissions/types'
 function BillingPage() {
   const router = useRouter()
   const canAccessBilling = usePermission('settings.billing' as Permission)
+  // The portal asks for it: a role that only reads the page is sent to the owner instead
+  const canManageBilling = usePermission('team.billing.manage')
   // usePermission is false until the team is chosen, so a redirect waits for it
   const { isReady: teamReady } = useTeam()
   const { planSlug, plan, subscription, isActive, isPastDue, isReady } = useSubscription()
@@ -122,7 +124,7 @@ function BillingPage() {
             <AlertCircle className="h-4 w-4" aria-hidden="true" />
             <AlertTitle>{t('billing.pastDue.title')}</AlertTitle>
             <AlertDescription>
-              <p>{t('billing.pastDue.description')}</p>
+              <p>{t(canManageBilling ? 'billing.pastDue.description' : 'billing.pastDue.askOwner')}</p>
               <ManageBillingButton className="mt-2 text-foreground" />
             </AlertDescription>
           </Alert>
@@ -242,7 +244,7 @@ function BillingPage() {
                       {t(hasBillingAccount ? 'billing.paymentMethod.managed' : 'billing.paymentMethod.noMethod')}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {t(hasBillingAccount ? 'billing.paymentMethod.managedDescription' : 'billing.paymentMethod.addCard')}
+                      {t(!hasBillingAccount ? 'billing.paymentMethod.addCard' : canManageBilling ? 'billing.paymentMethod.managedDescription' : 'billing.paymentMethod.managedByOwner')}
                     </p>
                   </div>
                 </div>

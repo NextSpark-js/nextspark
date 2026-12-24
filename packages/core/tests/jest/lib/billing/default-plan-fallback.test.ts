@@ -74,23 +74,17 @@ describeWithPostgres('billing: fall back to the default plan (#739)', () => {
   beforeEach(() => { registry.defaultPlan = 'free' })
 
   /** A team with one subscription to `plan-pro` in `status`; returns the ids. */
-  async function teamOnPro(status: string, extra: { trialEndsAt?: string; updatedAt?: string; external?: boolean } = {}) {
+  async function teamOnPro(status: string, extra: { trialEndsAt?: string; pastDueSince?: string; external?: boolean } = {}) {
     const id = ++n
     const team = `team-${id}`
     const sub = `sub-${id}`
     const external = extra.external === false ? null : `sub_ext_${id}`
     await db.query(`INSERT INTO teams (id, name, slug, "ownerId") VALUES ($1, $1, $1, 'u1')`, [team])
     await db.query(
-      `INSERT INTO subscriptions (id, "teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd", "externalSubscriptionId", "trialEndsAt")
-       VALUES ($1, $2, 'plan-pro', $3, now(), now() + interval '1 month', $4, $5)`,
-      [sub, team, status, external, extra.trialEndsAt ?? null]
+      `INSERT INTO subscriptions (id, "teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd", "externalSubscriptionId", "trialEndsAt", "pastDueSince")
+       VALUES ($1, $2, 'plan-pro', $3, now(), now() + interval '1 month', $4, $5, $6)`,
+      [sub, team, status, external, extra.trialEndsAt ?? null, extra.pastDueSince ?? null]
     )
-    if (extra.updatedAt) {
-      // the trigger stamps updatedAt on every update: switch it off to age the row
-      await db.query(`ALTER TABLE subscriptions DISABLE TRIGGER subscriptions_set_updated_at`)
-      await db.query(`UPDATE subscriptions SET "updatedAt" = $2 WHERE id = $1`, [sub, extra.updatedAt])
-      await db.query(`ALTER TABLE subscriptions ENABLE TRIGGER subscriptions_set_updated_at`)
-    }
     return { team, sub, external }
   }
 
@@ -136,12 +130,48 @@ describeWithPostgres('billing: fall back to the default plan (#739)', () => {
   })
 
   test('the grace period of a past_due subscription ends on the default plan', async () => {
-    const { team, sub } = await teamOnPro('past_due', { updatedAt: '2020-01-01T00:00:00Z' })
+    const { team, sub } = await teamOnPro('past_due', { pastDueSince: '2020-01-01T00:00:00Z' })
     const result = await jobs.handlePastDueGracePeriod()
 
     expect(result.errors).toEqual([])
     expect((await rowsOf(team)).find(r => r.id === sub)).toMatchObject({ status: 'expired' })
     expect(await liveOf(team)).toEqual([expect.objectContaining({ slug: 'free', status: 'active' })])
+  })
+
+  const stripeEvent = async (id: string, type: string, object: object) =>
+    (await handleStripeWebhook(stripeRequest({ id, type, data: { object } }))).status
+
+  test('the grace period counts from the first failed payment: cancelling, resuming or another failure does not restart it', async () => {
+    const { team, sub, external } = await teamOnPro('active')
+    expect(await stripeEvent(`evt_f1_${team}`, 'invoice.payment_failed', { id: `in_${team}`, subscription: external, created: 1798000000, total: 2900, currency: 'usd' })).toBe(200)
+    const since = async () => (await db.query(`SELECT "pastDueSince" FROM subscriptions WHERE id = $1`, [sub])).rows[0].pastDueSince
+    const first = await since()
+    expect(first).toBeInstanceOf(Date)
+
+    await db.query(`UPDATE subscriptions SET "cancelAtPeriodEnd" = true WHERE id = $1`, [sub])
+    await db.query(`UPDATE subscriptions SET "cancelAtPeriodEnd" = false, "pastDueSince" = now() + interval '1 day' WHERE id = $1`, [sub])
+    expect(await stripeEvent(`evt_f2_${team}`, 'invoice.payment_failed', { id: `in_${team}`, subscription: external, created: 1798000000, total: 2900, currency: 'usd' })).toBe(200)
+    expect(await since()).toEqual(first)
+
+    await db.query(`UPDATE subscriptions SET status = 'active' WHERE id = $1`, [sub])
+    expect(await since()).toBeNull()
+  })
+
+  test('a payment that arrives after the grace period gives the paid plan back, with its usage', async () => {
+    const { team, sub, external } = await teamOnPro('past_due', { pastDueSince: '2020-01-01T00:00:00Z' })
+    await jobs.handlePastDueGracePeriod()
+    const free = (await liveOf(team))[0]
+    expect(free).toMatchObject({ slug: 'free' })
+    await db.query(`INSERT INTO usage ("subscriptionId", "limitSlug", "periodKey", "currentValue") VALUES ($1, 'tasks', 'all_time', 7)`, [free.id])
+
+    // the provider keeps retrying: one more failure does not bring the plan back
+    expect(await stripeEvent(`evt_retry_${team}`, 'invoice.payment_failed', { id: `in_${team}`, subscription: external, created: 1798000000, total: 2900, currency: 'usd' })).toBe(200)
+    expect(await stripeEvent(`evt_upd_${team}`, 'customer.subscription.updated', { id: external, status: 'past_due', cancel_at_period_end: false, items: { data: [] } })).toBe(200)
+    expect(await liveOf(team)).toEqual([expect.objectContaining({ id: free.id })])
+
+    expect(await stripeEvent(`evt_paid_${team}`, 'invoice.paid', { id: `in_${team}`, subscription: external, created: 1798000000, total: 2900, currency: 'usd' })).toBe(200)
+    expect(await liveOf(team)).toEqual([expect.objectContaining({ id: sub, slug: 'pro', status: 'active' })])
+    expect((await db.query(`SELECT "subscriptionId", "currentValue"::int AS used FROM usage WHERE "subscriptionId" IN ($1, $2)`, [free.id, sub])).rows).toEqual([{ subscriptionId: sub, used: 7 }])
   })
 
   test('an expired trial ends on the default plan', async () => {
@@ -166,7 +196,7 @@ describeWithPostgres('billing: fall back to the default plan (#739)', () => {
 
   test.each([
     ['expireTrials', 'trialing', { trialEndsAt: '2020-01-01T00:00:00Z', external: false }],
-    ['handlePastDueGracePeriod', 'past_due', { updatedAt: '2020-01-01T00:00:00Z' }],
+    ['handlePastDueGracePeriod', 'past_due', { pastDueSince: '2020-01-01T00:00:00Z' }],
   ] as const)('%s leaves alone a subscription that is paid after the job listed it', async (job, status, options) => {
     const teams = [await teamOnPro(status, options), await teamOnPro(status, options)]
     // While the job expires the first one, the payment of the other arrives
@@ -346,7 +376,7 @@ describeWithPostgres('billing: fall back to the default plan (#739)', () => {
 
   test('paid model: the grace period ends with no plan', async () => {
     registry.defaultPlan = null
-    const { team } = await teamOnPro('past_due', { updatedAt: '2020-01-01T00:00:00Z' })
+    const { team } = await teamOnPro('past_due', { pastDueSince: '2020-01-01T00:00:00Z' })
     await jobs.handlePastDueGracePeriod()
     expect(await liveOf(team)).toEqual([])
     expect(await rowsOf(team)).toHaveLength(1)

@@ -101,6 +101,14 @@ test('a past_due team reads that its payment failed, with the portal next to it'
   expect(alert).toContainElement(screen.getAllByRole('button', { name: 'portal' })[0])
 })
 
+test('a role that sees the page but cannot open the portal is sent to the owner', () => {
+  usePermission.mockImplementation((permission: string) => permission !== 'team.billing.manage')
+  useSubscription.mockReturnValue({ planSlug: 'pro', plan: null, subscription: { externalCustomerId: 'cus_1' }, isActive: false, isPastDue: true, isReady: true })
+  render(<BillingPage />)
+  expect(screen.getByRole('alert')).toHaveTextContent('billing.pastDue.askOwner')
+  expect(screen.getByText('billing.paymentMethod.managedByOwner')).toBeInTheDocument()
+})
+
 test('provider none: no upgrade and no add-payment-method action', () => {
   mockRegistry.provider = 'none'
   render(<BillingPage />)

@@ -292,6 +292,16 @@ describeWithPostgres('Lemon Squeezy webhook', () => {
     expect(await row('sub-9')).toMatchObject({ externalSubscriptionId: '901', status: 'expired' })
   })
 
+  test('cancelling an unpaid subscription leaves it past_due, not active', async () => {
+    await db.query(`UPDATE subscriptions SET status = 'past_due', "paymentProvider" = 'lemonsqueezy', "externalSubscriptionId" = '7780' WHERE id = 'sub-3'`)
+    try {
+      expect((await post(subscriptionEvent('subscription_cancelled', { status: 'cancelled', cancelled: true, ends_at: '2026-11-01T00:00:00.000000Z', updated_at: '2026-10-01T00:00:00.000000Z' }, null, '7780'))).status).toBe(200)
+      expect(await row('sub-3')).toMatchObject({ status: 'past_due', cancelAtPeriodEnd: true })
+    } finally {
+      await db.query(`UPDATE subscriptions SET status = 'active', "paymentProvider" = NULL, "externalSubscriptionId" = NULL, "cancelAtPeriodEnd" = false, "canceledAt" = NULL, metadata = '{}'::jsonb WHERE id = 'sub-3'`)
+    }
+  })
+
   test('a payment failure is recorded and marks the row past_due; the recovery marks it active', async () => {
     // team-3 subscribes: bound, active
     expect((await post(subscriptionEvent('subscription_created', { updated_at: '2026-10-02T00:00:00.000000Z' }, customFor('team-3'), '777'))).status).toBe(200)

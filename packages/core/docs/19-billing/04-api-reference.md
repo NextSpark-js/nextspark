@@ -338,7 +338,7 @@ POST /api/v1/billing/change-plan
 **Errors:**
 - `403` - Insufficient permissions (requires `team.billing.manage` - owner only)
 - `400` - No active subscription / Plan not found / No price configured for provider
-- `400` - The subscription is `past_due`: the plan changes after the payment. The team can still open the portal and cancel
+- `400` - The subscription is `past_due`: the plan changes after the payment. The team can still open the portal and cancel. Keep plan switching off in the provider's portal if an unpaid team should not change plan there either
 
 ---
 
@@ -377,7 +377,7 @@ GET /api/cron/billing/lifecycle
 
 **Tasks:**
 - Expire trials past `trialEndsAt`: the row becomes `expired` and the team falls back to `defaultPlan` (none when it is `null`)
-- Handle `past_due` grace period (3 days): the same, for a subscription still `past_due` 3 days after its last update
+- Handle `past_due` grace period (3 days): the same, for a subscription still `past_due` 3 days after its first failed payment (`pastDueSince`). When the provider collects the payment later, the team gets its paid plan back
 - Reset monthly usage counters (1st of month)
 
 **Response:**
