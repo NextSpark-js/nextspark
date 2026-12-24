@@ -377,7 +377,7 @@ GET /api/cron/billing/lifecycle
 
 **Tasks:**
 - Expire trials past `trialEndsAt`: the row becomes `expired` and the team falls back to `defaultPlan` (none when it is `null`)
-- Handle `past_due` grace period (3 days): the same, for a subscription still `past_due` 3 days after its first failed payment (`pastDueSince`). When the provider collects the payment later, the team gets its paid plan back
+- Handle `past_due` grace period (3 days): the same, for a subscription still `past_due` 3 days after its first failed payment (`pastDueSince`). When the provider collects the payment later, the team gets its paid plan back. If the team starts a new checkout first, the unpaid subscription is canceled at the provider
 - Reset monthly usage counters (1st of month)
 
 **Response:**

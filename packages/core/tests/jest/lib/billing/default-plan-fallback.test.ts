@@ -13,8 +13,9 @@ import { Client } from 'pg'
 import type { Subscription } from '@nextsparkjs/core/lib/billing/types'
 import { HAS_POSTGRES, startCluster, type ThrowawayCluster } from '../../../support/throwaway-postgres'
 
+const mockCancel = jest.fn(async (_id: string) => ({}))
 jest.mock('@nextsparkjs/core/lib/billing/gateways/factory', () => ({
-  getBillingGateway: async () => ({ verifyWebhookSignature: (payload: string) => JSON.parse(payload) }),
+  getBillingGateway: async () => ({ verifyWebhookSignature: (payload: string) => JSON.parse(payload), cancelSubscriptionImmediately: mockCancel }),
 }))
 
 const CORE = path.resolve(__dirname, '../../../..')
@@ -172,6 +173,20 @@ describeWithPostgres('billing: fall back to the default plan (#739)', () => {
     expect(await stripeEvent(`evt_paid_${team}`, 'invoice.paid', { id: `in_${team}`, subscription: external, created: 1798000000, total: 2900, currency: 'usd' })).toBe(200)
     expect(await liveOf(team)).toEqual([expect.objectContaining({ id: sub, slug: 'pro', status: 'active' })])
     expect((await db.query(`SELECT "subscriptionId", "currentValue"::int AS used FROM usage WHERE "subscriptionId" IN ($1, $2)`, [free.id, sub])).rows).toEqual([{ subscriptionId: sub, used: 7 }])
+  })
+
+  test('subscribing again after the grace period cancels the unpaid subscription at the provider, once', async () => {
+    const { team, sub, external } = await teamOnPro('past_due', { pastDueSince: '2020-01-01T00:00:00Z' })
+    const other = await teamOnPro('canceled')
+    const { cancelUnpaidSubscriptions } = require('@nextsparkjs/core/lib/billing/unpaid-subscription')
+    await jobs.handlePastDueGracePeriod()
+
+    await cancelUnpaidSubscriptions(team)
+    await cancelUnpaidSubscriptions(team)
+    await cancelUnpaidSubscriptions(other.team)
+    expect(mockCancel.mock.calls).toEqual([[external]])
+    expect((await rowsOf(team)).find(r => r.id === sub)).toMatchObject({ status: 'canceled' })
+    expect(await liveOf(team)).toEqual([expect.objectContaining({ slug: 'free' })])
   })
 
   test('an expired trial ends on the default plan', async () => {

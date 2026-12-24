@@ -117,7 +117,7 @@ Every subscription event carries the whole subscription object, and the row is s
 | `subscription_payment_failed` | `active` or `trialing` → `past_due` | `payment` / `failed` |
 | `order_created` | none | a one-time order: `payment` / `succeeded` on the team's subscription row, then the project's extension |
 
-Lemon Squeezy statuses map to ours as `on_trial` → `trialing`, `active` → `active`, `paused` → `paused`, `past_due` and `unpaid` → `past_due`, `cancelled` → `active` (with `cancelAtPeriodEnd`; a `past_due` or `expired` row keeps its status), `expired` → `expired`. The `lifecycle` rows carry `{ event, lemonSqueezyEventId, lemonSqueezySubscriptionId }` in `metadata`, the `payment` rows `{ lemonSqueezyEventId, billingReason }`.
+Lemon Squeezy statuses map to ours as `on_trial` → `trialing`, `active` → `active`, `paused` → `paused`, `past_due` and `unpaid` → `past_due`, `cancelled` → `active` (with `cancelAtPeriodEnd`; an unpaid row, `past_due` or expired by the grace period, stays so until `subscription_payment_success`), `expired` → `expired`. The `lifecycle` rows carry `{ event, lemonSqueezyEventId, lemonSqueezySubscriptionId }` in `metadata`, the `payment` rows `{ lemonSqueezyEventId, billingReason }`.
 
 An event older than the last one applied to the row (its `updated_at` is earlier than the `metadata.lemonSqueezyUpdatedAt` of the row) does not move the row back, since Lemon Squeezy may deliver a retry after a newer event.
 

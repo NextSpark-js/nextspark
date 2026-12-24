@@ -150,7 +150,7 @@ async function paddleRequest(config: PaddleConfig, method: string, path: string,
     const error = json?.error
     const fields = error?.errors?.map(item => `${item.field}: ${item.message}`).join(', ')
     const detail = [error?.code, error?.detail, fields].filter(Boolean).join(': ')
-    throw new Error(`Paddle API ${method} ${path} failed with status ${response.status}${detail ? `: ${detail}` : ''}`)
+    throw Object.assign(new Error(`Paddle API ${method} ${path} failed with status ${response.status}${detail ? `: ${detail}` : ''}`), { statusCode: response.status })
   }
   return json.data
 }

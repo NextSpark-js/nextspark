@@ -192,16 +192,14 @@ async function handleSubscriptionEvent(event: LemonSqueezyEvent) {
     : null
   if (!planId) console.warn(`[lemonsqueezy-webhook] Variant ${attributes.variant_id} is not a plan's variant in the database, keeping the current plan`)
 
-  // 'cancelled' says nothing about the payment: an unpaid subscription stays unpaid until one succeeds
-  const paymentUnknown = attributes.status === 'cancelled'
-  if (status === 'active' && !paymentUnknown) await endDefaultPlanForPaid(subscription.id)
-
+  // A cancelled or a resumed subscription is 'active' for us whether it is paid or not, so an unpaid one stays as it is
+  // until its payment: Lemon Squeezy always sends subscription_payment_success when a failed one is recovered
   await query(
     `UPDATE subscriptions
      SET "externalSubscriptionId" = $1,
          "externalCustomerId" = COALESCE($2, "externalCustomerId"),
          "paymentProvider" = 'lemonsqueezy',
-         status = CASE WHEN $12 AND "externalSubscriptionId" = $1 AND status IN ('past_due', 'expired') THEN status ELSE $3 END,
+         status = CASE WHEN $3 = 'active' AND "externalSubscriptionId" = $1 AND status IN ('past_due', 'expired', 'canceled') THEN status ELSE $3 END,
          "cancelAtPeriodEnd" = $4,
          "canceledAt" = CASE WHEN $5 THEN COALESCE("canceledAt", NOW()) ELSE NULL END,
          "currentPeriodEnd" = COALESCE($6::timestamptz, "currentPeriodEnd"),
@@ -224,7 +222,6 @@ async function handleSubscriptionEvent(event: LemonSqueezyEvent) {
       plan?.interval ?? null,
       updatedAt,
       row.id,
-      paymentUnknown,
     ]
   )
 
@@ -337,7 +334,15 @@ async function handlePaymentEvent(event: LemonSqueezyEvent) {
   }
 
   if (succeeded) {
-    await query(`UPDATE subscriptions SET status = 'active', "updatedAt" = NOW() WHERE id = $1 AND status = 'past_due'`, [row.id])
+    // Unpaid is past_due, or expired by our grace period; one that Lemon Squeezy expired has "canceledAt" and nothing scheduled
+    const unpaid = await queryOne<{ id: string }>(
+      `SELECT id FROM subscriptions WHERE id = $1 AND (status = 'past_due' OR (status = 'expired' AND ("canceledAt" IS NULL OR "cancelAtPeriodEnd")))`,
+      [row.id]
+    )
+    if (unpaid && externalId) {
+      await endDefaultPlanForPaid(externalId)
+      await query(`UPDATE subscriptions SET status = 'active', "updatedAt" = NOW() WHERE id = $1`, [row.id])
+    }
   } else {
     await query(`UPDATE subscriptions SET status = 'past_due', "updatedAt" = NOW() WHERE id = $1 AND status IN ('active', 'trialing')`, [row.id])
   }

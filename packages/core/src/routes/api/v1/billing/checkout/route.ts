@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createApiError, readJsonObject } from '@nextsparkjs/core/lib/api/error-response'
 import { authenticateRequest, createAuthFailureResponse } from '@nextsparkjs/core/lib/api/auth/dual-auth'
 import { billingDisabledResponse } from '@nextsparkjs/core/lib/billing/disabled-response'
+import { cancelUnpaidSubscriptions } from '@nextsparkjs/core/lib/billing/unpaid-subscription'
 import { getBillingGateway } from '@nextsparkjs/core/lib/billing/gateways/factory'
 import { SubscriptionService, MembershipService } from '@nextsparkjs/core/lib/services'
 import * as z from 'zod'
@@ -95,7 +96,9 @@ export const POST = withRateLimitTier(async (request: NextRequest) => {
       })
     }
 
-    // No existing provider subscription — create a new checkout session
+    // No existing provider subscription — create a new checkout session. One that our grace period ended is still
+    // being retried by the provider: it is canceled there first, or the team would pay for both.
+    const previousCustomerId = await cancelUnpaidSubscriptions(teamId)
     const appUrl = resolveAppUrl()
     const successUrl = `${appUrl}/dashboard/settings/billing?success=true`
     const cancelUrl = `${appUrl}/dashboard/settings/billing?canceled=true`
@@ -108,7 +111,7 @@ export const POST = withRateLimitTier(async (request: NextRequest) => {
       successUrl,
       cancelUrl,
       customerEmail: authResult.user.email,
-      customerId: subscription?.externalCustomerId || undefined
+      customerId: subscription?.externalCustomerId || previousCustomerId || undefined
     })
 
     return NextResponse.json({
