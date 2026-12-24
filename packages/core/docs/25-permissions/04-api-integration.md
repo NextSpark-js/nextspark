@@ -235,7 +235,7 @@ All 403 responses should include:
 | `permission_denied` | Role lacks required permission |
 | `feature_disabled` | Plan doesn't include feature |
 | `quota_exceeded` | Usage limit reached |
-| `subscription_inactive` | Subscription is paused/canceled/expired |
+| `subscription_inactive` | Subscription is paused/canceled/expired (not `past_due`, which keeps working during its grace period) |
 
 ---
 

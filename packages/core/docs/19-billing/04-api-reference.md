@@ -338,6 +338,7 @@ POST /api/v1/billing/change-plan
 **Errors:**
 - `403` - Insufficient permissions (requires `team.billing.manage` - owner only)
 - `400` - No active subscription / Plan not found / No price configured for provider
+- `400` - The subscription is `past_due`: the plan changes after the payment. The team can still open the portal and cancel
 
 ---
 

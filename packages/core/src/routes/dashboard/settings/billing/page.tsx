@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { Alert, AlertDescription, AlertTitle } from '@nextsparkjs/core/components/ui/alert'
 import { Button } from '@nextsparkjs/core/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@nextsparkjs/core/components/ui/card'
 import { Badge } from '@nextsparkjs/core/components/ui/badge'
@@ -19,6 +20,7 @@ import { useTranslations } from 'next-intl'
 import { useInvoices } from '@nextsparkjs/core/hooks/useInvoices'
 import { useSubscription } from '@nextsparkjs/core/hooks/useSubscription'
 import { InvoicesTable, UsageBar } from '@nextsparkjs/core/components/billing'
+import { ManageBillingButton } from '@nextsparkjs/core/components/billing/ManageBillingButton'
 import { isBillingGatewayDisabled } from '@nextsparkjs/core/lib/billing/provider-mode'
 import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
 import { usePermission } from '@nextsparkjs/core/lib/permissions/hooks'
@@ -30,9 +32,11 @@ function BillingPage() {
   const canAccessBilling = usePermission('settings.billing' as Permission)
   // usePermission is false until the team is chosen, so a redirect waits for it
   const { isReady: teamReady } = useTeam()
-  const { planSlug, plan, isActive, isReady } = useSubscription()
+  const { planSlug, plan, subscription, isActive, isPastDue, isReady } = useSubscription()
   // Without a payment gateway (provider: 'none') there is no checkout and no payment method to add
   const hasGateway = !isBillingGatewayDisabled()
+  // A team that has paid before has its card and invoices in the provider's portal
+  const hasBillingAccount = !!subscription?.externalCustomerId
   const limitSlugs = Object.keys(BILLING_REGISTRY.limits)
   // Features of the current plan, as the pricing table lists them: the config's features the plan includes ('*' is all)
   const planConfig = BILLING_REGISTRY.plans.find(p => p.slug === planSlug)
@@ -112,6 +116,17 @@ function BillingPage() {
               {t('billing.description')}
             </p>
           </header>
+
+        {hasGateway && isPastDue && (
+          <Alert variant="destructive" data-cy="billing-past-due">
+            <AlertCircle className="h-4 w-4" aria-hidden="true" />
+            <AlertTitle>{t('billing.pastDue.title')}</AlertTitle>
+            <AlertDescription>
+              <p>{t('billing.pastDue.description')}</p>
+              <ManageBillingButton className="mt-2 text-foreground" />
+            </AlertDescription>
+          </Alert>
+        )}
 
         {/* Current Plan */}
         <Card className="mb-8">
@@ -221,22 +236,28 @@ function BillingPage() {
             <CardContent>
               <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-lg bg-muted/50">
                 <div className="flex items-center gap-3">
-                  <AlertCircle className="h-5 w-5 text-muted-foreground" />
+                  <AlertCircle className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                   <div>
-                    <p className="text-sm font-medium">{t('billing.paymentMethod.noMethod')}</p>
+                    <p className="text-sm font-medium">
+                      {t(hasBillingAccount ? 'billing.paymentMethod.managed' : 'billing.paymentMethod.noMethod')}
+                    </p>
                     <p className="text-xs text-muted-foreground">
-                      {t('billing.paymentMethod.addCard')}
+                      {t(hasBillingAccount ? 'billing.paymentMethod.managedDescription' : 'billing.paymentMethod.addCard')}
                     </p>
                   </div>
                 </div>
-                <Button
-                  variant="outline"
-                  onClick={handleAddPayment}
-                  data-cy={sel('settings.billing.paymentMethod.addButton')}
-                >
-                  <CreditCard className="mr-2 h-4 w-4" aria-hidden="true" />
-                  {t('billing.paymentMethod.addButton')}
-                </Button>
+                {hasBillingAccount ? (
+                  <ManageBillingButton />
+                ) : (
+                  <Button
+                    variant="outline"
+                    onClick={handleAddPayment}
+                    data-cy={sel('settings.billing.paymentMethod.addButton')}
+                  >
+                    <CreditCard className="mr-2 h-4 w-4" aria-hidden="true" />
+                    {t('billing.paymentMethod.addButton')}
+                  </Button>
+                )}
               </div>
             </CardContent>
           </Card>

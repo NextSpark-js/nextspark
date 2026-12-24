@@ -6,7 +6,8 @@ import { CreditCard, ExternalLink, Loader2 } from 'lucide-react'
 import { Button } from '../ui/button'
 import { useSubscription } from '../../hooks/useSubscription'
 import { toast } from 'sonner'
-import { withBasePath } from '../../lib/base-path'
+import { fetchWithTeam } from '../../lib/api/entities'
+import { usePermission } from '../../lib/permissions/hooks'
 import { isBillingGatewayDisabled } from '../../lib/billing/provider-mode'
 
 interface ManageBillingButtonProps {
@@ -17,7 +18,8 @@ interface ManageBillingButtonProps {
  * ManageBillingButton - Redirect to Billing Management Portal
  *
  * Button that opens the payment provider's hosted billing portal for subscription management.
- * Only visible for subscriptions with an external customer ID.
+ * Only visible for subscriptions with an external customer ID, to a role with `team.billing.manage` (the portal route
+ * asks for it).
  *
  * Features:
  * - Update payment method
@@ -33,18 +35,19 @@ interface ManageBillingButtonProps {
 export function ManageBillingButton({ className }: ManageBillingButtonProps) {
   const t = useTranslations('billing.portal')
   const { subscription } = useSubscription()
+  const canManageBilling = usePermission('team.billing.manage')
   const [isLoading, setIsLoading] = useState(false)
 
   // Only show if there's an external customer (payment provider linked)
   // No portal without a payment gateway
-  if (!subscription?.externalCustomerId || isBillingGatewayDisabled()) {
+  if (!canManageBilling || !subscription?.externalCustomerId || isBillingGatewayDisabled()) {
     return null
   }
 
   const handleClick = async () => {
     setIsLoading(true)
     try {
-      const response = await fetch(withBasePath('/api/v1/billing/portal'), {
+      const response = await fetchWithTeam('/api/v1/billing/portal', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
       })

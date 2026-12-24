@@ -30,6 +30,7 @@ jest.mock('@nextsparkjs/core/components/billing', () => ({
   InvoicesTable: () => null,
   UsageBar: ({ limitSlug }: { limitSlug: string }) => <div data-testid={`usage-bar-${limitSlug}`} />,
 }))
+jest.mock('@nextsparkjs/core/components/billing/ManageBillingButton', () => ({ ManageBillingButton: () => <button>portal</button> }))
 const mockRegistry = {
   provider: 'stripe',
   plans: [{ slug: 'free', features: ['basic_analytics'] }, { slug: 'pro', features: ['*'] }],
@@ -81,6 +82,23 @@ test('with a gateway: upgrade and add-payment-method actions are there', () => {
   render(<BillingPage />)
   expect(screen.getByText('billing.upgrade.button')).toBeInTheDocument()
   expect(screen.getByText('billing.paymentMethod.addButton')).toBeInTheDocument()
+})
+
+test('a team with a billing account gets the portal instead of "no payment method"', () => {
+  useSubscription.mockReturnValue({ planSlug: 'pro', plan: null, subscription: { externalCustomerId: 'cus_1' }, isActive: true, isPastDue: false, isReady: true })
+  render(<BillingPage />)
+  expect(screen.getByRole('button', { name: 'portal' })).toBeInTheDocument()
+  expect(screen.queryByText('billing.paymentMethod.noMethod')).toBeNull()
+  expect(screen.queryByText('billing.paymentMethod.addButton')).toBeNull()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('a past_due team reads that its payment failed, with the portal next to it', () => {
+  useSubscription.mockReturnValue({ planSlug: 'pro', plan: null, subscription: { externalCustomerId: 'cus_1' }, isActive: false, isPastDue: true, isReady: true })
+  render(<BillingPage />)
+  const alert = screen.getByRole('alert')
+  expect(alert).toHaveTextContent('billing.pastDue.title')
+  expect(alert).toContainElement(screen.getAllByRole('button', { name: 'portal' })[0])
 })
 
 test('provider none: no upgrade and no add-payment-method action', () => {

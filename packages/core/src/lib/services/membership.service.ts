@@ -16,6 +16,7 @@ import { SubscriptionService } from './subscription.service'
 import { PermissionService } from './permission.service'
 import { queryOneWithRLS } from '../db'
 import { teamPermissionsFor } from '../permissions/app-role-bypass'
+import { isSubscriptionActive } from '../billing/helpers'
 import { PlanService } from './plan.service'
 import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
 import type {
@@ -178,7 +179,7 @@ export class TeamMembership implements TeamMembershipData {
    * 2. User has required permission (RBAC)
    * 3. Plan includes required feature
    * 4. Quota is available
-   * 5. Subscription is active
+   * 5. Subscription is active (`active`, `trialing`, or `past_due` during its grace period)
    *
    * The action id IS the permission id as registered in the permissions
    * registry (e.g. 'team.members.update_role', 'customers.create',
@@ -211,8 +212,9 @@ export class TeamMembership implements TeamMembershipData {
       }
     }
 
-    // 2. Check subscription status
-    if (this.subscription && this.subscription.status !== 'active' && this.subscription.status !== 'trialing') {
+    // 2. Check subscription status. A past_due team is in its grace period and keeps working, as everywhere else:
+    // refusing it here also refused the billing portal, where it pays.
+    if (this.subscription && !isSubscriptionActive(this.subscription.status)) {
       return {
         allowed: false,
         reason: 'subscription_inactive',

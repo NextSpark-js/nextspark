@@ -107,7 +107,7 @@ type ActionResult =
 | `permission_denied` | Role lacks required permission | 403 |
 | `feature_disabled` | Plan doesn't include feature | 403 |
 | `quota_exceeded` | Usage limit reached | 403 |
-| `subscription_inactive` | Subscription not active/trialing | 403 |
+| `subscription_inactive` | Subscription is not `active`, `trialing` or `past_due` (a `past_due` team keeps working during its grace period) | 403 |
 
 ## Role Hierarchy
 
