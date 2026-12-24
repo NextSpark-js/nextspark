@@ -373,7 +373,7 @@ export class UsageService {
       )
 
       // 2. Update or insert usage aggregate. Never below 0: deleting a record that was not counted (or was counted in
-      // an earlier period) must not add quota
+      // an earlier period) must not leave credit
       const usage = await tx.queryOne<Usage>(
         `
         INSERT INTO "usage" (
