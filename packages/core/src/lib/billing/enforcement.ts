@@ -28,7 +28,7 @@ export interface DowngradeCheck {
  * Check if team can downgrade to a target plan
  * Returns info about any resources that exceed new limits
  *
- * Policy: Soft limit - downgrade is always allowed, but over-limit resources are read-only
+ * Policy: Soft limit - downgrade is always allowed; what is over the limit stays as it is, and new ones are refused
  */
 export async function checkDowngrade(teamId: string, targetPlanSlug: string): Promise<DowngradeCheck> {
   const subscription = await SubscriptionService.getActive(teamId)

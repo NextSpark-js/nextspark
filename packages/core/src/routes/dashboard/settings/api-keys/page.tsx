@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from 'react';
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@nextsparkjs/core/components/ui/button';
@@ -28,6 +29,7 @@ import {
   Eye,
   EyeOff,
   Key,
+  Lock,
   MoreVertical,
   Plus,
   Trash2,
@@ -39,6 +41,12 @@ import { toast } from 'sonner';
 import { sel } from '@nextsparkjs/core/lib/selectors'
 import { withBasePath } from '@nextsparkjs/core/lib/base-path'
 import { formatLocaleNumber } from '@nextsparkjs/core/lib/i18n/format'
+import { useQuotaCheck } from '@nextsparkjs/core/hooks/useQuotaCheck'
+import { FEATURES } from '@nextsparkjs/core/lib/config/build-features'
+import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
+
+// Asked only where a plan can refuse it: a project with no plans, or that maps no feature to it, makes no request
+const PLAN_GATES_KEYS = BILLING_REGISTRY.plans.length > 0 && !!BILLING_REGISTRY.actionMappings.features?.['api.generate_key'];
 
 interface ApiKey {
   id: string;
@@ -74,6 +82,9 @@ function ApiKeysPage() {
   const queryClient = useQueryClient();
   const locale = useLocale();
   const t = useTranslations('settings.apiKeys');
+  const tBilling = useTranslations('billing.quota');
+  // The API refuses to create a key when the team's plan does not include it (#745): say so before the form
+  const { isFeatureBlocked, isLoading: checkingPlan } = useQuotaCheck('api.generate_key', PLAN_GATES_KEYS);
 
   // Fetch API keys
   const { data: apiKeys, isLoading, error } = useQuery<ApiKey[]>({
@@ -200,11 +211,26 @@ function ApiKeysPage() {
             {t('description')}
           </p>
         </div>
-        <Button onClick={() => setShowCreateDialog(true)} data-cy={sel('settings.apiKeys.createButton')}>
-          <Plus className="h-4 w-4 mr-2" />
-          {t('createButton')}
-        </Button>
+        {!isFeatureBlocked && (
+          <Button onClick={() => setShowCreateDialog(true)} disabled={checkingPlan} data-cy={sel('settings.apiKeys.createButton')}>
+            <Plus className="h-4 w-4 mr-2" />
+            {t('createButton')}
+          </Button>
+        )}
       </div>
+
+      {isFeatureBlocked && (
+        <Alert data-cy="api-keys-plan-notice">
+          <Lock className="h-4 w-4" />
+          <AlertDescription>
+            <strong>{tBilling('featureNotIncluded')}</strong>
+            <p className="mt-1">{tBilling('featureNotIncludedDetail')}</p>
+            {FEATURES.billing && (
+              <Link href="/dashboard/settings/plans" className="mt-2 inline-block underline">{tBilling('viewPlans')}</Link>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* New API Key Display */}
       {newApiKey && (
@@ -239,7 +265,7 @@ function ApiKeysPage() {
               </CardContent>
             </Card>
           ))
-        ) : apiKeys?.length === 0 ? (
+        ) : apiKeys?.length === 0 ? !isFeatureBlocked && (
           <Card data-cy={sel('settings.apiKeys.list.empty')}>
             <CardContent className="flex flex-col items-center justify-center py-12">
               <Key className="h-12 w-12 text-muted-foreground mb-4" />
@@ -247,7 +273,7 @@ function ApiKeysPage() {
               <p className="text-muted-foreground text-center mb-4">
                 {t('emptyDescription')}
               </p>
-              <Button onClick={() => setShowCreateDialog(true)} data-cy={sel('settings.apiKeys.createButton')}>
+              <Button onClick={() => setShowCreateDialog(true)} disabled={checkingPlan} data-cy={sel('settings.apiKeys.createButton')}>
                 <Plus className="h-4 w-4 mr-2" />
                 {t('createFirst')}
               </Button>

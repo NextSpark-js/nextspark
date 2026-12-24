@@ -631,6 +631,10 @@ actionMappings: {
 }
 ```
 
+Core enforces `{entity}.create` (API, MCP, `createEntity`) and `api.generate_key` (`POST /api/v1/api-keys`). Any other
+mapped action only drives the UI and `check-action`: the route or server action that performs it must call
+`SubscriptionService.canPerformAction(userId, teamId, action)` and refuse.
+
 ### Layer 3: Usage Limits (Quotas)
 
 ```typescript

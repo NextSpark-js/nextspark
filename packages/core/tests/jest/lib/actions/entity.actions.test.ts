@@ -537,7 +537,7 @@ describe('Entity Server Actions', () => {
         'test_entities',
         ['id1', 'id2', 'id3'],
         'user-456',
-        { executeHooks: true, teamId: 'team-789' }
+        { executeHooks: true, teamId: 'team-789', onDeleted: expect.any(Function) }
       )
     })
 

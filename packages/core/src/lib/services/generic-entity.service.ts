@@ -836,9 +836,9 @@ export class GenericEntityService {
     const selectClause = buildSelectClause(fieldNames)
 
     // SECURITY: Filter by teamId to prevent cross-team access for multi-team users
-    const whereClause = teamId
-      ? `WHERE id = $1 AND "teamId" = $2`
-      : `WHERE id = $1`
+    // A row the API already soft-deleted is not there any more: deleting it again would count it twice
+    const notDeleted = entityConfig.table?.softDelete ? ' AND "deletedAt" IS NULL' : ''
+    const whereClause = (teamId ? `WHERE id = $1 AND "teamId" = $2` : `WHERE id = $1`) + notDeleted
     const params = teamId ? [id, teamId] : [id]
 
     // Fetch entity before delete for hooks (previousData)
@@ -967,6 +967,7 @@ export class GenericEntityService {
    * @param options - Optional configuration
    * @param options.executeHooks - If true, executes hooks for each entity (less efficient). Default: false
    * @param options.teamId - Team ID for team isolation (prevents cross-team access)
+   * @param options.onDeleted - With executeHooks, called after each record deleted, so a batch that fails halfway can be counted
    * @returns Number of entities deleted
    *
    * @note When executeHooks is false (default), uses a single atomic DELETE query.
@@ -977,7 +978,7 @@ export class GenericEntityService {
     entitySlug: string,
     ids: string[],
     userId: string,
-    options: { executeHooks?: boolean; teamId?: string } = {}
+    options: { executeHooks?: boolean; teamId?: string; onDeleted?: () => void } = {}
   ): Promise<number> {
     if (!ids?.length) {
       throw new Error('At least one ID is required')
@@ -992,14 +993,17 @@ export class GenericEntityService {
     }
 
     const tableName = getTableName(entityConfig)
-    const { executeHooks, teamId } = options
+    const { executeHooks, teamId, onDeleted } = options
 
     // If hooks are enabled, use individual deletes to respect hooks
     if (executeHooks) {
       let deletedCount = 0
       for (const id of ids) {
         const deleted = await GenericEntityService.delete(entitySlug, id, userId, teamId)
-        if (deleted) deletedCount++
+        if (deleted) {
+          deletedCount++
+          onDeleted?.()
+        }
       }
       return deletedCount
     }

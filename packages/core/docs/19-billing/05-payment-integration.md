@@ -681,14 +681,14 @@ When downgrading, the system checks if current usage exceeds the new plan's limi
   "data": {
     "subscription": { ... },
     "warnings": [
-      "You have 15 team members but the new plan allows 10. Excess members will become read-only.",
-      "You have 75 projects but the new plan allows 50. Excess projects will become read-only."
+      "You have 15 team members but the new plan allows 10. Existing ones remain; no new member can join until you are under the limit.",
+      "You have 75 projects but the new plan allows 50. Existing ones remain; no new project can be created until you are under the limit."
     ]
   }
 }
 ```
 
-Downgrades are **always allowed** (soft limit policy) - excess resources become read-only rather than deleted.
+Downgrades are **always allowed** (soft limit policy) - the resources over the limit stay as they are, readable and editable, and new ones are refused until the team is under the limit.
 
 ---
 

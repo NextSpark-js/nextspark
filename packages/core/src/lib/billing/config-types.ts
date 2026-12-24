@@ -65,6 +65,12 @@ export interface PlanDefinition {
 // ACTION MAPPINGS
 // ===========================================
 
+/**
+ * Core enforces the actions it performs itself: `{entity}.create`, `api.generate_key` (a feature only: keys are not
+ * counted) and the `team.*` ones its routes ask for. Any other name only drives the UI and `check-action` until the
+ * project's own server code asks `SubscriptionService.canPerformAction` for it (docs/19-billing/02-configuration.md,
+ * "What enforces each action").
+ */
 export interface ActionMappings {
   /**
    * Maps action names to required RBAC permissions (optional)

@@ -106,6 +106,10 @@ actionMappings: {
 }
 ```
 
+Core enforces the actions it performs itself (`{entity}.create`, `api.generate_key`, `team.members.invite`,
+`team.billing.manage`). Any other is enforced where your code asks: see
+[What enforces each action](./02-configuration.md#what-enforces-each-action).
+
 ## Architecture
 
 ### Core/Theme Separation

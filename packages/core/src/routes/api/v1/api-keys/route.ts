@@ -12,6 +12,7 @@ import { authenticateRequest, createAuthFailureResponse, resolveTeamContext } fr
 import { ApiKeyManager, getApiScopes, API_KEY_LIMITS, apiKeyNameSchema } from '@nextsparkjs/core/lib/api/keys';
 import { validateScopesForUser } from '@nextsparkjs/core/lib/api/auth';
 import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit';
+import { planRefusal } from '@nextsparkjs/core/lib/billing/plan-refusal';
 import * as z from 'zod';
 
 const createApiKeySchema = z.object({
@@ -185,6 +186,13 @@ export const POST = withRateLimitTier(withApiLogging(async (req: NextRequest): P
         'INSUFFICIENT_SCOPE_PERMISSIONS'
       );
       return addCorsHeaders(response, req);
+    }
+
+    // The plan of the team the key is minted for (#745). Without a team the caller is a superadmin or a developer, who
+    // skip the plan's features and quotas.
+    const refusal = teamId ? await planRefusal(authResult.user!.id, teamId, 'api.generate_key') : null;
+    if (refusal) {
+      return addCorsHeaders(createApiError(refusal.message, refusal.status, undefined, refusal.code), req);
     }
 
     // Verificar límite de API keys por usuario (máximo 10)

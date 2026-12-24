@@ -439,6 +439,16 @@ describe('GenericEntityService', () => {
       )
     })
 
+    it('leaves alone a row that is already soft-deleted, so that it is not counted twice (#745)', async () => {
+      const config = entityRegistry.get('test_entities')
+      ;(entityRegistry.get as jest.Mock).mockReturnValueOnce({ ...config, table: { softDelete: true } })
+      mockQueryOneWithRLS.mockResolvedValue(null)
+
+      expect(await GenericEntityService.delete('test_entities', 'entity-123', 'user-456', 'team-1')).toBe(false)
+      expect(mockQueryOneWithRLS.mock.calls[0][0]).toContain('WHERE id = $1 AND "teamId" = $2 AND "deletedAt" IS NULL')
+      expect(mockMutateWithRLS).not.toHaveBeenCalled()
+    })
+
     it('returns false when entity not found', async () => {
       // SELECT returns null - entity not found
       mockQueryOneWithRLS.mockResolvedValue(null)

@@ -60,6 +60,9 @@ Create a new API key. The full key is only returned once on creation.
 
 **Important:** Save the full `key` value immediately - it cannot be retrieved again.
 
+When the billing config maps `api.generate_key` to a feature, the plan of the active team (`x-team-id`) has to include
+it: otherwise the answer is `403` with `code: "FEATURE_NOT_IN_PLAN"`. The keys that exist keep working.
+
 ### Delete API Key
 `DELETE /api/v1/api-keys/[id]`
 
@@ -90,7 +93,7 @@ curl -H "x-api-key: nsk_prod_abc123xyz..." \
 |--------|-------------|
 | 400 | Bad Request - Invalid parameters |
 | 401 | Unauthorized - Session required |
-| 403 | Forbidden - Insufficient permissions |
+| 403 | Forbidden - Insufficient permissions, or the plan does not include API keys (`FEATURE_NOT_IN_PLAN`) |
 | 404 | Not Found - API key doesn't exist |
 
 ## Related APIs
