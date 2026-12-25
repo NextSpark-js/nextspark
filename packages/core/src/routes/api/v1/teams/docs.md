@@ -343,8 +343,6 @@ Switch the user's active team context. Sets a cookie for server-side access.
 | 403 | NOT_TEAM_MEMBER | User is not a member of the team |
 | 403 | GLOBAL_TEAM_DELETE_FORBIDDEN | The global team cannot be deleted |
 | 403 | SYSTEM_TEAM_DELETE_FORBIDDEN | The system admin team cannot be deleted |
-| 409 | TEAM_HAS_PAID_SUBSCRIPTION | The team has a paid subscription that has not ended |
-| 409 | TEAM_DELETE_VETOED | A `team.before_delete` hook refused |
 | 404 | TEAM_NOT_FOUND | Team not found or no access |
 | 409 | ALREADY_MEMBER | User is already a team member |
 | 409 | INVITATION_EXISTS | Pending invitation already exists |
