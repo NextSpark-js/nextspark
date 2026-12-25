@@ -111,9 +111,9 @@ Every subscription event carries the whole subscription object, and the row is s
 | `subscription_cancelled` | `cancelAtPeriodEnd = true`, `canceledAt` set, status stays `active` until it expires (an unpaid subscription stays `past_due`) | `lifecycle` / `succeeded` |
 | `subscription_resumed` | `cancelAtPeriodEnd = false`, `canceledAt` cleared | `lifecycle` / `succeeded` |
 | `subscription_expired` | `status = 'expired'` | `lifecycle` / `succeeded` |
-| `subscription_paused` | `status = 'paused'` | `lifecycle` / `succeeded` |
+| `subscription_paused` | `status = 'paused'` (an unpaid, expired or canceled subscription keeps its status) | `lifecycle` / `succeeded` |
 | `subscription_unpaused` | set from the object (usually `active`) | `lifecycle` / `succeeded` |
-| `subscription_payment_success` | `past_due` → `active` | `payment` / `succeeded`, amount `total`, `externalPaymentId` = invoice id, `invoiceUrl` |
+| `subscription_payment_success` | `past_due` → `active`, also when the grace period had already expired the subscription | `payment` / `succeeded`, amount `total`, `externalPaymentId` = invoice id, `invoiceUrl` |
 | `subscription_payment_failed` | `active` or `trialing` → `past_due` | `payment` / `failed` |
 | `order_created` | none | a one-time order: `payment` / `succeeded` on the team's subscription row, then the project's extension |
 

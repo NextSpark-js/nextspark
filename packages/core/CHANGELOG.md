@@ -9,6 +9,8 @@ A link such as `./docs/10-backend/03-rls-policies.md` points to the documentatio
 
 ## [Unreleased]
 
+## [0.1.0-beta.212] - 2026-12-25
+
 ### Upgrading from 0.1.0-beta.211
 
 - **Check custom mutation error handlers.** With the core query provider, a write made offline no longer waits to run when the connection returns. An explicit `retry` still applies. For a recognized network failure, `onError` receives a translated `error.message`, so do not compare it to the literal `Failed to fetch`. A request that got no response may still have reached the server.
