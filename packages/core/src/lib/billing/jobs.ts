@@ -18,8 +18,8 @@ export interface JobResult {
 }
 
 const TRIAL_DUE = `status = 'trialing' AND "trialEndsAt" < NOW() AND "externalSubscriptionId" IS NULL`
-// Grace period: 3 days (hardcoded for security)
-const PAST_DUE_DUE = `status = 'past_due' AND "updatedAt" < NOW() - INTERVAL '3 days'`
+// Grace period: 3 days (hardcoded for security), from the first failed payment: a trigger keeps "pastDueSince" (055)
+const PAST_DUE_DUE = `status = 'past_due' AND "pastDueSince" < NOW() - INTERVAL '3 days'`
 
 /**
  * Expires a subscription the job listed, and the team goes back to the default plan (none in the paid model, #739).

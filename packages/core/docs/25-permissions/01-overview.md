@@ -107,7 +107,7 @@ type ActionResult =
 | `permission_denied` | Role lacks required permission | 403 |
 | `feature_disabled` | Plan doesn't include feature | 403 |
 | `quota_exceeded` | Usage limit reached | 403 |
-| `subscription_inactive` | Subscription not active/trialing | 403 |
+| `subscription_inactive` | Subscription is not `active`, `trialing` or `past_due` (a `past_due` team keeps working during its grace period) | 403 |
 
 ## Role Hierarchy
 
@@ -144,7 +144,7 @@ if (membership.hasMinHierarchy(50)) {
                     ▼
 3. membership.canPerformAction('entity.action')
    - Check membership (role != null)
-   - Check subscription status (active/trialing)
+   - Check subscription status (active, trialing or past_due)
    - Check permission (RBAC)
    - Check feature (plan-based)
    - Check quota (usage limits)

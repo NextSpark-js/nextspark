@@ -57,6 +57,8 @@ When the gateway loads (the first time something asks for it), core checks that 
 | `getSubscriptionDashboardUrl(id)` | A link to the subscription in the provider's dashboard, or `null`. |
 | `verifyWebhookSignature(payload, headers)` | Verifies the signature of a webhook and returns `{ id, type, data }`. **Required.** It must throw when the signature is missing or wrong. |
 
+`cancelSubscriptionImmediately` is also called by the checkout route, for an unpaid subscription that the grace period ended. When yours is already over at the provider, throw an error with `statusCode: 404`; any other error stops the checkout.
+
 `verifyWebhookSignature` is part of the contract on purpose: a gateway that does not verify webhooks is refused.
 
 ### Webhooks

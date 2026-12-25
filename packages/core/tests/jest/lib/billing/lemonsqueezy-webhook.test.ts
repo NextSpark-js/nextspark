@@ -292,6 +292,37 @@ describeWithPostgres('Lemon Squeezy webhook', () => {
     expect(await row('sub-9')).toMatchObject({ externalSubscriptionId: '901', status: 'expired' })
   })
 
+  test('an unpaid subscription our grace period expired: resuming it changes nothing, its payment gives the plan back', async () => {
+    await db.query(`UPDATE plans SET type = 'free' WHERE id = 'plan-free'`)
+    await db.query(`UPDATE subscriptions SET status = 'expired', "planId" = 'plan-pro', "paymentProvider" = 'lemonsqueezy', "externalSubscriptionId" = '7790' WHERE id = 'sub-3'`)
+    await db.query(`INSERT INTO subscriptions (id, "teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd") VALUES ('sub-3-free', 'team-3', 'plan-free', 'active', now(), now() + interval '1 year')`)
+    try {
+      expect((await post(subscriptionEvent('subscription_resumed', { status: 'active', updated_at: '2026-10-01T00:00:00.000000Z' }, null, '7790'))).status).toBe(200)
+      expect(await row('sub-3')).toMatchObject({ status: 'expired' })
+      expect(await row('sub-3-free')).toMatchObject({ status: 'active' })
+
+      expect((await post(invoiceEvent('subscription_payment_success', { subscription_id: 7790, updated_at: '2026-10-02T00:00:00.000000Z' }, null, 'inv-late'))).status).toBe(200)
+      expect(await row('sub-3')).toMatchObject({ status: 'active', plan: 'pro' })
+      expect(await row('sub-3-free')).toMatchObject({ status: 'canceled' })
+    } finally {
+      await db.query(`DELETE FROM subscriptions WHERE id = 'sub-3-free'`)
+      await db.query(`DELETE FROM billing_events WHERE "subscriptionId" = 'sub-3'`)
+      await db.query(`UPDATE subscriptions SET status = 'active', "planId" = 'plan-free', "paymentProvider" = NULL, "externalSubscriptionId" = NULL, "externalCustomerId" = NULL, metadata = '{}'::jsonb WHERE id = 'sub-3'`)
+    }
+  })
+
+  test('cancelling an unpaid subscription leaves it past_due, not active', async () => {
+    await db.query(`UPDATE subscriptions SET status = 'past_due', "paymentProvider" = 'lemonsqueezy', "externalSubscriptionId" = '7780' WHERE id = 'sub-3'`)
+    try {
+      expect((await post(subscriptionEvent('subscription_cancelled', { status: 'cancelled', cancelled: true, ends_at: '2026-11-01T00:00:00.000000Z', updated_at: '2026-10-01T00:00:00.000000Z' }, null, '7780'))).status).toBe(200)
+      expect(await row('sub-3')).toMatchObject({ status: 'past_due', cancelAtPeriodEnd: true })
+      expect((await post(subscriptionEvent('subscription_paused', { status: 'paused', updated_at: '2026-10-01T00:00:01.000000Z' }, null, '7780'))).status).toBe(200)
+      expect(await row('sub-3')).toMatchObject({ status: 'past_due' })
+    } finally {
+      await db.query(`UPDATE subscriptions SET status = 'active', "paymentProvider" = NULL, "externalSubscriptionId" = NULL, "cancelAtPeriodEnd" = false, "canceledAt" = NULL, metadata = '{}'::jsonb WHERE id = 'sub-3'`)
+    }
+  })
+
   test('a payment failure is recorded and marks the row past_due; the recovery marks it active', async () => {
     // team-3 subscribes: bound, active
     expect((await post(subscriptionEvent('subscription_created', { updated_at: '2026-10-02T00:00:00.000000Z' }, customFor('team-3'), '777'))).status).toBe(200)

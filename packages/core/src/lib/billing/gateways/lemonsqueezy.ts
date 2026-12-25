@@ -113,7 +113,7 @@ async function lemonSqueezyRequest(config: LemonSqueezyConfig, method: string, p
   const json = (await response.json().catch(() => null)) as { data?: Resource; errors?: { detail?: string; title?: string }[] } | null
   if (!response.ok || !json?.data) {
     const detail = json?.errors?.map(error => error.detail || error.title).filter(Boolean).join('; ')
-    throw new Error(`Lemon Squeezy API ${method} ${path} failed with status ${response.status}${detail ? `: ${detail}` : ''}`)
+    throw Object.assign(new Error(`Lemon Squeezy API ${method} ${path} failed with status ${response.status}${detail ? `: ${detail}` : ''}`), { statusCode: response.status })
   }
   return json.data
 }

@@ -2,7 +2,7 @@
  * Billing screens without a payment gateway (provider: 'none', #322): the pricing table still compares plans but
  * offers no checkout, and the portal button is gone even for a subscription that has an external customer.
  */
-import { render } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const mockRegistry = {
   provider: 'none',
@@ -17,6 +17,8 @@ jest.mock('@nextsparkjs/registries/billing-registry', () => ({ BILLING_REGISTRY:
 
 jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
 jest.mock('sonner', () => ({ toast: { error: jest.fn() } }))
+const mockUsePermission = jest.fn((_permission: string) => true)
+jest.mock('@/core/lib/permissions/hooks', () => ({ usePermission: (p: string) => mockUsePermission(p) }))
 jest.mock('@/core/hooks/useSubscription', () => ({
   useSubscription: () => ({
     planSlug: 'free',
@@ -57,5 +59,33 @@ describe('with a gateway', () => {
 
     const { container } = render(<ManageBillingButton />)
     expect(container).not.toBeEmptyDOMElement()
+  })
+
+  test('the portal is asked for the active team', async () => {
+    mockRegistry.provider = 'stripe'
+    localStorage.setItem('activeTeamId', 'team-2')
+    const fetchMock = jest.fn().mockResolvedValue({ ok: false, json: async () => ({ error: 'no' }) })
+    const realFetch = global.fetch
+    global.fetch = fetchMock as unknown as typeof fetch
+    try {
+      render(<ManageBillingButton />)
+      fireEvent.click(screen.getByRole('button'))
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+      const [url, options] = fetchMock.mock.calls[0]
+      expect(url).toBe('/api/v1/billing/portal')
+      expect(new Headers(options.headers).get('x-team-id')).toBe('team-2')
+      await waitFor(() => expect(screen.getByRole('button')).toBeEnabled())
+    } finally {
+      global.fetch = realFetch
+      localStorage.clear()
+    }
+  })
+
+  test('a role without team.billing.manage, which the route refuses, sees no portal button', () => {
+    mockRegistry.provider = 'stripe'
+    mockUsePermission.mockReturnValueOnce(false)
+    const { container } = render(<ManageBillingButton />)
+    expect(container).toBeEmptyDOMElement()
+    expect(mockUsePermission).toHaveBeenCalledWith('team.billing.manage')
   })
 })

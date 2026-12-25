@@ -238,7 +238,10 @@
       "description": "Manage your payment methods",
       "noMethod": "No payment method configured",
       "addCard": "Add a card to upgrade your plan",
-      "addButton": "Add Payment Method"
+      "addButton": "Add Payment Method",
+      "managed": "Your payment method is in the billing portal",
+      "managedDescription": "Change your card, pay an invoice or see your receipts there",
+      "managedByOwner": "The owner of the team can open it"
     },
     "billingHistory": {
       "title": "Billing History",
@@ -295,6 +298,11 @@
     "messages": {
       "upgradeRedirect": "Redirecting to plan upgrade page",
       "addPaymentForm": "Opening form to add payment method"
+    },
+    "pastDue": {
+      "title": "Your last payment failed",
+      "description": "Update your payment method to keep your plan.",
+      "askOwner": "Ask the owner of the team to update the payment method."
     }
   },
   "teams": {

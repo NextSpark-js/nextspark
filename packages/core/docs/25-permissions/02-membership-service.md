@@ -188,7 +188,7 @@ canPerformAction(
 
 **Checks performed (in order):**
 1. Membership - user has a role
-2. Subscription status - active or trialing
+2. Subscription status - `active`, `trialing`, or `past_due` (its grace period)
 3. Permission - RBAC check
 4. Feature - plan-based (if mapped)
 5. Quota - usage limits (if mapped)

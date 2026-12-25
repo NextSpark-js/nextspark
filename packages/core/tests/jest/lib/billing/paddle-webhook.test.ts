@@ -147,7 +147,7 @@ describeWithPostgres('Paddle webhook', () => {
     }
     await db.query(`
       INSERT INTO users (id, email, name, role, "emailVerified") VALUES ('u1', 'u1@example.test', 'U1', 'member', true);
-      INSERT INTO plans (id, slug, name) VALUES ('plan-free', 'free', 'Free'), ('plan-pro', 'pro', 'Pro');
+      INSERT INTO plans (id, slug, name, type) VALUES ('plan-free', 'free', 'Free', 'free'), ('plan-pro', 'pro', 'Pro', 'paid');
     `)
     // team-1 and team-3: the free subscription a team starts with; team-2: already on Paddle subscription sub_two
     await addTeam(1)
@@ -316,6 +316,20 @@ describeWithPostgres('Paddle webhook', () => {
       ['failed', 2900, 'usd', 'txn_renew'],
       ['succeeded', 2900, 'usd', 'txn_renew'],
     ])
+  })
+
+  test('a payment after the grace period gives the plan back; a late event does not end the default plan', async () => {
+    await db.query(`UPDATE subscriptions SET status = 'expired' WHERE id = 'sub-3'`)
+    await db.query(`INSERT INTO subscriptions (id, "teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd") VALUES ('sub-3-free', 'team-3', 'plan-free', 'active', now(), now() + interval '1 year')`)
+    const active = (occurredAt: string) => post(subscriptionEvent('subscription.updated', { status: 'active' }, customFor('team-3'), 'sub_three', { occurredAt }))
+
+    expect((await active('2026-11-01T00:00:00Z')).status).toBe(200)
+    expect(await row('sub-3')).toMatchObject({ status: 'expired' })
+    expect(await row('sub-3-free')).toMatchObject({ status: 'active' })
+
+    expect((await active('2026-11-06T00:00:00Z')).status).toBe(200)
+    expect(await row('sub-3')).toMatchObject({ status: 'active' })
+    expect(await row('sub-3-free')).toMatchObject({ status: 'canceled' })
   })
 
   test('transaction.paid and transaction.completed delivered at the same time record one payment', async () => {

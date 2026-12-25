@@ -738,6 +738,20 @@ describe('SubscriptionService', () => {
       expect(result.error).toBe('No active subscription found')
     })
 
+    it('refuses a past_due subscription before the provider or the plan are asked', async () => {
+      mockQueryOneWithRLS.mockResolvedValue({
+        ...mockSubscriptionWithPlan,
+        status: 'past_due',
+        externalSubscriptionId: 'stripe_sub_123',
+      })
+      mockPlanService.getConfig.mockClear()
+
+      const result = await SubscriptionService.changePlan('team-456', 'pro')
+
+      expect(result).toEqual({ success: false, error: expect.stringContaining('last payment failed') })
+      expect(mockPlanService.getConfig).not.toHaveBeenCalled()
+    })
+
     it('returns error when target plan not found in registry', async () => {
       mockQueryOneWithRLS.mockResolvedValue({
         ...mockSubscriptionWithPlan,

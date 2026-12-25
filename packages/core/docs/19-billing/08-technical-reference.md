@@ -759,6 +759,7 @@ CREATE TABLE subscriptions (
   "trialEndsAt" TIMESTAMP,
   "canceledAt" TIMESTAMP,
   "cancelAtPeriodEnd" BOOLEAN DEFAULT FALSE,
+  "pastDueSince" TIMESTAMP,  -- Start of the grace period, kept by a trigger
   "paymentProvider" VARCHAR(20),
   "externalSubscriptionId" VARCHAR(255),
   "externalCustomerId" VARCHAR(255),

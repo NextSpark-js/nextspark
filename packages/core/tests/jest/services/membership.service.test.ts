@@ -344,7 +344,7 @@ describe('TeamMembership Class', () => {
           id: 'sub-123',
           planSlug: 'professional',
           planName: 'Professional',
-          status: 'past_due',
+          status: 'paused',
           trialEndsAt: null,
           currentPeriodEnd: new Date(),
         },
@@ -355,9 +355,27 @@ describe('TeamMembership Class', () => {
       expect(result.allowed).toBe(false)
       if (!result.allowed) {
         expect(result.reason).toBe('subscription_inactive')
-        expect(result.message).toContain('past_due')
-        expect(result.meta?.currentStatus).toBe('past_due')
+        expect(result.message).toContain('paused')
+        expect(result.meta?.currentStatus).toBe('paused')
       }
+    })
+
+    it('MEMB_010: a past_due team is in its grace period: the role and the plan decide, so its owner can pay', () => {
+      const pastDue = (permissions: string[]) => createMembership({
+        role: 'owner',
+        permissions: permissions as Permission[],
+        subscription: {
+          id: 'sub-123',
+          planSlug: 'professional',
+          planName: 'Professional',
+          status: 'past_due',
+          trialEndsAt: null,
+          currentPeriodEnd: new Date(),
+        },
+      })
+
+      expect(pastDue(['customers.create']).canPerformAction('customers.create')).toEqual({ allowed: true })
+      expect(pastDue([]).canPerformAction('customers.create')).toMatchObject({ allowed: false, reason: 'permission_denied' })
     })
 
     it('MEMB_010: should allow action when subscription is trialing', () => {
@@ -703,7 +721,7 @@ describe('TeamMembership - V2 API Migration Patterns', () => {
           id: 'sub-123',
           planSlug: 'professional',
           planName: 'Professional',
-          status: 'past_due',
+          status: 'paused',
           trialEndsAt: null,
           currentPeriodEnd: new Date(),
         },
@@ -714,8 +732,8 @@ describe('TeamMembership - V2 API Migration Patterns', () => {
       expect(result.allowed).toBe(false)
       if (!result.allowed) {
         expect(result.reason).toBe('subscription_inactive')
-        expect(result.message).toContain('past_due')
-        expect(result.meta?.currentStatus).toBe('past_due')
+        expect(result.message).toContain('paused')
+        expect(result.meta?.currentStatus).toBe('paused')
       }
     })
 

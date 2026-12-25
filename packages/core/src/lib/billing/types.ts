@@ -65,6 +65,8 @@ export interface Subscription {
   trialEndsAt: Date | null
   canceledAt: Date | null
   cancelAtPeriodEnd: boolean
+  /** When it became `past_due`; null in any other status. A trigger of the database keeps it. */
+  pastDueSince?: Date | null
   billingInterval: BillingInterval
   paymentProvider: PaymentProvider | null
   externalSubscriptionId: string | null

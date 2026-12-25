@@ -454,6 +454,10 @@ export class SubscriptionService {
     if (!currentSub?.externalSubscriptionId) {
       return { success: false, error: 'No active subscription found' }
     }
+    // An unpaid team would get the new plan without paying for it
+    if (currentSub.status === 'past_due') {
+      return { success: false, error: 'The last payment failed. Update the payment method in the billing portal before changing the plan.' }
+    }
 
     // 2. Get target plan config from registry
     const targetPlanConfig = PlanService.getConfig(targetPlanSlug)

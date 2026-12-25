@@ -26,7 +26,7 @@ import { builtInWebhookRouteClosed } from './gateways/webhook-routes'
 import { getBillingGateway } from './gateways/factory'
 import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
 import { query, queryOne } from '../db'
-import { fallbackToDefaultPlan } from './default-plan'
+import { endDefaultPlanForPaid, fallbackToDefaultPlan } from './default-plan'
 import { processWebhookEventOnce, webhookOutcomeResponse, isPaidSubscriptionOnDeletedTeamError } from './webhook-events'
 import { subscriptionRowForNewSubscription } from './subscription-binding'
 import type Stripe from 'stripe'
@@ -275,6 +275,8 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
 
   console.log(`[stripe-webhook] Invoice paid for subscription ${subscriptionId}`)
 
+  // An old invoice can be paid after its subscription was canceled: it is recorded, and nothing comes back
+  await endDefaultPlanForPaid(subscriptionId)
   if (invoice.lines?.data?.[0]) {
     const line = invoice.lines.data[0]
     await query(
@@ -283,7 +285,7 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
            "currentPeriodStart" = to_timestamp($1),
            "currentPeriodEnd" = to_timestamp($2),
            "updatedAt" = NOW()
-       WHERE "externalSubscriptionId" = $3`,
+       WHERE "externalSubscriptionId" = $3 AND status <> 'canceled'`,
       [line.period.start, line.period.end, subscriptionId]
     )
   } else {
@@ -291,7 +293,7 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
       `UPDATE subscriptions
        SET status = 'active',
            "updatedAt" = NOW()
-       WHERE "externalSubscriptionId" = $1`,
+       WHERE "externalSubscriptionId" = $1 AND status <> 'canceled'`,
       [subscriptionId]
     )
   }
@@ -317,7 +319,7 @@ async function handlePaymentFailed(invoice: Stripe.Invoice) {
     `UPDATE subscriptions
      SET status = 'past_due',
          "updatedAt" = NOW()
-     WHERE "externalSubscriptionId" = $1`,
+     WHERE "externalSubscriptionId" = $1 AND status <> 'canceled'`,
     [subscriptionId]
   )
 
@@ -390,6 +392,8 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
       }
     }
   }
+
+  if (ourStatus === 'active') await endDefaultPlanForPaid(subscription.id)
 
   // subscriptionId is always the last param for the WHERE clause
   const subIdIdx = paramIdx++

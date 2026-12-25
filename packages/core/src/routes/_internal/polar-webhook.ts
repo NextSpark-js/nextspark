@@ -24,6 +24,7 @@ import { getBillingGateway } from '@nextsparkjs/core/lib/billing/gateways/factor
 import { processWebhookEventOnce, webhookOutcomeResponse, isPaidSubscriptionOnDeletedTeamError } from '@nextsparkjs/core/lib/billing/webhook-events'
 import { subscriptionRowForNewSubscription } from '@nextsparkjs/core/lib/billing/subscription-binding'
 import type { PolarWebhookExtensions } from '@nextsparkjs/core/lib/billing/polar-webhook'
+import { endDefaultPlanForPaid } from '@nextsparkjs/core/lib/billing/default-plan'
 
 /** Loads a project's Polar webhook extensions; core's route passes none. */
 export type PolarWebhookExtensionsLoader = () => Promise<PolarWebhookExtensions>
@@ -218,7 +219,7 @@ async function handleSubscriptionCreated(data: Record<string, unknown>) {
            status = $2,
            "paymentProvider" = 'polar',
            "updatedAt" = NOW()
-       WHERE "externalCustomerId" = $3`,
+       WHERE "externalCustomerId" = $3 AND ("externalSubscriptionId" IS NULL OR "externalSubscriptionId" = $1)`,
       [polarSubId, status, polarCustomerId]
     )
   }
@@ -234,6 +235,8 @@ async function handleSubscriptionUpdated(data: Record<string, unknown>) {
   const cancelAtPeriodEnd = (data.cancelAtPeriodEnd as boolean) ?? false
 
   console.log(`[polar-webhook] Subscription updated ${polarSubId}, status: ${status}`)
+
+  if (status === 'active') await endDefaultPlanForPaid(polarSubId)
 
   // Update subscription status
   await query(
@@ -284,11 +287,12 @@ async function handleOrderPaid(
 
   if (subscriptionId) {
     // Recurring subscription payment — mark active and log
+    await endDefaultPlanForPaid(subscriptionId)
     await query(
       `UPDATE subscriptions
        SET status = 'active',
            "updatedAt" = NOW()
-       WHERE "externalSubscriptionId" = $1`,
+       WHERE "externalSubscriptionId" = $1 AND status <> 'canceled'`,
       [subscriptionId]
     )
 
