@@ -9,6 +9,10 @@ A link such as `./docs/10-backend/03-rls-policies.md` points to the documentatio
 
 ## [Unreleased]
 
+### Fixed
+
+- **`update-core` names `pnpm db:migrate` when it finishes an interrupted update.** A run that stopped at `nextspark prepare` and ran again printed its next steps without the migration, because the new core was already installed and none of its migrations looked new. It now always prints the step in that case; with nothing pending, `db:migrate` changes nothing.
+
 ## [0.1.0-beta.212] - 2026-12-25
 
 ### Upgrading from 0.1.0-beta.211

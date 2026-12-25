@@ -1495,9 +1495,9 @@ export async function updateCore(args, { cwd = process.cwd(), env = process.env,
     if (!cli) return stopped({ reason: `node_modules has no nextspark CLI from ${CLI_PACKAGE}` })
     fs.rmSync(path.join(cwd, '.next'), { recursive: true, force: true })
     done.push('.next removed')
-    // A rerun that finds it keeps the version this update started from
+    // A rerun that finds it, on the same target or a newer one, keeps the version this update started from
     const pending = readJson(path.join(cwd, PENDING_FILE))
-    const startedFrom = pending?.target === target && isVersion(pending.from) ? pending.from : installed
+    const startedFrom = isVersion(pending?.from) ? pending.from : installed
     fs.mkdirSync(path.dirname(path.join(cwd, PENDING_FILE)), { recursive: true })
     fs.writeFileSync(path.join(cwd, PENDING_FILE), `${JSON.stringify({ target, from: startedFrom })}\n`)
     if (await signalled()) return stopped({ started: false })
@@ -1549,7 +1549,8 @@ export async function updateCore(args, { cwd = process.cwd(), env = process.env,
     out('\n  Next steps:')
     // As in the guide: notes, then the migration, then the build
     const nextSteps = ['Review: git status && git diff']
-    if (newMigrations.length > 0 || refreshes.some(({ migrations }) => migrations.length > 0)) nextSteps.push('Migrate: pnpm db:migrate')
+    // After an earlier run installed a new core, its migrations no longer look new; db:migrate does nothing without pending ones
+    if (finishing || pending || newMigrations.length > 0 || refreshes.some(({ migrations }) => migrations.length > 0)) nextSteps.push('Migrate: pnpm db:migrate')
     nextSteps.push('Test: pnpm build && pnpm dev')
     // A run that finishes an interrupted update starts from the version the record names, not from the one already installed
     const notes = upgradeNotes(cwd, startedFrom !== target ? startedFrom : recordedNow && previous ? previous : startedFrom, target)
