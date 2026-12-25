@@ -104,7 +104,8 @@
     },
     "errors": {
       "updateFailed": "Failed to update profile",
-      "deleteFailed": "Failed to delete account"
+      "deleteFailed": "Failed to delete account",
+      "ownsTeams": "You own a team. Transfer it to another member or delete it before deleting your account."
     }
   },
   "password": {

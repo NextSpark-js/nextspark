@@ -34,5 +34,15 @@ test('a refused account deletion shows the text of the page for the failure, not
   fireEvent.click(await screen.findByText('profile.danger.deleteButton'))
   fireEvent.click(await screen.findByText('profile.danger.confirmDelete'))
   await waitFor(() => expect(screen.getAllByText(/profile\.errors\.deleteFailed/).length).toBeGreaterThan(0))
+  expect(screen.getByText('profile.errors.deleteFailed').getAttribute('data-cy')).toBe('profile-delete-error') // seen, not only announced
   expect(screen.queryByText(/Internal server error/)).toBeNull()
+})
+
+test('a user who still owns a team is told so', async () => {
+  refuse(409, { success: false, error: 'Cannot delete account while owning teams', code: 'CONFLICT' })
+  renderPage()
+  fireEvent.click(screen.getByLabelText('profile.advanced.openLabel'))
+  fireEvent.click(await screen.findByText('profile.danger.deleteButton'))
+  fireEvent.click(await screen.findByText('profile.danger.confirmDelete'))
+  expect((await screen.findByText('profile.errors.ownsTeams')).getAttribute('data-cy')).toBe('profile-delete-error')
 })
