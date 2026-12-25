@@ -9,9 +9,13 @@ A link such as `./docs/10-backend/03-rls-policies.md` points to the documentatio
 
 ## [Unreleased]
 
+### Changed
+
+- **The optional `nodemailer` peer accepts 11 as well as 10 (`^10.1.2 || ^11.0.0`).** `pnpm add nodemailer` installs 11 today, and left a peer warning with `EMAIL_PROVIDER=smtp`. nodemailer 11 refuses a sender it cannot read as one address: a sender name with an `@` needs double quotes inside the value (see `docs/06-authentication/13-email-providers.md`). A project on nodemailer 10.1.2 or later has nothing to change; `update-core` moves one on an older version to this range, which installs 11.
+
 ### Fixed
 
-- **`update-core` names `pnpm db:migrate` when it finishes an interrupted update.** A run that stopped at `nextspark prepare` and ran again printed its next steps without the migration, because the new core was already installed and none of its migrations looked new. It now always prints the step in that case; with nothing pending, `db:migrate` changes nothing.
+- **`update-core` names `pnpm db:migrate` when it finishes an interrupted update.** A run that stopped at `nextspark prepare` and ran again printed its next steps without the migration, because the new core was already installed and none of its migrations looked new. It now always prints the step in that case, also when the update is finished on a newer version, and that run names the upgrade notes from the version the project started on. With nothing pending, `db:migrate` changes nothing.
 
 ## [0.1.0-beta.212] - 2026-12-25
 
