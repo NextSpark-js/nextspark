@@ -1,6 +1,6 @@
 # Better Auth 1.7.27, migration 052 and MCP browser sign-in
 
-> **Unreleased.** These changes are in core after `0.1.0-beta.211` (issue [#541](https://github.com/NextSpark-js/nextspark/issues/541)) and have no release number yet. "The release that carries them" below is the first release after `0.1.0-beta.211`. When it is published, its changelog entry is the authoritative list.
+> These changes are in core since `0.1.0-beta.212` (issue [#541](https://github.com/NextSpark-js/nextspark/issues/541)), which is "the release that carries them" below. Its changelog entry is the authoritative list.
 
 One change set brings four things: a newer Better Auth, a core migration, an opt-in feature and a rate limit tier. A
 project that does not turn the feature on has two things to do: move one dependency range and run the migration.
