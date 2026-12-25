@@ -37,21 +37,52 @@ async function ensureRateLimitLoaded() {
  * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP#violation_report_syntax
  */
 
-interface CSPViolationReport {
-  'csp-report'?: {
-    'document-uri'?: string;
-    'referrer'?: string;
-    'violated-directive'?: string;
-    'effective-directive'?: string;
-    'original-policy'?: string;
-    'disposition'?: string;
-    'blocked-uri'?: string;
-    'line-number'?: number;
-    'column-number'?: number;
-    'source-file'?: string;
-    'status-code'?: number;
-    'script-sample'?: string;
-  };
+type Fields = Record<string, unknown>;
+
+// Anyone can post here: what one request writes to the log is bounded
+const MAX_VIOLATIONS_LOGGED = 20;
+const MAX_TEXT_LENGTH = 300;
+
+const text = (value: unknown) => (typeof value === 'string' ? value.slice(0, MAX_TEXT_LENGTH) : undefined);
+const number = (value: unknown) => (typeof value === 'number' ? value : undefined);
+const isObject = (value: unknown): value is Fields => typeof value === 'object' && value !== null;
+
+/**
+ * The violations of a parsed report, in the field names of the log, or null when it is not a report.
+ *
+ * Browsers with the Reporting API (`report-to`) send an array of reports of any type, with camelCase names under
+ * `body`, and WebKit one of those reports on its own; the others (`report-uri`) send one object with kebab-case names
+ * under `csp-report`.
+ */
+function violationsOf(report: unknown): Fields[] | null {
+  const reports = Array.isArray(report) ? report : isObject(report) && isObject(report.body) ? [report] : null;
+  if (reports) {
+    return reports
+      .filter((entry) => isObject(entry) && entry.type === 'csp-violation' && isObject(entry.body))
+      .map(({ body }) => ({
+        documentUri: text(body.documentURL),
+        blockedUri: text(body.blockedURL),
+        effectiveDirective: text(body.effectiveDirective),
+        sourceFile: text(body.sourceFile),
+        lineNumber: number(body.lineNumber),
+        columnNumber: number(body.columnNumber),
+        scriptSample: text(body.sample),
+        disposition: text(body.disposition),
+      }));
+  }
+  const violation = isObject(report) ? report['csp-report'] : undefined;
+  if (!isObject(violation)) return null;
+  return [{
+    documentUri: text(violation['document-uri']),
+    blockedUri: text(violation['blocked-uri']),
+    violatedDirective: text(violation['violated-directive']),
+    effectiveDirective: text(violation['effective-directive']),
+    sourceFile: text(violation['source-file']),
+    lineNumber: number(violation['line-number']),
+    columnNumber: number(violation['column-number']),
+    scriptSample: text(violation['script-sample']),
+    disposition: text(violation['disposition']),
+  }];
 }
 
 // The app's own URL (see resolveAppUrl)
@@ -93,39 +124,32 @@ export async function POST(request: NextRequest) {
   try {
     const contentType = request.headers.get('content-type') || '';
 
-    // CSP reports are sent as application/csp-report or application/json
-    if (!contentType.includes('application/csp-report') && !contentType.includes('application/json')) {
-      console.warn(`[CSP Report ${requestId}] Invalid content-type: ${contentType}`);
+    // CSP reports are sent as application/reports+json, application/csp-report or application/json
+    if (!['application/reports+json', 'application/csp-report', 'application/json'].some((type) => contentType.includes(type))) {
+      console.warn(`[CSP Report ${requestId}] Invalid content-type: ${text(contentType)}`);
       return new Response('Invalid content type', { status: 400 });
     }
 
     let rawBody: string | undefined;
     try {
       rawBody = await request.text();
-      const report: CSPViolationReport = JSON.parse(rawBody);
-      const violation = report['csp-report'];
+      const violations = violationsOf(JSON.parse(rawBody));
 
-      if (!violation) {
-        console.warn(`[CSP Report ${requestId}] Invalid report format - missing csp-report key`, {
+      if (!violations) {
+        console.warn(`[CSP Report ${requestId}] Invalid report format`, {
           bodyPreview: rawBody.slice(0, 200),
         });
         return new Response('Invalid report format', { status: 400 });
       }
 
-      // Log the violation for monitoring
+      // Log the violations for monitoring
       // In production, you might want to send this to a logging service like Datadog, Sentry, etc.
-      console.warn(`[CSP Violation ${requestId}]`, {
-        documentUri: violation['document-uri'],
-        blockedUri: violation['blocked-uri'],
-        violatedDirective: violation['violated-directive'],
-        effectiveDirective: violation['effective-directive'],
-        sourceFile: violation['source-file'],
-        lineNumber: violation['line-number'],
-        columnNumber: violation['column-number'],
-        scriptSample: violation['script-sample'],
-        disposition: violation['disposition'],
-        timestamp: new Date().toISOString(),
-      });
+      for (const violation of violations.slice(0, MAX_VIOLATIONS_LOGGED)) {
+        console.warn(`[CSP Violation ${requestId}]`, { ...violation, timestamp: new Date().toISOString() });
+      }
+      if (violations.length > MAX_VIOLATIONS_LOGGED) {
+        console.warn(`[CSP Report ${requestId}] ${violations.length - MAX_VIOLATIONS_LOGGED} more violations not logged`);
+      }
 
       // Return 204 No Content - browsers don't expect a response body
       return new Response(null, {

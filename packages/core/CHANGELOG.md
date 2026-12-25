@@ -16,6 +16,7 @@ A link such as `./docs/10-backend/03-rls-policies.md` points to the documentatio
 ### Fixed
 
 - **`update-core` names `pnpm db:migrate` when it finishes an interrupted update.** A run that stopped at `nextspark prepare` and ran again printed its next steps without the migration, because the new core was already installed and none of its migrations looked new. It now always prints the step in that case, also when the update is finished on a newer version, and that run names the upgrade notes from the version the project started on. With nothing pending, `db:migrate` changes nothing.
+- **`/api/csp-report` logs the CSP violations of browsers with the Reporting API (#791).** The CSP headers ask for that format (`report-to`), and the route answered it with a `400`, so the violations Chrome and Safari reported never reached the log. It now reads the formats of both `report-to` and `report-uri`. One request logs at most 20 violations, and each text value is cut at 300 characters.
 
 ## [0.1.0-beta.212] - 2026-12-25
 
