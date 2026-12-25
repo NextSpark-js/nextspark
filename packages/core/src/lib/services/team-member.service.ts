@@ -300,10 +300,6 @@ export class TeamMemberService {
       if (newOwnerId === currentOwnerId) {
         throw fail('SAME_OWNER', 'New owner must be different from current owner')
       }
-      // Before their member row is touched: the deletion of an account takes both in this order
-      await lockTeamOwner(tx, newOwnerId).catch(error => {
-        throw error.code === 'ACCOUNT_DELETED' ? fail('NOT_A_MEMBER', 'New owner must be an existing team member') : error
-      })
 
       const [newOwner] = await tx.query<TeamMember>(
         `UPDATE "team_members" SET role = 'owner', "updatedAt" = NOW()
@@ -325,6 +321,9 @@ export class TeamMemberService {
         throw fail('NOT_OWNER', 'Only the current owner can transfer ownership')
       }
 
+      await lockTeamOwner(tx, newOwnerId).catch(error => {
+        throw error.code === 'ACCOUNT_DELETED' ? fail('NOT_A_MEMBER', 'New owner must be an existing team member') : error
+      })
       await tx.query(`UPDATE "teams" SET "ownerId" = $1, "updatedAt" = NOW() WHERE id = $2`, [newOwnerId, teamId])
       await tx.commit()
       return { previousOwner, newOwner }

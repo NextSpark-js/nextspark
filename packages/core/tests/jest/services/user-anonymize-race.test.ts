@@ -1,13 +1,28 @@
 /**
  * #788: an account that is deleted while it becomes the owner of a team, against a real PostgreSQL. Whichever comes
- * first wins, and no team is left owned by a deleted account. The test starts a throwaway cluster.
+ * first wins, and no team is left owned by a deleted account. And every deletion of a user locks rows in the order the
+ * other writers do, so removing a member or transferring a team at the same moment ends in no deadlock. The test starts
+ * a throwaway cluster.
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import { Client } from 'pg'
+import { NextRequest } from 'next/server'
 import { HAS_POSTGRES, startCluster, type ThrowawayCluster } from '../../support/throwaway-postgres'
 
 jest.setTimeout(30000)
+
+jest.mock('@nextsparkjs/core/lib/auth/authorization-session', () => ({
+  getAuthorizationSession: async () => ({ session: { id: 's' }, user: { id: 'admin', role: 'developer' } }),
+}))
+jest.mock('@nextsparkjs/core/lib/api/auth/dual-auth', () => ({
+  ...jest.requireActual('@nextsparkjs/core/lib/api/auth/dual-auth'),
+  authenticateRequest: async () => ({ success: true, type: 'session', user: { id: 'admin', role: 'developer' } }),
+}))
+jest.mock('@nextsparkjs/core/lib/api/rate-limit', () => ({
+  ...jest.requireActual('@nextsparkjs/core/lib/api/rate-limit'),
+  withRateLimitTier: (handler: unknown) => handler,
+}))
 
 const CORE = path.resolve(__dirname, '../../..')
 const describeWithPostgres = HAS_POSTGRES ? describe : describe.skip
@@ -53,8 +68,8 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
   beforeEach(async () => {
     await db.query(`DELETE FROM teams; DELETE FROM users`)
     await db.query(`
-      INSERT INTO users (id, email, name, role, "emailVerified") VALUES ('u1', 'u1@example.test', 'U1', 'member', true), ('boss', 'boss@example.test', 'Boss', 'member', true);
-      INSERT INTO users_metas ("userId", "metaKey", "metaValue") VALUES ('u1', 'theme', '"dark"');
+      INSERT INTO users (id, email, name, role, "emailVerified") VALUES ('u1', 'u1@example.test', 'U1', 'member', true), ('boss', 'boss@example.test', 'Boss', 'member', true), ('admin', 'admin@example.test', 'Admin', 'developer', true);
+      INSERT INTO "session" (id, "userId", token, "expiresAt") VALUES ('s1', 'u1', 'tok', NOW() + INTERVAL '1 day');
     `)
   })
   afterEach(async () => { await other.query('ROLLBACK') })
@@ -80,9 +95,9 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
     ['TeamService.create', () => TeamService.create('u1')],
     ['createTeam (deprecated)', () => createTeam('u1')],
   ])('%s during the deletion is refused', async (_name, create) => {
-    // the deletion is held on its first write, as in the issue
+    // the deletion is held once it has written the user
     await other.query('BEGIN')
-    await other.query(`SELECT 1 FROM users_metas WHERE "userId" = 'u1' FOR UPDATE`)
+    await other.query(`SELECT 1 FROM "session" WHERE id = 's1' FOR UPDATE`)
     const deletion = outcome(UserService.anonymizeAccount('u1'))
     await waiting(1)
     const creation = outcome(create())
@@ -97,7 +112,7 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
   test('a transfer to the account during its deletion is refused, and the team keeps its owner', async () => {
     const teamId = await teamOfBoss()
     await other.query('BEGIN')
-    await other.query(`SELECT 1 FROM users_metas WHERE "userId" = 'u1' FOR UPDATE`)
+    await other.query(`SELECT 1 FROM "session" WHERE id = 's1' FOR UPDATE`)
     const deletion = outcome(UserService.anonymizeAccount('u1'))
     await waiting(1)
     const transfer = outcome(TeamMemberService.transferOwnership(teamId, 'u1', 'boss'))
@@ -119,6 +134,54 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
 
     expect(await deletion).toBe('OWNS_TEAMS')
     expect((await db.query(`SELECT email FROM users WHERE id = 'u1'`)).rows).toEqual([{ email: 'u1@example.test' }])
-    expect((await db.query(`SELECT 1 FROM users_metas WHERE "userId" = 'u1'`)).rows).toHaveLength(1)
+    expect((await db.query(`SELECT 1 FROM "session" WHERE id = 's1'`)).rows).toHaveLength(1)
+  })
+
+  const status = (response: Promise<Response>) => response.then(r => r.status)
+  const request = (url: string) => new NextRequest(`http://localhost${url}`, { method: 'DELETE' })
+  const deletions: Array<[string, () => Promise<unknown>, unknown]> = [
+    ['their own deletion', () => outcome(UserService.anonymizeAccount('u1')), 'done'],
+    ['the superadmin route', () => status(require('../../../src/routes/api/superadmin/users/[userId]/route').DELETE(request('/api/superadmin/users/u1'), { params: Promise.resolve({ userId: 'u1' }) })), 200],
+    ['DELETE /api/v1/users/:id', () => status(require('../../../src/routes/api/v1/users/[id]/route').DELETE(request('/api/v1/users/u1'), { params: Promise.resolve({ id: 'u1' }) })), 200],
+  ]
+
+  describe.each(['member', 'superadmin'])('a %s who is being removed from a team', role => {
+    test.each(deletions)('%s waits for the removal, with no deadlock', async (_name, remove, done) => {
+      const teamId = await teamOfBoss()
+      // an MCP connection: its end, in the triggers of the removal, needs the user's row
+      await db.query(`UPDATE users SET role = $1 WHERE id = 'u1'`, [role])
+      await db.query(`INSERT INTO users (id, email, name, role, "emailVerified") VALUES ('other-sa', 'sa@example.test', 'SA', 'superadmin', true)`)
+      await db.query(`INSERT INTO "oauthClient" (id, "clientId", "redirectUris") VALUES ('c1', 'c1', '[]') ON CONFLICT DO NOTHING`)
+      await db.query(`INSERT INTO "oauthConsent" (id, "clientId", "userId", "referenceId", scopes, "createdAt", "updatedAt") VALUES ('consent-1', 'c1', 'u1', $1, '[]', NOW(), NOW())`, [teamId])
+
+      await other.query('BEGIN')
+      await other.query(`SELECT 1 FROM team_members WHERE "teamId" = $1 AND "userId" = 'u1' FOR UPDATE`, [teamId])
+      const deletion = remove()
+      await waiting(1)
+      await other.query(`DELETE FROM team_members WHERE "teamId" = $1 AND "userId" = 'u1'`, [teamId])
+      await other.query('COMMIT')
+
+      expect(await deletion).toBe(done)
+      expect((await db.query(`SELECT 1 FROM "oauthConsent"`)).rows).toHaveLength(0)
+      expect((await db.query(`SELECT 1 FROM users WHERE email = 'u1@example.test'`)).rows).toHaveLength(0)
+    })
+  })
+
+  test('the superadmin route waits for the user to transfer their team away, and the team stays', async () => {
+    const team = await TeamService.create('u1', 'Team of u1')
+    await db.query(`INSERT INTO team_members ("teamId", "userId", role, "joinedAt") VALUES ($1, 'boss', 'member', NOW())`, [team.id])
+    // the statements of transferOwnership, one by one
+    await other.query('BEGIN')
+    await other.query(`SELECT "ownerId" FROM teams WHERE id = $1 FOR UPDATE`, [team.id])
+    const deletion = deletions[1][1]()
+    await waiting(1)
+    await other.query(`UPDATE team_members SET role = 'owner' WHERE "teamId" = $1 AND "userId" = 'boss'`, [team.id])
+    await other.query(`UPDATE team_members SET role = 'admin' WHERE "teamId" = $1 AND "userId" = 'u1'`, [team.id])
+    await other.query(`UPDATE teams SET "ownerId" = 'boss' WHERE id = $1`, [team.id])
+    await other.query('COMMIT')
+
+    expect(await deletion).toBe(200)
+    expect((await db.query(`SELECT "ownerId" FROM teams WHERE id = $1`, [team.id])).rows).toEqual([{ ownerId: 'boss' }])
+    expect((await db.query(`SELECT "userId", role FROM team_members WHERE "teamId" = $1`, [team.id])).rows).toEqual([{ userId: 'boss', role: 'owner' }])
   })
 })

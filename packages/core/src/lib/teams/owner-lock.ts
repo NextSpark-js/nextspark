@@ -2,8 +2,9 @@
  * Holds the account that is about to own a team, so it cannot be deleted until the transaction ends, and refuses one
  * that is already deleted (#788). Call it before every write of `teams."ownerId"`, in the same transaction.
  *
- * It is the row lock the foreign key takes anyway, so creations do not wait for each other: only
- * UserService.anonymizeAccount, which locks the row FOR UPDATE, waits for them and they for it.
+ * It is the row lock the foreign key takes anyway, so creations do not wait for each other, only for a deletion.
+ *
+ * Lock order, so that no two of these requests deadlock: the team, then its member rows, then the user.
  *
  * @throws an Error with `.code === 'ACCOUNT_DELETED'` when the account is deleted or does not exist
  */

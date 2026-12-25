@@ -249,9 +249,9 @@ describe('TeamMemberService', () => {
     it('transfers ownership in one service transaction: the old owner becomes admin', async () => {
       tx.queryOne.mockResolvedValue({ ownerId: 'current-owner-id' })
       tx.query
-        .mockResolvedValueOnce([{ id: 'new-owner-id' }])
         .mockResolvedValueOnce([{ ...mockMember, userId: 'new-owner-id', role: 'owner' }])
         .mockResolvedValueOnce([{ ...mockMember, userId: 'current-owner-id', role: 'admin' }])
+        .mockResolvedValueOnce([{ id: 'new-owner-id' }])
         .mockResolvedValueOnce([])
 
       const result = await TeamMemberService.transferOwnership('team-456', 'new-owner-id', 'current-owner-id')

@@ -1,7 +1,7 @@
 /**
  * UserService.anonymizeAccount: one service transaction anonymizes the user, deletes their sessions and credentials,
  * deactivates their API keys and removes their team memberships; the deactivated keys leave the key cache. While the
- * user owns a team nothing is written.
+ * user owns a team everything is rolled back.
  */
 const statements: string[] = []
 const tx = {
@@ -53,7 +53,7 @@ describe('UserService.anonymizeAccount', () => {
   })
 
   it('rolls everything back when a step fails, and keeps the keys cached as they are', async () => {
-    // the lock, the owned teams and the metas go through; the first write after the anonymization fails
+    // the memberships, the metas and the owned teams go through; the first write after that check fails
     for (let i = 0; i < 3; i++) tx.query.mockImplementationOnce(async () => [])
     tx.query.mockImplementationOnce(async () => { throw new Error('boom') })
 
@@ -64,12 +64,12 @@ describe('UserService.anonymizeAccount', () => {
     expect(invalidateApiKeyCache).not.toHaveBeenCalled()
   })
 
-  it('writes nothing while the user owns a team', async () => {
-    tx.query.mockImplementationOnce(async () => [{ id: 'user-1' }] as never)
+  it('rolls everything back while the user owns a team', async () => {
+    for (let i = 0; i < 2; i++) tx.query.mockImplementationOnce(async () => [])
     tx.query.mockImplementationOnce(async () => [{ id: 'team-1' }] as never)
 
     await expect(UserService.anonymizeAccount('user-1')).rejects.toMatchObject({ code: 'OWNS_TEAMS' })
-    expect(statements).toEqual([])
+    expect(tx.commit).not.toHaveBeenCalled()
     expect(tx.rollback).toHaveBeenCalledTimes(1)
   })
 })

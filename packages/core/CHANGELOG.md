@@ -69,7 +69,7 @@ A link such as `./docs/10-backend/03-rls-policies.md` points to the documentatio
 
 ### Fixed
 
-- **Deleting an account no longer leaves a team without an owner when the team is created, or transferred to that account, at the same moment (#788).** The deletion checks the owned teams inside its transaction, with the account locked. Either the team wins and the deletion answers 409, or the deletion wins and the team is not created (or keeps its owner). Code of yours that writes `teams."ownerId"` directly can call `lockTeamOwner(tx, userId)` from `@nextsparkjs/core/lib/teams/owner-lock` first.
+- **Deleting an account no longer leaves a team without an owner when the team is created, or transferred to that account, at the same moment (#788).** The deletion checks the owned teams inside its transaction, with the account locked. Deleting a user while they are removed from a team, or while they transfer one, no longer fails with a deadlock error. Either the team wins and the deletion answers 409, or the deletion wins and the team is not created (or keeps its owner). Code of yours that writes `teams."ownerId"` directly can call `lockTeamOwner(tx, userId)` from `@nextsparkjs/core/lib/teams/owner-lock` first.
 
 - **A team whose last payment failed can pay.** The server refused it the billing portal, the cancellation and its invoices with 403, while the rest of core gives a `past_due` subscription a grace period. The billing page (`/dashboard/settings/billing`) now says that the payment failed and has the button to the provider's portal, which no page had: a team that already paid read "No payment method configured". The button asks for the active team, not the user's default one, and only a role with `team.billing.manage` sees it.
 

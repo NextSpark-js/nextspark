@@ -36,7 +36,7 @@ const BEFORE: Record<string, string> = { susdev: 'developer', sussa: 'superadmin
 const queryOneWithRLS = jest.fn(async (_sql: string, [id]: string[]) => (USERS[id] ? { id, email: `${id}@x`, role: USERS[id], roleBeforeSuspension: BEFORE[id] ?? null } : null))
 // the guard's lock lists the superadmins; its write answers the row it wrote
 const queryWithRLS = jest.fn(async (sql: string, params: unknown[] = []) =>
-  sql.includes('FOR UPDATE') ? Object.keys(USERS).filter((id) => USERS[id] === 'superadmin').map((id) => ({ id }))
+  sql.includes('FOR NO KEY UPDATE') ? Object.keys(USERS).filter((id) => USERS[id] === 'superadmin').map((id) => ({ id }))
     : /^\s*(UPDATE|DELETE)/.test(sql) ? [{ id: params[params.length - 1] ?? params[0] }] : [])
 const mutateWithRLS = jest.fn(async (_sql: string, values: unknown[]) => ({ rows: [{ id: values[values.length - 1] }] }))
 jest.mock('@nextsparkjs/core/lib/db', () => ({
@@ -231,7 +231,7 @@ describe('the last superadmin (#433)', () => {
     expect(await patch('sa', { role: 'member' })).toBe(200)
     expect(await del('sa')).toBe(200)
     const guarded = queryWithRLS.mock.calls.filter(([sql]) => /^\s*(UPDATE|DELETE)/.test(String(sql)))
-    expect(guarded).toHaveLength(2)
+    expect(guarded).toHaveLength(3) // the demotion, then the memberships and the user
     for (const call of guarded) expect(call[3]).toEqual({ service: true })
     expect(mutateWithRLS.mock.calls.filter(([sql]) => /^\s*(UPDATE|DELETE)/.test(String(sql)))).toHaveLength(0)
   })

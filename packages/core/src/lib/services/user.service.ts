@@ -715,17 +715,8 @@ export class UserService {
     const tx = await getServiceTransactionClient()
     let keyHashes: string[]
     try {
-      // Block while the user still owns teams. The row lock first: a team being created for (or transferred to) this
-      // user commits before the check, and a later one waits and is refused (lockTeamOwner).
-      await tx.query('SELECT id FROM "users" WHERE id = $1 FOR UPDATE', [userId])
-      const ownedTeams = await tx.query('SELECT id FROM "teams" WHERE "ownerId" = $1 AND "deletedAt" IS NULL LIMIT 1', [userId])
-      if (ownedTeams.length > 0) {
-        throw Object.assign(
-          new Error('Cannot delete account while owning teams. Transfer ownership or delete teams first.'),
-          { code: 'OWNS_TEAMS' }
-        )
-      }
-
+      // Rows are locked in the order every other writer takes them: team, members, user (see lockTeamOwner).
+      await tx.query('DELETE FROM "team_members" WHERE "userId" = $1', [userId])
       await tx.query('DELETE FROM "users_metas" WHERE "userId" = $1', [userId])
       const anonymized = await tx.mutate(
         `UPDATE "users"
@@ -740,6 +731,15 @@ export class UserService {
       if (anonymized.rowCount === 0) {
         throw new Error('User not found')
       }
+      // Block while the user still owns teams (the rollback undoes the above). The UPDATE locked the user: a team being
+      // created for them, or transferred to them, committed before this check, and a later one is refused.
+      const ownedTeams = await tx.query('SELECT id FROM "teams" WHERE "ownerId" = $1 AND "deletedAt" IS NULL LIMIT 1', [userId])
+      if (ownedTeams.length > 0) {
+        throw Object.assign(
+          new Error('Cannot delete account while owning teams. Transfer ownership or delete teams first.'),
+          { code: 'OWNS_TEAMS' }
+        )
+      }
       await tx.query('DELETE FROM "session" WHERE "userId" = $1', [userId])
       await tx.query('DELETE FROM "account" WHERE "userId" = $1', [userId])
       // Inactive rather than deleted, as suspendUser does: the audit log keeps the keys.
@@ -750,6 +750,7 @@ export class UserService {
         [userId]
       )
       keyHashes = keys.map(k => k.keyHash)
+      // Again, for an invitation accepted since the first statement
       await tx.query('DELETE FROM "team_members" WHERE "userId" = $1', [userId])
       await tx.commit()
     } catch (error) {

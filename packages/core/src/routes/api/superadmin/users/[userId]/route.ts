@@ -454,9 +454,9 @@ export const DELETE = withRateLimitTier(async (request: NextRequest, { params }:
 
     // In one transaction, and never the last superadmin (guardLastSuperadmin)
     const deleted = await guardLastSuperadmin(userId, session.user.id, async () => {
-      // The account first, as its own deletion and an ownership transfer do, so none of them deadlocks with this one
+      // The teams first, then members, then the user: the lock order of every other writer (see lockTeamOwner)
       await queryWithRLS(
-        `SELECT id FROM "users" WHERE id = $1 FOR UPDATE`,
+        `SELECT id FROM "teams" WHERE "ownerId" = $1 ORDER BY id FOR UPDATE`,
         [userId],
         session.user.id,
         { service: true }
