@@ -14,6 +14,7 @@ import { TeamMembersList } from '@nextsparkjs/core/components/teams/TeamMembersL
 import { TeamInvitationsForYou } from '@nextsparkjs/core/components/teams/TeamInvitationsForYou'
 import { TeamPendingInvitations } from '@nextsparkjs/core/components/teams/TeamPendingInvitations'
 import { LeaveTeamButton } from '@nextsparkjs/core/components/teams/LeaveTeamButton'
+import { DeleteTeamButton } from '@nextsparkjs/core/components/teams/DeleteTeamButton'
 import { CreateTeamDialog } from '@nextsparkjs/core/components/teams/CreateTeamDialog'
 import { InlineEditableField } from '@nextsparkjs/core/components/teams/InlineEditableField'
 import { sel } from '@nextsparkjs/core/lib/selectors'
@@ -264,7 +265,8 @@ function TeamsSettingsPage() {
               {/* Pending Invitations */}
               <TeamPendingInvitations teamId={selectedMembership.team.id} />
 
-              {/* Leave the team (#459): only where a user has several teams (multi-tenant mode); the owner sees why not */}
+              {/* Leave the team (#459): only where a user has several teams (multi-tenant mode); the owner sees why not,
+                  and can delete it. In the other modes nobody could create another one */}
               {canSwitch && (
                 <>
                   <Separator />
@@ -273,6 +275,9 @@ function TeamsSettingsPage() {
                     teamName={selectedMembership.team.name}
                     role={selectedMembership.role}
                   />
+                  {selectedMembership.role === 'owner' && (
+                    <DeleteTeamButton teamId={selectedMembership.team.id} teamName={selectedMembership.team.name} />
+                  )}
                 </>
               )}
             </CardContent>

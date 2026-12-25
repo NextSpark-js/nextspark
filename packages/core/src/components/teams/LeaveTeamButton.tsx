@@ -15,8 +15,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle
 } from '../ui/alert-dialog'
-import { useTeamContext } from '../../contexts/TeamContext'
 import { withBasePath } from '../../lib/base-path'
+import { useTeamGone } from './useTeamGone'
 
 /** The route's refusal codes with a message of their own in the `teams` catalog */
 const REFUSAL_MESSAGES = new Map<unknown, string>([
@@ -33,12 +33,11 @@ interface LeaveTeamButtonProps {
 
 /**
  * "Leave team" with a confirmation, through DELETE /api/v1/teams/:teamId/members/me (#459). The owner sees it
- * disabled with the reason: they transfer ownership first. Leaving the current team moves the user to their
- * earliest-joined other team (the TeamContext default), or to the no-team state when there is none.
+ * disabled with the reason: they transfer ownership first.
  */
 export function LeaveTeamButton({ teamId, teamName, role }: LeaveTeamButtonProps) {
   const t = useTranslations('teams')
-  const { currentTeam, userTeams, switchTeam, refreshTeams } = useTeamContext()
+  const teamGone = useTeamGone()
   const [open, setOpen] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const isOwner = role === 'owner'
@@ -66,20 +65,7 @@ export function LeaveTeamButton({ teamId, teamName, role }: LeaveTeamButtonProps
     setOpen(false)
     setLeaving(false)
     toast.success(t('leave.success', { name: teamName }))
-
-    if (currentTeam?.id === teamId) {
-      const next = userTeams
-        .filter(m => m.team.id !== teamId)
-        .sort((a, b) => new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime())[0]
-      if (next) {
-        // the switch flow: the cookie, a cleared cache and a reload in the new team
-        await switchTeam(next.team.id)
-        return
-      }
-      // no team left: TeamContext clears the current team once the refreshed list is empty
-      if (typeof window !== 'undefined') localStorage.removeItem('activeTeamId')
-    }
-    await refreshTeams()
+    await teamGone(teamId)
   }
 
   if (isOwner) {

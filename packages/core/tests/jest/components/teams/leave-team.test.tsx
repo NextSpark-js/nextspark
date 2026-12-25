@@ -2,7 +2,8 @@
  * "Leave team" on the teams settings page (#459): shown for an admin, a member and a viewer in multi-tenant mode,
  * disabled with the reason for the owner, absent in single-tenant mode; confirming calls
  * DELETE /api/v1/teams/:teamId/members/me, and leaving the current team switches to the user's earliest-joined other
- * team, or clears the current team when there is none.
+ * team, or clears the current team when there is none. "Delete team", beside it, is the owner's: same ending, through
+ * DELETE /api/v1/teams/:teamId.
  */
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
@@ -160,5 +161,63 @@ describe('Leave team on the teams settings page', () => {
     await confirmLeave(view)
 
     expect(mockToast.error).toHaveBeenCalledWith('leave.error')
+  })
+})
+
+describe('Delete team on the teams settings page', () => {
+  const deleteButton = (view: ReturnType<typeof render>) => view.container.querySelector('[data-cy="delete-team-button"]')
+  async function confirmDelete(view: ReturnType<typeof render>) {
+    fireEvent.click(deleteButton(view)!)
+    expect(fetchMock).not.toHaveBeenCalled() // only once confirmed
+    fireEvent.click(view.container.querySelector('[data-cy="delete-team-confirm"]')!)
+    await waitFor(() => expect(mockToast.success.mock.calls.length + mockToast.error.mock.calls.length).toBe(1))
+  }
+
+  it.each([['owner', 'multi-tenant', true], ['admin', 'multi-tenant', false], ['member', 'multi-tenant', false], ['owner', 'single-tenant', false]])('%s in %s mode: %s', (role, mode, shown) => {
+    mockMode = mode
+    mockTeams = [membership('a', role, '2026-01-01')]
+    expect(deleteButton(openTeam('a')) !== null).toBe(shown)
+  })
+
+  it('deleting the current team switches to the earliest-joined other team', async () => {
+    mockTeams = [membership('a', 'owner', '2026-01-01'), membership('c', 'member', '2026-03-01'), membership('b', 'member', '2026-02-01')]
+    await confirmDelete(openTeam('a'))
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/teams/a', { method: 'DELETE' })
+    expect(mockToast.success).toHaveBeenCalledWith('delete.success:Team a')
+    await waitFor(() => expect(mockSwitchTeam).toHaveBeenCalledWith('b'))
+  })
+
+  it('deleting the only team ends in the no-team state', async () => {
+    mockTeams = [membership('a', 'owner', '2026-01-01')]
+    localStorage.setItem('activeTeamId', 'a')
+    await confirmDelete(openTeam('a'))
+
+    await waitFor(() => expect(mockRefreshTeams).toHaveBeenCalled())
+    expect(localStorage.getItem('activeTeamId')).toBeNull()
+  })
+
+  it.each([
+    ['TEAM_HAS_PAID_SUBSCRIPTION', 'errors.cannotDeletePaid'],
+    ['GLOBAL_TEAM_DELETE_FORBIDDEN', 'errors.cannotDeleteSystemTeam'],
+    ['SYSTEM_TEAM_DELETE_FORBIDDEN', 'errors.cannotDeleteSystemTeam'],
+    ['TEAM_DELETE_VETOED', 'API text'], // the project's own reason
+    ['TEAM_NOT_FOUND', 'delete.error'],
+    [undefined, 'delete.error'],
+  ])('a refusal with code %s shows %s, and no team changes', async (code, message) => {
+    fetchMock.mockResolvedValue({ ok: false, json: async () => ({ code, error: 'API text' }) })
+    mockTeams = [membership('a', 'owner', '2026-01-01'), membership('b', 'member', '2026-02-01')]
+    await confirmDelete(openTeam('a'))
+
+    expect(mockToast.error).toHaveBeenCalledWith(message)
+    expect(mockSwitchTeam).not.toHaveBeenCalled()
+    expect(mockRefreshTeams).not.toHaveBeenCalled()
+  })
+
+  it('a network failure shows the generic message', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+    mockTeams = [membership('a', 'owner', '2026-01-01')]
+    await confirmDelete(openTeam('a'))
+    expect(mockToast.error).toHaveBeenCalledWith('delete.error')
   })
 })
