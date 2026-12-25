@@ -454,6 +454,14 @@ export const DELETE = withRateLimitTier(async (request: NextRequest, { params }:
 
     // In one transaction, and never the last superadmin (guardLastSuperadmin)
     const deleted = await guardLastSuperadmin(userId, session.user.id, async () => {
+      // The account first, as its own deletion and an ownership transfer do, so none of them deadlocks with this one
+      await queryWithRLS(
+        `SELECT id FROM "users" WHERE id = $1 FOR UPDATE`,
+        [userId],
+        session.user.id,
+        { service: true }
+      );
+
       // Delete in order to respect foreign key constraints:
       // 1. Delete user's team memberships
       await queryWithRLS(

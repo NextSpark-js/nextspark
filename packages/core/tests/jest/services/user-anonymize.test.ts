@@ -53,10 +53,12 @@ describe('UserService.anonymizeAccount', () => {
   })
 
   it('rolls everything back when a step fails, and keeps the keys cached as they are', async () => {
-    tx.query.mockImplementationOnce(async () => [])
+    // the lock, the owned teams and the metas go through; the first write after the anonymization fails
+    for (let i = 0; i < 3; i++) tx.query.mockImplementationOnce(async () => [])
     tx.query.mockImplementationOnce(async () => { throw new Error('boom') })
 
     await expect(UserService.anonymizeAccount('user-1')).rejects.toThrow('boom')
+    expect(tx.mutate).toHaveBeenCalledTimes(1)
     expect(tx.rollback).toHaveBeenCalledTimes(1)
     expect(tx.commit).not.toHaveBeenCalled()
     expect(invalidateApiKeyCache).not.toHaveBeenCalled()

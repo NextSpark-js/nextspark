@@ -7,6 +7,8 @@ import path from 'node:path'
 import { Client } from 'pg'
 import { HAS_POSTGRES, startCluster, type ThrowawayCluster } from '../../support/throwaway-postgres'
 
+jest.setTimeout(30000)
+
 const CORE = path.resolve(__dirname, '../../..')
 const describeWithPostgres = HAS_POSTGRES ? describe : describe.skip
 
