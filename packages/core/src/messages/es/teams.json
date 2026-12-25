@@ -201,7 +201,7 @@
     "cannotDeletePersonal": "No se puede eliminar el equipo personal",
     "cannotLeaveOwner": "Los propietarios no pueden abandonar. Transfiere la propiedad primero.",
     "cannotLeaveSystemTeam": "La membresía del equipo de administración del sistema depende de tu rol, así que no puedes abandonarlo.",
-    "cannotDeletePaid": "Cancela el plan pago de este equipo antes de eliminarlo.",
+    "cannotDeletePaid": "Este equipo tiene un plan pago. Cancélalo y elimina el equipo cuando termine el período pagado.",
     "cannotDeleteSystemTeam": "Este equipo no se puede eliminar.",
     "lastAdmin": "No se puede eliminar al último administrador del equipo",
     "ownerOnlyEdit": "Solo los propietarios del equipo pueden editar el nombre y descripción",

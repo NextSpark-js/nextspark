@@ -191,7 +191,7 @@ import { DeleteTeamButton } from '@nextsparkjs/core/components/teams/DeleteTeamB
 {membership.role === 'owner' && <DeleteTeamButton teamId={team.id} teamName={team.name} />}
 ```
 
-- A team with a paid subscription is refused with `teams.errors.cannotDeletePaid`; the global and the system admin team with `teams.errors.cannotDeleteSystemTeam`
+- A team with a paid subscription is refused with `teams.errors.cannotDeletePaid`, also while a cancellation waits for the end of the paid period; the global and the system admin team with `teams.errors.cannotDeleteSystemTeam`
 - When a `team.before_delete` hook refuses, the message it threw is shown as it is
 - Deleting the current team moves the user as `LeaveTeamButton` does
 

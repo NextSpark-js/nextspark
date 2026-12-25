@@ -201,6 +201,7 @@ describe('Delete team on the teams settings page', () => {
     ['TEAM_HAS_PAID_SUBSCRIPTION', 'errors.cannotDeletePaid'],
     ['GLOBAL_TEAM_DELETE_FORBIDDEN', 'errors.cannotDeleteSystemTeam'],
     ['SYSTEM_TEAM_DELETE_FORBIDDEN', 'errors.cannotDeleteSystemTeam'],
+    ['INSUFFICIENT_PERMISSIONS', 'errors.cannotDeleteSystemTeam'],
     ['TEAM_DELETE_VETOED', 'API text'], // the project's own reason
     ['TEAM_NOT_FOUND', 'delete.error'],
     [undefined, 'delete.error'],

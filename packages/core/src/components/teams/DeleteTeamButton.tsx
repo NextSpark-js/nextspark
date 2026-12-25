@@ -23,6 +23,8 @@ const REFUSAL_MESSAGES = new Map<unknown, string>([
   ['TEAM_HAS_PAID_SUBSCRIPTION', 'errors.cannotDeletePaid'],
   ['GLOBAL_TEAM_DELETE_FORBIDDEN', 'errors.cannotDeleteSystemTeam'],
   ['SYSTEM_TEAM_DELETE_FORBIDDEN', 'errors.cannotDeleteSystemTeam'],
+  // every superadmin has the owner role in the system admin team, and only one of them is its owner
+  ['INSUFFICIENT_PERMISSIONS', 'errors.cannotDeleteSystemTeam'],
 ])
 
 /**

@@ -46,7 +46,7 @@ Both hooks live on the global hook system (see [Hooks and lifecycle](../04-entit
 
 ### `team.before_delete` (filter)
 
-Runs before anything changes. **Throw to veto**: the team stays intact and the route answers `409` with code `TEAM_DELETE_VETOED` and the error message, which the teams settings page shows to the owner. A hook that returns normally allows the deletion. A hook that fails for any other reason vetoes too.
+Runs before anything changes. **Throw to veto**: the team stays intact and the route answers `409` with code `TEAM_DELETE_VETOED` and the error message, which the teams settings page shows to the owner. A hook that returns normally allows the deletion. A hook that fails for any other reason vetoes too, and its message is shown as well: catch the hook's own failures and throw a text written for the user.
 
 ```typescript
 import { getGlobalHooks } from '@nextsparkjs/core/lib/plugins/hook-system'

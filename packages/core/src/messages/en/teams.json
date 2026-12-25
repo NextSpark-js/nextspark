@@ -185,7 +185,7 @@
     "cannotDeletePersonal": "Cannot delete personal team",
     "cannotLeaveOwner": "Team owners cannot leave. Transfer ownership first.",
     "cannotLeaveSystemTeam": "Membership of the system admin team follows your role, so you cannot leave it.",
-    "cannotDeletePaid": "Cancel the paid plan of this team before deleting it.",
+    "cannotDeletePaid": "This team has a paid plan. Cancel it, and delete the team once the paid period ends.",
     "cannotDeleteSystemTeam": "This team cannot be deleted.",
     "lastAdmin": "Cannot remove the last admin from the team",
     "ownerOnlyEdit": "Only team owners can edit team name and description",
