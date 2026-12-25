@@ -8,6 +8,7 @@
  */
 
 import { queryOneWithRLS, queryWithRLS, mutateWithRLS, getServiceTransactionClient } from '../db'
+import { lockTeamOwner } from '../teams/owner-lock'
 import type { Team, TeamRole } from '../teams/types'
 import { TEAMS_CONFIG } from '../config'
 import { defaultTeamName } from '../teams/default-team-name'
@@ -369,6 +370,8 @@ export class TeamService {
     const tx = await getServiceTransactionClient()
 
     try {
+      await lockTeamOwner(tx, userId)
+
       // 1. Create team. A taken slug (unique) yields no row: try again with a random suffix, a bounded number of times
       const isGlobal = TEAMS_CONFIG.mode === 'single-tenant'
       let team: Team | null = null

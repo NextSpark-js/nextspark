@@ -18,6 +18,6 @@ describe('createTeam in a project whose default language is es', () => {
     jest.spyOn(console, 'log').mockImplementation(() => {})
     mockQueryOneWithRLS.mockResolvedValue({ id: 'u1', email: 'ada@example.test', name: 'Ada' })
     await createTeam('u1')
-    expect((mockTxQuery.mock.calls[0][1] as unknown[])[0]).toBe('Equipo de Ada')
+    expect((mockTxQuery.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO "teams"'))?.[1] as unknown[])[0]).toBe('Equipo de Ada')
   })
 })

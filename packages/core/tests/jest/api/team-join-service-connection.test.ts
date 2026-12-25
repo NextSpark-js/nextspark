@@ -55,17 +55,30 @@ describe('team join writes', () => {
 
   it('POST /api/v1/teams writes the team and its owner row in one service transaction', async () => {
     mockDb.queryWithRLS.mockResolvedValue([{ count: '0', memberCount: '1' }])
-    mockTx.query.mockResolvedValueOnce([{ id: 'team-new' }]).mockResolvedValueOnce([])
+    mockTx.query.mockResolvedValueOnce([{ id: 'user-1' }]).mockResolvedValueOnce([{ id: 'team-new' }]).mockResolvedValueOnce([])
 
     const response = await createTeam(json('http://localhost:3000/api/v1/teams', { name: 'New team', slug: 'new-team' }), undefined as never)
 
     expect(response.status).toBe(201)
     expect(mockDb.getServiceTransactionClient).toHaveBeenCalledTimes(1)
     expect(mockDb.getTransactionClient).not.toHaveBeenCalled()
-    expect(mockTx.query.mock.calls[0][0]).toMatch(/INSERT INTO "teams"/)
-    expect(mockTx.query.mock.calls[1][0]).toMatch(/INSERT INTO "team_members"[\s\S]*'owner'/)
-    expect(mockTx.query.mock.calls[1][1]).toEqual(['team-new', 'user-1'])
+    expect(mockTx.query.mock.calls[0][0]).toMatch(/FROM "users"[\s\S]*FOR KEY SHARE/)
+    expect(mockTx.query.mock.calls[1][0]).toMatch(/INSERT INTO "teams"/)
+    expect(mockTx.query.mock.calls[2][0]).toMatch(/INSERT INTO "team_members"[\s\S]*'owner'/)
+    expect(mockTx.query.mock.calls[2][1]).toEqual(['team-new', 'user-1'])
     expect(mockTx.commit).toHaveBeenCalledTimes(1)
+  })
+
+  it('POST /api/v1/teams answers 401 when the account was deleted meanwhile, and writes nothing', async () => {
+    mockDb.queryWithRLS.mockResolvedValue([{ count: '0', memberCount: '1' }])
+    mockTx.query.mockResolvedValueOnce([])
+
+    const response = await createTeam(json('http://localhost:3000/api/v1/teams', { name: 'New team', slug: 'new-team' }), undefined as never)
+
+    expect(response.status).toBe(401)
+    expect(mockTx.query).toHaveBeenCalledTimes(1)
+    expect(mockTx.rollback).toHaveBeenCalledTimes(1)
+    expect(mockTx.commit).not.toHaveBeenCalled()
   })
 
   it('accepting claims the pending invitation and adds the invitee on the service connection', async () => {

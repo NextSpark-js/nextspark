@@ -34,7 +34,7 @@ beforeEach(() => {
   jest.clearAllMocks()
   jest.spyOn(console, 'error').mockImplementation(() => {})
   queryWithRLS.mockImplementation(async (sql: string, params: string[]) => {
-    if (sql.includes('FOR UPDATE')) return Object.keys(USERS).filter((id) => USERS[id] === 'superadmin').map((id) => ({ id }))
+    if (sql.includes('FOR NO KEY UPDATE')) return Object.keys(USERS).filter((id) => USERS[id] === 'superadmin').map((id) => ({ id }))
     if (sql.includes('SELECT id, role, "roleBeforeSuspension", email FROM "users"')) return USERS[params[0]] ? [{ id: params[0], role: USERS[params[0]], roleBeforeSuspension: BEFORE[params[0]] ?? null, email: `${params[0]}@x` }] : []
     if (sql.includes('SELECT id, role, "roleBeforeSuspension" FROM "users"')) return USERS[params[0]] ? [{ id: params[0], role: USERS[params[0]], roleBeforeSuspension: BEFORE[params[0]] ?? null }] : []
     if (sql.includes('WITH suspended AS')) return [{ suspended: 1, sessions: 2, keyHashes: ['h1', 'h2'] }]
@@ -292,7 +292,7 @@ describe('the last superadmin (#433)', () => {
     expect((await patch('sa-1', { action: 'change-role', role: 'member' })).status).toBe(200)
     expect(withServiceTransaction).toHaveBeenCalledTimes(1)
     const sqls = queryWithRLS.mock.calls.map(([s]: [string]) => s)
-    expect(sqls.findIndex((s: string) => s.includes('FOR UPDATE'))).toBeLessThan(sqls.findIndex((s: string) => /^\s*UPDATE "users"/.test(s)))
+    expect(sqls.findIndex((s: string) => s.includes('FOR NO KEY UPDATE'))).toBeLessThan(sqls.findIndex((s: string) => /^\s*UPDATE "users"/.test(s)))
   })
 
   it('a verify-email of the last superadmin still goes through', async () => {

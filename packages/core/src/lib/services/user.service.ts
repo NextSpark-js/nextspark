@@ -704,19 +704,7 @@ export class UserService {
       throw new Error('User ID is required')
     }
 
-    // 1. Block while the user still owns teams. Dynamic import avoids a
-    //    circular dependency between the user and team services.
-    const { TeamService } = await import('./team.service')
-    const ownedTeams = await TeamService.getByOwnerId(userId)
-    if (ownedTeams.length > 0) {
-      const error = new Error(
-        'Cannot delete account while owning teams. Transfer ownership or delete teams first.'
-      ) as Error & { code?: string }
-      error.code = 'OWNS_TEAMS'
-      throw error
-    }
-
-    // 2. Everything else in one transaction on the service (RLS-bypass) pool:
+    // Everything in one transaction on the service (RLS-bypass) pool:
     //    session, account, api_key and other teams' member rows are not the
     //    user's to write under RLS. A deployment whose app role is RLS-enforced
     //    MUST therefore set DATABASE_SERVICE_URL (the same prerequisite as the
@@ -727,6 +715,9 @@ export class UserService {
     const tx = await getServiceTransactionClient()
     let keyHashes: string[]
     try {
+      // The lock order of every deletion of a user (see lockTeamOwner)
+      await tx.query('SELECT id FROM "users" WHERE id = $1 FOR NO KEY UPDATE', [userId])
+      await tx.query('DELETE FROM "team_members" WHERE "userId" = $1', [userId])
       await tx.query('DELETE FROM "users_metas" WHERE "userId" = $1', [userId])
       const anonymized = await tx.mutate(
         `UPDATE "users"
@@ -741,6 +732,15 @@ export class UserService {
       if (anonymized.rowCount === 0) {
         throw new Error('User not found')
       }
+      // Block while the user still owns teams (the rollback undoes the above). The UPDATE locked the user: a team being
+      // created for them, or transferred to them, committed before this check, and a later one is refused.
+      const ownedTeams = await tx.query('SELECT id FROM "teams" WHERE "ownerId" = $1 AND "deletedAt" IS NULL LIMIT 1', [userId])
+      if (ownedTeams.length > 0) {
+        throw Object.assign(
+          new Error('Cannot delete account while owning teams. Transfer ownership or delete teams first.'),
+          { code: 'OWNS_TEAMS' }
+        )
+      }
       await tx.query('DELETE FROM "session" WHERE "userId" = $1', [userId])
       await tx.query('DELETE FROM "account" WHERE "userId" = $1', [userId])
       // Inactive rather than deleted, as suspendUser does: the audit log keeps the keys.
@@ -751,6 +751,7 @@ export class UserService {
         [userId]
       )
       keyHashes = keys.map(k => k.keyHash)
+      // Again, for an invitation accepted since the first statement
       await tx.query('DELETE FROM "team_members" WHERE "userId" = $1', [userId])
       await tx.commit()
     } catch (error) {

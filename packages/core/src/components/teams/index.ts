@@ -10,6 +10,7 @@ export { CreateTeamDialog } from './CreateTeamDialog'
 export { TeamDetailSection } from './TeamDetailSection'
 export { TeamBadge } from './TeamBadge'
 export { LeaveTeamButton } from './LeaveTeamButton'
+export { DeleteTeamButton } from './DeleteTeamButton'
 
 // Team Switching
 export { TeamSwitcher } from './TeamSwitcher'

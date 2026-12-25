@@ -6,7 +6,7 @@ Deleting a team is a **soft delete**: the row stays, access is revoked, and a sc
 
 | Step | When | What happens |
 |------|------|--------------|
-| 1. Delete | `DELETE /api/v1/teams/:teamId` or `TeamService.delete(teamId, userId)` (owner only) | `team.before_delete` hooks run and may veto. Then, in one transaction: `teams."deletedAt"` is set, every `team_members` row is removed, pending `team_invitations` are deleted and `isGlobal` is cleared (a replacement global team can be created). Then `team.deleted` hooks run. |
+| 1. Delete | "Delete team" in the teams settings (`multi-tenant`), `DELETE /api/v1/teams/:teamId` or `TeamService.delete(teamId, userId)` (owner only) | `team.before_delete` hooks run and may veto. Then, in one transaction: `teams."deletedAt"` is set, every `team_members` row is removed, pending `team_invitations` are deleted and `isGlobal` is cleared (a replacement global team can be created). Then `team.deleted` hooks run. |
 | 2. Retention | `deletedRetentionDays` (30 by default) | The row is kept, hidden from every read. |
 | 3. Purge | `teams:purge-deleted` scheduled action | The row is deleted; members, invitations, subscriptions and every table that references `teams` with `ON DELETE CASCADE` go with it. |
 
@@ -46,7 +46,7 @@ Both hooks live on the global hook system (see [Hooks and lifecycle](../04-entit
 
 ### `team.before_delete` (filter)
 
-Runs before anything changes. **Throw to veto**: the team stays intact and the route answers `409` with code `TEAM_DELETE_VETOED` and the error message. A hook that returns normally allows the deletion. A hook that fails for any other reason vetoes too.
+Runs before anything changes. **Throw to veto**: the team stays intact and the route answers `409` with code `TEAM_DELETE_VETOED` and the error message, which the teams settings page shows to the owner. A hook that returns normally allows the deletion. A hook that fails for any other reason vetoes too, and its message is shown as well: catch the hook's own failures and throw a text written for the user.
 
 ```typescript
 import { getGlobalHooks } from '@nextsparkjs/core/lib/plugins/hook-system'

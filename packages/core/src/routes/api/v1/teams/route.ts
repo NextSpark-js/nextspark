@@ -17,6 +17,7 @@ import { searchTermTooLongError } from '@nextsparkjs/core/lib/api/error-response
 import { createTeamSchema, teamListQuerySchema } from '@nextsparkjs/core/lib/teams/schema'
 import { TeamService } from '@nextsparkjs/core/lib/services'
 import { TEAM_COLUMNS_SQL, canSeeTeamMetadata, withTeamMetadata } from '@nextsparkjs/core/lib/teams/response'
+import { lockTeamOwner } from '@nextsparkjs/core/lib/teams/owner-lock'
 import type { Team } from '@nextsparkjs/core/lib/teams/types'
 import { APP_CONFIG_MERGED } from '@nextsparkjs/core/lib/config/config-sync'
 import { ACTIVE_TEAM_COOKIE, activeTeamIdForSession } from '@nextsparkjs/core/lib/teams/active-team-cookie'
@@ -260,6 +261,8 @@ export const POST = withRateLimitTier(withApiLogging(async (req: NextRequest): P
     const tx = await getServiceTransactionClient()
 
     try {
+      await lockTeamOwner(tx, userId)
+
       // maxTeamsPerUser: the teams the user owns. The per-user lock puts two creations of one user one after the other
       const maxTeamsPerUser = options?.maxTeamsPerUser
       if (typeof maxTeamsPerUser === 'number' && maxTeamsPerUser >= 0) {
@@ -328,6 +331,10 @@ export const POST = withRateLimitTier(withApiLogging(async (req: NextRequest): P
       return addCorsHeaders(response, req)
     } catch (error) {
       await tx.rollback()
+      // The account was deleted while this request was running
+      if ((error as { code?: string }).code === 'ACCOUNT_DELETED') {
+        return addCorsHeaders(createApiError('Authentication required', 401, null, 'AUTHENTICATION_REQUIRED'), req)
+      }
       // Two requests for one slug both pass the availability check above: the loser meets the unique index
       if ((error as { code?: string }).code === '23505' && (error as { constraint?: string }).constraint === 'teams_slug_key') {
         return addCorsHeaders(createApiError('Team slug already exists', 409, null, 'SLUG_EXISTS'), req)

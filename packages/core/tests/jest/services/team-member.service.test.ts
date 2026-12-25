@@ -251,6 +251,7 @@ describe('TeamMemberService', () => {
       tx.query
         .mockResolvedValueOnce([{ ...mockMember, userId: 'new-owner-id', role: 'owner' }])
         .mockResolvedValueOnce([{ ...mockMember, userId: 'current-owner-id', role: 'admin' }])
+        .mockResolvedValueOnce([{ id: 'new-owner-id' }])
         .mockResolvedValueOnce([])
 
       const result = await TeamMemberService.transferOwnership('team-456', 'new-owner-id', 'current-owner-id')
@@ -258,7 +259,7 @@ describe('TeamMemberService', () => {
       expect(result.previousOwner.role).toBe('admin')
       expect(result.newOwner.role).toBe('owner')
       expect(tx.queryOne.mock.calls[0][0]).toMatch(/FOR UPDATE/)
-      expect(tx.query.mock.calls[2]).toEqual([expect.stringMatching(/UPDATE "teams" SET "ownerId" = \$1/), ['new-owner-id', 'team-456']])
+      expect(tx.query.mock.calls[3]).toEqual([expect.stringMatching(/UPDATE "teams" SET "ownerId" = \$1/), ['new-owner-id', 'team-456']])
       expect(tx.commit).toHaveBeenCalledTimes(1)
       expect(mockMutateWithRLS).not.toHaveBeenCalled()
     })

@@ -21,6 +21,7 @@
 import { queryWithRLS, queryOneWithRLS, getServiceTransactionClient } from '../db'
 import type { Team, TeamMember, TeamRole } from './types'
 import { defaultTeamName } from './default-team-name'
+import { lockTeamOwner } from './owner-lock'
 
 /**
  * Create Team (UNIFIED function - no type distinction)
@@ -53,6 +54,8 @@ export async function createTeam(userId: string, name?: string): Promise<Team> {
   const tx = await getServiceTransactionClient()
 
   try {
+    await lockTeamOwner(tx, userId)
+
     // 1. Create team
     const [team] = await tx.query<Team>(
       `INSERT INTO "teams" (name, slug, "ownerId")

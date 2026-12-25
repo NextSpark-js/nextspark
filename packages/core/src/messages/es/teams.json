@@ -201,6 +201,8 @@
     "cannotDeletePersonal": "No se puede eliminar el equipo personal",
     "cannotLeaveOwner": "Los propietarios no pueden abandonar. Transfiere la propiedad primero.",
     "cannotLeaveSystemTeam": "La membresía del equipo de administración del sistema depende de tu rol, así que no puedes abandonarlo.",
+    "cannotDeletePaid": "Este equipo tiene un plan pago. Cancélalo y elimina el equipo cuando termine el período pagado.",
+    "cannotDeleteSystemTeam": "Este equipo no se puede eliminar.",
     "lastAdmin": "No se puede eliminar al último administrador del equipo",
     "ownerOnlyEdit": "Solo los propietarios del equipo pueden editar el nombre y descripción",
     "slugExists": "Ya existe un equipo con esta URL. Elige otra.",
@@ -246,5 +248,13 @@
     "confirm": "Abandonar equipo",
     "success": "Abandonaste {name}",
     "error": "No se pudo abandonar el equipo"
+  },
+
+  "delete": {
+    "title": "¿Eliminar {name}?",
+    "description": "Todos los miembros pierden el acceso a este equipo y a su contenido. Esta acción no se puede deshacer.",
+    "confirm": "Eliminar equipo",
+    "success": "{name} fue eliminado",
+    "error": "No se pudo eliminar el equipo"
   }
 }

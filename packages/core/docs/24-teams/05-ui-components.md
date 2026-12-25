@@ -181,6 +181,20 @@ function TeamSettings({ teamId }) {
 - Joined date
 - Disabled actions for owner
 
+## DeleteTeamButton
+
+"Delete team" with a confirmation dialog, through `DELETE /api/v1/teams/:teamId` (see [Team Deletion](./11-team-deletion.md)). The teams settings page shows it to the owner of the selected team, in `multi-tenant` mode only: in the other modes nobody could create another team.
+
+```tsx
+import { DeleteTeamButton } from '@nextsparkjs/core/components/teams/DeleteTeamButton'
+
+{membership.role === 'owner' && <DeleteTeamButton teamId={team.id} teamName={team.name} />}
+```
+
+- A team with a paid subscription is refused with `teams.errors.cannotDeletePaid`, also while a cancellation waits for the end of the paid period; the global and the system admin team with `teams.errors.cannotDeleteSystemTeam`
+- When a `team.before_delete` hook refuses, the message it threw is shown as it is
+- Deleting the current team moves the user as `LeaveTeamButton` does
+
 ## LeaveTeamButton
 
 "Leave team" with a confirmation dialog, through `DELETE /api/v1/teams/:teamId/members/me`. The teams settings page shows it under the selected team in `multi-tenant` mode only: in `single-user` mode the only member is the owner, and in `single-tenant` mode the one team is the whole app.
@@ -411,6 +425,8 @@ cy.get('[data-cy="create-team-button"]').click()
 | `team-members-list` | TeamMembersList | All modes |
 | `leave-team-button` | LeaveTeamButton (disabled for the owner) | `multi-tenant` only |
 | `leave-team-dialog` / `leave-team-confirm` | LeaveTeamButton's confirmation | `multi-tenant` only |
+| `delete-team-button` | DeleteTeamButton (the owner only) | `multi-tenant` only |
+| `delete-team-dialog` / `delete-team-confirm` | DeleteTeamButton's confirmation | `multi-tenant` only |
 | `team-member-row` | Individual member row | All modes |
 | `mobile-team-switcher` | Mobile navigation team switcher | `multi-tenant` only |
 

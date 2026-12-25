@@ -234,7 +234,7 @@ describe('TeamService', () => {
 
   describe('create', () => {
     const mockTx = {
-      query: jest.fn(),
+      query: jest.fn(async () => [{ id: 'user-123' }]),
       queryOne: jest.fn(),
       commit: jest.fn(),
       rollback: jest.fn(),
@@ -256,7 +256,7 @@ describe('TeamService', () => {
       const result = await TeamService.create('user-123', 'My Team')
 
       expect(result).toEqual(mockTeam)
-      expect(mockTx.query).toHaveBeenCalledTimes(2) // Add member + create subscription
+      expect(mockTx.query).toHaveBeenCalledTimes(3) // Lock the owner + add member + create subscription
       expect(mockTx.commit).toHaveBeenCalled()
     })
 

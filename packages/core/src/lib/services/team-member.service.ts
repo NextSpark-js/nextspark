@@ -11,6 +11,7 @@ import { APP_CONFIG_MERGED } from '../config/config-sync'
 import { queryOneWithRLS, queryWithRLS, mutateWithRLS, getServiceTransactionClient, type RLSOptions } from '../db'
 import { TeamService } from './team.service'
 import { containsPattern, LIKE_ESCAPE_CLAUSE } from '../utils/like-pattern'
+import { lockTeamOwner } from '../teams/owner-lock'
 import type { TeamMember, TeamRole } from '../teams/types'
 
 // ===========================================
@@ -320,6 +321,9 @@ export class TeamMemberService {
         throw fail('NOT_OWNER', 'Only the current owner can transfer ownership')
       }
 
+      await lockTeamOwner(tx, newOwnerId).catch(error => {
+        throw error.code === 'ACCOUNT_DELETED' ? fail('NOT_A_MEMBER', 'New owner must be an existing team member') : error
+      })
       await tx.query(`UPDATE "teams" SET "ownerId" = $1, "updatedAt" = NOW() WHERE id = $2`, [newOwnerId, teamId])
       await tx.commit()
       return { previousOwner, newOwner }

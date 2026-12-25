@@ -17,6 +17,6 @@ describe('createTeam', () => {
     jest.spyOn(console, 'log').mockImplementation(() => {})
     mockQueryOneWithRLS.mockResolvedValue({ id: 'u1', email: 'ada@example.test', name: 'Ada ' })
     await createTeam('u1')
-    expect((mockTxQuery.mock.calls[0][1] as unknown[])[0]).toBe("Ada's Team")
+    expect((mockTxQuery.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO "teams"'))?.[1] as unknown[])[0]).toBe("Ada's Team")
   })
 })

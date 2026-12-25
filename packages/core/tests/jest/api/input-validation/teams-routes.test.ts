@@ -85,7 +85,7 @@ describe('POST /api/v1/teams', () => {
       mocks.queryWithRLS.mockImplementation(async () => [{ id: 'team-9', name, slug: 'team-a', memberCount: '1' }])
       const response = await invoke(asJson({ name, slug: 'team-a' })) as unknown as { status: number; json(): Promise<{ data: { name: string } }> }
       expect(response.status).toBe(201)
-      const [, params] = (mocks.txQuery.mock.calls as Array<[string, unknown[]]>)[0]
+      const [, params] = (mocks.txQuery.mock.calls as Array<[string, unknown[]]>).find(([sql]) => sql.includes('INSERT INTO "teams"'))!
       expect(params[0]).toBe(name)
       expect((await response.json()).data.name).toBe(name)
     })

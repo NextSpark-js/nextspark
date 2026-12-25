@@ -101,9 +101,9 @@ Update team settings. Requires `teams.update` permission (owner/admin).
 ### Delete Team
 `DELETE /api/v1/teams/[teamId]`
 
-Delete a team. Requires owner role. Personal teams cannot be deleted.
+Delete a team. Only its owner can. A team with a paid subscription, the global team and the system admin team cannot be deleted.
 
-**Errors:** `403 INSUFFICIENT_PERMISSIONS` (not the owner), `403 PERSONAL_TEAM_DELETE_FORBIDDEN`, `403 GLOBAL_TEAM_DELETE_FORBIDDEN`, `403 SYSTEM_TEAM_DELETE_FORBIDDEN`, `404 TEAM_NOT_FOUND`, `409 TEAM_HAS_PAID_SUBSCRIPTION` (a paid subscription that is `active`, `trialing` or `past_due`: cancel it first), `409 TEAM_DELETE_VETOED` (a `team.before_delete` hook refused).
+**Errors:** `403 INSUFFICIENT_PERMISSIONS` (not the owner), `403 GLOBAL_TEAM_DELETE_FORBIDDEN`, `403 SYSTEM_TEAM_DELETE_FORBIDDEN`, `404 TEAM_NOT_FOUND`, `409 TEAM_HAS_PAID_SUBSCRIPTION` (a paid subscription that is `active`, `trialing` or `past_due`: cancel it first), `409 TEAM_DELETE_VETOED` (a `team.before_delete` hook refused).
 
 ---
 
@@ -341,7 +341,8 @@ Switch the user's active team context. Sets a cookie for server-side access.
 | 403 | INVITATIONS_DISABLED | Invitations are not used in `single-user` mode |
 | 403 | SEAT_LIMIT_REACHED | The team has no free seat (members plus pending invitations when inviting; members when accepting) |
 | 403 | NOT_TEAM_MEMBER | User is not a member of the team |
-| 403 | PERSONAL_TEAM_DELETE_FORBIDDEN | Cannot delete personal teams |
+| 403 | GLOBAL_TEAM_DELETE_FORBIDDEN | The global team cannot be deleted |
+| 403 | SYSTEM_TEAM_DELETE_FORBIDDEN | The system admin team cannot be deleted |
 | 404 | TEAM_NOT_FOUND | Team not found or no access |
 | 409 | ALREADY_MEMBER | User is already a team member |
 | 409 | INVITATION_EXISTS | Pending invitation already exists |

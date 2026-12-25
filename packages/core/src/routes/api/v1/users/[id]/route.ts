@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { queryOneWithRLS, mutateWithRLS, queryWithRLS } from '@nextsparkjs/core/lib/db';
+import { queryOneWithRLS, mutateWithRLS, queryWithRLS, withServiceTransaction } from '@nextsparkjs/core/lib/db';
 import { LAST_SUPERADMIN, guardLastSuperadmin } from '@nextsparkjs/core/lib/auth/last-superadmin';
 import {
   createApiResponse,
@@ -329,11 +329,17 @@ export const DELETE = withRateLimitTier(withApiLogging(async (
       return addCorsHeaders(response, req);
     }
 
-    // Deleting a superadmin goes through the guard, on the service connection as its lock (authorized above)
+    // On the service connection (authorized above), in the lock order of every deletion of a user (see lockTeamOwner).
+    // Deleting a superadmin goes through the guard
     const targetId = (targetUser as { id: string }).id;
+    const remove = async () => {
+      await queryWithRLS('SELECT id FROM "users" WHERE id = $1 FOR NO KEY UPDATE', [targetId], authResult.user!.id, { service: true });
+      await queryWithRLS('DELETE FROM "team_members" WHERE "userId" = $1', [targetId], authResult.user!.id, { service: true });
+      return queryWithRLS('DELETE FROM "users" WHERE id = $1 RETURNING id', [targetId], authResult.user!.id, { service: true });
+    };
     const rows = (targetUser as { role: string }).role === 'superadmin'
-      ? await guardLastSuperadmin(targetId, authResult.user!.id, () => queryWithRLS('DELETE FROM "users" WHERE id = $1 RETURNING id', [targetId], authResult.user!.id, { service: true }))
-      : (await mutateWithRLS('DELETE FROM "users" WHERE id = $1 RETURNING id', [targetId], authResult.user!.id)).rows;
+      ? await guardLastSuperadmin(targetId, authResult.user!.id, remove)
+      : await withServiceTransaction(remove);
     if (rows === LAST_SUPERADMIN) return addCorsHeaders(lastSuperadminError(), req);
     const result = { rows };
 

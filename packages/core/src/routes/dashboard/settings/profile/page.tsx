@@ -154,10 +154,13 @@ function ProfilePage() {
         headers: {
           'Content-Type': 'application/json',
         },
+      }).catch(() => {
+        throw new Error(t('profile.errors.deleteFailed')) // no connection
       })
 
       if (!response.ok) {
-        throw new Error(t('profile.errors.deleteFailed'))
+        // 409: the user still owns teams
+        throw new Error(t(response.status === 409 ? 'profile.errors.ownsTeams' : 'profile.errors.deleteFailed'))
       }
 
       return response.json()
@@ -686,6 +689,12 @@ function ProfilePage() {
                             </DialogFooter>
                           </DialogContent>
                         </Dialog>
+                        {/* no live role: the status region above announces it */}
+                        {deleteAccountMutation.isError && (
+                          <p className="text-sm text-destructive" data-cy={sel('settings.profile.deleteAccount.error')}>
+                            {deleteAccountMutation.error.message}
+                          </p>
+                        )}
                       </div>
                     </div>
                   )}
