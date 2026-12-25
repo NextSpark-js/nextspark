@@ -704,19 +704,7 @@ export class UserService {
       throw new Error('User ID is required')
     }
 
-    // 1. Block while the user still owns teams. Dynamic import avoids a
-    //    circular dependency between the user and team services.
-    const { TeamService } = await import('./team.service')
-    const ownedTeams = await TeamService.getByOwnerId(userId)
-    if (ownedTeams.length > 0) {
-      const error = new Error(
-        'Cannot delete account while owning teams. Transfer ownership or delete teams first.'
-      ) as Error & { code?: string }
-      error.code = 'OWNS_TEAMS'
-      throw error
-    }
-
-    // 2. Everything else in one transaction on the service (RLS-bypass) pool:
+    // Everything in one transaction on the service (RLS-bypass) pool:
     //    session, account, api_key and other teams' member rows are not the
     //    user's to write under RLS. A deployment whose app role is RLS-enforced
     //    MUST therefore set DATABASE_SERVICE_URL (the same prerequisite as the
@@ -727,6 +715,17 @@ export class UserService {
     const tx = await getServiceTransactionClient()
     let keyHashes: string[]
     try {
+      // Block while the user still owns teams. The row lock first: a team being created for (or transferred to) this
+      // user commits before the check, and a later one waits and is refused (lockTeamOwner).
+      await tx.query('SELECT id FROM "users" WHERE id = $1 FOR UPDATE', [userId])
+      const ownedTeams = await tx.query('SELECT id FROM "teams" WHERE "ownerId" = $1 AND "deletedAt" IS NULL LIMIT 1', [userId])
+      if (ownedTeams.length > 0) {
+        throw Object.assign(
+          new Error('Cannot delete account while owning teams. Transfer ownership or delete teams first.'),
+          { code: 'OWNS_TEAMS' }
+        )
+      }
+
       await tx.query('DELETE FROM "users_metas" WHERE "userId" = $1', [userId])
       const anonymized = await tx.mutate(
         `UPDATE "users"

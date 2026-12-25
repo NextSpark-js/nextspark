@@ -23,15 +23,11 @@ jest.mock('@/core/lib/db', () => ({
   mutateWithRLS: jest.fn(),
   getServiceTransactionClient: jest.fn(async () => tx),
 }))
-jest.mock('@/core/lib/services/team.service', () => ({ TeamService: { getByOwnerId: jest.fn() } }))
 jest.mock('@/core/lib/api/auth', () => ({ invalidateApiKeyCache: jest.fn() }))
 
 import { UserService } from '@/core/lib/services/user.service'
-import { TeamService } from '@/core/lib/services/team.service'
 import { invalidateApiKeyCache } from '@/core/lib/api/auth'
 import { mutateWithRLS } from '@/core/lib/db'
-
-const getByOwnerId = TeamService.getByOwnerId as jest.Mock
 
 describe('UserService.anonymizeAccount', () => {
   beforeEach(() => {
@@ -40,8 +36,6 @@ describe('UserService.anonymizeAccount', () => {
   })
 
   it('deactivates the API keys and removes the team memberships in the same transaction as the anonymization', async () => {
-    getByOwnerId.mockResolvedValue([])
-
     await UserService.anonymizeAccount('user-1')
 
     const joined = statements.join('\n')
@@ -59,7 +53,6 @@ describe('UserService.anonymizeAccount', () => {
   })
 
   it('rolls everything back when a step fails, and keeps the keys cached as they are', async () => {
-    getByOwnerId.mockResolvedValue([])
     tx.query.mockImplementationOnce(async () => [])
     tx.query.mockImplementationOnce(async () => { throw new Error('boom') })
 
@@ -70,9 +63,11 @@ describe('UserService.anonymizeAccount', () => {
   })
 
   it('writes nothing while the user owns a team', async () => {
-    getByOwnerId.mockResolvedValue([{ id: 'team-1' }])
+    tx.query.mockImplementationOnce(async () => [{ id: 'user-1' }] as never)
+    tx.query.mockImplementationOnce(async () => [{ id: 'team-1' }] as never)
 
     await expect(UserService.anonymizeAccount('user-1')).rejects.toMatchObject({ code: 'OWNS_TEAMS' })
     expect(statements).toEqual([])
+    expect(tx.rollback).toHaveBeenCalledTimes(1)
   })
 })

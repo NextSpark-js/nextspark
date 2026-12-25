@@ -11,6 +11,7 @@ import { APP_CONFIG_MERGED } from '../config/config-sync'
 import { queryOneWithRLS, queryWithRLS, mutateWithRLS, getServiceTransactionClient, type RLSOptions } from '../db'
 import { TeamService } from './team.service'
 import { containsPattern, LIKE_ESCAPE_CLAUSE } from '../utils/like-pattern'
+import { lockTeamOwner } from '../teams/owner-lock'
 import type { TeamMember, TeamRole } from '../teams/types'
 
 // ===========================================
@@ -299,6 +300,10 @@ export class TeamMemberService {
       if (newOwnerId === currentOwnerId) {
         throw fail('SAME_OWNER', 'New owner must be different from current owner')
       }
+      // Before their member row is touched: the deletion of an account takes both in this order
+      await lockTeamOwner(tx, newOwnerId).catch(error => {
+        throw error.code === 'ACCOUNT_DELETED' ? fail('NOT_A_MEMBER', 'New owner must be an existing team member') : error
+      })
 
       const [newOwner] = await tx.query<TeamMember>(
         `UPDATE "team_members" SET role = 'owner', "updatedAt" = NOW()
