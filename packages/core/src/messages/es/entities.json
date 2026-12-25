@@ -365,6 +365,8 @@
     "ENTITY_ITEM_NOT_FOUND": "No se encontró el elemento solicitado.",
     "ENTITY_INVALID_DATA": "Los datos no son válidos. Revisa el formulario.",
     "INVALID_FIELD_VALUE": "Un nombre o un título no puede contener los caracteres '<' ni '>'.",
+    "QUOTA_EXCEEDED": "Tu equipo no tiene un plan o llegó al límite de su plan. Mira los planes en Configuración > Planes.",
+    "FEATURE_NOT_IN_PLAN": "Tu equipo no tiene un plan o su plan no incluye esto. Mira los planes en Configuración > Planes.",
     "ENTITY_SERVER_ERROR": "Error interno del servidor. Inténtalo de nuevo más tarde."
   }
 }

@@ -33,6 +33,15 @@ describe('entity client errors', () => {
     expect(await failure(() => createEntityData('tasks', {}))).toMatchObject({ code: 'ENTITY_CREATE_FAILED', message: 'Failed to create tasks' })
   })
 
+  // A create the plan refuses says why, instead of "Could not create the item"
+  test.each([[429, 'QUOTA_EXCEEDED'], [403, 'FEATURE_NOT_IN_PLAN']])('a create refused by the plan (%s %s) shows its own text', async (status, code) => {
+    answer(status, { error: 'Quota exceeded for tasks', code })
+    const t = useTranslations('entities')
+    const text = hookErrorMessage(await failure(() => createEntityData('tasks', {})), t as never)
+    expect(text).toBe(t(`errors.${code}`))
+    expect(text).toMatch(/Settings > Plans/)
+  })
+
   // The API names the reason in `code`: the page shows the text the catalog has for it instead of "not valid"
   test('a name or title with HTML shows its own text', async () => {
     answer(400, { error: "Field 'title' must not contain HTML markup", code: 'INVALID_FIELD_VALUE' })

@@ -365,6 +365,8 @@
     "ENTITY_ITEM_NOT_FOUND": "The requested item was not found.",
     "ENTITY_INVALID_DATA": "The provided data is not valid. Please review the form.",
     "INVALID_FIELD_VALUE": "A name or a title cannot contain the characters '<' or '>'.",
+    "QUOTA_EXCEEDED": "Your team has no plan or has reached the limit of its plan. See the plans in Settings > Plans.",
+    "FEATURE_NOT_IN_PLAN": "Your team has no plan or its plan does not include this. See the plans in Settings > Plans.",
     "ENTITY_SERVER_ERROR": "Internal server error. Please try again later."
   }
 }
