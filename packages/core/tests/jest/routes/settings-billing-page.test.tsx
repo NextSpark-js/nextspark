@@ -3,6 +3,7 @@
  * usePermission is false until the team context has chosen the current team, so the redirect waits for it.
  * Without a payment gateway (provider: 'none', #322) the page offers no upgrade or payment-method action, and the
  * usage tiles are the limits of the billing config with their real usage, not fixed numbers.
+ * In the paid model (`defaultPlan: null`) a team has no plan until it pays: the page says so and leads to the plans.
  */
 import React from 'react'
 import { render, screen } from '@testing-library/react'
@@ -33,6 +34,7 @@ jest.mock('@nextsparkjs/core/components/billing', () => ({
 jest.mock('@nextsparkjs/core/components/billing/ManageBillingButton', () => ({ ManageBillingButton: () => <button>portal</button> }))
 const mockRegistry = {
   provider: 'stripe',
+  defaultPlan: 'free' as string | null,
   plans: [{ slug: 'free', features: ['basic_analytics'] }, { slug: 'pro', features: ['*'] }],
   features: { basic_analytics: {}, api_access: {} },
   limits: { tasks: {}, team_members: {} },
@@ -49,6 +51,76 @@ beforeEach(() => {
   usePermission.mockReturnValue(true)
   useTeam.mockReturnValue({ isReady: true })
   mockRegistry.provider = 'stripe'
+  mockRegistry.defaultPlan = 'free'
+})
+
+describe('paid model (defaultPlan: null)', () => {
+  const none = { planSlug: null, plan: null, subscription: null, isActive: false, isPastDue: false, isReady: true, error: null }
+  beforeEach(() => {
+    mockRegistry.defaultPlan = null
+    useSubscription.mockReturnValue(none)
+  })
+
+  test('a team without a plan is told so and sent to the plans, with no "Free", no usage and no payment method', () => {
+    render(<BillingPage />)
+    expect(screen.getByText('billing.noPlan.badge')).toBeInTheDocument()
+    expect(screen.getByText('billing.noPlan.title')).toBeInTheDocument()
+    expect(screen.getByText('billing.noPlan.description')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'billing.noPlan.button' })).toBeInTheDocument()
+    expect(screen.queryByText('billing.currentPlan.free')).toBeNull()
+    expect(screen.queryByTestId('usage-bar-tasks')).toBeNull()
+    expect(screen.queryByText('billing.paymentMethod.title')).toBeNull()
+  })
+
+  test('a role that cannot manage billing is sent to the owner', () => {
+    usePermission.mockImplementation((permission: string) => permission !== 'team.billing.manage')
+    render(<BillingPage />)
+    expect(screen.getByText('billing.noPlan.askOwner')).toBeInTheDocument()
+  })
+
+  test.each([
+    ['while the subscription loads', { isReady: false }, () => true],
+    ['when it could not be read', { error: new Error('500') }, () => true],
+    ['for a role that may not read it', {}, (permission: string) => permission !== 'team.billing.view'],
+  ])('%s, the page names no plan', (_label, state, allowed) => {
+    usePermission.mockImplementation(allowed)
+    useSubscription.mockReturnValue({ ...none, ...state })
+    render(<BillingPage />)
+    expect(screen.queryByText('billing.noPlan.badge')).toBeNull()
+    expect(screen.queryByText('billing.currentPlan.free')).toBeNull()
+  })
+
+  test('provider none: it says there is no plan, with no button to a checkout that does not exist', () => {
+    mockRegistry.provider = 'none'
+    render(<BillingPage />)
+    expect(screen.getByText('billing.noPlan.title')).toBeInTheDocument()
+    expect(screen.queryByText('billing.noPlan.description')).toBeNull()
+    expect(screen.queryByText('billing.noPlan.button')).toBeNull()
+  })
+
+  test.each([
+    ['a free default plan', () => { mockRegistry.defaultPlan = 'free' }, 'billing.currentPlan.free'],
+    ['no plans at all', () => { mockRegistry.plans = [] }, null],
+  ])('a project with %s is not told "No plan"', (_label, configure, badge) => {
+    const plans = mockRegistry.plans
+    configure()
+    try {
+      render(<BillingPage />)
+      expect(screen.queryByText('billing.noPlan.badge')).toBeNull()
+      expect(screen.getByTestId('usage-bar-tasks')).toBeInTheDocument()
+      if (badge) expect(screen.getByText(badge)).toBeInTheDocument()
+    } finally {
+      mockRegistry.plans = plans
+    }
+  })
+
+  test('a team with a plan sees the usual page', () => {
+    useSubscription.mockReturnValue({ ...none, planSlug: 'pro', isActive: true })
+    render(<BillingPage />)
+    expect(screen.getByText('plans.pro.name')).toBeInTheDocument()
+    expect(screen.getByTestId('usage-bar-tasks')).toBeInTheDocument()
+    expect(screen.getByText('billing.upgrade.button')).toBeInTheDocument()
+  })
 })
 
 test('team still loading (permission false): nothing rendered, no redirect', () => {
@@ -112,6 +184,7 @@ test('a role that sees the page but cannot open the portal is sent to the owner'
 test('provider none: no upgrade and no add-payment-method action', () => {
   mockRegistry.provider = 'none'
   render(<BillingPage />)
+  expect(screen.queryByText('billing.upgrade.title')).toBeNull()
   expect(screen.queryByText('billing.upgrade.button')).toBeNull()
   expect(screen.queryByText('billing.paymentMethod.addButton')).toBeNull()
   expect(screen.getByTestId('usage-bar-tasks')).toBeInTheDocument()

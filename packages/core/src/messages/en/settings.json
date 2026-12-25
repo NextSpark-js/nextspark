@@ -226,6 +226,13 @@
       "description": "Your current subscription and usage limits",
       "free": "Free"
     },
+    "noPlan": {
+      "badge": "No plan",
+      "title": "This team has no plan yet",
+      "description": "Choose a plan to start creating.",
+      "askOwner": "Ask the owner of the team to choose a plan.",
+      "button": "Choose a plan"
+    },
     "upgrade": {
       "title": "Need more features?",
       "description": "Upgrade to Pro for higher limits and advanced features",
