@@ -329,10 +329,11 @@ export const DELETE = withRateLimitTier(withApiLogging(async (
       return addCorsHeaders(response, req);
     }
 
-    // On the service connection (authorized above): the memberships first, then the user, the lock order of every other
-    // writer (see lockTeamOwner). Deleting a superadmin goes through the guard
+    // On the service connection (authorized above), in the lock order of every deletion of a user (see lockTeamOwner).
+    // Deleting a superadmin goes through the guard
     const targetId = (targetUser as { id: string }).id;
     const remove = async () => {
+      await queryWithRLS('SELECT id FROM "users" WHERE id = $1 FOR NO KEY UPDATE', [targetId], authResult.user!.id, { service: true });
       await queryWithRLS('DELETE FROM "team_members" WHERE "userId" = $1', [targetId], authResult.user!.id, { service: true });
       return queryWithRLS('DELETE FROM "users" WHERE id = $1 RETURNING id', [targetId], authResult.user!.id, { service: true });
     };

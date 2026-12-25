@@ -4,7 +4,9 @@
  *
  * It is the row lock the foreign key takes anyway, so creations do not wait for each other, only for a deletion.
  *
- * Lock order, so that no two of these requests deadlock: the team, then its member rows, then the user.
+ * Lock order, so that no two of these requests deadlock: a request that will change or delete the user takes
+ * `SELECT ... FROM "users" ... FOR NO KEY UPDATE` first (foreign keys and this function do not wait for it); then the
+ * team, then its member rows, and last this lock, or the write of the user.
  *
  * @throws an Error with `.code === 'ACCOUNT_DELETED'` when the account is deleted or does not exist
  */

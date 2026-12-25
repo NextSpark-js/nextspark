@@ -715,7 +715,8 @@ export class UserService {
     const tx = await getServiceTransactionClient()
     let keyHashes: string[]
     try {
-      // Rows are locked in the order every other writer takes them: team, members, user (see lockTeamOwner).
+      // The lock order of every deletion of a user (see lockTeamOwner)
+      await tx.query('SELECT id FROM "users" WHERE id = $1 FOR NO KEY UPDATE', [userId])
       await tx.query('DELETE FROM "team_members" WHERE "userId" = $1', [userId])
       await tx.query('DELETE FROM "users_metas" WHERE "userId" = $1', [userId])
       const anonymized = await tx.mutate(

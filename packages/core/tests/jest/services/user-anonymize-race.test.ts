@@ -167,6 +167,24 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
     })
   })
 
+  let raceTeam = ''
+  // what a role change (with a System Admin Team) and the deletion of any superadmin do: the user, then the member row
+  test.each([
+    ...deletions,
+    ['disconnectAs', () => require('@nextsparkjs/core/lib/mcp/oauth/connection-store').disconnectAs('u1', () => true, 'boss', 'c1', raceTeam), false],
+  ] as typeof deletions)('%s waits for a request that holds the user and then removes a membership, with no deadlock', async (_name, run, done) => {
+    const teamId = raceTeam = await teamOfBoss()
+    await other.query('BEGIN')
+    await other.query(`SELECT 1 FROM users WHERE id = 'u1' FOR NO KEY UPDATE`)
+    const result = run()
+    await waiting(1)
+    // a request that waits holding the member row would deadlock here
+    await other.query(`DELETE FROM team_members WHERE "teamId" = $1 AND "userId" = 'u1'`, [teamId])
+    await other.query('COMMIT')
+
+    expect(await result).toBe(done)
+  })
+
   test('the superadmin route waits for the user to transfer their team away, and the team stays', async () => {
     const team = await TeamService.create('u1', 'Team of u1')
     await db.query(`INSERT INTO team_members ("teamId", "userId", role, "joinedAt") VALUES ($1, 'boss', 'member', NOW())`, [team.id])

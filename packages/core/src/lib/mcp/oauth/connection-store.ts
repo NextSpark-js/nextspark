@@ -186,6 +186,8 @@ export function disconnectAs(
   teamId: string
 ): Promise<boolean> {
   return withServiceTransaction(async () => {
+    // The user before the member row, the order of a role change and of the deletion of a user (see lockTeamOwner)
+    await queryOne(`SELECT id FROM "users" WHERE id = $1 FOR SHARE`, [actorId])
     const actor = await queryOne<{ teamRole: string; appRole: string | null }>(
       `SELECT tm.role AS "teamRole", u.role AS "appRole"
          FROM "team_members" tm JOIN "users" u ON u.id = tm."userId"

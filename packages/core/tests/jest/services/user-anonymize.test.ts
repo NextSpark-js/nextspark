@@ -53,8 +53,8 @@ describe('UserService.anonymizeAccount', () => {
   })
 
   it('rolls everything back when a step fails, and keeps the keys cached as they are', async () => {
-    // the memberships, the metas and the owned teams go through; the first write after that check fails
-    for (let i = 0; i < 3; i++) tx.query.mockImplementationOnce(async () => [])
+    // the lock, the memberships, the metas and the owned teams go through; the first write after that check fails
+    for (let i = 0; i < 4; i++) tx.query.mockImplementationOnce(async () => [])
     tx.query.mockImplementationOnce(async () => { throw new Error('boom') })
 
     await expect(UserService.anonymizeAccount('user-1')).rejects.toThrow('boom')
@@ -65,7 +65,7 @@ describe('UserService.anonymizeAccount', () => {
   })
 
   it('rolls everything back while the user owns a team', async () => {
-    for (let i = 0; i < 2; i++) tx.query.mockImplementationOnce(async () => [])
+    for (let i = 0; i < 3; i++) tx.query.mockImplementationOnce(async () => [])
     tx.query.mockImplementationOnce(async () => [{ id: 'team-1' }] as never)
 
     await expect(UserService.anonymizeAccount('user-1')).rejects.toMatchObject({ code: 'OWNS_TEAMS' })
