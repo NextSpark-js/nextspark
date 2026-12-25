@@ -94,6 +94,7 @@ export const SETTINGS_SELECTORS = {
       button: 'profile-delete-account',
       dialog: 'profile-delete-dialog',
       confirm: 'profile-delete-confirm',
+      error: 'profile-delete-error',
     },
   },
 

@@ -154,6 +154,8 @@ function ProfilePage() {
         headers: {
           'Content-Type': 'application/json',
         },
+      }).catch(() => {
+        throw new Error(t('profile.errors.deleteFailed')) // no connection
       })
 
       if (!response.ok) {
@@ -689,7 +691,7 @@ function ProfilePage() {
                         </Dialog>
                         {/* no live role: the status region above announces it */}
                         {deleteAccountMutation.isError && (
-                          <p className="text-sm text-destructive" data-cy="profile-delete-error">
+                          <p className="text-sm text-destructive" data-cy={sel('settings.profile.deleteAccount.error')}>
                             {deleteAccountMutation.error.message}
                           </p>
                         )}
