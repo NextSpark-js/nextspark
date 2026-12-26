@@ -73,9 +73,11 @@ export function TeamPendingInvitations({ teamId }: TeamPendingInvitationsProps) 
 
   // Cancelling an invitation takes team.members.invite on the invitations route; the same rule as usePermission
   // (#458), with this team's role (it may not be the current team)
-  const appRole = useOptionalTeamContext()?.appRole
+  const teamContext = useOptionalTeamContext()
   const currentUserMember = members.find((m: any) => m.userId === user?.id || m.user_id === user?.id)
-  const canManageInvitations = hasTeamPermission(appRole, currentUserMember?.role, 'team.members.invite' as Permission)
+  // The members come in pages: a user who is not in the first one is found in the list of their teams
+  const teamRole = currentUserMember?.role ?? teamContext?.userTeams?.find(membership => membership.team.id === teamId)?.role
+  const canManageInvitations = hasTeamPermission(teamContext?.appRole, teamRole, 'team.members.invite' as Permission)
 
   // Fetch pending invitations
   const { data: invitations = [], isLoading } = useQuery<InvitationWithInviter[]>({
@@ -86,7 +88,8 @@ export function TeamPendingInvitations({ teamId }: TeamPendingInvitationsProps) 
       const json = await response.json()
       return json.data || []
     },
-    enabled: !!teamId
+    // The route answers 404 to a role that may not manage them
+    enabled: !!teamId && canManageInvitations
   })
 
   // Cancel invitation mutation
