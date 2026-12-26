@@ -71,6 +71,7 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
       INSERT INTO users (id, email, name, role, "emailVerified") VALUES ('u1', 'u1@example.test', 'U1', 'member', true), ('boss', 'boss@example.test', 'Boss', 'member', true), ('admin', 'admin@example.test', 'Admin', 'developer', true);
       INSERT INTO "session" (id, "userId", token, "expiresAt") VALUES ('s1', 'u1', 'tok', NOW() + INTERVAL '1 day');
       INSERT INTO "account" (id, "accountId", "providerId", "userId", password) VALUES ('a1', 'u1', 'credential', 'u1', 'old');
+      INSERT INTO "api_key" (id, "userId", name, "keyHash", "keyPrefix", scopes, status) VALUES ('k1', 'u1', 'k', 'hash-k1', 'k', '{}', 'active');
     `)
   })
   afterEach(async () => { await other.query('ROLLBACK') })
@@ -98,7 +99,7 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
   ])('%s during the deletion is refused', async (_name, create) => {
     // the deletion is held once it has written the user
     await other.query('BEGIN')
-    await other.query(`SELECT 1 FROM "account" WHERE id = 'a1' FOR UPDATE`)
+    await other.query(`SELECT 1 FROM "api_key" WHERE id = 'k1' FOR UPDATE`)
     const deletion = outcome(UserService.anonymizeAccount('u1'))
     await waiting(1)
     const creation = outcome(create())
@@ -113,7 +114,7 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
   test('a transfer to the account during its deletion is refused, and the team keeps its owner', async () => {
     const teamId = await teamOfBoss()
     await other.query('BEGIN')
-    await other.query(`SELECT 1 FROM "account" WHERE id = 'a1' FOR UPDATE`)
+    await other.query(`SELECT 1 FROM "api_key" WHERE id = 'k1' FOR UPDATE`)
     const deletion = outcome(UserService.anonymizeAccount('u1'))
     await waiting(1)
     const transfer = outcome(TeamMemberService.transferOwnership(teamId, 'u1', 'boss'))
@@ -154,6 +155,7 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
       await db.query(`INSERT INTO users (id, email, name, role, "emailVerified") VALUES ('other-sa', 'sa@example.test', 'SA', 'superadmin', true)`)
       await db.query(`INSERT INTO "oauthClient" (id, "clientId", "redirectUris") VALUES ('c1', 'c1', '[]') ON CONFLICT DO NOTHING`)
       await db.query(`INSERT INTO "oauthConsent" (id, "clientId", "userId", "referenceId", scopes, "createdAt", "updatedAt") VALUES ('consent-1', 'c1', 'u1', $1, '[]', NOW(), NOW())`, [teamId])
+      await db.query(`INSERT INTO "oauthRefreshToken" (id, token, "clientId", "sessionId", "userId", "referenceId", "expiresAt", "createdAt", scopes) VALUES ('rt-1', 'rt-1', 'c1', 's1', 'u1', $1, NOW() + INTERVAL '1 day', NOW(), '[]')`, [teamId])
 
       await other.query('BEGIN')
       await other.query(`SELECT 1 FROM team_members WHERE "teamId" = $1 AND "userId" = 'u1' FOR UPDATE`, [teamId])
@@ -181,6 +183,20 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
     expect(await deletion).toBe(done)
     expect((await db.query(`SELECT 1 FROM "session" WHERE "userId" = 'u1'`)).rows).toHaveLength(0)
     expect((await db.query(`SELECT 1 FROM users WHERE email = 'u1@example.test'`)).rows).toHaveLength(0)
+  })
+
+  // changePassword without revokeOtherSessions, as the page sends it by default, and a password reset: one UPDATE, whose
+  // trigger needs the user's row
+  test.each(deletions)('%s waits for a password change that keeps the sessions, with no deadlock', async (_name, remove, done) => {
+    await other.query('BEGIN')
+    await other.query(`SELECT 1 FROM "account" WHERE id = 'a1' FOR UPDATE`)
+    const deletion = remove()
+    await waiting(1)
+    await other.query(`UPDATE "account" SET password = 'new' WHERE "userId" = 'u1'`)
+    await other.query('COMMIT')
+
+    expect(await deletion).toBe(done)
+    expect((await db.query(`SELECT 1 FROM "account" WHERE "userId" = 'u1'`)).rows).toHaveLength(0)
   })
 
   let raceTeam = ''

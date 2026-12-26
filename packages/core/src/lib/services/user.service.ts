@@ -717,11 +717,12 @@ export class UserService {
     try {
       // The lock order of every deletion of a user (see lockTeamOwner)
       await tx.query('SELECT id FROM "users" WHERE id = $1 FOR NO KEY UPDATE', [userId])
-      // The sessions before the UPDATE of the user, which keeps a new session from being inserted: a password change
-      // deletes them and then inserts one, so in the other order each would wait for the other
-      await tx.query('DELETE FROM "session" WHERE "userId" = $1', [userId])
       await tx.query('DELETE FROM "team_members" WHERE "userId" = $1', [userId])
       await tx.query('DELETE FROM "users_metas" WHERE "userId" = $1', [userId])
+      // The sessions and credentials after the memberships and before the UPDATE of the user: a password change writes
+      // them and then needs the user's row, so in the other order each would wait for the other
+      await tx.query('DELETE FROM "session" WHERE "userId" = $1', [userId])
+      await tx.query('DELETE FROM "account" WHERE "userId" = $1', [userId])
       const anonymized = await tx.mutate(
         `UPDATE "users"
            SET email = 'deleted+' || id || '@deleted.invalid',
@@ -744,7 +745,7 @@ export class UserService {
           { code: 'OWNS_TEAMS' }
         )
       }
-      // Again, for a session that a password change inserted since
+      // Again, for a session or a credential inserted since
       await tx.query('DELETE FROM "session" WHERE "userId" = $1', [userId])
       await tx.query('DELETE FROM "account" WHERE "userId" = $1', [userId])
       // Inactive rather than deleted, as suspendUser does: the audit log keeps the keys.

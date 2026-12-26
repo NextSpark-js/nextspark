@@ -273,8 +273,8 @@ What stays, since plans as tiers read it:
   `useFeature`, `useQuotaCheck` and the quota gates keep working;
 - the superadmin subscriptions page and its API.
 
-Without the lifecycle cron nothing resets monthly usage counters: a project with monthly limits calls
-`UsageService.processMonthlyReset()` from a job of its own. `billing.webhookExtensions` names modules for the webhook
+Without the lifecycle cron the rows of earlier months stay in `usage`: a project with monthly limits can delete them
+with `UsageService.processMonthlyReset()` from a job of its own. `billing.webhookExtensions` names modules for the webhook
 routes, so setting it with billing off stops `prepare` (`NS_HOST_BILLING_OFF_WEBHOOK_EXTENSIONS`). Core's
 components and hooks that call the routes left out answer with a 404 if the project uses them on its own pages:
 `ManageBillingButton` (the portal), `useInvoices` and `useInvoice` (the team invoices API).
