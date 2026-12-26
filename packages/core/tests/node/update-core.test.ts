@@ -1486,6 +1486,41 @@ test('a run that finishes an interrupted update names the notes from the version
   assert.match(result.stdout, /1\. Read the upgrade notes before db:migrate and the build: .*"Upgrading from 0\.1\.0-beta\.188"/)
 })
 
+// node_modules already holds the new core when the rerun starts, so it cannot tell which migrations are new
+test('a run that finishes an interrupted update names db:migrate among the next steps', (t) => {
+  const root = createProject(t)
+  const failed = runUpdateCore(root, ['--version', TO], { syncExit: 1, newMigrations: ['0042_new_table.sql'] })
+  assert.equal(failed.status, 1, failed.output)
+  git(root, 'add', '-A')
+  git(root, 'commit', '-q', '-m', 'Partial update')
+
+  const rerun = runUpdateCore(root, ['--version', TO])
+
+  assert.equal(rerun.status, 0, rerun.output)
+  assert.match(rerun.stdout, /finishing the update/)
+  assert.match(rerun.stdout, /Migrate: pnpm db:migrate/)
+})
+
+// The release that failed at prepare may be fixed by the next one: what the first run left is still to be done
+test('an interrupted update finished on a newer version keeps the version it started from', (t) => {
+  const newer = '0.1.0-beta.190'
+  const published = Object.fromEntries(PACKAGES.map((name) => [name, [FROM, TO, newer]]))
+  const changelog = [`## [${newer}]`, `### Upgrading from ${TO}`, `## [${TO}]`, `### Upgrading from ${FROM}`].join('\n')
+  const root = createProject(t)
+  const failed = runUpdateCore(root, ['--version', TO], { published, syncExit: 1, newMigrations: ['0042_new_table.sql'] })
+  assert.equal(failed.status, 1, failed.output)
+  git(root, 'add', '-A')
+  git(root, 'commit', '-q', '-m', 'Partial update')
+
+  const rerun = runUpdateCore(root, ['--version', newer], { published, changelog })
+
+  assert.equal(rerun.status, 0, rerun.output)
+  assert.match(rerun.stdout, /Migrate: pnpm db:migrate/)
+  assert.match(rerun.stdout, /"Upgrading from 0\.1\.0-beta\.188", "Upgrading from 0\.1\.0-beta\.189"/)
+  const record = JSON.parse(fs.readFileSync(path.join(root, 'core.version.json'), 'utf8'))
+  assert.deepEqual([record.version, record.previousVersion], [newer, FROM])
+})
+
 test('the next steps put db:migrate before the build, as the guide does', (t) => {
   const result = runUpdateCore(createProject(t), ['--version', TO], { newMigrations: ['0042_new_table.sql'], changelog: `### Upgrading from ${FROM}\n` })
   const steps = result.stdout.slice(result.stdout.indexOf('Next steps:')).split('\n').filter((line) => /^ {4}\d\. /.test(line)).map((line) => line.replace(/^ {4}\d\. /, '').split(':')[0])

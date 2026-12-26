@@ -89,6 +89,12 @@ selects `smtp` adds it:
 pnpm add nodemailer
 ```
 
+Core works with nodemailer 10 (from 10.1.2) and 11. nodemailer 11 refuses a
+sender it cannot read as one address, and the send fails with `Invalid sender`. A
+sender name with an `@`, or with a parenthesis or a double quote that is not
+closed, needs double quotes inside the value:
+`EMAIL_FROM_NAME='"hello@example.com"'`.
+
 It is loaded the first time an email is sent. If `EMAIL_PROVIDER=smtp` is set
 and the package is missing, the send fails and the server log shows
 "EMAIL_PROVIDER=smtp needs the nodemailer package, which is not installed or not

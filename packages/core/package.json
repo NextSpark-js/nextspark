@@ -535,7 +535,7 @@
   "peerDependencies": {
     "aws4fetch": "^1.0.20",
     "next": "~16.4.5",
-    "nodemailer": "^10.1.2",
+    "nodemailer": "^10.1.2 || ^11.0.0",
     "pg-boss": "^12.37.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
@@ -572,7 +572,7 @@
     "glob": "^14.0.2",
     "jest": "~30.5.2",
     "jest-environment-jsdom": "~30.5.2",
-    "nodemailer": "^10.1.4",
+    "nodemailer": "^11.1.0",
     "pg-boss": "12.37.1",
     "tailwindcss": "^4",
     "ts-jest": "^29.4.15",
