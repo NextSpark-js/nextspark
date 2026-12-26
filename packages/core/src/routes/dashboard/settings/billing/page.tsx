@@ -34,7 +34,11 @@ function BillingPage() {
   const canManageBilling = usePermission('team.billing.manage')
   // usePermission is false until the team is chosen, so a redirect waits for it
   const { isReady: teamReady } = useTeam()
-  const { planSlug, plan, subscription, isActive, isPastDue, isReady } = useSubscription()
+  const canViewSubscription = usePermission('team.billing.view')
+  const { planSlug, plan, subscription, isActive, isPastDue, isReady, error } = useSubscription()
+  // The paid model (`defaultPlan: null`): a team has no plan until it pays, so there is no usage to show, only a plan to choose
+  const paidModel = BILLING_REGISTRY.defaultPlan === null
+  const noPlan = paidModel && BILLING_REGISTRY.plans.length > 0 && canViewSubscription && isReady && !error && !planSlug
   // Without a payment gateway (provider: 'none') there is no checkout and no payment method to add
   const hasGateway = !isBillingGatewayDisabled()
   // A team that has paid before has its card and invoices in the provider's portal
@@ -143,14 +147,16 @@ function BillingPage() {
                   {t('billing.currentPlan.description')}
                 </CardDescription>
               </div>
-              <Badge variant={isActive ? 'default' : 'secondary'}>
-                {isReady && planSlug ? planName : t('billing.currentPlan.free')}
-              </Badge>
+              {(planSlug || noPlan || !paidModel) && (
+                <Badge variant={isActive ? 'default' : 'secondary'} className="shrink-0 whitespace-nowrap" data-cy={sel('settings.billing.currentPlan.name')}>
+                  {planSlug ? planName : t(noPlan ? 'billing.noPlan.badge' : 'billing.currentPlan.free')}
+                </Badge>
+              )}
             </div>
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
-              {limitSlugs.length === 0 ? (
+              {noPlan ? null : limitSlugs.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-4">{tb('usage.noLimits')}</p>
               ) : (
                 <div className="grid gap-4 md:grid-cols-3">
@@ -163,25 +169,29 @@ function BillingPage() {
                 </div>
               )}
 
-              {hasGateway && (
+              {(hasGateway || noPlan) && (
                 <>
-                  <Separator />
+                  {!noPlan && <Separator />}
 
                   <div className="flex flex-wrap justify-between items-center gap-4">
                     <div>
-                      <h4 className="font-medium">{t('billing.upgrade.title')}</h4>
-                      <p className="text-sm text-muted-foreground">
-                        {t('billing.upgrade.description')}
-                      </p>
+                      <h4 className="font-medium">{t(noPlan ? 'billing.noPlan.title' : 'billing.upgrade.title')}</h4>
+                      {hasGateway && (
+                        <p className="text-sm text-muted-foreground">
+                          {t(!noPlan ? 'billing.upgrade.description' : canManageBilling ? 'billing.noPlan.description' : 'billing.noPlan.askOwner')}
+                        </p>
+                      )}
                     </div>
-                    <Link href="/dashboard/settings/plans">
-                      <Button
-                        onClick={handleUpgrade}
-                        data-cy={sel('settings.billing.currentPlan.upgradeButton')}
-                      >
-                        {t('billing.upgrade.button')}
-                      </Button>
-                    </Link>
+                    {hasGateway && (
+                      <Link href="/dashboard/settings/plans">
+                        <Button
+                          onClick={handleUpgrade}
+                          data-cy={sel('settings.billing.currentPlan.upgradeButton')}
+                        >
+                          {t(noPlan ? 'billing.noPlan.button' : 'billing.upgrade.button')}
+                        </Button>
+                      </Link>
+                    )}
                   </div>
                 </>
               )}
@@ -223,8 +233,8 @@ function BillingPage() {
           </CardContent>
         </Card>
 
-        {/* Payment Method - Full Width */}
-        {hasGateway && (
+        {/* Payment Method - Full Width. Without a plan the card is entered at checkout */}
+        {hasGateway && !noPlan && (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">

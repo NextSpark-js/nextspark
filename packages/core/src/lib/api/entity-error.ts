@@ -25,5 +25,5 @@ export function entityError(response: Response, errorData: { message?: string; c
   if (text) return hookError(status >= 500 ? 'ENTITY_SERVER_ERROR' : STATUS_CODES[status], text, { status, apiCode: errorData.code })
   if (apiMessage) return hookError('ENTITY_REQUEST_FAILED', apiMessage, { status, serverMessage: apiMessage })
   const fallback = `Failed to ${operation === 'list' || operation === 'get' ? 'load' : operation} ${entityType}`
-  return hookError(CODES[operation], fallback, { status, values: { entity: entityType, entities: entityType } })
+  return hookError(CODES[operation], fallback, { status, apiCode: errorData.code, values: { entity: entityType, entities: entityType } })
 }

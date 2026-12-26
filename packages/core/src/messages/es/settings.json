@@ -226,6 +226,13 @@
       "description": "Tu suscripción actual y límites de uso",
       "free": "Free"
     },
+    "noPlan": {
+      "badge": "Sin plan",
+      "title": "Este equipo todavía no tiene un plan",
+      "description": "Elige un plan para empezar a crear.",
+      "askOwner": "El propietario del equipo puede elegir uno.",
+      "button": "Elegir un plan"
+    },
     "upgrade": {
       "title": "¿Necesitas más funcionalidades?",
       "description": "Actualiza a Pro para obtener límites más altos y funciones avanzadas",
