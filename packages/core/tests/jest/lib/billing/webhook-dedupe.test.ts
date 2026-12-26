@@ -66,7 +66,7 @@ describeWithPostgres('billing webhook deduplication', () => {
         VALUES ('sub-1', 'team-1', 'plan-1', 'active', now(), now() + interval '30 days', 'sub_stripe_1');
       INSERT INTO teams (id, name, slug, "ownerId", "deletedAt") VALUES ('team-gone', 'Gone', 'team-gone', 'u1', now());
       INSERT INTO subscriptions (id, "teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd", "externalSubscriptionId")
-        VALUES ('sub-gone', 'team-gone', 'plan-1', 'canceled', now(), now() + interval '30 days', 'sub_stripe_gone');
+        VALUES ('sub-gone', 'team-gone', 'plan-1', 'expired', now(), now() + interval '30 days', 'sub_stripe_gone');
       INSERT INTO teams (id, name, slug, "ownerId") VALUES ('team-2', 'Team 2', 'team-2', 'u1');
       INSERT INTO subscriptions (id, "teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd", "externalCustomerId")
         VALUES ('sub-2', 'team-2', 'plan-1', 'trialing', now(), now() + interval '30 days', 'cus_polar_1');
@@ -573,21 +573,46 @@ describeWithPostgres('billing webhook deduplication', () => {
       expect(mockCancel.mock.calls.flat()).toEqual(['sub_evt_twice_a', 'sub_evt_twice_b'].filter(id => id !== rows[0].externalSubscriptionId))
     })
 
-    test.each(['stripe', 'polar'])('%s: a second subscription does not replace the live one; when it cannot be canceled, the event is delivered again', async provider => {
-      const teamId = `first-${provider}`
-      const before = await rowsOf(teamId)
-      const deliver = (id: string, subscriptionId: string) => provider === 'stripe'
-        ? handleStripeWebhook(stripeRequest({ ...checkout(id, teamId, 'pro'), data: { object: { ...checkout(id, teamId, 'pro').data.object, subscription: subscriptionId } } }))
-        : createPolarWebhookHandler()(polarRequest({ id, type: 'checkout.updated', data: { status: 'succeeded', subscriptionId, customerId: 'cus_2', metadata: { teamId, planSlug: 'pro' } } } as never))
+    const second = (id: string, teamId: string, planSlug: string, subscription: string) => {
+      const event = checkout(id, teamId, planSlug)
+      return handleStripeWebhook(stripeRequest({ ...event, data: { object: { ...event.data.object, subscription } } }))
+    }
+
+    test('a second subscription does not replace the live one; when it cannot be canceled, the event is delivered again', async () => {
+      const before = await rowsOf('first-stripe')
       mockCancel.mockClear()
-      mockCancel.mockRejectedValueOnce(new Error('provider down'))
-      expect((await deliver(`evt_second_${provider}`, 'sub_second')).status).toBe(500)
-      expect((await deliver(`evt_second_${provider}`, 'sub_second')).status).toBe(200)
+      // a key without the permission: not an answer that the subscription is over
+      mockCancel.mockRejectedValueOnce(Object.assign(new Error('no permission'), { statusCode: 403 }))
+      expect((await second('evt_second', 'first-stripe', 'pro', 'sub_second')).status).toBe(500)
+      expect((await second('evt_second', 'first-stripe', 'pro', 'sub_second')).status).toBe(200)
       expect(mockCancel.mock.calls).toEqual([['sub_second'], ['sub_second']])
-      expect(await rowsOf(teamId)).toEqual(before)
+      // already over at Stripe: done
+      mockCancel.mockRejectedValueOnce(Object.assign(new Error('No such subscription'), { statusCode: 404 }))
+      expect((await second('evt_second_over', 'first-stripe', 'pro', 'sub_over')).status).toBe(200)
+      expect(await rowsOf('first-stripe')).toEqual(before)
       // the first one, delivered again under another event, is not a second one
-      expect((await deliver(`evt_again_${provider}`, before[0].externalSubscriptionId)).status).toBe(200)
-      expect(mockCancel).toHaveBeenCalledTimes(2)
+      mockCancel.mockClear()
+      expect((await second('evt_again', 'first-stripe', 'pro', before[0].externalSubscriptionId)).status).toBe(200)
+      expect(mockCancel).not.toHaveBeenCalled()
+    })
+
+    test('a subscription for a plan that is not ours, or of a team that comes from another provider, is not canceled', async () => {
+      mockCancel.mockClear()
+      expect((await second('evt_seats', 'first-stripe', 'extra-seats', 'sub_seats')).status).toBe(200)
+      expect((await second('evt_from_polar', 'first-polar', 'scale', 'sub_from_polar')).status).toBe(200)
+      expect(await rowsOf('first-polar')).toMatchObject([{ status: 'active', externalSubscriptionId: 'sub_from_polar', paymentProvider: 'stripe' }])
+      expect(mockCancel).not.toHaveBeenCalled()
+    })
+
+    test('a late update of a canceled subscription does not bring it back, so the next one the team pays stays', async () => {
+      mockCancel.mockClear()
+      await db.query(`UPDATE subscriptions SET status = 'canceled' WHERE "externalSubscriptionId" = 'sub_delayed'`)
+      const late = { id: 'evt_late', type: 'customer.subscription.updated', data: { object: { id: 'sub_delayed', status: 'active', cancel_at_period_end: false, items: { data: [] } } } }
+      expect((await handleStripeWebhook(stripeRequest(late))).status).toBe(200)
+      expect(await rowsOf('first-delayed')).toMatchObject([{ status: 'canceled' }])
+      expect((await second('evt_after_late', 'first-delayed', 'scale', 'sub_new')).status).toBe(200)
+      expect(await rowsOf('first-delayed')).toMatchObject([{ status: 'active', externalSubscriptionId: 'sub_new' }])
+      expect(mockCancel).not.toHaveBeenCalled()
     })
 
     test('a plan that is nowhere answers 500 and releases the event, so Stripe delivers it again', async () => {
@@ -613,13 +638,13 @@ describeWithPostgres('billing webhook deduplication', () => {
       data: { object: { id: 'sub_stripe_gone', status: 'active', cancel_at_period_end: false, items: { data: [] } } },
     })
 
-    test('the refusal of the trigger answers 200, records the claim as processed and keeps the subscription canceled', async () => {
+    test('the refusal of the trigger answers 200, records the claim as processed and keeps the subscription ended', async () => {
       const event = reactivation('evt_gone_1')
 
       expect(await responseOf(await handleStripeWebhook(stripeRequest(event), {}))).toEqual({ status: 200, body: { received: true } })
 
       expect(await claimOf(event.id)).toEqual([{ status: 'processed' }])
-      expect((await db.query(`SELECT status FROM subscriptions WHERE id = 'sub-gone'`)).rows).toEqual([{ status: 'canceled' }])
+      expect((await db.query(`SELECT status FROM subscriptions WHERE id = 'sub-gone'`)).rows).toEqual([{ status: 'expired' }])
       // redelivered: a duplicate, not another refusal
       expect(await responseOf(await handleStripeWebhook(stripeRequest(event), {})))
         .toEqual({ status: 200, body: { received: true, status: 'duplicate' } })

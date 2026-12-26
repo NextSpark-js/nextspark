@@ -199,7 +199,8 @@ async function handleCheckoutCompleted(
   const row = await subscriptionRowForNewSubscription(teamId, {
     gateway: 'stripe',
     eventId,
-    bind: subscriptionId ? { provider: 'stripe', externalSubscriptionId: subscriptionId, replacesOtherProvider: true } : undefined,
+    // a plan that is not ours may be a project's own subscription: never canceled
+    bind: subscriptionId && planId ? { provider: 'stripe', externalSubscriptionId: subscriptionId, replacesOtherProvider: true } : undefined,
     newRow: { planSlug, billingInterval: billingPeriod },
   })
   if (!row) return
@@ -406,14 +407,15 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
 
   if (ourStatus === 'active') await endDefaultPlanForPaid(subscription.id)
 
-  // subscriptionId is always the last param for the WHERE clause
+  // subscriptionId is always the last param for the WHERE clause. A canceled subscription is over for good in Stripe:
+  // an older event that arrives late does not bring it back
   const subIdIdx = paramIdx++
   params.push(subscription.id)
 
   await query(
     `UPDATE subscriptions
      SET ${setClauses.join(', ')}
-     WHERE "externalSubscriptionId" = $${subIdIdx}`,
+     WHERE "externalSubscriptionId" = $${subIdIdx} AND status <> 'canceled'`,
     params
   )
 }

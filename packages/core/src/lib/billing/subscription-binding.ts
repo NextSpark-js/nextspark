@@ -40,7 +40,7 @@ const CURRENT_STATUSES = ['active', 'trialing', 'past_due']
  *   is canceled at the provider, unless it has `ended` there. Nothing is refunded: the error asks a person to. When the
  *   provider does not confirm the cancellation this throws, so the event is delivered again.
  * - Of another provider: a team switching providers cancels the old subscription first, and a later event of the new
- *   one binds it. A gateway with no such later event (Stripe, Polar) sets `replacesOtherProvider` and takes the row.
+ *   one binds it. A gateway with no such later event (Stripe) sets `replacesOtherProvider` and takes the row.
  * An ended row is always reused.
  *
  * `notOlderThan`, when given, refuses an ENDED row whose last applied change of that provider is newer than the event

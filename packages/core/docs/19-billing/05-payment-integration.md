@@ -316,7 +316,7 @@ Production:
 3. Select events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted` (without `invoice.payment_failed`, a failed payment never marks the subscription `past_due`; `checkout.session.async_payment_succeeded` matters only if your own checkout accepts a delayed payment method, such as a bank debit: core's accepts cards)
 4. Copy signing secret to `STRIPE_WEBHOOK_SECRET`
 
-**Two checkouts paid for one team.** Opening a checkout closes the plan checkouts the team left open. If two are paid anyway, the first subscription stays and the webhook cancels the second at Stripe. The payment already taken is not refunded: the webhook logs an error that names the team and the subscription, and a person refunds it. Polar works the same way, but its open checkouts cannot be closed.
+**Two checkouts paid for one team.** Opening a checkout closes the plan checkouts the team left open. If two are paid anyway, the first subscription stays and the webhook cancels the second at Stripe. The payment already taken is not refunded: the webhook logs an error that names the team and the subscription, and a person refunds it. A restricted Stripe key needs write permission on Checkout Sessions and on Subscriptions for this. To change the plan of a team that has a subscription, use `POST /api/v1/billing/change-plan`: a new checkout would be that second subscription. Polar is not covered: keep "Allow multiple subscriptions" off in its settings, which is the default.
 
 ### Polar Webhooks
 

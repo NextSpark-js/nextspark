@@ -147,13 +147,7 @@ async function handleCheckoutUpdated(data: Record<string, unknown>, eventId: str
   }
 
   // The team's current row, or its latest one when its subscription ended (#300)
-  const row = await subscriptionRowForNewSubscription(teamId, {
-    gateway: 'polar',
-    eventId,
-    // without a plan it may be a project's own subscription: never canceled
-    bind: subscriptionId && planSlug ? { provider: 'polar', externalSubscriptionId: subscriptionId, replacesOtherProvider: true } : undefined,
-    newRow: planSlug ? { planSlug, billingInterval: billingPeriod } : undefined,
-  })
+  const row = await subscriptionRowForNewSubscription(teamId, { gateway: 'polar', eventId, newRow: planSlug ? { planSlug, billingInterval: billingPeriod } : undefined })
   if (!row) return
 
   // Update subscription with Polar IDs
