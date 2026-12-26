@@ -354,7 +354,8 @@ POST /api/v1/billing/webhooks/stripe
 - `stripe-signature` - Webhook signature for verification
 
 **Handled Events:**
-- `checkout.session.completed` - Subscription created
+- `checkout.session.completed` - Subscription created, unless the session is still `unpaid`
+- `checkout.session.async_payment_succeeded` - The payment of an `unpaid` session succeeded: subscription created
 - `invoice.paid` - Payment successful
 - `invoice.payment_failed` - Payment failed: the subscription becomes `past_due`
 - `customer.subscription.updated` - Subscription changed

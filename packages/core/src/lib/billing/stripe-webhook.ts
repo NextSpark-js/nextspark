@@ -51,7 +51,8 @@ export interface StripeSessionData {
 
 export interface StripeWebhookExtensions {
   /**
-   * Called when a Stripe checkout.session.completed event fires for a session
+   * Called when the payment of a Stripe checkout session succeeds (checkout.session.completed, or
+   * checkout.session.async_payment_succeeded for a delayed payment method), for a session
    * that is NOT a subscription checkout (no planSlug in metadata).
    * Use this for credit packs, one-time purchases, etc.
    */
@@ -97,7 +98,19 @@ export async function handleStripeWebhook(
       console.log(`[stripe-webhook] Processing event type: ${event.type}`)
 
       switch (event.type) {
-        case 'checkout.session.completed':
+        case 'checkout.session.completed': {
+          // A bank debit or transfer completes the session days before the money arrives, or does not arrive: the
+          // plan or the purchase waits for async_payment_succeeded
+          const session = event.data.object as Stripe.Checkout.Session
+          if (session.payment_status === 'unpaid') {
+            console.warn(`[stripe-webhook] Checkout ${session.id} is not paid yet: it is applied on checkout.session.async_payment_succeeded, which this endpoint must receive`)
+            break
+          }
+          await handleCheckoutCompleted(session, event.id, extensions)
+          break
+        }
+
+        case 'checkout.session.async_payment_succeeded':
           await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session, event.id, extensions)
           break
 
@@ -130,7 +143,7 @@ export async function handleStripeWebhook(
 }
 
 /**
- * Handle checkout.session.completed
+ * Handle a checkout session whose payment succeeded
  * - If session has a planSlug → subscription checkout, update subscription in DB
  * - Otherwise → one-time payment, delegate to extensions.onOneTimePaymentCompleted
  */

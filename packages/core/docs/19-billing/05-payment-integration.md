@@ -270,6 +270,10 @@ async function handleStripeWebhook(request: NextRequest) {
     const outcome = await processWebhookEventOnce('stripe', event.id, event.type, async () => {
       switch (event.type) {
         case 'checkout.session.completed':
+          if (event.data.payment_status === 'unpaid') break // paid later, or never
+          await handleCheckoutCompleted(event.data, event.id, stripeWebhookExtensions)
+          break
+        case 'checkout.session.async_payment_succeeded':
           await handleCheckoutCompleted(event.data, event.id, stripeWebhookExtensions)
           break
         case 'invoice.paid':
@@ -309,7 +313,7 @@ stripe listen --forward-to localhost:3000/api/v1/billing/webhooks/stripe
 Production:
 1. Go to [Stripe Webhooks](https://dashboard.stripe.com/webhooks)
 2. Add endpoint: `https://your-app.com/api/v1/billing/webhooks/stripe`
-3. Select events: `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted` (without `invoice.payment_failed`, a failed payment never marks the subscription `past_due`)
+3. Select events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted` (without `invoice.payment_failed`, a failed payment never marks the subscription `past_due`; `checkout.session.async_payment_succeeded` matters only if your own checkout accepts a delayed payment method, such as a bank debit: core's accepts cards)
 4. Copy signing secret to `STRIPE_WEBHOOK_SECRET`
 
 ### Polar Webhooks
@@ -486,7 +490,7 @@ import type { StripeWebhookExtensions } from '@nextsparkjs/core/lib/billing/stri
 
 export const stripeWebhookExtensions: StripeWebhookExtensions = {
   /**
-   * Called for checkout.session.completed where mode === 'payment'
+   * Called when a checkout session with mode === 'payment' is paid
    * (i.e., a one-time purchase, NOT a recurring subscription).
    */
   onOneTimePaymentCompleted: async (session, context) => {
@@ -551,7 +555,7 @@ export interface OneTimePaymentContext {
 
 ### When Is the Extension Called?
 
-**Stripe:** When `checkout.session.completed` fires and `session.mode === 'payment'` (one-time checkout, not subscription). Recurring subscription checkouts are handled by the core handler and do NOT trigger the extension.
+**Stripe:** When `checkout.session.completed` fires and `session.mode === 'payment'` (one-time checkout, not subscription). If the session is still `unpaid` (a delayed payment method, such as a bank debit), it is called on `checkout.session.async_payment_succeeded` instead. Recurring subscription checkouts are handled by the core handler and do NOT trigger the extension.
 
 **Polar:** When `order.paid` fires and the order has **no `subscriptionId`** (one-time purchase). Orders from recurring subscriptions have a `subscriptionId` and are handled by the core handler.
 
