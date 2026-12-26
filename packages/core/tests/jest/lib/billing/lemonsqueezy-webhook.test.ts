@@ -19,6 +19,7 @@ jest.mock('@nextsparkjs/registries/billing-registry', () => ({
     plans: [
       { slug: 'free', name: 'Free', providerPriceIds: { monthly: null, yearly: null }, limits: {}, features: [] },
       { slug: 'pro', name: 'Pro', providerPriceIds: { monthly: '1001', yearly: '1002' }, limits: {}, features: [] },
+      { slug: 'scale', name: 'Scale', type: 'paid', providerPriceIds: { monthly: '2001', yearly: null }, limits: {}, features: [] },
     ],
     limits: {},
   },
@@ -425,6 +426,19 @@ describeWithPostgres('Lemon Squeezy webhook', () => {
     await db.query(`UPDATE subscriptions SET status = 'canceled', "canceledAt" = now() WHERE id = 'sub-6'`)
     expect((await post(subscriptionEvent('subscription_created', { updated_at: '2026-10-07T00:00:01.000000Z' }, customFor('team-6'), '861'))).status).toBe(200)
     expect(await row('sub-6')).toMatchObject({ externalSubscriptionId: '861', paymentProvider: 'lemonsqueezy', status: 'active', hasCanceledAt: false })
+  })
+
+  test('a team with no subscription row gets one with its first payment, also when the payment arrives first', async () => {
+    await db.query(`INSERT INTO teams (id, name, slug, "ownerId") VALUES ('team-first', 'First', 'team-first', 'u1')`)
+    const custom = customFor('team-first', '2001')
+    const paid = invoiceEvent('subscription_payment_success', { subscription_id: 8080, updated_at: '2026-10-01T00:00:00.000000Z' }, custom, '9090')
+    expect((await post(paid)).status).toBe(200)
+    expect((await db.query(`SELECT status FROM subscriptions WHERE "teamId" = 'team-first'`)).rows).toEqual([{ status: 'expired' }]) // no plan until the subscription event
+    expect((await post(subscriptionEvent('subscription_created', { variant_id: 2001, updated_at: '2026-10-01T00:00:01.000000Z' }, custom, '8080'))).status).toBe(200)
+    const { rows } = await db.query(`SELECT id FROM subscriptions WHERE "teamId" = 'team-first'`)
+    expect(rows).toHaveLength(1)
+    expect(await row(rows[0].id)).toMatchObject({ status: 'active', plan: 'scale', paymentProvider: 'lemonsqueezy', externalSubscriptionId: '8080' })
+    expect((await billingEvents(rows[0].id)).map(event => event.type).sort()).toEqual(['lifecycle', 'payment'])
   })
 
   test('an unknown team or subscription creates no rows and binds nothing to the wrong team', async () => {

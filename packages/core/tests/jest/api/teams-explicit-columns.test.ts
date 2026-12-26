@@ -113,7 +113,7 @@ describe('team routes: explicit columns and metadata (#564)', () => {
       const mode = teamsConfig.mode
       teamsConfig.mode = 'multi-tenant'
       signIn('owner')
-      const tx = { query: jest.fn().mockResolvedValue([{ id: 'team-1' }]), commit: jest.fn(), rollback: jest.fn() }
+      const tx = { queryOne: jest.fn().mockResolvedValue(null), query: jest.fn().mockResolvedValue([{ id: 'team-1' }]), commit: jest.fn(), rollback: jest.fn() }
       mockServiceTx.mockResolvedValue(tx)
       mockQueryWithRLS.mockResolvedValueOnce([row('owner')])
 

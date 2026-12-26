@@ -33,6 +33,7 @@ import { builtInWebhookRouteClosed } from '@nextsparkjs/core/lib/billing/gateway
 import { getBillingGateway } from '@nextsparkjs/core/lib/billing/gateways/factory'
 import { processWebhookEventOnce, webhookOutcomeResponse, isPaidSubscriptionOnDeletedTeamError } from '@nextsparkjs/core/lib/billing/webhook-events'
 import { isValidPaddleTeamToken, paddleTeamTokenSecret } from '@nextsparkjs/core/lib/billing/paddle-webhook'
+import { planRowOf } from '@nextsparkjs/core/lib/billing/plan-row'
 import { subscriptionRowForNewSubscription } from '@nextsparkjs/core/lib/billing/subscription-binding'
 import { endDefaultPlanForPaid } from '@nextsparkjs/core/lib/billing/default-plan'
 
@@ -127,7 +128,7 @@ async function handleSubscriptionEvent(event: PaddleEvent) {
   const period = subscription.current_billing_period as { starts_at?: unknown; ends_at?: unknown } | null | undefined
   const plan = planForPrice(planPriceOf(subscription))
   const planId = plan
-    ? (await queryOne<{ id: string }>(`SELECT id FROM plans WHERE slug = $1 LIMIT 1`, [plan.slug]))?.id ?? null
+    ? (await planRowOf(plan.slug))?.id ?? null
     : null
   if (!planId) console.warn(`[paddle-webhook] Subscription ${subscription.id} has no plan's price in the database, keeping the current plan`)
 
@@ -236,6 +237,7 @@ async function subscriptionRowFor(event: PaddleEvent, externalId: string): Promi
     bind: { provider: 'paddle', externalSubscriptionId: externalId },
     // a late event of an older subscription does not reactivate a row a newer one has bound and ended
     notOlderThan: { at: event.occurredAt, metadataKey: 'paddleOccurredAt' },
+    newRow: { planSlug: planForPrice(planPrice)!.slug },
   })
 }
 
@@ -303,7 +305,11 @@ async function handleTransactionEvent(event: PaddleEvent) {
     log(`[paddle-webhook] Event ${event.id}: transaction ${transaction.id} is not ours and has no verified team, ignoring`)
     return
   }
-  const teamRow = await subscriptionRowForNewSubscription(teamId, { gateway: 'paddle', eventId: event.id })
+  const teamRow = await subscriptionRowForNewSubscription(teamId, {
+    gateway: 'paddle',
+    eventId: event.id,
+    newRow: planPrice ? { planSlug: planForPrice(planPrice)!.slug } : undefined,
+  })
   if (!teamRow) return
   await record(teamRow.id, true)
 }

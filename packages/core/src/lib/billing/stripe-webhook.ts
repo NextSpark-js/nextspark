@@ -28,6 +28,7 @@ import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
 import { query, queryOne } from '../db'
 import { endDefaultPlanForPaid, fallbackToDefaultPlan } from './default-plan'
 import { processWebhookEventOnce, webhookOutcomeResponse, isPaidSubscriptionOnDeletedTeamError } from './webhook-events'
+import { planRowOf } from './plan-row'
 import { subscriptionRowForNewSubscription } from './subscription-binding'
 import type Stripe from 'stripe'
 import type { InvoiceStatus, OneTimePaymentContext } from './types'
@@ -175,19 +176,14 @@ async function handleCheckoutCompleted(
   console.log(`[stripe-webhook] Checkout completed for team ${teamId}, plan: ${planSlug}`)
 
   // Get plan ID from slug (CRITICAL: must update plan after checkout!)
-  let planId: string | null = null
-  const planResult = await queryOne<{ id: string }>(
-    `SELECT id FROM plans WHERE slug = $1 LIMIT 1`,
-    [planSlug]
-  )
-  planId = planResult?.id || null
+  const planId = (await planRowOf(planSlug))?.id ?? null
 
   if (!planId) {
     console.warn(`[stripe-webhook] Plan ${planSlug} not found in database, keeping current plan`)
   }
 
   // The team's current row, or its latest one when its subscription ended (#300)
-  const row = await subscriptionRowForNewSubscription(teamId, { gateway: 'stripe', eventId })
+  const row = await subscriptionRowForNewSubscription(teamId, { gateway: 'stripe', eventId, newRow: { planSlug, billingInterval: billingPeriod } })
   if (!row) return
 
   // Update subscription with Stripe IDs AND new plan (direct query - webhook has no user context)
@@ -381,10 +377,7 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
     )
 
     if (planConfig) {
-      const planResult = await queryOne<{ id: string }>(
-        `SELECT id FROM plans WHERE slug = $1 LIMIT 1`,
-        [planConfig.slug]
-      )
+      const planResult = await planRowOf(planConfig.slug)
 
       if (planResult) {
         setClauses.push(`"planId" = $${paramIdx++}`)

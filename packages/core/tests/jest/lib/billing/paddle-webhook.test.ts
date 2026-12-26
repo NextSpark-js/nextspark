@@ -19,6 +19,7 @@ jest.mock('@nextsparkjs/registries/billing-registry', () => ({
     plans: [
       { slug: 'free', name: 'Free', providerPriceIds: { monthly: null, yearly: null }, limits: {}, features: [] },
       { slug: 'pro', name: 'Pro', providerPriceIds: { monthly: 'pri_pro_m', yearly: 'pri_pro_y' }, limits: {}, features: [] },
+      { slug: 'scale', name: 'Scale', type: 'paid', providerPriceIds: { monthly: 'pri_scale_m', yearly: null }, limits: {}, features: [] },
     ],
     limits: {},
   },
@@ -415,6 +416,27 @@ describeWithPostgres('Paddle webhook', () => {
     await db.query(`UPDATE subscriptions SET status = 'canceled', "canceledAt" = now() WHERE id = 'sub-6'`)
     expect((await post(subscriptionEvent('subscription.updated', {}, customFor('team-6'), 'sub_six', { occurredAt: '2026-10-07T00:00:01Z' }))).status).toBe(200)
     expect(await row('sub-6')).toMatchObject({ externalSubscriptionId: 'sub_six', paymentProvider: 'paddle', status: 'active', hasCanceledAt: false })
+  })
+
+  test('a team with no subscription row gets one with its first payment, also when the payment arrives first', async () => {
+    await db.query(`INSERT INTO teams (id, name, slug, "ownerId") VALUES ('team-first', 'First', 'team-first', 'u1')`)
+    const custom = customFor('team-first', 'pri_scale_m')
+    const paid = transactionEvent('transaction.completed', { subscription_id: 'sub_first', items: [{ price: { id: 'pri_scale_m' }, quantity: 1 }] }, custom, 'txn_no_row', { occurredAt: '2026-10-01T00:00:00Z' })
+    expect((await post(paid)).status).toBe(200)
+    expect((await post(subscriptionEvent('subscription.created', { priceId: 'pri_scale_m' }, custom, 'sub_first', { occurredAt: '2026-10-01T00:00:01Z' }))).status).toBe(200)
+    const { rows } = await db.query(`SELECT id FROM subscriptions WHERE "teamId" = 'team-first'`)
+    expect(rows).toHaveLength(1)
+    expect(await row(rows[0].id)).toMatchObject({ status: 'active', plan: 'scale', paymentProvider: 'paddle', externalSubscriptionId: 'sub_first' })
+    expect((await billingEvents(rows[0].id)).map(event => event.type).sort()).toEqual(['lifecycle', 'payment'])
+  })
+
+  test('a first payment that fails gives a team with no subscription row no plan', async () => {
+    await db.query(`INSERT INTO teams (id, name, slug, "ownerId") VALUES ('team-unpaid', 'Unpaid', 'team-unpaid', 'u1')`)
+    const failed = transactionEvent('transaction.payment_failed', { subscription_id: 'sub_unpaid', status: 'past_due' }, customFor('team-unpaid'), 'txn_unpaid', { occurredAt: '2026-10-01T00:00:00Z' })
+    expect((await post(failed)).status).toBe(200)
+    expect((await db.query(`SELECT status, "externalSubscriptionId" FROM subscriptions WHERE "teamId" = 'team-unpaid'`)).rows).toEqual([{ status: 'expired', externalSubscriptionId: null }])
+    const { SubscriptionService } = require('@nextsparkjs/core/lib/services/subscription.service')
+    expect(await SubscriptionService.getActive('team-unpaid')).toBeNull()
   })
 
   test('an unknown team or subscription creates no rows and binds nothing to the wrong team', async () => {

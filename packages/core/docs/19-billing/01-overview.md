@@ -162,7 +162,7 @@ plans ──────────────── subscriptions ───�
 
 | Table | Purpose |
 |-------|---------|
-| `plans` | Plan definitions (synced from config) |
+| `plans` | One row per plan of the config, created the first time a team needs it: a new team's default plan, a payment, a plan change. A row that already exists is not changed |
 | `subscriptions` | Team-to-plan relationships |
 | `usage` | Aggregate quota counters |
 | `usageEvents` | Detailed usage audit trail |
