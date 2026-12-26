@@ -510,7 +510,7 @@ describeWithPostgres('billing webhook deduplication', () => {
       // in the config and in no row of the plans table, as in a project fresh from the wizard
       registry.currency = 'eur'
       registry.plans = [...plans, { slug: 'scale', name: 'billing.plans.scale.name', type: 'paid', price: { monthly: 9900, yearly: 99000 }, features: ['*'], limits: { tasks: -1 } }]
-      await db.query(`INSERT INTO teams (id, name, slug, "ownerId") SELECT id, id, id, 'u1' FROM unnest(ARRAY['first-stripe', 'first-polar', 'first-twice', 'first-unknown']) AS id`)
+      await db.query(`INSERT INTO teams (id, name, slug, "ownerId") SELECT id, id, id, 'u1' FROM unnest(ARRAY['first-stripe', 'first-delayed', 'first-polar', 'first-twice', 'first-unknown']) AS id`)
     })
     afterAll(() => { Object.assign(registry, { plans, currency }) })
 
@@ -522,6 +522,34 @@ describeWithPostgres('billing webhook deduplication', () => {
       }])
       expect((await db.query(`SELECT name, currency FROM plans WHERE slug = 'scale'`)).rows).toEqual([{ name: 'Scale', currency: 'eur' }])
       expect((await db.query(`SELECT amount FROM billing_events e JOIN subscriptions s ON s.id = e."subscriptionId" WHERE s."teamId" = 'first-stripe'`)).rows).toEqual([{ amount: 2900 }])
+    })
+
+    test('Stripe: a payment that takes days gives the plan when it succeeds, and nothing when it fails', async () => {
+      const delayed = (id: string, type: string, payment_status: string) => {
+        const event = checkout(id, 'first-delayed', 'scale')
+        return { ...event, type: `checkout.session.${type}`, data: { object: { ...event.data.object, subscription: 'sub_delayed', payment_status } } }
+      }
+      for (const event of [delayed('evt_delayed_1', 'completed', 'unpaid'), delayed('evt_delayed_2', 'async_payment_failed', 'unpaid')]) {
+        expect((await handleStripeWebhook(stripeRequest(event))).status).toBe(200)
+        expect(await rowsOf('first-delayed')).toEqual([])
+      }
+      expect((await handleStripeWebhook(stripeRequest(delayed('evt_delayed_3', 'async_payment_succeeded', 'paid')))).status).toBe(200)
+      expect(await rowsOf('first-delayed')).toMatchObject([{ status: 'active', externalSubscriptionId: 'sub_delayed', slug: 'scale' }])
+    })
+
+    test('Stripe: a one-time purchase whose payment takes days is delivered once, when it succeeds', async () => {
+      const onOneTimePaymentCompleted = jest.fn(async () => {})
+      const purchase = (id: string, type: string, payment_status: string) => stripeRequest({
+        id, type: `checkout.session.${type}`, data: { object: { id: 'cs_pack', amount_total: 500, currency: 'usd', metadata: { teamId: 'team-1' }, payment_status } },
+      })
+      await handleStripeWebhook(purchase('evt_pack_1', 'completed', 'unpaid'), { onOneTimePaymentCompleted })
+      expect(onOneTimePaymentCompleted).not.toHaveBeenCalled()
+      await handleStripeWebhook(purchase('evt_pack_2', 'async_payment_succeeded', 'paid'), { onOneTimePaymentCompleted })
+      expect(onOneTimePaymentCompleted).toHaveBeenCalledTimes(1)
+      // paid at once, or nothing to pay: delivered on completion
+      await handleStripeWebhook(purchase('evt_pack_3', 'completed', 'paid'), { onOneTimePaymentCompleted })
+      await handleStripeWebhook(purchase('evt_pack_4', 'completed', 'no_payment_required'), { onOneTimePaymentCompleted })
+      expect(onOneTimePaymentCompleted).toHaveBeenCalledTimes(3)
     })
 
     test('Polar: the team gets the plan it paid for', async () => {

@@ -173,7 +173,8 @@ Handles Stripe webhook events for subscription lifecycle management.
 **Note:** This endpoint is called by Stripe, not by your application. It requires Stripe signature verification.
 
 **Handled Events:**
-- `checkout.session.completed` - New subscription created
+- `checkout.session.completed` - New subscription created, unless the session is still `unpaid`
+- `checkout.session.async_payment_succeeded` - The payment of an `unpaid` session succeeded: new subscription created
 - `customer.subscription.updated` - Plan changed
 - `customer.subscription.deleted` - Subscription canceled: the row becomes `canceled` and the team gets a live subscription to `billing.defaultPlan`, or no plan when `defaultPlan` is `null` (the paid model). One transaction; a newer live subscription of the team is kept
 - `invoice.paid` - Payment successful
