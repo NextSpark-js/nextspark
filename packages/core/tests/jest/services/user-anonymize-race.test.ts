@@ -70,6 +70,7 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
     await db.query(`
       INSERT INTO users (id, email, name, role, "emailVerified") VALUES ('u1', 'u1@example.test', 'U1', 'member', true), ('boss', 'boss@example.test', 'Boss', 'member', true), ('admin', 'admin@example.test', 'Admin', 'developer', true);
       INSERT INTO "session" (id, "userId", token, "expiresAt") VALUES ('s1', 'u1', 'tok', NOW() + INTERVAL '1 day');
+      INSERT INTO "account" (id, "accountId", "providerId", "userId", password) VALUES ('a1', 'u1', 'credential', 'u1', 'old');
     `)
   })
   afterEach(async () => { await other.query('ROLLBACK') })
@@ -97,7 +98,7 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
   ])('%s during the deletion is refused', async (_name, create) => {
     // the deletion is held once it has written the user
     await other.query('BEGIN')
-    await other.query(`SELECT 1 FROM "session" WHERE id = 's1' FOR UPDATE`)
+    await other.query(`SELECT 1 FROM "account" WHERE id = 'a1' FOR UPDATE`)
     const deletion = outcome(UserService.anonymizeAccount('u1'))
     await waiting(1)
     const creation = outcome(create())
@@ -112,7 +113,7 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
   test('a transfer to the account during its deletion is refused, and the team keeps its owner', async () => {
     const teamId = await teamOfBoss()
     await other.query('BEGIN')
-    await other.query(`SELECT 1 FROM "session" WHERE id = 's1' FOR UPDATE`)
+    await other.query(`SELECT 1 FROM "account" WHERE id = 'a1' FOR UPDATE`)
     const deletion = outcome(UserService.anonymizeAccount('u1'))
     await waiting(1)
     const transfer = outcome(TeamMemberService.transferOwnership(teamId, 'u1', 'boss'))
@@ -165,6 +166,21 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
       expect((await db.query(`SELECT 1 FROM "oauthConsent"`)).rows).toHaveLength(0)
       expect((await db.query(`SELECT 1 FROM users WHERE email = 'u1@example.test'`)).rows).toHaveLength(0)
     })
+  })
+
+  // the statements of Better Auth's changePassword with revokeOtherSessions, one by one
+  test.each(deletions)('%s waits for a password change, with no deadlock, and ends the session it created', async (_name, remove, done) => {
+    await other.query('BEGIN')
+    await other.query(`DELETE FROM "session" WHERE "userId" = 'u1'`)
+    const deletion = remove()
+    await waiting(1)
+    await other.query(`UPDATE "account" SET password = 'new' WHERE "userId" = 'u1'`)
+    await other.query(`INSERT INTO "session" (id, token, "userId", "expiresAt", "createdAt", "updatedAt") VALUES ('s-new', 't-new', 'u1', now() + interval '1 day', now(), now())`)
+    await other.query('COMMIT')
+
+    expect(await deletion).toBe(done)
+    expect((await db.query(`SELECT 1 FROM "session" WHERE "userId" = 'u1'`)).rows).toHaveLength(0)
+    expect((await db.query(`SELECT 1 FROM users WHERE email = 'u1@example.test'`)).rows).toHaveLength(0)
   })
 
   let raceTeam = ''

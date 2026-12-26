@@ -4,7 +4,7 @@
  * Background jobs for automatic subscription lifecycle management:
  * - Expire trials when trial period ends
  * - Handle grace period for past_due subscriptions
- * - Reset monthly usage counters
+ * The monthly usage reset is UsageService.processMonthlyReset.
  *
  * P1: Lifecycle Management
  */
@@ -92,41 +92,6 @@ export async function handlePastDueGracePeriod(): Promise<JobResult> {
       result.errors.push(`Failed to expire past_due ${sub.id}: ${error}`)
     }
   }
-
-  return result
-}
-
-/**
- * Reset monthly usage counters
- * Archives previous month's usage, doesn't delete (for historical data)
- */
-export async function resetMonthlyUsage(): Promise<JobResult> {
-  const result: JobResult = { processed: 0, errors: [] }
-
-  // Get current month key
-  const now = new Date()
-  const currentMonth = now.getMonth() + 1
-  const currentYear = now.getFullYear()
-
-  const previousMonth = currentMonth === 1 ? 12 : currentMonth - 1
-  const previousYear = currentMonth === 1 ? currentYear - 1 : currentYear
-
-  const previousPeriodKey = `${previousYear}-${String(previousMonth).padStart(2, '0')}`
-
-  console.log(`[lifecycle-job] Archiving usage for period: ${previousPeriodKey}`)
-
-  // Archive previous month's usage (don't delete, just mark)
-  const archived = await queryWithRLS(
-    `UPDATE usage
-     SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), '{archived}', 'true')
-     WHERE "periodKey" = $1
-       AND (metadata->>'archived') IS NULL
-     RETURNING id`,
-    [previousPeriodKey]
-  )
-
-  result.processed = archived.length
-  console.log(`[lifecycle-job] Archived ${archived.length} usage records`)
 
   return result
 }

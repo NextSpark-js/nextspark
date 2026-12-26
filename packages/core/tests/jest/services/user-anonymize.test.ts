@@ -65,7 +65,7 @@ describe('UserService.anonymizeAccount', () => {
   })
 
   it('rolls everything back while the user owns a team', async () => {
-    for (let i = 0; i < 3; i++) tx.query.mockImplementationOnce(async () => [])
+    for (let i = 0; i < 4; i++) tx.query.mockImplementationOnce(async () => [])
     tx.query.mockImplementationOnce(async () => [{ id: 'team-1' }] as never)
 
     await expect(UserService.anonymizeAccount('user-1')).rejects.toMatchObject({ code: 'OWNS_TEAMS' })
