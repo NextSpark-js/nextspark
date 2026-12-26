@@ -277,7 +277,8 @@ export async function updateAvatar(
  * - Deletes user metadata
  * - Deletes the user account
  *
- * Teams owned by the user must have ownership transferred first or be deleted.
+ * Teams owned by the user must have ownership transferred first or be deleted. In `single-user` mode the user's own
+ * team is deleted with the account, unless it has a paid subscription.
  *
  * @returns Success status
  *

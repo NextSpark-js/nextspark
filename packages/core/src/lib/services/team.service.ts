@@ -542,46 +542,79 @@ export class TeamService {
       throw new Error('The system admin team cannot be deleted')
     }
 
-    const billing = await queryWithRLS<{ id: string }>(`SELECT s.id ${PAID_SUBSCRIPTION_SQL} LIMIT 1`, [teamId], userId)
-    if (billing && billing.length > 0) {
-      throw new TeamHasPaidSubscriptionError()
-    }
-
-    const hooks = getGlobalHooks()
-    try {
-      await hooks.applyFiltersStrict(TEAM_BEFORE_DELETE_HOOK, { teamId, team, userId })
-    } catch (error) {
-      throw new TeamDeleteVetoedError(error instanceof Error ? error.message : 'Team deletion was refused')
-    }
+    await this.assertDeletable(team, userId)
 
     // Service transaction: revoking other members' rows is not something the owner's RLS allows.
     // Ownership was checked above and is part of the UPDATE, so a transfer in between cannot be raced.
     const tx = await getServiceTransactionClient()
     try {
-      // Lock the team row (a subscription insert holds a key share on it, so this waits for one in flight and
-      // blocks a later one until the commit), then the paid subscriptions: what is read here is what gets deleted.
-      await tx.query('SELECT id FROM "teams" WHERE id = $1 AND "deletedAt" IS NULL FOR UPDATE', [teamId])
-      const paid = await tx.query<{ id: string }>(`SELECT s.id ${PAID_SUBSCRIPTION_SQL} FOR UPDATE OF s`, [teamId])
-      if (paid.length > 0) {
-        throw new TeamHasPaidSubscriptionError()
-      }
-      // "isGlobal" is cleared so the partial unique index does not keep a replacement from being created.
-      const marked = await tx.mutate(
-        `UPDATE "teams" SET "deletedAt" = NOW(), "isGlobal" = FALSE, "updatedAt" = NOW()
-         WHERE id = $1 AND "ownerId" = $2 AND "deletedAt" IS NULL`,
-        [teamId, userId]
-      )
-      if (marked.rowCount === 0) {
-        throw new Error('Team not found')
-      }
-      await tx.query('DELETE FROM "team_members" WHERE "teamId" = $1', [teamId])
-      await tx.query(`DELETE FROM "team_invitations" WHERE "teamId" = $1 AND status = 'pending'`, [teamId])
+      await this.markDeleted(tx, teamId, userId)
       await tx.commit()
     } catch (error) {
       await tx.rollback()
       throw error
     }
 
+    await this.afterDelete(team, userId)
+  }
+
+  /**
+   * The teams that go with the account of their owner. Only in `single-user` mode, where the user can neither transfer
+   * nor delete their team: the ones nobody else is in, never the global or the system admin team. Empty in other modes.
+   *
+   * With `assertDeletable`, `markDeleted` and `afterDelete` below, the steps of `delete`, for
+   * UserService.anonymizeAccount, which deletes the account and the team in one transaction.
+   */
+  static async deletedWithOwner(userId: string): Promise<Team[]> {
+    if (TEAMS_CONFIG.mode !== 'single-user') return []
+    return queryWithRLS<Team>(
+      `SELECT t.* FROM "teams" t
+       WHERE t."ownerId" = $1 AND t."deletedAt" IS NULL AND t."isGlobal" IS NOT TRUE
+         AND (t.metadata->>'systemAdmin') IS DISTINCT FROM 'true'
+         AND NOT EXISTS (SELECT 1 FROM "team_members" m WHERE m."teamId" = t.id AND m."userId" <> $1)`,
+      [userId]
+    )
+  }
+
+  /** Before a deletion: throws when the team has a paid subscription, or when a `team.before_delete` hook vetoes it. */
+  static async assertDeletable(team: Team, userId: string): Promise<void> {
+    const teamId = team.id
+    const billing = await queryWithRLS<{ id: string }>(`SELECT s.id ${PAID_SUBSCRIPTION_SQL} LIMIT 1`, [teamId], userId)
+    if (billing && billing.length > 0) {
+      throw new TeamHasPaidSubscriptionError()
+    }
+
+    try {
+      await getGlobalHooks().applyFiltersStrict(TEAM_BEFORE_DELETE_HOOK, { teamId, team, userId })
+    } catch (error) {
+      throw new TeamDeleteVetoedError(error instanceof Error ? error.message : 'Team deletion was refused')
+    }
+  }
+
+  /** The deletion itself, in the caller's service transaction. */
+  static async markDeleted(tx: Awaited<ReturnType<typeof getServiceTransactionClient>>, teamId: string, userId: string): Promise<void> {
+    // Lock the team row (a subscription insert holds a key share on it, so this waits for one in flight and
+    // blocks a later one until the commit), then the paid subscriptions: what is read here is what gets deleted.
+    await tx.query('SELECT id FROM "teams" WHERE id = $1 AND "deletedAt" IS NULL FOR UPDATE', [teamId])
+    const paid = await tx.query<{ id: string }>(`SELECT s.id ${PAID_SUBSCRIPTION_SQL} FOR UPDATE OF s`, [teamId])
+    if (paid.length > 0) {
+      throw new TeamHasPaidSubscriptionError()
+    }
+    // "isGlobal" is cleared so the partial unique index does not keep a replacement from being created.
+    const marked = await tx.mutate(
+      `UPDATE "teams" SET "deletedAt" = NOW(), "isGlobal" = FALSE, "updatedAt" = NOW()
+       WHERE id = $1 AND "ownerId" = $2 AND "deletedAt" IS NULL`,
+      [teamId, userId]
+    )
+    if (marked.rowCount === 0) {
+      throw new Error('Team not found')
+    }
+    await tx.query('DELETE FROM "team_members" WHERE "teamId" = $1', [teamId])
+    await tx.query(`DELETE FROM "team_invitations" WHERE "teamId" = $1 AND status = 'pending'`, [teamId])
+  }
+
+  /** After the commit: schedules the purge and runs the `team.deleted` hooks. */
+  static async afterDelete(team: Team, userId: string): Promise<void> {
     // The deletion is done: neither of these can undo it. The purge also gets scheduled by the next
     // run of any earlier one, and a project may run it on its own schedule.
     try {
@@ -590,7 +623,7 @@ export class TeamService {
     } catch (error) {
       console.error(`[TeamService] Could not schedule the purge of deleted teams:`, error)
     }
-    await hooks.doAction(TEAM_DELETED_HOOK, { teamId, team, userId })
+    await getGlobalHooks().doAction(TEAM_DELETED_HOOK, { teamId: team.id, team, userId })
   }
 
   /**

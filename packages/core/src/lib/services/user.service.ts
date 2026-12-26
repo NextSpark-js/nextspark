@@ -696,6 +696,9 @@ export class UserService {
    *
    * Throws an Error with `.code === 'OWNS_TEAMS'` when the user still owns
    * teams; the caller must surface that so ownership is transferred first.
+   * In `single-user` mode the user can do neither, so their own team is deleted
+   * with the account, as TeamService.delete does: a paid subscription
+   * (TeamHasPaidSubscriptionError) or a hook (TeamDeleteVetoedError) refuses it.
    *
    * @param userId - ID of the account to anonymize (own account only)
    */
@@ -703,6 +706,10 @@ export class UserService {
     if (!userId || userId.trim() === '') {
       throw new Error('User ID is required')
     }
+
+    const { TeamService } = await import('./team.service')
+    const teams = await TeamService.deletedWithOwner(userId)
+    for (const team of teams) await TeamService.assertDeletable(team, userId)
 
     // Everything in one transaction on the service (RLS-bypass) pool:
     //    session, account, api_key and other teams' member rows are not the
@@ -717,6 +724,7 @@ export class UserService {
     try {
       // The lock order of every deletion of a user (see lockTeamOwner)
       await tx.query('SELECT id FROM "users" WHERE id = $1 FOR NO KEY UPDATE', [userId])
+      for (const team of teams) await TeamService.markDeleted(tx, team.id, userId)
       await tx.query('DELETE FROM "team_members" WHERE "userId" = $1', [userId])
       await tx.query('DELETE FROM "users_metas" WHERE "userId" = $1', [userId])
       // The sessions and credentials after the memberships and before the UPDATE of the user: a password change writes
@@ -767,6 +775,7 @@ export class UserService {
     // validateApiKey caches a key for 5 minutes in this process: drop the deactivated ones now.
     const { invalidateApiKeyCache } = await import('../api/auth')
     for (const keyHash of keyHashes) invalidateApiKeyCache(keyHash)
+    for (const team of teams) await TeamService.afterDelete(team, userId)
   }
 
   /**

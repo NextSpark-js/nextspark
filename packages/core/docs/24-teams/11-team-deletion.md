@@ -10,6 +10,8 @@ Deleting a team is a **soft delete**: the row stays, access is revoked, and a sc
 | 2. Retention | `deletedRetentionDays` (30 by default) | The row is kept, hidden from every read. |
 | 3. Purge | `teams:purge-deleted` scheduled action | The row is deleted; members, invitations, subscriptions and every table that references `teams` with `ON DELETE CASCADE` go with it. |
 
+**With the account of its owner.** In `single-user` mode a user can neither transfer nor delete their team, so deleting the account (`DELETE /api/user/delete-account`, `deleteAccount()`) runs step 1 for the team too, in the same transaction and with the same hooks. The account is refused, and nothing changes, while the team has a paid subscription (`409 TEAM_HAS_PAID_SUBSCRIPTION`, also while a cancellation waits for the end of the paid period), when a hook vetoes it (`409 TEAM_DELETE_VETOED`), and when the team has another member or is the global or the system admin team (`409 CONFLICT`). In the other modes an owner transfers or deletes the team first.
+
 After step 1:
 
 - The team is gone from `GET /api/v1/teams` (the `scope=all` listing for admins still shows it), `GET`/`PATCH /api/v1/teams/:teamId`, the active-team resolution (`switchActive`, the dashboard team, the `x-team-id` header, which answers `403 TEAM_NOT_FOUND`) and `TeamService` readers (`getById`, `getBySlug`, `getUserTeams`, `exists`, ...).
