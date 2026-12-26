@@ -6,12 +6,15 @@
  * trialing or past_due), else its latest one, locked for the caller's update. Setting the latest row active cannot
  * conflict with idx_subscriptions_unique_active: the team has no current row then.
  *
+ * A team with no row at all (the paid model, `defaultPlan: null`: no plan until it pays) gets its first one here.
+ *
  * Only for binding a new subscription to a team (Stripe checkout.session.completed, Polar checkout.updated, Lemon
  * Squeezy subscription_created, ...). Events about a subscription that is already bound look it up by its external id.
  * Call it inside the webhook's transaction (processWebhookEventOnce), so the lock holds until the update commits.
  */
 
 import { queryOne } from '../db'
+import { planRowOf } from './plan-row'
 
 export interface BindableSubscriptionRow {
   id: string
@@ -25,8 +28,11 @@ export interface BindableSubscriptionRow {
 const CURRENT_STATUSES = ['active', 'trialing', 'past_due']
 
 /**
- * The team's row for a new paid subscription, or null when the team has no row at all (logged as an error with the
- * event id: the payment cannot be applied).
+ * The team's row for a new paid subscription, or null when it cannot be applied (logged as an error with the event id).
+ *
+ * `newRow` is the plan the event pays for: a team with no row gets one, ended, that the caller's update activates.
+ * Throws when that plan is unknown, so the gateway delivers the event again and the payment is not lost. Without
+ * `newRow`, or when the team does not exist, there is nothing to create and the result is null.
  *
  * `bind`, when given, refuses a current row that is already bound to another subscription, of the same provider or of
  * another one (logged as an error): a second live subscription is not applied over the first, and a team switching
@@ -46,9 +52,10 @@ export async function subscriptionRowForNewSubscription(
     eventId: string
     bind?: { provider: string; externalSubscriptionId: string }
     notOlderThan?: { at: string; metadataKey: string }
+    newRow?: { planSlug: string; billingInterval?: string }
   }
 ): Promise<BindableSubscriptionRow | null> {
-  const found = await queryOne<BindableSubscriptionRow & { olderThanRow: boolean | null }>(
+  const find = () => queryOne<BindableSubscriptionRow & { olderThanRow: boolean | null }>(
     `SELECT id, "teamId", status, "paymentProvider", "externalSubscriptionId", metadata,
             $3::timestamptz < (metadata->>$4::text)::timestamptz AS "olderThanRow"
      FROM subscriptions
@@ -58,6 +65,14 @@ export async function subscriptionRowForNewSubscription(
      FOR UPDATE`,
     [teamId, CURRENT_STATUSES, context.notOlderThan?.at ?? null, context.notOlderThan?.metadataKey ?? null]
   )
+  let found = await find()
+  if (!found && context.newRow) {
+    // Two first events of a team create one row. A lock of its own, not the team's row: the trigger of migration 054
+    // locks that one after the subscription's when a paid plan is activated, and the two orders would deadlock
+    await queryOne(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`subscription-row:${teamId}`])
+    found = await find()
+    if (!found && await queryOne(`SELECT id FROM "teams" WHERE id = $1`, [teamId])) found = await createEndedRow(teamId, context.newRow)
+  }
   if (!found) {
     console.error(`[${context.gateway}-webhook] Event ${context.eventId}: team ${teamId} has no subscription row, the subscription is not applied`)
     return null
@@ -88,4 +103,16 @@ export async function subscriptionRowForNewSubscription(
     }
   }
   return row
+}
+
+async function createEndedRow(teamId: string, { planSlug, billingInterval }: { planSlug: string; billingInterval?: string }) {
+  const plan = await planRowOf(planSlug)
+  if (!plan) throw new Error(`Team ${teamId} paid for plan "${planSlug}", which is neither in the billing config nor in the plans table`)
+  const interval = billingInterval === 'yearly' ? 'yearly' : 'monthly'
+  return queryOne<BindableSubscriptionRow & { olderThanRow: boolean | null }>(
+    `INSERT INTO subscriptions ("teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd", "billingInterval")
+     VALUES ($1, $2, 'expired', NOW(), NOW() + $3::interval, $4)
+     RETURNING id, "teamId", status, "paymentProvider", "externalSubscriptionId", metadata, NULL::boolean AS "olderThanRow"`,
+    [teamId, plan.id, interval === 'yearly' ? '1 year' : '1 month', interval]
+  )
 }

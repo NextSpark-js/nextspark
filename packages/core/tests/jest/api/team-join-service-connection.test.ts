@@ -69,6 +69,18 @@ describe('team join writes', () => {
     expect(mockTx.commit).toHaveBeenCalledTimes(1)
   })
 
+  it('POST /api/v1/teams gives the team the free default plan, as signing up does', async () => {
+    mockDb.queryWithRLS.mockResolvedValue([{ count: '0', memberCount: '1' }])
+    mockTx.queryOne.mockResolvedValue({ id: 'plan-free', type: 'free' })
+    mockTx.query.mockResolvedValue([]).mockResolvedValueOnce([{ id: 'user-1' }]).mockResolvedValueOnce([{ id: 'team-new' }])
+
+    expect((await createTeam(json('http://localhost:3000/api/v1/teams', { name: 'New team', slug: 'new-team' }), undefined as never)).status).toBe(201)
+    const [sql, params] = mockTx.query.mock.calls[3]
+    expect(sql).toMatch(/INSERT INTO "subscriptions"[\s\S]*'active'/)
+    expect(params).toEqual(['team-new', 'plan-free'])
+    expect(mockTx.commit).toHaveBeenCalledTimes(1)
+  })
+
   it('POST /api/v1/teams answers 401 when the account was deleted meanwhile, and writes nothing', async () => {
     mockDb.queryWithRLS.mockResolvedValue([{ count: '0', memberCount: '1' }])
     mockTx.query.mockResolvedValueOnce([])

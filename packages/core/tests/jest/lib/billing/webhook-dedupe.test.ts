@@ -456,7 +456,7 @@ describeWithPostgres('billing webhook deduplication', () => {
 
     beforeAll(async () => {
       await db.query(`
-        INSERT INTO teams (id, name, slug, "ownerId") VALUES ('team-ended-stripe', 'Ended Stripe', 'team-ended-stripe', 'u1'), ('team-ended-polar', 'Ended Polar', 'team-ended-polar', 'u1'), ('team-no-row', 'No Row', 'team-no-row', 'u1');
+        INSERT INTO teams (id, name, slug, "ownerId") VALUES ('team-ended-stripe', 'Ended Stripe', 'team-ended-stripe', 'u1'), ('team-ended-polar', 'Ended Polar', 'team-ended-polar', 'u1');
         -- an expired subscription and, older, a canceled one: the latest row is reused
         INSERT INTO subscriptions (id, "teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd", "createdAt", "paymentProvider", "externalSubscriptionId", "canceledAt") VALUES
           ('sub-ended-stripe-old', 'team-ended-stripe', 'plan-1', 'canceled', now() - interval '90 days', now() - interval '60 days', now() - interval '90 days', 'stripe', 'sub_stripe_older', now() - interval '60 days'),
@@ -491,19 +491,67 @@ describeWithPostgres('billing webhook deduplication', () => {
         status: 'active', externalSubscriptionId: 'sub_polar_new', externalCustomerId: 'cus_polar_new', paymentProvider: 'polar', cancelAtPeriodEnd: false, hasCanceledAt: false,
       })
     })
+  })
 
-    test('a team with no subscription row logs an error with the event id and writes nothing', async () => {
+  describe('the first payment of a team with no subscription row (defaultPlan: null)', () => {
+    const { BILLING_REGISTRY: registry } = jest.requireActual<typeof import('@nextsparkjs/registries/billing-registry')>('@nextsparkjs/registries/billing-registry')
+    const { plans, currency } = registry
+    const rowsOf = async (teamId: string) => (await db.query(
+      `SELECT s.status, s."externalSubscriptionId", s."externalCustomerId", s."paymentProvider", s."billingInterval", p.slug, p.type, p."priceMonthly",
+              s."currentPeriodEnd" > now() + interval '300 days' AS "aYear"
+       FROM subscriptions s JOIN plans p ON p.id = s."planId" WHERE s."teamId" = $1`, [teamId])).rows
+    const checkout = (id: string, teamId: string, planSlug: string, billingPeriod = 'monthly') => ({
+      id,
+      type: 'checkout.session.completed',
+      data: { object: { id: `cs_${id}`, subscription: `sub_${id}`, customer: `cus_${id}`, amount_total: 2900, currency: 'usd', metadata: { teamId, planSlug, billingPeriod } } },
+    })
+
+    beforeAll(async () => {
+      // in the config and in no row of the plans table, as in a project fresh from the wizard
+      registry.currency = 'eur'
+      registry.plans = [...plans, { slug: 'scale', name: 'billing.plans.scale.name', type: 'paid', price: { monthly: 9900, yearly: 99000 }, features: ['*'], limits: { tasks: -1 } }]
+      await db.query(`INSERT INTO teams (id, name, slug, "ownerId") SELECT id, id, id, 'u1' FROM unnest(ARRAY['first-stripe', 'first-polar', 'first-twice', 'first-unknown']) AS id`)
+    })
+    afterAll(() => { Object.assign(registry, { plans, currency }) })
+
+    test('Stripe: the team gets the plan it paid for, and the plan its row from the config', async () => {
+      expect(await responseOf(await handleStripeWebhook(stripeRequest(checkout('evt_first_stripe', 'first-stripe', 'scale', 'yearly'))))).toEqual({ status: 200, body: { received: true } })
+      expect(await rowsOf('first-stripe')).toEqual([{
+        status: 'active', externalSubscriptionId: 'sub_evt_first_stripe', externalCustomerId: 'cus_evt_first_stripe', paymentProvider: 'stripe',
+        billingInterval: 'yearly', slug: 'scale', type: 'paid', priceMonthly: 9900, aYear: true,
+      }])
+      expect((await db.query(`SELECT name, currency FROM plans WHERE slug = 'scale'`)).rows).toEqual([{ name: 'Scale', currency: 'eur' }])
+      expect((await db.query(`SELECT amount FROM billing_events e JOIN subscriptions s ON s.id = e."subscriptionId" WHERE s."teamId" = 'first-stripe'`)).rows).toEqual([{ amount: 2900 }])
+    })
+
+    test('Polar: the team gets the plan it paid for', async () => {
+      const event = {
+        id: 'evt_first_polar',
+        type: 'checkout.updated',
+        data: { status: 'succeeded', subscriptionId: 'sub_first_polar', customerId: 'cus_first_polar', amount: 2900, currency: 'usd', metadata: { teamId: 'first-polar', planSlug: 'scale', billingPeriod: 'monthly' } },
+      }
+      expect((await createPolarWebhookHandler()(polarRequest(event))).status).toBe(200)
+      expect(await rowsOf('first-polar')).toMatchObject([{ status: 'active', externalSubscriptionId: 'sub_first_polar', paymentProvider: 'polar', slug: 'scale', aYear: false }])
+    })
+
+    test('two first payments at once leave the team one row', async () => {
+      const responses = await Promise.all(['evt_twice_a', 'evt_twice_b'].map(id => handleStripeWebhook(stripeRequest(checkout(id, 'first-twice', 'scale')))))
+      expect(responses.map(r => r.status)).toEqual([200, 200])
+      expect(await rowsOf('first-twice')).toHaveLength(1)
+    })
+
+    test('a plan that is nowhere answers 500 and releases the event, so Stripe delivers it again', async () => {
+      const event = checkout('evt_first_unknown', 'first-unknown', 'renamed')
+      expect((await handleStripeWebhook(stripeRequest(event))).status).toBe(500)
+      expect((await db.query(`SELECT 1 FROM billing_webhook_events WHERE "eventId" = 'evt_first_unknown'`)).rowCount).toBe(0)
+      expect(await rowsOf('first-unknown')).toEqual([])
+    })
+
+    test('a team that does not exist here is logged and answered 200', async () => {
       const errors = console.error as jest.Mock
       errors.mockClear()
-      const before = (await db.query(`SELECT (SELECT count(*) FROM subscriptions)::int + (SELECT count(*) FROM billing_events)::int AS n`)).rows[0].n
-      const event = {
-        id: 'evt_stripe_no_row',
-        type: 'checkout.session.completed',
-        data: { object: { id: 'cs_no_row', subscription: 'sub_x', customer: 'cus_x', amount_total: 2900, currency: 'usd', metadata: { teamId: 'team-no-row', planSlug: 'pro' } } },
-      }
-      expect((await handleStripeWebhook(stripeRequest(event))).status).toBe(200)
-      expect(errors).toHaveBeenCalledWith(expect.stringContaining('Event evt_stripe_no_row: team team-no-row has no subscription row'))
-      expect((await db.query(`SELECT (SELECT count(*) FROM subscriptions)::int + (SELECT count(*) FROM billing_events)::int AS n`)).rows[0].n).toBe(before)
+      expect((await handleStripeWebhook(stripeRequest(checkout('evt_first_nobody', 'nobody', 'scale')))).status).toBe(200)
+      expect(errors).toHaveBeenCalledWith(expect.stringContaining('Event evt_first_nobody: team nobody has no subscription row'))
     })
   })
 

@@ -17,6 +17,7 @@ import { searchTermTooLongError } from '@nextsparkjs/core/lib/api/error-response
 import { createTeamSchema, teamListQuerySchema } from '@nextsparkjs/core/lib/teams/schema'
 import { TeamService } from '@nextsparkjs/core/lib/services'
 import { TEAM_COLUMNS_SQL, canSeeTeamMetadata, withTeamMetadata } from '@nextsparkjs/core/lib/teams/response'
+import { subscribeNewTeam } from '@nextsparkjs/core/lib/billing/default-plan'
 import { lockTeamOwner } from '@nextsparkjs/core/lib/teams/owner-lock'
 import type { Team } from '@nextsparkjs/core/lib/teams/types'
 import { APP_CONFIG_MERGED } from '@nextsparkjs/core/lib/config/config-sync'
@@ -306,6 +307,8 @@ export const POST = withRateLimitTier(withApiLogging(async (req: NextRequest): P
          VALUES ($1, $2, 'owner', NOW())`,
         [team.id, authResult.user!.id]
       )
+
+      await subscribeNewTeam(tx, team.id)
 
       await tx.commit()
 

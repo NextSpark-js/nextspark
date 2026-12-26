@@ -36,7 +36,7 @@ describeWithPostgres('billing: fall back to the default plan (#739)', () => {
   let jobs: typeof import('@nextsparkjs/core/lib/billing/jobs')
   let PlanService: typeof import('@nextsparkjs/core/lib/services/plan.service').PlanService
   let TeamService: typeof import('@nextsparkjs/core/lib/services/team.service').TeamService
-  let registry: { defaultPlan: string | null }
+  let registry: { defaultPlan: string | null; plans: object[] }
   let closePool: () => Promise<void>
   let n = 0
 
@@ -73,6 +73,19 @@ describeWithPostgres('billing: fall back to the default plan (#739)', () => {
   })
 
   beforeEach(() => { registry.defaultPlan = 'free' })
+
+  test('a new team starts on the free plan of the config, also when the plans table does not have it yet', async () => {
+    const plans = registry.plans
+    registry.plans = [...plans, { slug: 'hobby', name: 'billing.plans.hobby.name', type: 'free', features: [], limits: {} }]
+    registry.defaultPlan = 'hobby'
+    try {
+      const team = await TeamService.create('u1', 'Hobby team')
+      expect((await db.query(`SELECT s.status, p.slug, p.type FROM subscriptions s JOIN plans p ON p.id = s."planId" WHERE s."teamId" = $1`, [team.id])).rows)
+        .toEqual([{ status: 'active', slug: 'hobby', type: 'free' }])
+    } finally {
+      registry.plans = plans
+    }
+  })
 
   /** A team with one subscription to `plan-pro` in `status`; returns the ids. */
   async function teamOnPro(status: string, extra: { trialEndsAt?: string; pastDueSince?: string; external?: boolean } = {}) {

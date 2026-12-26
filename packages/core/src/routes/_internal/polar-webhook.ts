@@ -22,6 +22,7 @@ import { query, queryOne } from '@nextsparkjs/core/lib/db'
 import { builtInWebhookRouteClosed } from '@nextsparkjs/core/lib/billing/gateways/webhook-routes'
 import { getBillingGateway } from '@nextsparkjs/core/lib/billing/gateways/factory'
 import { processWebhookEventOnce, webhookOutcomeResponse, isPaidSubscriptionOnDeletedTeamError } from '@nextsparkjs/core/lib/billing/webhook-events'
+import { planRowOf } from '@nextsparkjs/core/lib/billing/plan-row'
 import { subscriptionRowForNewSubscription } from '@nextsparkjs/core/lib/billing/subscription-binding'
 import type { PolarWebhookExtensions } from '@nextsparkjs/core/lib/billing/polar-webhook'
 import { endDefaultPlanForPaid } from '@nextsparkjs/core/lib/billing/default-plan'
@@ -139,21 +140,14 @@ async function handleCheckoutUpdated(data: Record<string, unknown>, eventId: str
   console.log(`[polar-webhook] Checkout completed for team ${teamId}, plan: ${planSlug}`)
 
   // Get plan ID from slug
-  let planId: string | null = null
-  if (planSlug) {
-    const planResult = await queryOne<{ id: string }>(
-      `SELECT id FROM plans WHERE slug = $1 LIMIT 1`,
-      [planSlug]
-    )
-    planId = planResult?.id || null
-  }
+  const planId = planSlug ? (await planRowOf(planSlug))?.id ?? null : null
 
   if (!planId) {
     console.warn(`[polar-webhook] Plan ${planSlug} not found in database, keeping current plan`)
   }
 
   // The team's current row, or its latest one when its subscription ended (#300)
-  const row = await subscriptionRowForNewSubscription(teamId, { gateway: 'polar', eventId })
+  const row = await subscriptionRowForNewSubscription(teamId, { gateway: 'polar', eventId, newRow: planSlug ? { planSlug, billingInterval: billingPeriod } : undefined })
   if (!row) return
 
   // Update subscription with Polar IDs

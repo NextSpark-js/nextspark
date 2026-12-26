@@ -64,6 +64,8 @@ const users = async (owner: pg.Client) =>
   (await owner.query<{ email: string }>('SELECT email FROM users ORDER BY email')).rows.map(r => r.email)
 
 async function invite(owner: pg.Client, email: string, token: string, expired = false) {
+  // The free plan of the registry mock has one seat; the seat limit has its own test (team-seat-limits)
+  await owner.query('DELETE FROM subscriptions')
   await owner.query(
     `INSERT INTO team_invitations ("teamId", email, role, token, "invitedBy", "expiresAt")
      SELECT id, $1, 'member', $2, "ownerId", now() + ($3 || ' days')::interval FROM teams ORDER BY "createdAt" LIMIT 1`,

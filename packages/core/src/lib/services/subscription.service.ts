@@ -19,6 +19,7 @@ import {
 } from '../billing/helpers'
 import { getBillingGateway } from '../billing/gateways/factory'
 import { expireTrials } from '../billing/jobs'
+import { planRowOf } from '../billing/plan-row'
 import { seatLimitOf } from '../teams/seat-capacity'
 // Note: checkDowngrade is imported dynamically in changePlan() to avoid circular dependency
 import type {
@@ -491,7 +492,7 @@ export class SubscriptionService {
       })
 
       // 6. Get local plan ID from DB
-      const targetPlan = await PlanService.getBySlug(targetPlanSlug)
+      const targetPlan = await planRowOf(targetPlanSlug)
       if (!targetPlan) {
         return { success: false, error: 'Plan not found in database' }
       }

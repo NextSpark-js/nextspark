@@ -10,7 +10,8 @@
  */
 
 import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
-import { query, queryOne, withServiceTransactionOrJoin } from '../db'
+import { query, queryOne, withServiceTransactionOrJoin, type getServiceTransactionClient } from '../db'
+import { planRowOf } from './plan-row'
 import type { Subscription } from './types'
 
 /**
@@ -31,6 +32,26 @@ async function moveUsage(fromId: string, toId: string): Promise<void> {
      SET "currentValue" = "usage"."currentValue" + EXCLUDED."currentValue",
          "lastIncrementAt" = GREATEST("usage"."lastIncrementAt", EXCLUDED."lastIncrementAt")`,
     [fromId, toId]
+  )
+}
+
+/**
+ * Gives a team that is being created its subscription to `defaultPlan`, in the transaction that creates it. In the paid
+ * model (`defaultPlan: null`) a team has no plan until it pays.
+ */
+export async function subscribeNewTeam(tx: Awaited<ReturnType<typeof getServiceTransactionClient>>, teamId: string): Promise<void> {
+  const defaultSlug = BILLING_REGISTRY.defaultPlan
+  const plan = defaultSlug ? await planRowOf(defaultSlug, tx.queryOne) : null
+  if (!plan) return
+  // A string default is the free floor: a plan of another type is never handed out without payment
+  if (plan.type !== 'free') {
+    console.warn(`[billing] defaultPlan "${defaultSlug}" is not a free plan: team ${teamId} starts without a plan`)
+    return
+  }
+  await tx.query(
+    `INSERT INTO "subscriptions" ("teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd", "billingInterval")
+     VALUES ($1, $2, 'active', NOW(), NOW() + INTERVAL '100 years', 'monthly')`,
+    [teamId, plan.id]
   )
 }
 
@@ -82,9 +103,9 @@ export async function fallbackToDefaultPlan(teamId: string, options: FallbackOpt
     )
     if (live) return live
 
-    const plan = await queryOne<{ id: string; type: string }>(`SELECT id, type FROM "plans" WHERE slug = $1`, [defaultSlug])
+    const plan = await planRowOf(defaultSlug)
     if (!plan) {
-      console.warn(`[billing] defaultPlan "${defaultSlug}" is not in the plans table: team ${teamId} stays without a plan`)
+      console.warn(`[billing] defaultPlan "${defaultSlug}" is neither in the billing config nor in the plans table: team ${teamId} stays without a plan`)
       return null
     }
     // A string default is the free floor; a paid plan is never handed out without payment (the paid model uses null)

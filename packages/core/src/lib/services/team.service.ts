@@ -13,7 +13,7 @@ import type { Team, TeamRole } from '../teams/types'
 import { TEAMS_CONFIG } from '../config'
 import { defaultTeamName } from '../teams/default-team-name'
 import { getGlobalHooks } from '../plugins/hook-system'
-import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
+import { subscribeNewTeam } from '../billing/default-plan'
 import { scheduleAction } from '../scheduled-actions/scheduler'
 
 /** Filter hook run before a team is deleted: throw to veto, the message reaches the caller. */
@@ -397,25 +397,8 @@ export class TeamService {
         [team.id, userId]
       )
 
-      // 3. Create the default subscription: the plan of billingConfig.defaultPlan. In the paid model
-      // (defaultPlan: null) a team has no plan until it pays.
-      const defaultSlug = BILLING_REGISTRY.defaultPlan
-      const defaultPlan = defaultSlug
-        ? await tx.queryOne<{ id: string; type: string }>(`SELECT id, type FROM "plans" WHERE slug = $1 LIMIT 1`, [defaultSlug])
-        : null
-
-      // A string default is the free floor: a plan of another type is never handed out without payment
-      if (defaultPlan && defaultPlan.type !== 'free') {
-        console.warn(`[billing] defaultPlan "${defaultSlug}" is not a free plan: team ${team.id} starts without a plan`)
-      }
-
-      if (defaultPlan && defaultPlan.type === 'free') {
-        await tx.query(
-          `INSERT INTO "subscriptions" ("teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd", "billingInterval")
-           VALUES ($1, $2, 'active', NOW(), NOW() + INTERVAL '100 years', 'monthly')`,
-          [team.id, defaultPlan.id]
-        )
-      }
+      // 3. Create the default subscription
+      await subscribeNewTeam(tx, team.id)
 
       await tx.commit()
 

@@ -168,7 +168,7 @@ POST /api/v1/billing/checkout
 
 ### Get Available Plans
 
-Get all public plans for display.
+Get the public plans of the `plans` table. A plan of the config has a row there from the first time a team needs it, so the list can be shorter than `billing.config.ts`; the pricing table of the dashboard reads the config.
 
 ```
 GET /api/v1/billing/plans

@@ -35,6 +35,7 @@ import {
   lemonSqueezyTeamTokenSecret,
   type LemonSqueezyWebhookExtensions,
 } from '@nextsparkjs/core/lib/billing/lemonsqueezy-webhook'
+import { planRowOf } from '@nextsparkjs/core/lib/billing/plan-row'
 import { subscriptionRowForNewSubscription } from '@nextsparkjs/core/lib/billing/subscription-binding'
 import { endDefaultPlanForPaid } from '@nextsparkjs/core/lib/billing/default-plan'
 
@@ -188,7 +189,7 @@ async function handleSubscriptionEvent(event: LemonSqueezyEvent) {
   const cancelled = attributes.cancelled === true
   const plan = planForVariant(attributes.variant_id)
   const planId = plan
-    ? (await queryOne<{ id: string }>(`SELECT id FROM plans WHERE slug = $1 LIMIT 1`, [plan.slug]))?.id ?? null
+    ? (await planRowOf(plan.slug))?.id ?? null
     : null
   if (!planId) console.warn(`[lemonsqueezy-webhook] Variant ${attributes.variant_id} is not a plan's variant in the database, keeping the current plan`)
 
@@ -263,7 +264,8 @@ async function subscriptionRowFor(event: LemonSqueezyEvent, externalId: string):
 
   const variantId = idOrNull(event.data.attributes.variant_id)
   const teamId = verifiedTeamId(event, variantId ? [variantId] : [])
-  if (!planForVariant(variantId)) {
+  const variantPlan = planForVariant(variantId)
+  if (!variantPlan) {
     // a variant that is no plan's (a recurring add-on, another product of the store) never takes over a team's row
     const log = teamId ? console.error : console.warn
     log(`[lemonsqueezy-webhook] Event ${event.id}: subscription ${externalId} is of variant ${variantId}, which is no plan's; not applied`)
@@ -283,6 +285,7 @@ async function subscriptionRowFor(event: LemonSqueezyEvent, externalId: string):
     bind: { provider: 'lemonsqueezy', externalSubscriptionId: externalId },
     // a late event of an older subscription does not reactivate a row a newer one has bound and ended
     notOlderThan: { at: String(event.data.attributes.updated_at), metadataKey: 'lemonSqueezyUpdatedAt' },
+    newRow: { planSlug: variantPlan.slug },
   })
   if (!row) return null
   // the row tracked another subscription before: the new one starts its own order of updates
@@ -314,7 +317,7 @@ async function handlePaymentEvent(event: LemonSqueezyEvent) {
   const row = externalId ? await boundRow(externalId) : null
   if (!row) {
     // The first payment can arrive before subscription_created binds the subscription. An invoice names no variant, so
-    // the token is checked against every plan variant. The payment is recorded on the team's row; the row itself is
+    // the token tells which plan variant was bought. The payment is recorded on the team's row; the row itself is
     // left to the subscription events.
     const teamId = verifiedTeamId(event, planVariantIds())
     if (!teamId) {
@@ -322,7 +325,13 @@ async function handlePaymentEvent(event: LemonSqueezyEvent) {
       log(`[lemonsqueezy-webhook] Event ${event.id}: subscription ${externalId} is not ours and has no verified team, ignoring`)
       return
     }
-    const teamRow = await subscriptionRowForNewSubscription(teamId, { gateway: 'lemonsqueezy', eventId: event.id })
+    const secret = lemonSqueezyTeamTokenSecret() ?? ''
+    const variantPlan = planForVariant(planVariantIds().find(id => isValidLemonSqueezyTeamToken(teamId, [id], event.custom.teamToken, secret)))
+    const teamRow = await subscriptionRowForNewSubscription(teamId, {
+      gateway: 'lemonsqueezy',
+      eventId: event.id,
+      newRow: variantPlan ? { planSlug: variantPlan.slug } : undefined,
+    })
     if (!teamRow) return
     await record(teamRow.id, true)
     console.log(`[lemonsqueezy-webhook] Payment for subscription ${externalId}, not bound yet, recorded for team ${teamId}`)
