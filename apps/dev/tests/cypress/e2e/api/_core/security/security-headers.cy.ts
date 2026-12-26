@@ -377,6 +377,32 @@ describe('Security Headers', {
         expect(response.status).to.eq(400)
       })
     })
+
+    it('SEC_HDR_053: CSP report endpoint should accept Reporting API batches', () => {
+      allure.severity('normal')
+      cy.request({
+        method: 'POST',
+        url: `${BASE_URL}/api/csp-report`,
+        headers: {
+          'Content-Type': 'application/reports+json'
+        },
+        body: JSON.stringify([{
+          type: 'csp-violation',
+          age: 10,
+          url: 'https://example.com/page',
+          user_agent: 'cypress',
+          body: {
+            documentURL: 'https://example.com/page',
+            effectiveDirective: 'img-src',
+            blockedURL: 'https://blocked.example/x.png',
+            disposition: 'enforce'
+          }
+        }]),
+        failOnStatusCode: false
+      }).then((response) => {
+        expect(response.status).to.eq(204)
+      })
+    })
   })
 
   // ============================================

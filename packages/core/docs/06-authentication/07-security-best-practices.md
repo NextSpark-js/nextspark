@@ -806,6 +806,8 @@ Before enforcing CSP, use report-only mode to identify potential issues:
 
 Monitor `/api/csp-report` logs for violations before switching to enforced CSP.
 
+The route reads the formats browsers send for both directives, `report-to` (the Reporting API) and the older `report-uri`. Each violation is one `[CSP Violation <id>]` entry in the server log. The route is public, so one request logs at most 20 violations and each text value is cut at 300 characters. Chrome sends no report from a plain `http://localhost` page with these headers: check it on an HTTPS deployment.
+
 ### Phase 2: Identify CSP Violations
 
 Common issues when adding CSP:
