@@ -288,11 +288,23 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
 
     test.each([
       ['with another member', (id: string) => db.query(`INSERT INTO team_members ("teamId", "userId", role, "joinedAt") VALUES ($1, 'boss', 'member', NOW())`, [id])],
+      ['that is global', (id: string) => db.query(`UPDATE teams SET "isGlobal" = true WHERE id = $1`, [id])],
       ['of the system admin', (id: string) => db.query(`UPDATE teams SET metadata = '{"systemAdmin": true}' WHERE id = $1`, [id])],
     ])('a team %s is never deleted: the account is refused', async (_name, change) => {
       await change((await TeamService.create('u1', 'Mine')).id)
       expect(await deleteOwnAccount()).toEqual({ status: 409, code: 'CONFLICT' })
       expect(await state()).toEqual(untouched)
+    })
+
+    test('a team somebody joins while the deletion starts is not deleted', async () => {
+      const team = await TeamService.create('u1', 'Mine')
+      hooks().addFilter('team.before_delete', async (data: unknown) => {
+        await db.query(`INSERT INTO team_members ("teamId", "userId", role, "joinedAt") VALUES ($1, 'boss', 'member', NOW())`, [team.id])
+        return data
+      })
+      expect(await deleteOwnAccount()).toEqual({ status: 409, code: 'CONFLICT' })
+      expect(await state()).toEqual(untouched)
+      expect((await db.query(`SELECT 1 FROM team_members WHERE "teamId" = $1`, [team.id])).rows).toHaveLength(2)
     })
 
     test('the team stays when the account cannot be deleted', async () => {

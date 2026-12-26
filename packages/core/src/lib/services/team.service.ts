@@ -564,6 +564,7 @@ export class TeamService {
    *
    * With `assertDeletable`, `markDeleted` and `afterDelete` below, the steps of `delete`, for
    * UserService.anonymizeAccount, which deletes the account and the team in one transaction.
+   * @internal
    */
   static async deletedWithOwner(userId: string): Promise<Team[]> {
     if (TEAMS_CONFIG.mode !== 'single-user') return []
@@ -576,7 +577,7 @@ export class TeamService {
     )
   }
 
-  /** Before a deletion: throws when the team has a paid subscription, or when a `team.before_delete` hook vetoes it. */
+  /** @internal Before a deletion: throws when the team has a paid subscription, or when a `team.before_delete` hook vetoes it. */
   static async assertDeletable(team: Team, userId: string): Promise<void> {
     const teamId = team.id
     const billing = await queryWithRLS<{ id: string }>(`SELECT s.id ${PAID_SUBSCRIPTION_SQL} LIMIT 1`, [teamId], userId)
@@ -591,8 +592,8 @@ export class TeamService {
     }
   }
 
-  /** The deletion itself, in the caller's service transaction. */
-  static async markDeleted(tx: Awaited<ReturnType<typeof getServiceTransactionClient>>, teamId: string, userId: string): Promise<void> {
+  /** @internal The deletion itself, in the caller's service transaction. Returns the users who were members. */
+  static async markDeleted(tx: Awaited<ReturnType<typeof getServiceTransactionClient>>, teamId: string, userId: string): Promise<string[]> {
     // Lock the team row (a subscription insert holds a key share on it, so this waits for one in flight and
     // blocks a later one until the commit), then the paid subscriptions: what is read here is what gets deleted.
     await tx.query('SELECT id FROM "teams" WHERE id = $1 AND "deletedAt" IS NULL FOR UPDATE', [teamId])
@@ -609,11 +610,12 @@ export class TeamService {
     if (marked.rowCount === 0) {
       throw new Error('Team not found')
     }
-    await tx.query('DELETE FROM "team_members" WHERE "teamId" = $1', [teamId])
+    const members = await tx.query<{ userId: string }>('DELETE FROM "team_members" WHERE "teamId" = $1 RETURNING "userId"', [teamId])
     await tx.query(`DELETE FROM "team_invitations" WHERE "teamId" = $1 AND status = 'pending'`, [teamId])
+    return members.map(member => member.userId)
   }
 
-  /** After the commit: schedules the purge and runs the `team.deleted` hooks. */
+  /** @internal After the commit: schedules the purge and runs the `team.deleted` hooks. */
   static async afterDelete(team: Team, userId: string): Promise<void> {
     // The deletion is done: neither of these can undo it. The purge also gets scheduled by the next
     // run of any earlier one, and a project may run it on its own schedule.

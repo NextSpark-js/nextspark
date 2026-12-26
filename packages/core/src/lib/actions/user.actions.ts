@@ -325,6 +325,9 @@ export async function deleteAccount(): Promise<EntityActionVoidResult> {
     if ((error as { code?: string })?.code === 'OWNS_TEAMS') {
       return { success: false, error: (error as Error).message }
     }
+    if ((error as { code?: string })?.code === 'TEAM_HAS_PAID_SUBSCRIPTION') {
+      return { success: false, error: 'You have a paid plan. Cancel it in Billing, and delete your account once the paid period ends.' }
+    }
     console.error('[deleteAccount] Error:', error)
     return {
       success: false,

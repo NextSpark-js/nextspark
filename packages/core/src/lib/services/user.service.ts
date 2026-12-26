@@ -707,6 +707,10 @@ export class UserService {
       throw new Error('User ID is required')
     }
 
+    const ownsTeams = () => Object.assign(
+      new Error('Cannot delete account while owning teams. Transfer ownership or delete teams first.'),
+      { code: 'OWNS_TEAMS' }
+    )
     const { TeamService } = await import('./team.service')
     const teams = await TeamService.deletedWithOwner(userId)
     for (const team of teams) await TeamService.assertDeletable(team, userId)
@@ -724,7 +728,11 @@ export class UserService {
     try {
       // The lock order of every deletion of a user (see lockTeamOwner)
       await tx.query('SELECT id FROM "users" WHERE id = $1 FOR NO KEY UPDATE', [userId])
-      for (const team of teams) await TeamService.markDeleted(tx, team.id, userId)
+      for (const team of teams) {
+        const members = await TeamService.markDeleted(tx, team.id, userId)
+        // Somebody joined since deletedWithOwner: the team is not only the user's
+        if (members.some(member => member !== userId)) throw ownsTeams()
+      }
       await tx.query('DELETE FROM "team_members" WHERE "userId" = $1', [userId])
       await tx.query('DELETE FROM "users_metas" WHERE "userId" = $1', [userId])
       // The sessions and credentials after the memberships and before the UPDATE of the user: a password change writes
@@ -748,10 +756,7 @@ export class UserService {
       // created for them, or transferred to them, committed before this check, and a later one is refused.
       const ownedTeams = await tx.query('SELECT id FROM "teams" WHERE "ownerId" = $1 AND "deletedAt" IS NULL LIMIT 1', [userId])
       if (ownedTeams.length > 0) {
-        throw Object.assign(
-          new Error('Cannot delete account while owning teams. Transfer ownership or delete teams first.'),
-          { code: 'OWNS_TEAMS' }
-        )
+        throw ownsTeams()
       }
       // Again, for a session or a credential inserted since
       await tx.query('DELETE FROM "session" WHERE "userId" = $1', [userId])
