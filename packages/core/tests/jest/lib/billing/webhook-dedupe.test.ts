@@ -12,8 +12,10 @@ import { Client } from 'pg'
 import { HAS_POSTGRES, startCluster, type ThrowawayCluster } from '../../../support/throwaway-postgres'
 
 jest.mock('@nextsparkjs/core/lib/billing/gateways/factory', () => ({
-  getBillingGateway: async () => ({ verifyWebhookSignature: (payload: string) => JSON.parse(payload) }),
+  getBillingGateway: async () => ({ verifyWebhookSignature: (payload: string) => JSON.parse(payload), cancelSubscriptionImmediately: mockCancel }),
 }))
+
+const mockCancel = jest.fn(async (_id: string) => ({}))
 
 const CORE = path.resolve(__dirname, '../../../..')
 const describeWithPostgres = HAS_POSTGRES ? describe : describe.skip
@@ -562,10 +564,30 @@ describeWithPostgres('billing webhook deduplication', () => {
       expect(await rowsOf('first-polar')).toMatchObject([{ status: 'active', externalSubscriptionId: 'sub_first_polar', paymentProvider: 'polar', slug: 'scale', aYear: false }])
     })
 
-    test('two first payments at once leave the team one row', async () => {
+    test('two checkouts paid at once leave the team one subscription, and the other is canceled at the provider', async () => {
+      mockCancel.mockClear()
       const responses = await Promise.all(['evt_twice_a', 'evt_twice_b'].map(id => handleStripeWebhook(stripeRequest(checkout(id, 'first-twice', 'scale')))))
       expect(responses.map(r => r.status)).toEqual([200, 200])
-      expect(await rowsOf('first-twice')).toHaveLength(1)
+      const rows = await rowsOf('first-twice')
+      expect(rows).toHaveLength(1)
+      expect(mockCancel.mock.calls.flat()).toEqual(['sub_evt_twice_a', 'sub_evt_twice_b'].filter(id => id !== rows[0].externalSubscriptionId))
+    })
+
+    test.each(['stripe', 'polar'])('%s: a second subscription does not replace the live one; when it cannot be canceled, the event is delivered again', async provider => {
+      const teamId = `first-${provider}`
+      const before = await rowsOf(teamId)
+      const deliver = (id: string, subscriptionId: string) => provider === 'stripe'
+        ? handleStripeWebhook(stripeRequest({ ...checkout(id, teamId, 'pro'), data: { object: { ...checkout(id, teamId, 'pro').data.object, subscription: subscriptionId } } }))
+        : createPolarWebhookHandler()(polarRequest({ id, type: 'checkout.updated', data: { status: 'succeeded', subscriptionId, customerId: 'cus_2', metadata: { teamId, planSlug: 'pro' } } } as never))
+      mockCancel.mockClear()
+      mockCancel.mockRejectedValueOnce(new Error('provider down'))
+      expect((await deliver(`evt_second_${provider}`, 'sub_second')).status).toBe(500)
+      expect((await deliver(`evt_second_${provider}`, 'sub_second')).status).toBe(200)
+      expect(mockCancel.mock.calls).toEqual([['sub_second'], ['sub_second']])
+      expect(await rowsOf(teamId)).toEqual(before)
+      // the first one, delivered again under another event, is not a second one
+      expect((await deliver(`evt_again_${provider}`, before[0].externalSubscriptionId)).status).toBe(200)
+      expect(mockCancel).toHaveBeenCalledTimes(2)
     })
 
     test('a plan that is nowhere answers 500 and releases the event, so Stripe delivers it again', async () => {

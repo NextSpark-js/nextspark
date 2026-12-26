@@ -196,7 +196,12 @@ async function handleCheckoutCompleted(
   }
 
   // The team's current row, or its latest one when its subscription ended (#300)
-  const row = await subscriptionRowForNewSubscription(teamId, { gateway: 'stripe', eventId, newRow: { planSlug, billingInterval: billingPeriod } })
+  const row = await subscriptionRowForNewSubscription(teamId, {
+    gateway: 'stripe',
+    eventId,
+    bind: subscriptionId ? { provider: 'stripe', externalSubscriptionId: subscriptionId, replacesOtherProvider: true } : undefined,
+    newRow: { planSlug, billingInterval: billingPeriod },
+  })
   if (!row) return
 
   // Update subscription with Stripe IDs AND new plan (direct query - webhook has no user context)

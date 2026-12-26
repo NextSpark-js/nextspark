@@ -15,6 +15,7 @@
 
 import { queryOne } from '../db'
 import { planRowOf } from './plan-row'
+import { cancelAtProvider } from './unpaid-subscription'
 
 export interface BindableSubscriptionRow {
   id: string
@@ -34,9 +35,13 @@ const CURRENT_STATUSES = ['active', 'trialing', 'past_due']
  * Throws when that plan is unknown, so the gateway delivers the event again and the payment is not lost. Without
  * `newRow`, or when the team does not exist, there is nothing to create and the result is null.
  *
- * `bind`, when given, refuses a current row that is already bound to another subscription, of the same provider or of
- * another one (logged as an error): a second live subscription is not applied over the first, and a team switching
- * providers cancels the old subscription first. An ended row is always reused.
+ * `bind`, when given, refuses a current row that is already bound to another subscription (logged as an error):
+ * - Of the same provider: the first live subscription stays, and the second (two checkouts open in two tabs, both paid)
+ *   is canceled at the provider, unless it has `ended` there. Nothing is refunded: the error asks a person to. When the
+ *   provider does not confirm the cancellation this throws, so the event is delivered again.
+ * - Of another provider: a team switching providers cancels the old subscription first, and a later event of the new
+ *   one binds it. A gateway with no such later event (Stripe, Polar) sets `replacesOtherProvider` and takes the row.
+ * An ended row is always reused.
  *
  * `notOlderThan`, when given, refuses an ENDED row whose last applied change of that provider is newer than the event
  * (`at`): the provider's own stamp in `metadata[metadataKey]`, the event time of the last event it applied to the row.
@@ -50,7 +55,7 @@ export async function subscriptionRowForNewSubscription(
   context: {
     gateway: string
     eventId: string
-    bind?: { provider: string; externalSubscriptionId: string }
+    bind?: { provider: string; externalSubscriptionId: string; ended?: boolean; replacesOtherProvider?: boolean }
     notOlderThan?: { at: string; metadataKey: string }
     newRow?: { planSlug: string; billingInterval?: string }
   }
@@ -88,6 +93,7 @@ export async function subscriptionRowForNewSubscription(
   const bind = context.bind
   if (bind && CURRENT_STATUSES.includes(row.status) && row.externalSubscriptionId) {
     if (row.paymentProvider !== bind.provider) {
+      if (bind.replacesOtherProvider) return row
       console.error(
         `[${context.gateway}-webhook] Event ${context.eventId}: team ${teamId} has a live ${row.paymentProvider ?? 'unknown'} subscription ` +
         `${row.externalSubscriptionId}; ${bind.provider} subscription ${bind.externalSubscriptionId} is not applied (cancel the ${row.paymentProvider ?? 'other'} one first)`
@@ -97,8 +103,10 @@ export async function subscriptionRowForNewSubscription(
     if (row.externalSubscriptionId !== bind.externalSubscriptionId) {
       console.error(
         `[${context.gateway}-webhook] Event ${context.eventId}: team ${teamId} already has live subscription ${row.externalSubscriptionId}, ` +
-        `${bind.externalSubscriptionId} is not applied`
+        `${bind.externalSubscriptionId} is not applied` +
+        (bind.ended ? '' : '. It is being canceled at the provider: refund there what the customer paid for it')
       )
+      if (!bind.ended) await cancelAtProvider(teamId, bind.externalSubscriptionId)
       return null
     }
   }

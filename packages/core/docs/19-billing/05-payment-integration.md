@@ -316,6 +316,8 @@ Production:
 3. Select events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted` (without `invoice.payment_failed`, a failed payment never marks the subscription `past_due`; `checkout.session.async_payment_succeeded` matters only if your own checkout accepts a delayed payment method, such as a bank debit: core's accepts cards)
 4. Copy signing secret to `STRIPE_WEBHOOK_SECRET`
 
+**Two checkouts paid for one team.** Opening a checkout closes the plan checkouts the team left open. If two are paid anyway, the first subscription stays and the webhook cancels the second at Stripe. The payment already taken is not refunded: the webhook logs an error that names the team and the subscription, and a person refunds it. Polar works the same way, but its open checkouts cannot be closed.
+
 ### Polar Webhooks
 
 Polar requires **ALL request headers** for webhook verification (not just a signature header):

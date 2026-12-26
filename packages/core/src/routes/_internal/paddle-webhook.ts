@@ -234,7 +234,7 @@ async function subscriptionRowFor(event: PaddleEvent, externalId: string): Promi
   return subscriptionRowForNewSubscription(teamId, {
     gateway: 'paddle',
     eventId: event.id,
-    bind: { provider: 'paddle', externalSubscriptionId: externalId },
+    bind: { provider: 'paddle', externalSubscriptionId: externalId, ended: event.data.status === 'canceled' },
     // a late event of an older subscription does not reactivate a row a newer one has bound and ended
     notOlderThan: { at: event.occurredAt, metadataKey: 'paddleOccurredAt' },
     newRow: { planSlug: planForPrice(planPrice)!.slug },

@@ -454,7 +454,17 @@ describeWithPostgres('Lemon Squeezy webhook', () => {
     await post(subscriptionEvent('subscription_created', { updated_at: '2026-10-03T00:00:00.000000Z' }, null, '804'))
     await post(subscriptionEvent('subscription_updated', { status: 'expired', updated_at: '2026-10-03T00:00:00.000000Z' }, null, '805'))
     // team-2 already has subscription 999: a second one is not bound over it
-    await post(subscriptionEvent('subscription_created', { updated_at: '2026-10-03T00:00:00.000000Z' }, customFor('team-2'), '806'))
+    // (and is canceled at Lemon Squeezy, once: not when it arrives already cancelled)
+    const api = jest.fn(async (_url: string, _init: RequestInit) => ({ ok: true, status: 200, json: async () => ({ data: { id: '806', attributes: { status: 'cancelled', cancelled: true } } }) }))
+    const realFetch = globalThis.fetch
+    globalThis.fetch = api as never
+    try {
+      expect((await post(subscriptionEvent('subscription_created', { updated_at: '2026-10-03T00:00:00.000000Z' }, customFor('team-2'), '806'))).status).toBe(200)
+      expect((await post(subscriptionEvent('subscription_cancelled', { status: 'cancelled', updated_at: '2026-10-03T00:00:01.000000Z' }, customFor('team-2'), '806'))).status).toBe(200)
+    } finally {
+      globalThis.fetch = realFetch
+    }
+    expect(api.mock.calls.map(([url, init]) => [new URL(url).pathname, init.method])).toEqual([['/v1/subscriptions/806', 'DELETE']])
     // an event about team-2's subscription whose custom data names team-1
     await post(subscriptionEvent('subscription_expired', { status: 'expired', updated_at: '2026-10-03T00:00:00.000000Z' }, customFor('team-1'), '999'))
     // a payment for a subscription that is not ours

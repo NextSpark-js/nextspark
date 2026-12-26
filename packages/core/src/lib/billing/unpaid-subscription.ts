@@ -18,6 +18,25 @@ function isAlreadyOver(error: unknown): boolean {
   return statusCode === 404 || /already.?cancell?ed|is_canceled/i.test(`${name} ${message}`)
 }
 
+/**
+ * Cancels a subscription at the provider, so it is not charged again. Lemon Squeezy has no immediate cancellation: there
+ * it runs to the end of the paid period, which `endScheduled` says is already arranged.
+ *
+ * @throws when the provider does not confirm it (network, 5xx, permissions)
+ */
+export async function cancelAtProvider(teamId: string, externalSubscriptionId: string, endScheduled = false): Promise<void> {
+  const gateway = await getBillingGateway()
+  try {
+    await gateway.cancelSubscriptionImmediately(externalSubscriptionId).catch(error => {
+      if (!isBillingOperationNotSupported(error)) throw error
+      if (!endScheduled) return gateway.cancelSubscriptionAtPeriodEnd(externalSubscriptionId)
+    })
+  } catch (error) {
+    if (!isAlreadyOver(error)) throw error
+    console.warn(`[billing] Subscription ${externalSubscriptionId} of team ${teamId} could not be canceled, it is over at the provider`)
+  }
+}
+
 /** The customer the team last had at the configured provider: with it Stripe gives no second free trial. */
 export async function previousCustomerId(teamId: string): Promise<string | null> {
   const row = await queryOneWithRLS<{ externalCustomerId: string }>(
@@ -44,20 +63,8 @@ export async function cancelUnpaidSubscriptions(teamId: string): Promise<void> {
      ORDER BY "createdAt" DESC`,
     [teamId, BILLING_REGISTRY.provider]
   )
-  if (unpaid.length === 0) return
-
-  const gateway = await getBillingGateway()
   for (const { id, externalSubscriptionId, cancelAtPeriodEnd } of unpaid) {
-    try {
-      await gateway.cancelSubscriptionImmediately(externalSubscriptionId).catch(error => {
-        // Lemon Squeezy: its cancellation stops the future payments, which is what matters here
-        if (!isBillingOperationNotSupported(error)) throw error
-        if (!cancelAtPeriodEnd) return gateway.cancelSubscriptionAtPeriodEnd(externalSubscriptionId)
-      })
-    } catch (error) {
-      if (!isAlreadyOver(error)) throw error
-      console.warn(`[billing] Subscription ${externalSubscriptionId} of team ${teamId} could not be canceled, it is over at the provider`)
-    }
+    await cancelAtProvider(teamId, externalSubscriptionId, cancelAtPeriodEnd)
     await queryWithRLS(
       `UPDATE "subscriptions" SET status = 'canceled', "canceledAt" = NOW(), "updatedAt" = NOW() WHERE id = $1 AND status = 'expired'`,
       [id]
