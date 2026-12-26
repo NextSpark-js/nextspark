@@ -247,7 +247,12 @@ async function viaUi(): Promise<Record<Op, boolean> & { cancelInvitation: boolea
     json: async () => ({ data: [{ id: 'inv-1', teamId: TEAM_ID, email: 'x@test.com', role: 'member', status: 'pending', expiresAt: '2099-01-01', createdAt: '2026-01-01' }] }),
   })) as unknown as typeof fetch
   const invitations = render(<QueryClientProvider client={queryClient}><TeamPendingInvitations teamId={TEAM_ID} /></QueryClientProvider>)
-  await waitFor(() => expect(invitations.container.querySelector('[data-cy="invitation-row-inv-1"]')).not.toBeNull())
+  // A role that may not manage the invitations does not ask for them, so its section stays empty
+  await waitFor(() => {
+    expect(queryClient.isFetching()).toBe(0)
+    const asked = queryClient.getQueryState(['team-invitations', TEAM_ID])?.fetchStatus === 'idle' && queryClient.getQueryData(['team-invitations', TEAM_ID]) !== undefined
+    expect(invitations.container.querySelector('[data-cy="invitation-row-inv-1"]') !== null).toBe(asked)
+  })
   const cancelInvitation = invitations.container.querySelector('[data-cy="cancel-invitation-inv-1"]') !== null
   invitations.unmount()
 

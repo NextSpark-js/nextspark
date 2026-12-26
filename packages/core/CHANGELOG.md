@@ -29,6 +29,7 @@ A link such as `./docs/10-backend/03-rls-policies.md` points to the documentatio
 - **`/api/csp-report` logs the CSP violations of browsers with the Reporting API (#791).** The CSP headers ask for that format (`report-to`), and the route answered it with a `400`, so the violations Chrome and Safari reported never reached the log. It now reads the formats of both `report-to` and `report-uri`. One request logs at most 20 violations, and each text value is cut at 300 characters.
 - **A team without a plan is told so, when every plan is paid (`defaultPlan: null`).** The billing page showed it a "Free" plan the project does not have, with "0 of 0" in every limit. It now says the team has no plan yet, with a button to the plans when there is a payment provider, and leaves out the usage and the payment method, which is entered at checkout.
 - **A create the plan refuses says why.** The entity forms answered `QUOTA_EXCEEDED` and `FEATURE_NOT_IN_PLAN` with "Could not create the item" or a permissions message. They now say that the plan does not allow it and where the plans are. A project can change the texts in `entities.errors.QUOTA_EXCEEDED` and `entities.errors.FEATURE_NOT_IN_PLAN`.
+- **A member who opens a team in Settings > Teams no longer gets two `404` in the browser console.** The page asked for the team's pending invitations, which only a role with `team.members.invite` may read. It now asks for them only for such a role.
 
 ## [0.1.0-beta.212] - 2026-12-25
 

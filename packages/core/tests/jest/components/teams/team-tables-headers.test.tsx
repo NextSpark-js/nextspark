@@ -2,19 +2,22 @@
  * The pending invitations table heads its role column "Role" (the invited role, not "Your Role").
  */
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 const TEXTS: Record<string, string> = { 'invite.roleLabel': 'Role', 'fields.role': 'Your Role', 'fields.email': 'Email Address', 'invitations.invitedBy': 'Invited by', 'invitations.expiresAt': 'Expires', 'invitations.pending': 'Pending', 'roles.member': 'Member', 'invitations.cancel': 'Cancel Invitation' }
 jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => TEXTS[key] ?? key, useLocale: () => 'en' }))
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }))
+let mockAllowed = true
+let mockAppRole = 'developer'
+let mockUserTeams: unknown[] = []
 const mockMembers = [{ id: 'm1', userId: 'u2', role: 'member', joinedAt: '2026-01-01T00:00:00Z', user: { name: 'Ana', email: 'ana@example.test' } }]
 jest.mock('@/core/hooks/useTeamMembers', () => ({ useTeamMembers: () => ({ members: mockMembers, isLoading: false }) }))
 jest.mock('@/core/hooks/useTeam', () => ({ useTeam: () => ({ team: { id: 't1', ownerId: 'u1' }, isOwner: true }) }))
 jest.mock('@/core/components/teams/InviteMemberDialog', () => ({ InviteMemberDialog: () => null }))
 jest.mock('@/core/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }))
-jest.mock('@/core/contexts/TeamContext', () => ({ useOptionalTeamContext: () => ({ appRole: 'developer' }), useTeamContext: () => ({ appRole: 'developer', currentTeam: { id: 't1' } }) }))
-jest.mock('@/core/lib/permissions/app-role-bypass', () => ({ hasTeamPermission: () => true }))
+jest.mock('@/core/contexts/TeamContext', () => ({ useOptionalTeamContext: () => ({ appRole: mockAppRole, userTeams: mockUserTeams }), useTeamContext: () => ({ appRole: 'developer', currentTeam: { id: 't1' } }) }))
+jest.mock('@/core/lib/permissions/app-role-bypass', () => ({ hasTeamPermission: (appRole: string, teamRole?: string) => mockAllowed && (appRole === 'developer' || teamRole === 'owner') }))
 
 import { TeamPendingInvitations } from '@/core/components/teams/TeamPendingInvitations'
 import { TeamMembersList } from '@/core/components/teams/TeamMembersList'
@@ -25,6 +28,35 @@ it('heads the role column "Role"', async () => {
   expect(await screen.findByText('Invited by')).toBeTruthy()
   expect(screen.getByRole('columnheader', { name: 'Role' })).toBeTruthy()
   expect(screen.queryByText('Your Role')).toBeNull()
+})
+
+// The route answers 404 to a role without team.members.invite, and the browser logs it
+it('does not ask for the invitations a role may not see', async () => {
+  mockAllowed = false
+  global.fetch = jest.fn() as never
+  try {
+    const { container } = render(<QueryClientProvider client={new QueryClient()}><TeamPendingInvitations teamId="t1" /></QueryClientProvider>)
+    await new Promise(resolve => setTimeout(resolve))
+    expect(global.fetch).not.toHaveBeenCalled()
+    expect(container).toBeEmptyDOMElement()
+  } finally {
+    mockAllowed = true
+  }
+})
+
+// u1 is not in the page of members the hook returns: the role comes from the list of the user's teams
+it.each([['owner', 1], ['member', 0]])('a %s who is not in the first page of members asks %i times', async (role, times) => {
+  mockAppRole = 'user'
+  mockUserTeams = [{ team: { id: 'other' }, role: role === 'owner' ? 'member' : 'owner' }, { team: { id: 't1' }, role }]
+  global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [] }) }) as never
+  try {
+    render(<QueryClientProvider client={new QueryClient()}><TeamPendingInvitations teamId="t1" /></QueryClientProvider>)
+    await act(async () => { await new Promise(resolve => setTimeout(resolve)) })
+    expect(global.fetch).toHaveBeenCalledTimes(times)
+  } finally {
+    mockAppRole = 'developer'
+    mockUserTeams = []
+  }
 })
 
 // Below 640 px the rows stack with CSS alone (same markup): the semantics are kept by explicit roles, the head row stays
