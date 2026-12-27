@@ -293,14 +293,6 @@ export function EntityForm({
 
   return (
     <div className={`space-y-6 ${className || ''}`}>
-      {/* Global error message */}
-      {error && (
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-
       {/* Form */}
       <form
         onSubmit={handleSubmit}
@@ -527,6 +519,14 @@ export function EntityForm({
               </div>
             </CardContent>
           </Card>
+        )}
+
+        {/* Global error message: next to the button, so a failed save is seen without scrolling up on a long form */}
+        {error && (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
 
         {/* Action buttons */}
