@@ -17,11 +17,15 @@ const mockSubscriptionsRetrieve = jest.fn()
 const mockSubscriptionsUpdate = jest.fn()
 const mockSubscriptionsCancel = jest.fn()
 
+const mockCheckoutSessionsList = jest.fn().mockResolvedValue({ data: [] })
+const mockCheckoutSessionsExpire = jest.fn().mockResolvedValue({})
 jest.mock('stripe', () => {
   return jest.fn().mockImplementation(() => ({
     checkout: {
       sessions: {
-        create: mockCheckoutSessionsCreate
+        create: mockCheckoutSessionsCreate,
+        list: mockCheckoutSessionsList,
+        expire: mockCheckoutSessionsExpire
       }
     },
     billingPortal: {
@@ -148,6 +152,22 @@ describe('Stripe Gateway', () => {
             line_items: [{ price: 'price_pro_monthly', quantity: 1 }],
           })
         )
+      })
+
+      test('closes the plan checkouts the team left open, and only those', async () => {
+        const session = (id: string, teamId: string, planSlug?: string) => ({ id, metadata: { teamId, planSlug } })
+        mockCheckoutSessionsList.mockResolvedValueOnce({ data: [session('cs_old', 'team-123', 'pro'), session('cs_other_team', 'team-9', 'pro'), session('cs_add_on', 'team-123')] })
+        mockCheckoutSessionsCreate.mockResolvedValue({ id: 'cs_new', url: 'https://checkout.stripe.com/new' })
+        const params = { teamId: 'team-123', planSlug: 'pro', billingPeriod: 'monthly' as const, successUrl: 'http://localhost:5173/s', cancelUrl: 'http://localhost:5173/c' }
+
+        await gateway.createCheckoutSession(params)
+        expect(mockCheckoutSessionsList).toHaveBeenCalledWith({ status: 'open', limit: 100 })
+        expect(mockCheckoutSessionsExpire.mock.calls).toEqual([['cs_old']])
+
+        // Stripe refuses, for example because it was just paid: the new checkout opens anyway
+        jest.spyOn(console, 'warn').mockImplementationOnce(() => undefined)
+        mockCheckoutSessionsList.mockRejectedValueOnce(new Error('down'))
+        expect((await gateway.createCheckoutSession(params)).id).toBe('cs_new')
       })
 
       test('should use yearly price when billingPeriod is yearly', async () => {

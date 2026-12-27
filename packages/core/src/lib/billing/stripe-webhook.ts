@@ -196,7 +196,13 @@ async function handleCheckoutCompleted(
   }
 
   // The team's current row, or its latest one when its subscription ended (#300)
-  const row = await subscriptionRowForNewSubscription(teamId, { gateway: 'stripe', eventId, newRow: { planSlug, billingInterval: billingPeriod } })
+  const row = await subscriptionRowForNewSubscription(teamId, {
+    gateway: 'stripe',
+    eventId,
+    // a plan that is not ours may be a project's own subscription: never canceled
+    bind: subscriptionId && planId ? { provider: 'stripe', externalSubscriptionId: subscriptionId, replacesOtherProvider: true } : undefined,
+    newRow: { planSlug, billingInterval: billingPeriod },
+  })
   if (!row) return
 
   // Update subscription with Stripe IDs AND new plan (direct query - webhook has no user context)
@@ -401,14 +407,15 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
 
   if (ourStatus === 'active') await endDefaultPlanForPaid(subscription.id)
 
-  // subscriptionId is always the last param for the WHERE clause
+  // subscriptionId is always the last param for the WHERE clause. A canceled subscription is over for good in Stripe:
+  // an older event that arrives late does not bring it back
   const subIdIdx = paramIdx++
   params.push(subscription.id)
 
   await query(
     `UPDATE subscriptions
      SET ${setClauses.join(', ')}
-     WHERE "externalSubscriptionId" = $${subIdIdx}`,
+     WHERE "externalSubscriptionId" = $${subIdIdx} AND status <> 'canceled'`,
     params
   )
 }

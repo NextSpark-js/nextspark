@@ -282,7 +282,7 @@ async function subscriptionRowFor(event: LemonSqueezyEvent, externalId: string):
   const row = await subscriptionRowForNewSubscription(teamId, {
     gateway: 'lemonsqueezy',
     eventId: event.id,
-    bind: { provider: 'lemonsqueezy', externalSubscriptionId: externalId },
+    bind: { provider: 'lemonsqueezy', externalSubscriptionId: externalId, ended: ['cancelled', 'expired'].includes(String(event.data.attributes.status)) },
     // a late event of an older subscription does not reactivate a row a newer one has bound and ended
     notOlderThan: { at: String(event.data.attributes.updated_at), metadataKey: 'lemonSqueezyUpdatedAt' },
     newRow: { planSlug: variantPlan.slug },

@@ -93,8 +93,25 @@ export class StripeGateway implements BillingGateway {
       }
     }
 
+    await this.expireOpenCheckouts(teamId)
     const session = await getStripeInstance().checkout.sessions.create(sessionParams)
     return { id: session.id, url: session.url }
+  }
+
+  /**
+   * Closes the plan checkouts the team left open, in another tab for example: paying both would leave it two
+   * subscriptions. A failure does not stop the new checkout: the webhook cancels a second subscription anyway.
+   */
+  private async expireOpenCheckouts(teamId: string): Promise<void> {
+    try {
+      const { sessions } = getStripeInstance().checkout
+      // ponytail: the newest 100 open sessions of the account; page through them if a store has more at a time
+      const open = await sessions.list({ status: 'open', limit: 100 })
+      const ours = open.data.filter(session => session.metadata?.planSlug && session.metadata.teamId === teamId)
+      await Promise.all(ours.map(session => sessions.expire(session.id)))
+    } catch (error) {
+      console.warn(`[billing] Could not close the open checkouts of team ${teamId}:`, error)
+    }
   }
 
   async createOneTimeCheckout(params: CreateOneTimeCheckoutParams): Promise<CheckoutSessionResult> {

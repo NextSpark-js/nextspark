@@ -453,7 +453,19 @@ describeWithPostgres('Paddle webhook', () => {
     await post(subscriptionEvent('subscription.created', {}, null, 'sub_x4', at))
     await post(subscriptionEvent('subscription.updated', { status: 'canceled' }, null, 'sub_x5', at))
     // team-2 already has subscription sub_two: a second one is not bound over it
-    await post(subscriptionEvent('subscription.created', {}, customFor('team-2'), 'sub_x6', at))
+    // (and is canceled at Paddle, once: not when it arrives already canceled)
+    const api = jest.fn(async (_url: string, _init: RequestInit) => ({ ok: true, status: 200, json: async () => ({ data: { id: 'sub_x6', status: 'canceled' } }) }))
+    const realFetch = globalThis.fetch
+    globalThis.fetch = api as never
+    try {
+      expect((await post(subscriptionEvent('subscription.created', {}, customFor('team-2'), 'sub_x6', at))).status).toBe(200)
+      expect((await post(subscriptionEvent('subscription.canceled', { status: 'canceled' }, customFor('team-2'), 'sub_x6', at))).status).toBe(200)
+    } finally {
+      globalThis.fetch = realFetch
+    }
+    expect(api.mock.calls.map(([url, init]) => [new URL(url).pathname, init.method, init.body])).toEqual([
+      ['/subscriptions/sub_x6/cancel', 'POST', JSON.stringify({ effective_from: 'immediately' })],
+    ])
     // an event about team-2's subscription whose custom data names team-1
     await post(subscriptionEvent('subscription.canceled', { status: 'canceled' }, customFor('team-1'), 'sub_two', at))
     // payments: for a subscription that is not ours, and with a hand-written team
