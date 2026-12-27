@@ -108,8 +108,12 @@ export function TreeView({
       const previewBlock = document.querySelector(
         `[data-cy="${sel('blockEditor.previewCanvas.block', { id: selectedBlockId })}"]`
       )
-      if (previewBlock) {
-        previewBlock.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      // Only the preview moves: scrollIntoView would also scroll the stacked panels of a narrow screen, and take this list away
+      const preview = previewBlock?.closest('.overflow-y-auto')
+      if (previewBlock && preview) {
+        const block = previewBlock.getBoundingClientRect()
+        const view = preview.getBoundingClientRect()
+        preview.scrollTo({ behavior: 'smooth', top: preview.scrollTop + block.top - view.top - (view.height - block.height) / 2 })
       }
     }
   }, [selectedBlockId])
