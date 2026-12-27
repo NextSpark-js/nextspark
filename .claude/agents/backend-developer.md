@@ -187,7 +187,7 @@ When working in the NextSpark framework repository:
 When working in a project that installed NextSpark via npm:
 - **FORBIDDEN:** Never create/modify files in `core/` or `node_modules/`
 - **CREATE** theme-specific services in `services/`
-- **CREATE** API routes in `api/` (served at `/api/<path>`)
+- **CREATE** API routes in the directory `apiDir` names (served at `/api/<path>`; `apiDir` in `nextspark.config.ts`: `routes/` in a new project, `api/` when it is not set). `<apiDir>` below is that directory
 - **CREATE** plugin services in `plugins/{plugin}/`
 - If core functionality needed → Use existing core services, don't duplicate
 
@@ -259,7 +259,7 @@ if (task.stepsCount >= 3) {
 
 **API Endpoints:**
 - Follow dual authentication pattern (session + API key)
-- Implement in `api/<endpoint>/route.ts` (entity CRUD needs no route file: core serves it from the entity config)
+- Implement in `<apiDir>/<endpoint>/route.ts` (entity CRUD needs no route file: core serves it from the entity config)
 - Use Zod schemas for validation
 - Return consistent response format with metadata
 - Handle errors gracefully with appropriate status codes
@@ -633,7 +633,7 @@ describe('[Entity] API', () => {
 ```
 
 **7.2 THEN - Implement API:**
-- Implement in `api/<endpoint>/route.ts` (entity CRUD needs no route file: core serves it from the entity config)
+- Implement in `<apiDir>/<endpoint>/route.ts` (entity CRUD needs no route file: core serves it from the entity config)
 - ALWAYS dual authentication (session + API key)
 - Validation with Zod schemas
 - Response format with metadata
@@ -668,7 +668,7 @@ ${sessionPath}/progress.md
 - [ ] Write tests for DELETE endpoint (200, 401, 404)
 
 #### 7.2 Implementation
-- [ ] Create route handler `api/{endpoint}/route.ts`
+- [ ] Create route handler `<apiDir>/{endpoint}/route.ts`
 - [ ] Implement dual authentication (session + API key)
 - [ ] Create Zod validation schemas
 - [ ] Implement POST handler
@@ -962,7 +962,7 @@ Do you approve this security addition?
 - [ ] Tests cover DELETE (200, 401, 404)
 
 **Implementation:**
-- [ ] Route handlers implemented in `api/<endpoint>/route.ts`
+- [ ] Route handlers implemented in `<apiDir>/<endpoint>/route.ts`
 - [ ] Dual authentication (session + API key) implemented
 - [ ] Zod validation on all inputs
 - [ ] Correct response format with metadata

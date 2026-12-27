@@ -51,7 +51,7 @@ test('a published post with no date is public now and sorts after the dated ones
 
 test('no public read of the blog template requires a date: every one lets an undated published post through (#542)', () => {
   const blog = join(__dirname, '../../../templates/projects/blog')
-  const files = ['lib/public-posts.ts', 'config/hooks/proxy.ts', 'api/posts/public/route.ts', 'api/authors/route.ts', 'api/authors/[username]/route.ts', 'entities/posts/migrations/001_posts_table.sql']
+  const files = ['lib/public-posts.ts', 'config/hooks/proxy.ts', 'routes/posts/public/route.ts', 'routes/authors/route.ts', 'routes/authors/[username]/route.ts', 'entities/posts/migrations/001_posts_table.sql']
   for (const file of files) {
     const source = readFileSync(join(blog, file), 'utf8')
     const dateRules = source.match(/(?:[a-z]\.)?"publishedAt" <= NOW\(\)/g) ?? []

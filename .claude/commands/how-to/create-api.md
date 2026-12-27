@@ -98,7 +98,7 @@ NextSpark has two types of API endpoints:
 📂 File Structure:
 
 /api/v1/**  (core, read-only)     # entity CRUD, billing, teams, ...
-api/                       # your endpoints, served at /api/<path>
+routes/                    # your endpoints, served at /api/<path> (`apiDir` in nextspark.config.ts; api/ when it is not set)
 ├── reports/               # Custom: Reporting endpoints
 │   └── sales/route.ts
 └── integrations/          # Custom: External integrations
@@ -128,7 +128,7 @@ Create a new API route in Next.js App Router:
 **📋 Route Handler Example:**
 
 ```typescript
-// api/reports/sales/route.ts
+// routes/reports/sales/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateRequest, createAuthFailureResponse } from '@nextsparkjs/core/lib/api/auth/dual-auth'
 import { checkPermission } from '@nextsparkjs/core/lib/permissions/check'

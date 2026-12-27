@@ -113,7 +113,7 @@ function vercelApiDirNotice(config, routes) {
   if (count === 0) return []
   return [{
     code: PLAN_NOTICES.VERCEL_API_DIR,
-    message: `Vercel also builds the root api/ directory as separate functions (${count} route${count === 1 ? '' : 's'} here), which adds build time and duplicates them. Set apiDir in nextspark.config.ts to move it; see "The Project's API Directory" in the Vercel deployment guide.`,
+    message: `Vercel also builds the root api/ directory as separate functions (${count} route${count === 1 ? '' : 's'} here), which adds build time, duplicates them and can make every route of the deployment answer 500 (MIDDLEWARE_INVOCATION_FAILED, "Cannot find module 'next/setup-node-env'"). Set apiDir in nextspark.config.ts to move it; see "The Project's API Directory" in the Vercel deployment guide.`,
   }]
 }
 

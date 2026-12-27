@@ -681,7 +681,7 @@ head -20 .nextspark/registries/entity-registry.ts
 cd apps/dev && node ../../packages/cli/dist/cli.js prepare --watch
 ```
 
-**What happens:** `prepare --watch` generates once, then regenerates `src/app` and the registries whenever `templates/`, `api/`, `plugins/`, `entities/`, `config/`, `blocks/`, `messages/`, `emails/`, `auth/`, `docs/public`, `docs/superadmin`, `nextspark.config.ts` or `next.config.*` change.
+**What happens:** `prepare --watch` generates once, then regenerates `src/app` and the registries whenever `templates/`, `api/` (or the directory `apiDir` names, `routes/` in a new project), `plugins/`, `entities/`, `config/`, `blocks/`, `messages/`, `emails/`, `auth/`, `docs/public`, `docs/superadmin`, `nextspark.config.ts` or `next.config.*` change.
 
 **You do not need this for day-to-day work:** `pnpm dev` (`nextspark dev`) already runs the same watcher. Edits to those sources are regenerated and served **without restarting the dev server**. If a regeneration fails, the last valid output stays and the error shows in the terminal and in the browser.
 

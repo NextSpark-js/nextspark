@@ -10,7 +10,7 @@ my-project/
 ├── nextspark.config.ts       # Project marker and compiler configuration
 ├── next.config.ts
 ├── package.json
-├── api/                      # Project route-handler source
+├── routes/                   # Project route-handler source, served at /api/ (`apiDir`)
 ├── blocks/                   # Page-builder blocks
 ├── components/               # Project React components
 ├── config/                   # Runtime configuration and project hooks
@@ -45,7 +45,8 @@ source directories.
 ## Routes and hooks
 
 Project page and layout source belongs in `templates/`; project route-handler
-source belongs in `api/`. The compiler diagnoses collisions before it writes the
+source belongs in the directory `apiDir` names in `nextspark.config.ts`: `api/` when
+it is not set, and a project created from `0.1.0-beta.213` on sets `apiDir: 'routes'`, so there it is `routes/`. The compiler diagnoses collisions before it writes the
 generated adapter.
 
 Reserved Next.js entry points are not project-template source. The request

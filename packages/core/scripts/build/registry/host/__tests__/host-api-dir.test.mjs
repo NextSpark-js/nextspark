@@ -147,7 +147,7 @@ test('on Vercel with routes in api/, prepare adds a notice and writes the same f
     const vercel = await prepareHost(configOf(fallback.root, '1'))
     assert.equal(has(vercel), true)
     const notice = vercel.notices.find(item => item.code === code)
-    assert.match(notice.message, /adds build time and duplicates them/)
+    assert.match(notice.message, /adds build time, duplicates them and can make every route of the deployment answer 500 \(MIDDLEWARE_INVOCATION_FAILED, "Cannot find module 'next\/setup-node-env'"\)/)
     assert.match(notice.message, /\(1 route here\)/)
     assert.deepEqual(vercel.files.map(file => [file.path, file.content]), plain.files.map(file => [file.path, file.content]))
 

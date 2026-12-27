@@ -18,6 +18,7 @@
     "messages/**/*",
     "migrations/**/*",
     "public/**/*",
+    "routes/**/*",
     "styles/**/*",
     "templates/**/*",
     "tests/**/*",

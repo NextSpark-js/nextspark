@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { buildConfig } from '../src/wizard/defaults.js'
 import { buildSitemap } from '../../core/src/lib/seo/sitemap.js'
 import { nextsparkConfigSource } from '../src/wizard/generators/index.js'
@@ -25,7 +26,14 @@ test('billing left off writes features.billing: false to nextspark.config.ts, an
   const on = nextsparkConfigSource({ plugins: ['x'], template: 'crm', version: '1.0.0', billing: true })
   assert.match(off, /\n  features: \{ billing: false \},\n/)
   assert.doesNotMatch(on, /features/)
-  assert.match(on, /plugins: \["x"\],\n  \/\/ [^\n]*\n  template: \{ name: "crm", version: "1\.0\.0" \},\n\}\)\n$/)
+  assert.match(on, /plugins: \["x"\],\n  \/\/ [^\n]*\n  apiDir: 'routes',\n  \/\/ [^\n]*\n  template: \{ name: "crm", version: "1\.0\.0" \},\n\}\)\n$/)
+})
+
+test('a new project keeps its Route Handlers out of api/, which Vercel builds as functions of its own (#798)', () => {
+  for (const template of ['starter', 'blog', 'crm', 'productivity']) {
+    assert.match(nextsparkConfigSource({ plugins: [], template, version: '1.0.0', billing: true }), /\n  apiDir: 'routes',\n/, template)
+    assert.equal(existsSync(new URL(`../../core/templates/projects/${template}/api`, import.meta.url)), false, template)
+  }
 })
 
 test('the file says template.version is the version the project was created with: update-core leaves it as it is', () => {

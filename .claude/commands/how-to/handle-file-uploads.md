@@ -644,7 +644,7 @@ You've learned:
 Currently, NextSpark uses Vercel Blob. To use S3 or Cloudinary:
 
 1. Create a custom upload endpoint:
-   api/media/upload-s3/route.ts
+   routes/media/upload-s3/route.ts (api/... when nextspark.config.ts sets no apiDir)
 
 2. Implement your provider:
 

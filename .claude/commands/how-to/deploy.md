@@ -359,7 +359,7 @@ STEP 4 OF 4: Post-Deployment Setup
 
 ```bash
 # Option A: Via Vercel Function
-# Create: api/migrate/route.ts (temporary)
+# Create: routes/migrate/route.ts (temporary; api/migrate/route.ts when nextspark.config.ts sets no apiDir)
 
 # Option B: Direct connection
 DATABASE_URL="production-url" pnpm db:migrate

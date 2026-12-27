@@ -463,7 +463,7 @@ console.log(process.env.NEXT_PUBLIC_APP_URL)
 ```json
 {
   "functions": {
-    "api/**/*.ts": {
+    "src/app/api/**/*.ts": {
       "maxDuration": 10
     }
   }

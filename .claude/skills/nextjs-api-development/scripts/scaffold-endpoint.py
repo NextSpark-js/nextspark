@@ -15,6 +15,7 @@ Options:
 """
 
 import os
+import re
 import sys
 import argparse
 from pathlib import Path
@@ -390,6 +391,13 @@ export const DELETE = withApiLogging(async (
     return code
 
 
+def project_api_dir() -> str:
+    """The directory of the project's Route Handlers: `apiDir` of nextspark.config.ts, else `api`."""
+    config = Path('nextspark.config.ts')
+    match = re.search(r'(?:^|[{,])\s*apiDir\s*:\s*[\'"]([^\'"]+)', config.read_text(encoding='utf-8'), re.MULTILINE) if config.exists() else None
+    return match.group(1) if match else 'api'
+
+
 def main():
     parser = argparse.ArgumentParser(description='Scaffold API endpoint')
     parser.add_argument('--name', required=True, help='Endpoint name (kebab-case)')
@@ -405,7 +413,7 @@ def main():
 
     # Project route-handler source lives at the project root. The compiler
     # materializes the corresponding Next.js adapter under src/app/.
-    base_path = Path(f'api/{name}')
+    base_path = Path(project_api_dir()) / name
 
     print(f"\n{'=' * 60}")
     print(f"SCAFFOLDING API ENDPOINT: {name}")

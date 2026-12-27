@@ -22,7 +22,7 @@ core/lib/
 
 packages/core/src/routes/api/  # All template routes use rate limiting
 plugins/*/api/                    # Plugin API routes
-api/                              # Project API routes
+<apiDir>/                         # Project API routes (nextspark.config.ts; routes/ in a new project, api/ when not set)
 ```
 
 ## When to Use This Skill
@@ -39,7 +39,7 @@ api/                              # Project API routes
 (GET, POST, PUT, PATCH, DELETE) MUST use the `withRateLimitTier` HOC wrapper.
 
 **Project and plugin routes are limited by default (#226).** `nextspark prepare` wraps every method of a
-Route Handler under a project's `api/` or a plugin's `api/` in the generated facade
+Route Handler under a project's `apiDir` (`routes/` in a new project, `api/` when not set) or a plugin's `api/` in the generated facade
 (`packages/core/scripts/build/registry/host/rate-limit.mjs`, wrappers in
 `packages/core/src/routes/_internal/route-rate-limit.ts`):
 

@@ -176,7 +176,7 @@ my-saas-app/
 ├── .nextspark/              # Auto-generated (gitignored)
 │   └── registries/          # Generated registries
 ├── src/app/                 # Generated Next.js adapter
-├── api/                     # Project route handlers
+├── routes/                  # Project route handlers, served at /api/
 ├── blocks/                  # Page-builder blocks
 ├── config/                  # Project configuration
 ├── entities/                # Project entities

@@ -91,7 +91,7 @@ Implement API routes using TDD approach (tests first).
 - Tables exist in database
 
 ### Files to Create/Modify
-- `api/{{entity}}/route.ts` - CRUD endpoints
+- `<apiDir>/{{entity}}/route.ts` - CRUD endpoints (`apiDir` in `nextspark.config.ts`; `api` when it is not set)
 - `core/validation/{{entity}}.ts` - Zod schemas
 - `__tests__/api/{{entity}}.test.ts` - Jest tests (TDD)
 

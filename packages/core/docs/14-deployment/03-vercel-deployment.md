@@ -174,7 +174,16 @@ Node Version: 22.x
 
 Vercel treats a root `api/` directory as a directory of its own functions, also in a Next.js project with a custom Build Command. A project that keeps its Route Handlers in the default `api/` gets each file built twice: once by `next build`, through the generated route under `src/app/api/`, and once more as a separate function. Builds take much longer (the time grows with the number of files), and the deployment carries functions the application does not use.
 
-Any other directory name avoids it. Vercel only looks at the `api/` directory at the root of the project. While the routes stay in `api/`, `nextspark prepare` logs `NS_HOST_VERCEL_API_DIR` on Vercel builds.
+It can also take the whole site down. To build those functions Vercel installs the dependencies a second time, after `next build` has recorded which files each function needs. In one project that left the deployment marked as ready, with every URL answering `500`, static files included:
+
+```text
+MIDDLEWARE_INVOCATION_FAILED
+Cannot find module 'next/setup-node-env'
+Require stack:
+- /var/task/web/___next_launcher.cjs
+```
+
+Any other directory name avoids it. A project created from `0.1.0-beta.213` on already sets `apiDir: 'routes'`. An older one keeps `api/` until you move it. Vercel only looks at the `api/` directory at the root of the project. While the routes stay in `api/`, `nextspark prepare` logs `NS_HOST_VERCEL_API_DIR` on Vercel builds.
 
 To move the directory:
 
@@ -188,7 +197,7 @@ To move the directory:
 
 2. Move the files, for example with `git mv api routes`.
 3. Replace the imports of the old location (`@/api/` becomes `@/routes/`).
-4. Run `pnpm nextspark prepare`. A route file left in `api/` stops it with `NS_HOST_API_DIR_LEFTOVER`. A helper that is not a route does not stop it, but Vercel keeps building it while it stays in `api/`, so move those too.
+4. Run `pnpm nextspark prepare`. A route file left in `api/` stops it with `NS_HOST_API_DIR_LEFTOVER`. A helper that is not a route does not stop it, but Vercel keeps building it while it stays in `api/`, so move those too. With the AI workflow installed, add `routes/**/*` to `allowedPaths` in `.claude/config/context.json`.
 5. Restart `nextspark dev` if it was running.
 
 The URLs do not change: the directory is still served at `/api/<path>`. `apiDir` is a relative path inside the project with segments of letters, digits, `-` and `_`. It cannot be, or live under, a root directory with another use (`app`, `public`, `node_modules`, `templates`, `lib` and the like), or `api/` itself.
