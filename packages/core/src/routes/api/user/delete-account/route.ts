@@ -4,7 +4,7 @@ import { auth } from "@nextsparkjs/core/lib/auth";
 import { getAuthorizationSession } from "@nextsparkjs/core/lib/auth/authorization-session";
 import { withRateLimitTier } from "@nextsparkjs/core/lib/api/rate-limit";
 import { corsPreflight } from "@nextsparkjs/core/lib/api/cors-response";
-import { UserService } from "@nextsparkjs/core/lib/services";
+import { UserService, TeamDeleteVetoedError, TeamHasPaidSubscriptionError } from "@nextsparkjs/core/lib/services";
 
 export const DELETE = withRateLimitTier(async (req: NextRequest) => {
   try {
@@ -23,7 +23,8 @@ export const DELETE = withRateLimitTier(async (req: NextRequest) => {
       // user's API keys and removes their team memberships. A hard
       // DELETE fails under foreign-key constraints; anonymizing preserves
       // referential integrity. Throws code 'OWNS_TEAMS' if the user still
-      // owns teams (ownership must be transferred or those teams deleted first).
+      // owns teams (ownership must be transferred or those teams deleted first);
+      // in single-user mode the user's own team is deleted with the account.
       await UserService.anonymizeAccount(userId);
 
       // Sessions are already revoked server-side; clear the current session
@@ -40,6 +41,10 @@ export const DELETE = withRateLimitTier(async (req: NextRequest) => {
     } catch (dbError) {
       if ((dbError as { code?: string })?.code === "OWNS_TEAMS") {
         return createApiError((dbError as Error).message, 409, undefined, 'CONFLICT');
+      }
+      // single-user mode: the user's team goes with the account
+      if (dbError instanceof TeamHasPaidSubscriptionError || dbError instanceof TeamDeleteVetoedError) {
+        return createApiError(dbError.message, 409, undefined, dbError.code);
       }
       console.error("Failed to delete user account:", dbError);
       return createApiError("Failed to delete account", 500, undefined, 'INTERNAL_ERROR');

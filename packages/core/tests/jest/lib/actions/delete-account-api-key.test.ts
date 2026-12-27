@@ -35,7 +35,7 @@ jest.mock('@/core/lib/db', () => ({
   mutateWithRLS: jest.fn(),
   getServiceTransactionClient: jest.fn(async () => mockTx),
 }))
-jest.mock('@/core/lib/services/team.service', () => ({ TeamService: { getByOwnerId: jest.fn().mockResolvedValue([]) } }))
+jest.mock('@/core/lib/services/team.service', () => ({ TeamService: { deletedWithOwner: jest.fn().mockResolvedValue([]) } }))
 jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }))
 jest.mock('next/headers', () => ({ headers: async () => new Headers() }))
 jest.mock('@/core/lib/auth/authorization-session', () => ({

@@ -335,6 +335,9 @@ export const DELETE = withRateLimitTier(withApiLogging(async (
     const remove = async () => {
       await queryWithRLS('SELECT id FROM "users" WHERE id = $1 FOR NO KEY UPDATE', [targetId], authResult.user!.id, { service: true });
       await queryWithRLS('DELETE FROM "team_members" WHERE "userId" = $1', [targetId], authResult.user!.id, { service: true });
+      // Before the user, as every deletion of a user (see UserService.anonymizeAccount); one inserted since goes with the user
+      await queryWithRLS('DELETE FROM "session" WHERE "userId" = $1', [targetId], authResult.user!.id, { service: true });
+      await queryWithRLS('DELETE FROM "account" WHERE "userId" = $1', [targetId], authResult.user!.id, { service: true });
       return queryWithRLS('DELETE FROM "users" WHERE id = $1 RETURNING id', [targetId], authResult.user!.id, { service: true });
     };
     const rows = (targetUser as { role: string }).role === 'superadmin'

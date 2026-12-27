@@ -47,6 +47,18 @@ test('a user who still owns a team is told so', async () => {
   expect((await screen.findByText('profile.errors.ownsTeams')).getAttribute('data-cy')).toBe('profile-delete-error')
 })
 
+test.each([
+  ['a paid plan', { error: 'This team has a paid subscription.', code: 'TEAM_HAS_PAID_SUBSCRIPTION' }, 'profile.errors.paidPlan'],
+  ['a hook of the project, with its message', { error: 'Active contract', code: 'TEAM_DELETE_VETOED' }, 'Active contract'],
+])('a deletion refused by %s says so', async (_name, body, text) => {
+  refuse(409, { success: false, ...body })
+  renderPage()
+  fireEvent.click(screen.getByLabelText('profile.advanced.openLabel'))
+  fireEvent.click(await screen.findByText('profile.danger.deleteButton'))
+  fireEvent.click(await screen.findByText('profile.danger.confirmDelete'))
+  expect((await screen.findByText(text)).getAttribute('data-cy')).toBe('profile-delete-error')
+})
+
 test('a deletion with no connection shows the text of the page, not the one of the browser', async () => {
   global.fetch = (async () => { throw new TypeError('Failed to fetch') }) as unknown as typeof fetch
   renderPage()

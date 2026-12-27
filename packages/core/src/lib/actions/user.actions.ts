@@ -277,7 +277,8 @@ export async function updateAvatar(
  * - Deletes user metadata
  * - Deletes the user account
  *
- * Teams owned by the user must have ownership transferred first or be deleted.
+ * Teams owned by the user must have ownership transferred first or be deleted. In `single-user` mode the user's own
+ * team is deleted with the account, unless it has a paid subscription.
  *
  * @returns Success status
  *
@@ -323,6 +324,9 @@ export async function deleteAccount(): Promise<EntityActionVoidResult> {
   } catch (error) {
     if ((error as { code?: string })?.code === 'OWNS_TEAMS') {
       return { success: false, error: (error as Error).message }
+    }
+    if ((error as { code?: string })?.code === 'TEAM_HAS_PAID_SUBSCRIPTION') {
+      return { success: false, error: 'You have a paid plan. Cancel it in Billing, and delete your account once the paid period ends.' }
     }
     console.error('[deleteAccount] Error:', error)
     return {

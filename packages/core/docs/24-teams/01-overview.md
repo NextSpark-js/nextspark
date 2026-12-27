@@ -34,6 +34,7 @@ The teams system supports **3 different operational modes** configured via `app.
 - Simplest mode for individual use
 - Each user has one team (auto-created on signup)
 - No collaboration features visible
+- Deleting the account deletes the team with it (see [Team Deletion](./11-team-deletion.md))
 - All team UI components return `null`
 
 #### `single-tenant`

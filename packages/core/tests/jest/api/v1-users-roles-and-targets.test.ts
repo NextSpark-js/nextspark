@@ -231,7 +231,7 @@ describe('the last superadmin (#433)', () => {
     expect(await patch('sa', { role: 'member' })).toBe(200)
     expect(await del('sa')).toBe(200)
     const guarded = queryWithRLS.mock.calls.filter(([sql]) => /^\s*(UPDATE|DELETE)/.test(String(sql)))
-    expect(guarded).toHaveLength(3) // the demotion, then the memberships and the user
+    expect(guarded).toHaveLength(5) // the demotion, then the memberships, the sessions, the credentials and the user
     for (const call of guarded) expect(call[3]).toEqual({ service: true })
     expect(mutateWithRLS.mock.calls.filter(([sql]) => /^\s*(UPDATE|DELETE)/.test(String(sql)))).toHaveLength(0)
   })

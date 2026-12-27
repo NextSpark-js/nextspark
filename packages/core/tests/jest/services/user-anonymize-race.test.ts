@@ -12,8 +12,10 @@ import { HAS_POSTGRES, startCluster, type ThrowawayCluster } from '../../support
 
 jest.setTimeout(30000)
 
+const mockUser = { id: 'admin', role: 'developer' }
+jest.mock('@nextsparkjs/core/lib/auth', () => ({ auth: { api: { signOut: async () => ({}) } } }))
 jest.mock('@nextsparkjs/core/lib/auth/authorization-session', () => ({
-  getAuthorizationSession: async () => ({ session: { id: 's' }, user: { id: 'admin', role: 'developer' } }),
+  getAuthorizationSession: async () => ({ session: { id: 's' }, user: mockUser }),
 }))
 jest.mock('@nextsparkjs/core/lib/api/auth/dual-auth', () => ({
   ...jest.requireActual('@nextsparkjs/core/lib/api/auth/dual-auth'),
@@ -70,6 +72,8 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
     await db.query(`
       INSERT INTO users (id, email, name, role, "emailVerified") VALUES ('u1', 'u1@example.test', 'U1', 'member', true), ('boss', 'boss@example.test', 'Boss', 'member', true), ('admin', 'admin@example.test', 'Admin', 'developer', true);
       INSERT INTO "session" (id, "userId", token, "expiresAt") VALUES ('s1', 'u1', 'tok', NOW() + INTERVAL '1 day');
+      INSERT INTO "account" (id, "accountId", "providerId", "userId", password) VALUES ('a1', 'u1', 'credential', 'u1', 'old');
+      INSERT INTO "api_key" (id, "userId", name, "keyHash", "keyPrefix", scopes, status) VALUES ('k1', 'u1', 'k', 'hash-k1', 'k', '{}', 'active');
     `)
   })
   afterEach(async () => { await other.query('ROLLBACK') })
@@ -97,7 +101,7 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
   ])('%s during the deletion is refused', async (_name, create) => {
     // the deletion is held once it has written the user
     await other.query('BEGIN')
-    await other.query(`SELECT 1 FROM "session" WHERE id = 's1' FOR UPDATE`)
+    await other.query(`SELECT 1 FROM "api_key" WHERE id = 'k1' FOR UPDATE`)
     const deletion = outcome(UserService.anonymizeAccount('u1'))
     await waiting(1)
     const creation = outcome(create())
@@ -112,7 +116,7 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
   test('a transfer to the account during its deletion is refused, and the team keeps its owner', async () => {
     const teamId = await teamOfBoss()
     await other.query('BEGIN')
-    await other.query(`SELECT 1 FROM "session" WHERE id = 's1' FOR UPDATE`)
+    await other.query(`SELECT 1 FROM "api_key" WHERE id = 'k1' FOR UPDATE`)
     const deletion = outcome(UserService.anonymizeAccount('u1'))
     await waiting(1)
     const transfer = outcome(TeamMemberService.transferOwnership(teamId, 'u1', 'boss'))
@@ -153,6 +157,7 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
       await db.query(`INSERT INTO users (id, email, name, role, "emailVerified") VALUES ('other-sa', 'sa@example.test', 'SA', 'superadmin', true)`)
       await db.query(`INSERT INTO "oauthClient" (id, "clientId", "redirectUris") VALUES ('c1', 'c1', '[]') ON CONFLICT DO NOTHING`)
       await db.query(`INSERT INTO "oauthConsent" (id, "clientId", "userId", "referenceId", scopes, "createdAt", "updatedAt") VALUES ('consent-1', 'c1', 'u1', $1, '[]', NOW(), NOW())`, [teamId])
+      await db.query(`INSERT INTO "oauthRefreshToken" (id, token, "clientId", "sessionId", "userId", "referenceId", "expiresAt", "createdAt", scopes) VALUES ('rt-1', 'rt-1', 'c1', 's1', 'u1', $1, NOW() + INTERVAL '1 day', NOW(), '[]')`, [teamId])
 
       await other.query('BEGIN')
       await other.query(`SELECT 1 FROM team_members WHERE "teamId" = $1 AND "userId" = 'u1' FOR UPDATE`, [teamId])
@@ -165,6 +170,35 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
       expect((await db.query(`SELECT 1 FROM "oauthConsent"`)).rows).toHaveLength(0)
       expect((await db.query(`SELECT 1 FROM users WHERE email = 'u1@example.test'`)).rows).toHaveLength(0)
     })
+  })
+
+  // the statements of Better Auth's changePassword with revokeOtherSessions, one by one
+  test.each(deletions)('%s waits for a password change, with no deadlock, and ends the session it created', async (_name, remove, done) => {
+    await other.query('BEGIN')
+    await other.query(`DELETE FROM "session" WHERE "userId" = 'u1'`)
+    const deletion = remove()
+    await waiting(1)
+    await other.query(`UPDATE "account" SET password = 'new' WHERE "userId" = 'u1'`)
+    await other.query(`INSERT INTO "session" (id, token, "userId", "expiresAt", "createdAt", "updatedAt") VALUES ('s-new', 't-new', 'u1', now() + interval '1 day', now(), now())`)
+    await other.query('COMMIT')
+
+    expect(await deletion).toBe(done)
+    expect((await db.query(`SELECT 1 FROM "session" WHERE "userId" = 'u1'`)).rows).toHaveLength(0)
+    expect((await db.query(`SELECT 1 FROM users WHERE email = 'u1@example.test'`)).rows).toHaveLength(0)
+  })
+
+  // changePassword without revokeOtherSessions, as the page sends it by default, and a password reset: one UPDATE, whose
+  // trigger needs the user's row
+  test.each(deletions)('%s waits for a password change that keeps the sessions, with no deadlock', async (_name, remove, done) => {
+    await other.query('BEGIN')
+    await other.query(`SELECT 1 FROM "account" WHERE id = 'a1' FOR UPDATE`)
+    const deletion = remove()
+    await waiting(1)
+    await other.query(`UPDATE "account" SET password = 'new' WHERE "userId" = 'u1'`)
+    await other.query('COMMIT')
+
+    expect(await deletion).toBe(done)
+    expect((await db.query(`SELECT 1 FROM "account" WHERE "userId" = 'u1'`)).rows).toHaveLength(0)
   })
 
   let raceTeam = ''
@@ -201,5 +235,94 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
     expect(await deletion).toBe(200)
     expect((await db.query(`SELECT "ownerId" FROM teams WHERE id = $1`, [team.id])).rows).toEqual([{ ownerId: 'boss' }])
     expect((await db.query(`SELECT "userId", role FROM team_members WHERE "teamId" = $1`, [team.id])).rows).toEqual([{ userId: 'boss', role: 'owner' }])
+  })
+
+  describe('in single-user mode, where the user can neither transfer nor delete their team', () => {
+    const config = () => require('@nextsparkjs/core/lib/config').TEAMS_CONFIG as { mode: string }
+    const hooks = () => require('@nextsparkjs/core/lib/plugins/hook-system').getGlobalHooks()
+    const deleteOwnAccount = async () => {
+      const response: Response = await require('../../../src/routes/api/user/delete-account/route').DELETE(request('/api/user/delete-account'))
+      return { status: response.status, code: (await response.json()).code }
+    }
+    const state = async () => (await db.query(`
+      SELECT u.email LIKE 'deleted+%' AS "accountDeleted", t."deletedAt" IS NOT NULL AS "teamDeleted", (SELECT count(*)::int FROM "session" WHERE "userId" = 'u1') AS sessions
+      FROM users u JOIN teams t ON t."ownerId" = u.id WHERE u.id = 'u1'`)).rows
+    const untouched = [{ accountDeleted: false, teamDeleted: false, sessions: 1 }]
+    let mode: string
+
+    beforeEach(() => {
+      mode = config().mode
+      config().mode = 'single-user'
+      mockUser.id = 'u1'
+    })
+    afterEach(() => {
+      config().mode = mode
+      mockUser.id = 'admin'
+      hooks().clear()
+    })
+
+    test('the team is deleted with the account, and its purge is scheduled', async () => {
+      const team = await TeamService.create('u1', 'Mine')
+      const deleted = jest.fn()
+      hooks().addAction('team.deleted', deleted)
+      expect(await deleteOwnAccount()).toEqual({ status: 200, code: undefined })
+      expect(await state()).toEqual([{ accountDeleted: true, teamDeleted: true, sessions: 0 }])
+      expect(deleted).toHaveBeenCalledWith(expect.objectContaining({ teamId: team.id, userId: 'u1' }))
+      expect((await db.query(`SELECT 1 FROM scheduled_actions WHERE "actionType" = 'teams:purge-deleted' AND status = 'pending'`)).rows).toHaveLength(1)
+    })
+
+    test('a paid subscription refuses it, also one that is waiting for the end of its period; nothing changes', async () => {
+      const team = await TeamService.create('u1', 'Mine')
+      await db.query(`DELETE FROM subscriptions; INSERT INTO plans (id, slug, name, type) VALUES ('plan-paid', 'paid-plan', 'Paid', 'paid') ON CONFLICT DO NOTHING`)
+      await db.query(`INSERT INTO subscriptions ("teamId", "planId", status, "currentPeriodStart", "currentPeriodEnd", "cancelAtPeriodEnd") VALUES ($1, 'plan-paid', 'active', NOW(), NOW() + INTERVAL '9 days', true)`, [team.id])
+      expect(await deleteOwnAccount()).toEqual({ status: 409, code: 'TEAM_HAS_PAID_SUBSCRIPTION' })
+      expect(await state()).toEqual(untouched)
+    })
+
+    test('a hook of the project refuses it, and nothing changes', async () => {
+      await TeamService.create('u1', 'Mine')
+      hooks().addFilter('team.before_delete', async () => { throw new Error('Active contract') })
+      expect(await deleteOwnAccount()).toEqual({ status: 409, code: 'TEAM_DELETE_VETOED' })
+      expect(await state()).toEqual(untouched)
+    })
+
+    test.each([
+      ['with another member', (id: string) => db.query(`INSERT INTO team_members ("teamId", "userId", role, "joinedAt") VALUES ($1, 'boss', 'member', NOW())`, [id])],
+      ['that is global', (id: string) => db.query(`UPDATE teams SET "isGlobal" = true WHERE id = $1`, [id])],
+      ['of the system admin', (id: string) => db.query(`UPDATE teams SET metadata = '{"systemAdmin": true}' WHERE id = $1`, [id])],
+    ])('a team %s is never deleted: the account is refused', async (_name, change) => {
+      await change((await TeamService.create('u1', 'Mine')).id)
+      expect(await deleteOwnAccount()).toEqual({ status: 409, code: 'CONFLICT' })
+      expect(await state()).toEqual(untouched)
+    })
+
+    test('a team somebody joins while the deletion starts is not deleted', async () => {
+      const team = await TeamService.create('u1', 'Mine')
+      hooks().addFilter('team.before_delete', async (data: unknown) => {
+        await db.query(`INSERT INTO team_members ("teamId", "userId", role, "joinedAt") VALUES ($1, 'boss', 'member', NOW())`, [team.id])
+        return data
+      })
+      expect(await deleteOwnAccount()).toEqual({ status: 409, code: 'CONFLICT' })
+      expect(await state()).toEqual(untouched)
+      expect((await db.query(`SELECT 1 FROM team_members WHERE "teamId" = $1`, [team.id])).rows).toHaveLength(2)
+    })
+
+    test('the team stays when the account cannot be deleted', async () => {
+      await TeamService.create('u1', 'Mine')
+      await db.query(`CREATE FUNCTION fail_account() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'no'; END $$; CREATE TRIGGER fail_account BEFORE DELETE ON "account" FOR EACH ROW EXECUTE FUNCTION fail_account()`)
+      try {
+        expect((await deleteOwnAccount()).status).toBe(500)
+      } finally {
+        await db.query('DROP FUNCTION fail_account CASCADE')
+      }
+      expect(await state()).toEqual(untouched)
+    })
+
+    test('in the other modes the owner is still refused', async () => {
+      config().mode = 'multi-tenant'
+      await TeamService.create('u1', 'Mine')
+      expect(await deleteOwnAccount()).toEqual({ status: 409, code: 'CONFLICT' })
+      expect(await state()).toEqual(untouched)
+    })
   })
 })

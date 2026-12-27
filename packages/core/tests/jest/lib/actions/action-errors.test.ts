@@ -13,6 +13,7 @@ describe('actionErrorMessage', () => {
   test('keeps the message of the errors thrown for the user', () => {
     expect(actionErrorMessage(Object.assign(new Error('Only the current owner can transfer ownership'), { code: 'NOT_OWNER' }), 'x'))
       .toBe('Only the current owner can transfer ownership')
+    expect(actionErrorMessage(Object.assign(new Error('Active contract'), { code: 'TEAM_DELETE_VETOED' }), 'x')).toBe('Active contract')
     expect(actionErrorMessage(new Error('Validation failed: title is required'), 'x')).toBe('Validation failed: title is required')
     expect(actionErrorMessage(new Error('Permission denied'), 'x')).toBe('Permission denied')
   })

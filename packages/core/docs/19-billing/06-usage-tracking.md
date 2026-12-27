@@ -254,22 +254,8 @@ import { UsageDashboard } from '@nextsparkjs/core/components/billing/UsageDashbo
 
 ### Monthly Reset
 
-Usage with `resetPeriod: 'monthly'` is archived on the 1st:
-
-```typescript
-// core/lib/billing/jobs.ts
-
-export async function resetMonthlyUsage(): Promise<JobResult> {
-  const previousPeriodKey = getPreviousMonthKey()
-
-  // Archive (mark, don't delete)
-  await db.query(`
-    UPDATE usage
-    SET metadata = jsonb_set(metadata, '{archived}', 'true')
-    WHERE "periodKey" = $1
-  `, [previousPeriodKey])
-}
-```
+Each month counts on its own rows (`periodKey`), so a limit with `resetPeriod: 'monthly'` starts from zero without a job.
+On the 1st, the billing lifecycle cron deletes the rows of the earlier months with `UsageService.processMonthlyReset()`.
 
 ### Cron Configuration
 

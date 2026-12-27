@@ -396,7 +396,6 @@ export async function trackUsage(params) {
 |----------|-------------|
 | `expireTrials()` | Expire trials past end date |
 | `handlePastDueGracePeriod()` | Handle past_due after grace |
-| `resetMonthlyUsage()` | Archive previous month usage |
 
 ---
 
@@ -711,7 +710,7 @@ export async function GET(request: NextRequest) {
   const results = {
     expireTrials: await expireTrials(),
     pastDueGrace: await handlePastDueGracePeriod(),
-    resetUsage: today.getDate() === 1 ? await resetMonthlyUsage() : null
+    resetUsage: today.getDate() === 1 ? await UsageService.processMonthlyReset() : null
   }
 
   return Response.json({ success: true, ...results })

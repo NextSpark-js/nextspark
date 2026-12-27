@@ -4,7 +4,6 @@
  * Tests background job functions for subscription lifecycle management:
  * - Expire trials
  * - Handle past_due grace periods
- * - Reset monthly usage counters
  */
 
 import { describe, test, expect, beforeEach, afterEach, jest } from '@jest/globals'
@@ -33,7 +32,7 @@ jest.mock('@/core/lib/billing/default-plan', () => ({
 }))
 
 // Import after mocks are set up
-import { expireTrials, handlePastDueGracePeriod, resetMonthlyUsage } from '@/core/lib/billing/jobs'
+import { expireTrials, handlePastDueGracePeriod } from '@/core/lib/billing/jobs'
 
 describe('Billing Lifecycle Jobs', () => {
   beforeEach(() => {
@@ -301,143 +300,6 @@ describe('Billing Lifecycle Jobs', () => {
 
       expect(result.processed).toBe(2)
       expect(result.errors).toHaveLength(1)
-    })
-  })
-
-  describe('resetMonthlyUsage', () => {
-    beforeEach(() => {
-      // Mock current date to January 15, 2025
-      jest.useFakeTimers()
-      jest.setSystemTime(new Date('2025-01-15T10:00:00Z'))
-    })
-
-    afterEach(() => {
-      jest.useRealTimers()
-    })
-
-    test('should archive previous month usage records', async () => {
-      const mockArchivedRecords = [
-        { id: 'usage-1' },
-        { id: 'usage-2' },
-        { id: 'usage-3' }
-      ]
-
-      mockQueryWithRLS.mockResolvedValueOnce(mockArchivedRecords)
-
-      const result = await resetMonthlyUsage()
-
-      expect(result.processed).toBe(3)
-      expect(result.errors).toHaveLength(0)
-
-      // Verify previous month calculation (December 2024)
-      expect(mockQueryWithRLS).toHaveBeenCalledWith(
-        expect.stringContaining('UPDATE usage'),
-        ['2024-12']
-      )
-    })
-
-    test('should calculate previous month correctly for January', async () => {
-      mockQueryWithRLS.mockResolvedValueOnce([])
-
-      await resetMonthlyUsage()
-
-      // January 2025 → previous month = December 2024
-      expect(mockQueryWithRLS).toHaveBeenCalledWith(
-        expect.anything(),
-        ['2024-12']
-      )
-    })
-
-    test('should calculate previous month correctly for mid-year', async () => {
-      jest.setSystemTime(new Date('2025-06-15T10:00:00Z'))
-      mockQueryWithRLS.mockResolvedValueOnce([])
-
-      await resetMonthlyUsage()
-
-      // June 2025 → previous month = May 2025
-      expect(mockQueryWithRLS).toHaveBeenCalledWith(
-        expect.anything(),
-        ['2025-05']
-      )
-    })
-
-    test('should mark usage as archived in metadata', async () => {
-      mockQueryWithRLS.mockResolvedValueOnce([{ id: 'usage-1' }])
-
-      await resetMonthlyUsage()
-
-      expect(mockQueryWithRLS).toHaveBeenCalledWith(
-        expect.stringContaining("jsonb_set(COALESCE(metadata, '{}'::jsonb), '{archived}', 'true')"),
-        expect.anything()
-      )
-    })
-
-    test('should only archive records not already archived', async () => {
-      mockQueryWithRLS.mockResolvedValueOnce([])
-
-      await resetMonthlyUsage()
-
-      expect(mockQueryWithRLS).toHaveBeenCalledWith(
-        expect.stringContaining("(metadata->>'archived') IS NULL"),
-        expect.anything()
-      )
-    })
-
-    test('should handle no usage records to archive', async () => {
-      mockQueryWithRLS.mockResolvedValueOnce([])
-
-      const result = await resetMonthlyUsage()
-
-      expect(result.processed).toBe(0)
-      expect(result.errors).toHaveLength(0)
-    })
-
-    test('should use RETURNING id to count archived records', async () => {
-      mockQueryWithRLS.mockResolvedValueOnce([
-        { id: 'usage-1' },
-        { id: 'usage-2' }
-      ])
-
-      const result = await resetMonthlyUsage()
-
-      expect(result.processed).toBe(2)
-      expect(mockQueryWithRLS).toHaveBeenCalledWith(
-        expect.stringContaining('RETURNING id'),
-        expect.anything()
-      )
-    })
-
-    test('should format period key with zero-padded month', async () => {
-      jest.setSystemTime(new Date('2025-10-01T10:00:00Z'))
-      mockQueryWithRLS.mockResolvedValueOnce([])
-
-      await resetMonthlyUsage()
-
-      // October 2025 → previous month = September 2025 = "2025-09"
-      expect(mockQueryWithRLS).toHaveBeenCalledWith(
-        expect.anything(),
-        ['2025-09']
-      )
-    })
-
-    test('should handle database errors gracefully', async () => {
-      mockQueryWithRLS.mockRejectedValueOnce(new Error('Database connection lost'))
-
-      await expect(resetMonthlyUsage()).rejects.toThrow('Database connection lost')
-    })
-
-    test('should log the archiving operation', async () => {
-      const consoleLogSpy = jest.spyOn(console, 'log')
-      mockQueryWithRLS.mockResolvedValueOnce([{ id: 'usage-1' }])
-
-      await resetMonthlyUsage()
-
-      expect(consoleLogSpy).toHaveBeenCalledWith(
-        expect.stringContaining('[lifecycle-job] Archiving usage for period: 2024-12')
-      )
-      expect(consoleLogSpy).toHaveBeenCalledWith(
-        expect.stringContaining('[lifecycle-job] Archived 1 usage records')
-      )
     })
   })
 
