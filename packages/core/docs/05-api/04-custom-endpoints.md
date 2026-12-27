@@ -219,7 +219,7 @@ export async function GET(
 
 ## Overriding an Entity's API
 
-A project's `api/` is served at `/api/<path>`; `/api/v1/**` belongs to core and a project route there is refused (`NS_HOST_API_NAMESPACE`). The one door into it is a **per-entity override**: for an entity of your project (or of an enabled plugin), a file in `templates/api/v1/<entity>/` replaces core's generic handler for that URL.
+A project's `api/` is served at `/api/<path>` (a project created from `0.1.0-beta.213` on sets `apiDir: 'routes'`, so there it is `routes/`); `/api/v1/**` belongs to core and a project route there is refused (`NS_HOST_API_NAMESPACE`). The one door into it is a **per-entity override**: for an entity of your project (or of an enabled plugin), a file in `templates/api/v1/<entity>/` replaces core's generic handler for that URL.
 
 | File in the project | Replaces |
 | --- | --- |

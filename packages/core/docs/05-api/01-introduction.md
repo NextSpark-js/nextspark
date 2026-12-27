@@ -420,7 +420,7 @@ your project
 └── api/<path>/route.ts          # 🎯 Your own endpoints, served at /api/<path>
 ```
 
-`/api/v1/**` belongs to core: a project route there is refused when `nextspark prepare` generates the host. A project adds endpoints in `api/` (at `/api/<path>`), and a plugin in its own `api/` (at `/api/plugins/<plugin>/<path>`).
+`/api/v1/**` belongs to core: a project route there is refused when `nextspark prepare` generates the host. A project adds endpoints in `api/` (at `/api/<path>`; a project created from `0.1.0-beta.213` on sets `apiDir: 'routes'`, so there it is `routes/`: read `api/` in the examples of this documentation as the directory `apiDir` names), and a plugin in its own `api/` (at `/api/plugins/<plugin>/<path>`).
 
 ### Resolution Priority
 

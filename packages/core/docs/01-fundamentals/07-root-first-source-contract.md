@@ -30,7 +30,7 @@ my-project/
 ├── nextspark.config.ts
 ├── next.config.ts
 │
-├── api/                         # project route-handler source (`apiDir` can name another directory)
+├── api/                         # project route-handler source (`apiDir` names another directory: `routes/` in a new project)
 ├── blocks/                      # project block definitions
 ├── components/                  # project React components
 ├── config/                      # app, dashboard, permissions and hook config
@@ -88,7 +88,7 @@ export default defineConfig({
 | Field | Type | Default | Required | Meaning |
 | --- | --- | --- | --- | --- |
 | `plugins` | `string[]` | `[]` | No | Names of enabled local plugin directories immediately under `<projectRoot>/plugins`. Entries are names, not paths or package specifiers. |
-| `apiDir` | `string` | `'api'` | No | Directory of the project's Route Handlers, from the project root (`'routes'`, `'server/api'`). It is still served at `/api/<path>`; the generated routes, `nextspark migrate` and `prepare --check` follow it. A relative path with segments of letters, digits, `-` and `_`, not under another root directory (`app`, `public`, `node_modules`, `templates`, ...) or `api/`. See [Vercel Deployment](../14-deployment/03-vercel-deployment.md#the-projects-api-directory). |
+| `apiDir` | `string` | `'api'` | No | Directory of the project's Route Handlers, from the project root (`'routes'`, `'server/api'`). The wizard writes `'routes'` in a new project. It is still served at `/api/<path>`; the generated routes, `nextspark migrate` and `prepare --check` follow it. A relative path with segments of letters, digits, `-` and `_`, not under another root directory (`app`, `public`, `node_modules`, `templates`, ...) or `api/`. See [Vercel Deployment](../14-deployment/03-vercel-deployment.md#the-projects-api-directory). |
 | `features` | object | `billing` and `superadmin` enabled, `mcpOAuth` disabled | No | Build-time feature selection: a flag set to `false` leaves core's routes and pages for it out of the generated host (`nextspark prepare`, `prepare --check`), and the UI links to none of them. |
 | `features.billing` | `boolean` | `true` | No | `false` leaves out the payment routes (checkout, portal, change-plan, cancel, the provider webhooks), the lifecycle cron, the team invoices API and the billing, plans and invoices settings pages. The billing config, its tables and what plans as tiers read (plans list, `check-action`, the team's subscription and usage) stay. With `billing.webhookExtensions` set, `prepare` stops. See [Plans without payments](../19-billing/01-overview.md#plans-without-payments-featuresbilling-false). |
 | `features.teams` | `boolean` | absent | No | Deprecated, not read; it will be removed. The data of every project is kept per team, so team support cannot be left out: a project without team features sets `teams.mode: 'single-user'` in `config/app.config.ts`. Setting the key prints a warning when the config is loaded. |

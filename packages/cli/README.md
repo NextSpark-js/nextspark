@@ -54,7 +54,8 @@ nextspark prepare   # Generate src/app and the registries once (--check compares
 A project's `pnpm dev` and `pnpm build` run these.
 
 `src/app` is generated and git-ignored: never edit it. Change a route by putting a file at
-the same path in `templates/` (pages, layouts) or `api/` (Route Handlers).
+the same path in `templates/` (pages, layouts) or a Route Handler in the directory `apiDir` names in
+`nextspark.config.ts`: `routes/` in a new project, `api/` when it is not set.
 `registry build` and `registry watch` (also `registry:build`, `registry:watch`) are older names for `prepare` and `prepare --watch`.
 
 #### Choosing the bundler

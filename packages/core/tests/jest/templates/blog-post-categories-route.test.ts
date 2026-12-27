@@ -20,7 +20,7 @@ jest.mock('@nextsparkjs/core/lib/api/rate-limit', () => ({ withRateLimitTier: (h
 jest.mock('@nextsparkjs/core/lib/api/cors-response', () => ({ corsPreflight: () => null }))
 
 import { NextRequest } from 'next/server'
-import { GET, PUT } from '../../../templates/projects/blog/api/posts/[id]/categories/route'
+import { GET, PUT } from '../../../templates/projects/blog/routes/posts/[id]/categories/route'
 
 const ctx = { params: Promise.resolve({ id: 'post-1' }) }
 const req = (method: string, body?: unknown, headers: Record<string, string> = { 'x-team-id': 'team-1' }) =>

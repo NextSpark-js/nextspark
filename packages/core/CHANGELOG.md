@@ -11,6 +11,7 @@ A link such as `./docs/10-backend/03-rls-policies.md` points to the documentatio
 
 ### Changed
 
+- **A new project keeps its Route Handlers in `routes/`, not in `api/`.** The wizard writes `apiDir: 'routes'` in `nextspark.config.ts`, and the URLs are the same: `routes/<path>/route.ts` is served at `/api/<path>`. Vercel builds a root `api/` as functions of its own, and in one project that made every URL of a deployment answer `500`. **An existing project does not change.** If yours deploys to Vercel with routes in `api/`, move them: the steps are in [the Vercel guide](./docs/14-deployment/03-vercel-deployment.md#the-projects-api-directory), and `nextspark prepare` says so in the build log (`NS_HOST_VERCEL_API_DIR`).
 - **The optional `nodemailer` peer accepts 11 as well as 10 (`^10.1.2 || ^11.0.0`).** `pnpm add nodemailer` installs 11 today, and left a peer warning with `EMAIL_PROVIDER=smtp`. nodemailer 11 refuses a sender it cannot read as one address: a sender name with an `@` needs double quotes inside the value (see `docs/06-authentication/13-email-providers.md`). A project on nodemailer 10.1.2 or later has nothing to change; `update-core` moves one on an older version to this range, which installs 11.
 
 ### Fixed
