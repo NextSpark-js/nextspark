@@ -160,7 +160,8 @@ pnpm lint --fix
 
 ```typescript
 // Check each API route file
-const apiRoutes = await Glob('api/**/route.ts')
+// `apiDir` in nextspark.config.ts names the directory: 'routes' in a new project, 'api' when it is not set
+const apiRoutes = await Glob(`${apiDir}/**/route.ts`)
 
 for (const route of apiRoutes) {
   const content = await Read(route)
@@ -392,7 +393,7 @@ pnpm lint
 pnpm lint --fix
 
 # Check specific file types
-npx tsc --noEmit api/**/route.ts
+npx tsc --noEmit <apiDir>/**/route.ts  # apiDir of nextspark.config.ts: routes in a new project, api when it is not set
 ```
 
 ## Self-Validation Checklist

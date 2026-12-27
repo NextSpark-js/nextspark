@@ -919,7 +919,7 @@ cp .claude/templates/plan.md \
 
 **Main files to modify/create:**
 - `migrations/YYYYMMDD_feature_name.sql`
-- `api/[resource]/route.ts`
+- `<apiDir>/[resource]/route.ts` (`apiDir` in `nextspark.config.ts`: `routes/` in a new project, `api/` when it is not set)
 - `core/components/[feature]/[component].tsx`
 
 ---
@@ -1095,7 +1095,7 @@ cp .claude/templates/progress.md \
 - [ ] Verify tables: `psql $DATABASE_URL -c "\dt"`
 
 ### 1.2 API Endpoints
-- [ ] Create route handler `api/[resource]/route.ts`
+- [ ] Create route handler `<apiDir>/[resource]/route.ts` (`apiDir` in `nextspark.config.ts`: `routes/` in a new project, `api/` when it is not set)
 - [ ] Implement dual authentication middleware
 - [ ] Define Zod schemas
 - [ ] Implement POST /api/v1/[resource]

@@ -26,13 +26,13 @@ Core (read-only, @nextsparkjs/core/routes/api/v1/, served at /api/v1/**)
 └── teams/                # Team management
 
 Project (yours)
-├── api/<path>/route.ts             # served at /api/<path>
+├── <apiDir>/<path>/route.ts        # served at /api/<path>
 ├── templates/api/v1/<path>/route.ts  # replaces a core handler that exists
 └── plugins/<name>/api/<path>/route.ts  # served at /api/plugins/<name>/<path>
 ```
 
 > **📍 Context-Aware Paths:** Core API routes (`/api/v1/**`) are read-only in consumer projects.
-> Create custom endpoints in the project's `api/` (served at `/api/<path>`); a project route under `/api/v1/**` is refused, and a deliberate override of a core handler goes in `templates/api/v1/<path>/route.ts`. `src/app` is generated: never edit it.
+> Create custom endpoints in the project's `<apiDir>/` (served at `/api/<path>`; `apiDir` in `nextspark.config.ts`: `routes/` in a new project, `api/` when it is not set); a project route under `/api/v1/**` is refused, and a deliberate override of a core handler goes in `templates/api/v1/<path>/route.ts`. `src/app` is generated: never edit it.
 > See `core-theme-responsibilities` skill for complete rules.
 
 ## When to Use This Skill
@@ -334,7 +334,6 @@ python .claude/skills/nextjs-api-development/scripts/validate-api.py \
 
 # Strict mode (exit with error if violations found)
 python .claude/skills/nextjs-api-development/scripts/validate-api.py \
-  --path api/ \
   --strict
 ```
 

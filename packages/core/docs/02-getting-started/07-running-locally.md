@@ -45,7 +45,7 @@ The root script delegates to `apps/dev`, which runs `nextspark dev`. It reads th
 cd apps/dev && node ../../packages/cli/dist/cli.js prepare --watch
 ```
 
-- Watches: `templates/`, `api/`, `plugins/`, `entities/`, `config/`, `blocks/`, `messages/`, `emails/`, `auth/`, `docs/public/`, `docs/superadmin/`, `nextspark.config.ts` and `next.config.*`
+- Watches: `templates/`, `api/` (or the directory `apiDir` names, `routes/` in a new project), `plugins/`, `entities/`, `config/`, `blocks/`, `messages/`, `emails/`, `auth/`, `docs/public/`, `docs/superadmin/`, `nextspark.config.ts` and `next.config.*`
 - Rebuilds: `src/app` and `.nextspark/registries/*.ts`, including `docs-registry.ts`
 - Triggers: nothing to restart; the dev server serves the regenerated files
 
@@ -171,7 +171,7 @@ pnpm --dir apps/dev exec tsc --noEmit          # Application TypeScript
 
 **4. API route changes:**
 ```typescript
-// Edit api/tasks/route.ts
+// Edit routes/tasks/route.ts (api/tasks/route.ts when nextspark.config.ts sets no apiDir)
 // → Server restarts automatically
 // → Test in browser/Postman
 ```

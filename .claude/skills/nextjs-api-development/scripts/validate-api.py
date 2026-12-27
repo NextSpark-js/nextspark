@@ -8,7 +8,7 @@ Usage:
     python validate-api.py [--path PATH] [--fix]
 
 Options:
-    --path PATH    Directory to scan (default: api/)
+    --path PATH    Directory to scan (default: `apiDir` of nextspark.config.ts, else api/)
     --strict       Exit with error if violations found
     --json         Output results as JSON
 """
@@ -245,15 +245,23 @@ def print_json_report(results: List[Dict]):
     print(json.dumps(output, indent=2))
 
 
+def project_api_dir() -> str:
+    """The directory of the project's Route Handlers: `apiDir` of nextspark.config.ts, else `api`."""
+    config = Path('nextspark.config.ts')
+    match = re.search(r'(?:^|[{,])\s*apiDir\s*:\s*[\'"]([^\'"]+)', config.read_text(), re.MULTILINE) if config.exists() else None
+    return match.group(1) if match else 'api'
+
+
 def main():
     parser = argparse.ArgumentParser(description='Validate API structure')
-    parser.add_argument('--path', default='api/', help='Directory to scan')
+    parser.add_argument('--path', default=None, help='Directory to scan')
     parser.add_argument('--strict', action='store_true', help='Exit with error if violations found')
     parser.add_argument('--json', action='store_true', help='Output as JSON')
 
     args = parser.parse_args()
 
     # Find route files
+    args.path = args.path or f'{project_api_dir()}/'
     files = find_route_files(args.path)
 
     if not files:

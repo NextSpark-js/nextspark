@@ -44,7 +44,7 @@ When a request hits `/api/v1/{entity}`:
 3. **Registry lookup** - `entityRegistry.getBySlug('products')`
 4. **Return resolution** - `{ entityConfig, isValidEntity }`
 
-There is no per-entity override file: `/api/v1/**` is owned by core. Extra behavior for an entity goes in a new endpoint in the project's `api/<path>/route.ts` (served at `/api/<path>`).
+There is no per-entity override file: `/api/v1/**` is owned by core. Extra behavior for an entity goes in a new endpoint in the project's `<apiDir>/<path>/route.ts` (served at `/api/<path>`; `apiDir` in `nextspark.config.ts`: `routes/` in a new project, `api/` when it is not set).
 
 ## Query Parameters
 

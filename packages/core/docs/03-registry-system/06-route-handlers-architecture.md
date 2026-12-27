@@ -14,7 +14,7 @@ It holds no handler. There is no runtime dispatcher (`/api/v1/theme/**` and `/ap
 
 | Route source | File in the project | Served at |
 | --- | --- | --- |
-| Project | `api/<path>/route.ts` | `/api/<path>` |
+| Project | `api/<path>/route.ts`, or `routes/<path>/route.ts` in a new project (`apiDir`) | `/api/<path>` |
 | Plugin | `plugins/<name>/api/<path>/route.ts` | `/api/plugins/<name>/<path>` |
 | Core | shipped by `@nextsparkjs/core` | `/api/v1/**` |
 | Entity | generated from the entity config | `/api/v1/<entity>` and `/api/v1/<entity>/[id]` |

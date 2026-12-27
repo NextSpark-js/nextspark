@@ -348,7 +348,7 @@ The API system automatically generates CRUD endpoints from entity configurations
   - PATCH  (update)
   - DELETE (delete)
 
-api/<path>/route.ts            # Your own endpoints, served at /api/<path>
+routes/<path>/route.ts         # Your own endpoints, served at /api/<path> (`apiDir`; api/ when it is not set)
 ```
 
 **Resolution Priority:**

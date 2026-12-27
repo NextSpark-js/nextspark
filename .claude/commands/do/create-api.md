@@ -44,7 +44,7 @@ From the skill, remember:
 
 ## Endpoint Location
 
-- Custom endpoints: `api/{endpoint}/route.ts` (served at `/api/{endpoint}`)
+- Custom endpoints: `<apiDir>/{endpoint}/route.ts` (served at `/api/{endpoint}`; `apiDir` in `nextspark.config.ts`: `routes/` in a new project, `api/` when it is not set)
 - Core endpoints (`/api/v1/**`): read-only in `@nextsparkjs/core/routes/api/v1/`; a deliberate override goes in `templates/api/v1/{endpoint}/route.ts`
 
 ---
