@@ -248,7 +248,7 @@ def print_json_report(results: List[Dict]):
 def project_api_dir() -> str:
     """The directory of the project's Route Handlers: `apiDir` of nextspark.config.ts, else `api`."""
     config = Path('nextspark.config.ts')
-    match = re.search(r'(?:^|[{,])\s*apiDir\s*:\s*[\'"]([^\'"]+)', config.read_text(), re.MULTILINE) if config.exists() else None
+    match = re.search(r'(?:^|[{,])\s*apiDir\s*:\s*[\'"]([^\'"]+)', config.read_text(encoding='utf-8'), re.MULTILINE) if config.exists() else None
     return match.group(1) if match else 'api'
 
 

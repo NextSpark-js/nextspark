@@ -180,7 +180,7 @@ DELETE /api/v1/products/123 → Delete product
 
 ### 2. Custom Routes
 
-For special business logic beyond CRUD, add an endpoint in `api/<path>/route.ts` (served at `/api/<path>`). `/api/v1/**` is core's: a deliberate override of a core handler that exists goes in `templates/api/v1/<path>/route.ts`, but an entity has no per-entity handler to override.
+For special business logic beyond CRUD, add an endpoint in `<apiDir>/<path>/route.ts` (served at `/api/<path>`). `/api/v1/**` is core's: a deliberate override of a core handler that exists goes in `templates/api/v1/<path>/route.ts`, but an entity has no per-entity handler to override.
 
 ```typescript
 // api/tasks-admin/route.ts
@@ -329,8 +329,7 @@ python .claude/skills/nextjs-api-development/scripts/generate-crud-tests.py \
 
 ### Validate API Structure
 ```bash
-python .claude/skills/nextjs-api-development/scripts/validate-api.py \
-  --path api/
+python .claude/skills/nextjs-api-development/scripts/validate-api.py
 
 # Strict mode (exit with error if violations found)
 python .claude/skills/nextjs-api-development/scripts/validate-api.py \
