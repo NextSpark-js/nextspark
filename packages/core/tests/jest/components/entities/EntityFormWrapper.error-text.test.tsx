@@ -50,3 +50,10 @@ it('shows the API message of a code with no catalog text', async () => {
   await submitWith(hookError('ENTITY_REQUEST_FAILED', 'Title is taken', { status: 409, serverMessage: 'Title is taken' }))
   expect(await screen.findByText('Title is taken')).toBeTruthy()
 })
+
+it('shows the message between the fields and the button, where the person who just pressed it is looking', async () => {
+  await submitWith(hookError('ENTITY_REQUEST_FAILED', 'Title is taken', { status: 409, serverMessage: 'Title is taken' }))
+  const alert = await screen.findByRole('alert')
+  expect(alert.closest('form')).toBeTruthy()
+  expect(alert.nextElementSibling?.querySelector('button[type=submit]')).toBeTruthy()
+})

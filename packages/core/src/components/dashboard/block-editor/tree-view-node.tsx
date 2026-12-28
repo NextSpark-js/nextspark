@@ -97,7 +97,7 @@ export function TreeViewNode({
         <div
           data-cy={sel('blockEditor.treeView.nodeDragHandle', { id: block.id })}
           className={cn(
-            'cursor-grab active:cursor-grabbing text-muted-foreground/50',
+            'touch-none cursor-grab active:cursor-grabbing text-muted-foreground/50',
             'opacity-0 group-hover:opacity-100 transition-opacity',
             isSelected && 'opacity-100'
           )}
