@@ -11,7 +11,7 @@ import type { ZodError } from 'zod'
 import { formatZodError } from './validation'
 
 /** `code` of the errors a service throws with a message written for the user */
-const USER_FACING_CODES = new Set(['OWNS_TEAMS', 'NOT_OWNER', 'SAME_OWNER', 'NOT_A_MEMBER', 'TEAM_HAS_PAID_SUBSCRIPTION', 'TEAM_DELETE_VETOED'])
+const USER_FACING_CODES = new Set(['OWNS_TEAMS', 'NOT_OWNER', 'SAME_OWNER', 'NOT_A_MEMBER', 'TEAM_HAS_PAID_SUBSCRIPTION', 'TEAM_DELETE_VETOED', 'LAST_SUPERADMIN'])
 
 const USER_FACING_MESSAGES = new Set([
   'Permission denied',

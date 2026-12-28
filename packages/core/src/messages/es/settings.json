@@ -106,7 +106,8 @@
       "updateFailed": "No se pudo actualizar el perfil",
       "deleteFailed": "No se pudo eliminar la cuenta",
       "ownsTeams": "Eres propietario de un equipo. Transfiérelo a otro miembro o elimínalo antes de eliminar tu cuenta.",
-      "paidPlan": "Tienes un plan pago. Cancélalo en Facturación y elimina tu cuenta cuando termine el período pagado."
+      "paidPlan": "Tienes un plan pago. Cancélalo en Facturación y elimina tu cuenta cuando termine el período pagado.",
+      "lastSuperadmin": "Eres el único superadmin. Haz superadmin a otro usuario antes de eliminar tu cuenta."
     }
   },
   "password": {

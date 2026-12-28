@@ -163,6 +163,7 @@ function ProfilePage() {
         // the message of a hook of the project that refused the deletion
         if (body?.code === 'TEAM_DELETE_VETOED' && body.error) throw new Error(body.error)
         if (body?.code === 'TEAM_HAS_PAID_SUBSCRIPTION') throw new Error(t('profile.errors.paidPlan'))
+        if (body?.code === 'LAST_SUPERADMIN') throw new Error(t('profile.errors.lastSuperadmin'))
         // 409: the user still owns teams
         throw new Error(t(response.status === 409 ? 'profile.errors.ownsTeams' : 'profile.errors.deleteFailed'))
       }

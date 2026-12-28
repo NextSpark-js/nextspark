@@ -155,6 +155,7 @@ The API v1 uses **standardized error responses** across all endpoints. Every err
 | `ACTION_ALREADY_RETRIED` | 409 | Retrying a failed scheduled action that was already retried: `scheduled_actions."retryOf"` is unique (migration 048), so a second retry, from a second click or tab, is refused atomically. If the retry failed too, retry that one |
 | `CONFLICT` | 409 | A category slug already used (`PUT /api/v1/post-categories/:id`), or `DELETE /api/user/delete-account` when the account cannot be removed |
 | `TEAM_HAS_PAID_SUBSCRIPTION`, `TEAM_DELETE_VETOED` | 409 | A team that cannot be deleted: it has a paid subscription, or a `team.before_delete` hook refused. In `single-user` mode also `DELETE /api/user/delete-account`, which deletes the team with the account |
+| `LAST_SUPERADMIN` | 409 | The change would leave no superadmin: demoting, suspending or deleting the last one, or the last one deleting their own account |
 | `HTTP_<status>` | any | The code of an error raised without a specific one, for example `HTTP_501` |
 | `MISSING_REQUIRED_FIELD` | 422 | Required field not provided |
 | `INVALID_FIELD_TYPE` | 422 | Field has wrong data type |
