@@ -101,7 +101,7 @@ describeWithPostgres('billing webhook deduplication', () => {
   const polarOrder = (id: string) => ({
     id,
     type: 'order.paid',
-    data: { id: `ord_${id}`, amount: 500, currency: 'usd', metadata: { teamId: 'team-1', userId: 'u1' } },
+    data: { id: `ord_${id}`, totalAmount: 500, currency: 'usd', metadata: { teamId: 'team-1', userId: 'u1' } },
   })
 
   test('Stripe: the same event delivered twice concurrently is processed once', async () => {
@@ -232,7 +232,7 @@ describeWithPostgres('billing webhook deduplication', () => {
     const subscription = async () =>
       (await db.query(`SELECT status, "externalSubscriptionId" AS "externalId" FROM subscriptions WHERE id = 'sub-2'`)).rows[0]
 
-    const created = { id: 'evt_polar_sub_created', type: 'subscription.created', data: { id: 'sub_polar_1', customerId: 'cus_polar_1', status: 'active' } }
+    const created = { id: 'evt_polar_sub_created', type: 'subscription.created', data: { id: 'sub_polar_1', customerId: 'cus_polar_1', status: 'active', metadata: { teamId: 'team-2', planSlug: 'pro' } } }
     expect(await responseOf(await handler(polarRequest(created)))).toEqual({ status: 200, body: { received: true } })
     expect(await subscription()).toEqual({ status: 'active', externalId: 'sub_polar_1' })
 
@@ -240,7 +240,7 @@ describeWithPostgres('billing webhook deduplication', () => {
     expect(await responseOf(await handler(polarRequest(updated)))).toEqual({ status: 200, body: { received: true } })
     expect((await subscription()).status).toBe('past_due')
 
-    const canceled = { id: 'evt_polar_sub_canceled', type: 'subscription.canceled', data: { id: 'sub_polar_1' } }
+    const canceled = { id: 'evt_polar_sub_canceled', type: 'subscription.canceled', data: { id: 'sub_polar_1', status: 'canceled' } }
     expect(await responseOf(await handler(polarRequest(canceled)))).toEqual({ status: 200, body: { received: true } })
     expect((await subscription()).status).toBe('canceled')
   })
@@ -481,11 +481,11 @@ describeWithPostgres('billing webhook deduplication', () => {
       expect((await db.query(`SELECT type, status, amount FROM billing_events WHERE "subscriptionId" = 'sub-ended-stripe'`)).rows).toEqual([{ type: 'payment', status: 'succeeded', amount: 2900 }])
     })
 
-    test('Polar: checkout.updated activates the latest row on the new subscription', async () => {
+    test('Polar: subscription.created activates the latest row on the new subscription', async () => {
       const event = {
         id: 'evt_polar_resubscribe',
-        type: 'checkout.updated',
-        data: { status: 'succeeded', subscriptionId: 'sub_polar_new', customerId: 'cus_polar_new', amount: 2900, currency: 'usd', metadata: { teamId: 'team-ended-polar', planSlug: 'pro', billingPeriod: 'monthly' } },
+        type: 'subscription.created',
+        data: { id: 'sub_polar_new', status: 'active', customerId: 'cus_polar_new', metadata: { teamId: 'team-ended-polar', planSlug: 'pro', billingPeriod: 'monthly' } },
       }
       const handler = createPolarWebhookHandler()
       expect(await responseOf(await handler(polarRequest(event)))).toEqual({ status: 200, body: { received: true } })
@@ -557,8 +557,8 @@ describeWithPostgres('billing webhook deduplication', () => {
     test('Polar: the team gets the plan it paid for', async () => {
       const event = {
         id: 'evt_first_polar',
-        type: 'checkout.updated',
-        data: { status: 'succeeded', subscriptionId: 'sub_first_polar', customerId: 'cus_first_polar', amount: 2900, currency: 'usd', metadata: { teamId: 'first-polar', planSlug: 'scale', billingPeriod: 'monthly' } },
+        type: 'subscription.created',
+        data: { id: 'sub_first_polar', status: 'active', customerId: 'cus_first_polar', metadata: { teamId: 'first-polar', planSlug: 'scale', billingPeriod: 'monthly' } },
       }
       expect((await createPolarWebhookHandler()(polarRequest(event))).status).toBe(200)
       expect(await rowsOf('first-polar')).toMatchObject([{ status: 'active', externalSubscriptionId: 'sub_first_polar', paymentProvider: 'polar', slug: 'scale', aYear: false }])

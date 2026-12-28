@@ -112,7 +112,7 @@ STRIPE_WEBHOOK_SECRET=whsec_...
 # === Polar ===
 POLAR_ACCESS_TOKEN=pat_...
 POLAR_WEBHOOK_SECRET=whsec_...
-POLAR_SERVER=sandbox   # 'sandbox' or 'production'
+POLAR_SERVER=sandbox   # Polar's sandbox; without it, production
 
 # === Lemon Squeezy (09-lemon-squeezy.md) ===
 LEMONSQUEEZY_API_KEY=...
@@ -316,7 +316,7 @@ Production:
 3. Select events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted` (without `invoice.payment_failed`, a failed payment never marks the subscription `past_due`; `checkout.session.async_payment_succeeded` matters only if your own checkout accepts a delayed payment method, such as a bank debit: core's accepts cards)
 4. Copy signing secret to `STRIPE_WEBHOOK_SECRET`
 
-**Two checkouts paid for one team.** Opening a checkout closes the plan checkouts the team left open. If two are paid anyway, the first subscription stays and the webhook cancels the second at Stripe. The payment already taken is not refunded: the webhook logs an error that names the team and the subscription, and a person refunds it. A restricted Stripe key needs write permission on Checkout Sessions and on Subscriptions for this. To change the plan of a team that has a subscription, use `POST /api/v1/billing/change-plan`: a new checkout would be that second subscription. Polar is not covered. Its "Allow multiple subscriptions" setting, off by default, is a limit per customer, not per team: it stops the same person from buying twice, not two people of one team, and with it off one person cannot pay for two teams.
+**Two checkouts paid for one team.** Opening a checkout closes the plan checkouts the team left open. If two are paid anyway, the first subscription stays and the webhook cancels the second at Stripe. The payment already taken is not refunded: the webhook logs an error that names the team and the subscription, and a person refunds it. A restricted Stripe key needs write permission on Checkout Sessions and on Subscriptions for this. To change the plan of a team that has a subscription, use `POST /api/v1/billing/change-plan`: a new checkout would be that second subscription. With Polar the webhook does the same with the second subscription, but opening a checkout does not close the others. Polar's own "Allow multiple subscriptions" setting, off by default, is a limit per customer, not per team: with it off, one person cannot pay for two teams.
 
 ### Polar Webhooks
 
@@ -363,13 +363,13 @@ async function handlePolarWebhook(request: NextRequest) {
   try {
     const outcome = await processWebhookEventOnce('polar', eventId, event.type, async () => {
       switch (event.type) {
-        case 'checkout.updated':
-          await handleCheckoutUpdated(event.data, eventId)
-          break
         case 'subscription.created':
+        case 'subscription.active':
         case 'subscription.updated':
         case 'subscription.canceled':
-          await handleSubscriptionEvent(event.type, event.data, eventId)
+        case 'subscription.uncanceled':
+        case 'subscription.revoked':
+          await handleSubscriptionEvent(event.data, eventId)
           break
         case 'order.paid':
           // Dispatches to polarWebhookExtensions.onOneTimePaymentCompleted
@@ -389,8 +389,20 @@ async function handlePolarWebhook(request: NextRequest) {
 
 1. Go to your Polar organization settings → Webhooks
 2. Add endpoint: `https://your-app.com/api/v1/billing/webhooks/polar`
-3. Select events: `checkout.updated`, `order.paid`, `subscription.created`, `subscription.updated`, `subscription.canceled`
+3. Select events: `order.paid`, `subscription.created`, `subscription.active`, `subscription.updated`, `subscription.canceled`, `subscription.uncanceled`, `subscription.revoked` (`checkout.updated` is not used)
 4. Copy the webhook secret to `POLAR_WEBHOOK_SECRET`
+
+**What each state does.** Every subscription event carries the whole subscription, and the handler sets the team's row from it, whatever the event's name. Polar does not guarantee the order, so a state older than the one already applied (Polar's `modified_at`) is ignored.
+
+| Polar subscription | The team |
+|--------------------|----------|
+| `active`, `trialing`, `past_due` | Has the plan of its product, with that status |
+| `active` with `cancel_at_period_end` | Keeps the plan until the paid period ends |
+| `canceled` (`subscription.revoked`: the period ended, or an immediate cancellation) | Goes back to `defaultPlan`; with `defaultPlan: null` it has no plan |
+| `unpaid` (Polar gave up on the payment) | The same, as `expired`: a payment that does arrive brings the plan back |
+| `incomplete` | Nothing changes until the first payment is in |
+
+The team comes from the checkout's metadata, which Polar copies to the subscription. The plan is the one whose `providerPriceIds` hold the subscription's product, so a plan changed in Polar's portal is applied too. A subscription that names no team, or no plan of the billing config, is left alone.
 
 ### Lemon Squeezy Webhooks
 
@@ -422,7 +434,7 @@ Gateways deliver an event more than once: retries after a timeout or an error, a
 
 Inside `handle`, `query`, `queryRows` and `queryOne` from `@nextsparkjs/core/lib/db` use that transaction, and so do `queryWithRLS`, `queryOneWithRLS` and `mutateWithRLS` when they run on the service connection (no `userId`, or `{ service: true }`). Two kinds of call open their own connection and commit on their own, so a failed delivery keeps what they wrote and the retry writes it again: a `*WithRLS` call with a `userId`, `getTransactionClient()` / `getServiceTransactionClient()`, and `scheduleAction` when the payload has an `entityId` or the action is recurring (an action without `entityId` joins the transaction). A statement that fails inside the transaction aborts it: catching the error and going on makes every later statement fail, and the delivery is retried.
 
-What `handle` does outside Postgres does not roll back. Core's Polar handler does nothing outside Postgres (it only logs). The Stripe, Paddle and Lemon Squeezy ones make one call there: they cancel a team's second subscription at the provider, which is safe to repeat. A project's `onOneTimePaymentCompleted` runs inside `handle`, as its last step. If it sends an email or calls an API and the delivery then fails, the retry does it again: when the extension itself throws after the call, when the final update or the commit fails, or when another delivery took the claim over. Make such calls idempotent (an idempotency key, or a check of your own), or accept that they can repeat.
+What `handle` does outside Postgres does not roll back. Core's handlers make one call there: they cancel a team's second subscription at the provider, which is safe to repeat. A project's `onOneTimePaymentCompleted` runs inside `handle`, as its last step. If it sends an email or calls an API and the delivery then fails, the retry does it again: when the extension itself throws after the call, when the final update or the commit fails, or when another delivery took the claim over. Make such calls idempotent (an idempotency key, or a check of your own), or accept that they can repeat.
 
 **A new gateway.** Verify the signature, then wrap all event handling in the helper, with the gateway's name and its own event id:
 
@@ -850,7 +862,7 @@ Configure in `vercel.json`:
 | `incomplete_expired` | `expired` |
 | `paused` | `paused` |
 
-> Stripe status mapping shown above. Each gateway normalizes its provider-specific statuses to these internal values; raw status names differ per provider (e.g., Polar uses `revoked` instead of `canceled`).
+> Stripe status mapping shown above. Each gateway normalizes its provider-specific statuses to these internal values; raw status names differ per provider. Polar's are in [Polar Webhooks](#polar-webhooks).
 
 ## Security
 

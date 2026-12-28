@@ -221,7 +221,6 @@ describe('Polar Gateway', () => {
     describe('verifyWebhookSignature', () => {
       test('should verify with headers object and return provider-agnostic event', () => {
         const mockEvent = {
-          id: 'polar_evt_123',
           type: 'subscription.created',
           data: { subscriptionId: 'sub_123' },
         }
@@ -236,7 +235,7 @@ describe('Polar Gateway', () => {
         const result = gateway.verifyWebhookSignature('payload-body', headers)
 
         expect(result).toEqual({
-          id: 'polar_evt_123',
+          id: 'wh_123',
           type: 'subscription.created',
           data: { subscriptionId: 'sub_123' },
         })
@@ -313,6 +312,13 @@ describe('Polar Gateway', () => {
           gateway.verifyWebhookSignature('payload', { 'webhook-id': '', 'webhook-timestamp': '', 'webhook-signature': 'sig' })
         }).toThrow('Network error')
       })
+    })
+
+    test.each([['sandbox', 'sandbox'], ['production', 'production'], [undefined, 'production']])('POLAR_SERVER=%s calls %s', (value, server) => {
+      if (value) process.env.POLAR_SERVER = value
+      else delete process.env.POLAR_SERVER
+      jest.isolateModules(() => { require('@/core/lib/billing/gateways/polar').getPolarInstance() })
+      expect(require('@polar-sh/sdk').Polar).toHaveBeenLastCalledWith({ accessToken: 'polar_pat_mock_token_123', server })
     })
 
     describe('getCustomer', () => {

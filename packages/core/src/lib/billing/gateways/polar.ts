@@ -51,6 +51,7 @@ function getPolar(): Polar {
     }
     polarInstance = new Polar({
       accessToken: process.env.POLAR_ACCESS_TOKEN,
+      server: process.env.POLAR_SERVER?.trim() === 'sandbox' ? 'sandbox' : 'production',
     })
   }
   return polarInstance
@@ -136,17 +137,25 @@ export class PolarGateway implements BillingGateway {
       : signatureOrHeaders
 
     const body = typeof payload === 'string' ? payload : payload.toString('utf-8')
+    // The event's id is only in this header, the same on every retry: Polar's body has none
+    const id = headers['webhook-id'] || crypto.randomUUID()
 
     try {
       const event = validateEvent(body, headers, webhookSecret)
       return {
-        id: (event as Record<string, unknown>).id as string || crypto.randomUUID(),
+        id,
         type: event.type,
         data: event.data as Record<string, unknown>,
       }
     } catch (error) {
       if (error instanceof WebhookVerificationError) {
         throw new Error(`Polar webhook verification failed: ${error.message}`)
+      }
+      // The signature is valid (it is checked first) and this SDK does not know the event type: not an error to answer
+      // Polar with, which turns the endpoint off after ten in a row. The handler ignores the types it does not know
+      const { cause } = error as { cause?: unknown }
+      if (cause instanceof Error && /Unknown event type/.test(cause.message)) {
+        return { id, type: String(JSON.parse(body).type), data: {} }
       }
       throw error
     }

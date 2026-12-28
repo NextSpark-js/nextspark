@@ -8,7 +8,7 @@
  *
  * A team with no row at all (the paid model, `defaultPlan: null`: no plan until it pays) gets its first one here.
  *
- * Only for binding a new subscription to a team (Stripe checkout.session.completed, Polar checkout.updated, Lemon
+ * Only for binding a new subscription to a team (Stripe checkout.session.completed, the first event of a Polar subscription, Lemon
  * Squeezy subscription_created, ...). Events about a subscription that is already bound look it up by its external id.
  * Call it inside the webhook's transaction (processWebhookEventOnce), so the lock holds until the update commits.
  */

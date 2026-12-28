@@ -4,10 +4,11 @@
  * Processes Polar webhook events for subscription lifecycle management.
  * CRITICAL: Verifies webhook signatures using ALL request headers.
  *
- * Polar event types:
- * - checkout.created / checkout.updated
- * - subscription.created / subscription.updated / subscription.canceled
- * - order.created / order.paid
+ * Polar event types applied:
+ * - subscription.created / active / updated / canceled / uncanceled / revoked: each carries the whole subscription
+ * - order.paid: a payment, recorded; a one-time purchase also goes to the project's extension
+ * checkout.updated is not: it comes without the id of the subscription it creates, and every subscription event carries
+ * the checkout's metadata (the team and the plan).
  *
  * NOTE: This handler uses direct query() calls (bypassing RLS) because:
  * 1. Webhooks have no user context (no session, no auth)
@@ -16,6 +17,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
+import { BILLING_REGISTRY } from '@nextsparkjs/registries/billing-registry'
 import { query, queryOne } from '@nextsparkjs/core/lib/db'
 
 // Polar webhook verification - import from gateway
@@ -25,7 +27,7 @@ import { processWebhookEventOnce, webhookOutcomeResponse, isPaidSubscriptionOnDe
 import { planRowOf } from '@nextsparkjs/core/lib/billing/plan-row'
 import { subscriptionRowForNewSubscription } from '@nextsparkjs/core/lib/billing/subscription-binding'
 import type { PolarWebhookExtensions } from '@nextsparkjs/core/lib/billing/polar-webhook'
-import { endDefaultPlanForPaid } from '@nextsparkjs/core/lib/billing/default-plan'
+import { endDefaultPlanForPaid, fallbackToDefaultPlan } from '@nextsparkjs/core/lib/billing/default-plan'
 
 /** Loads a project's Polar webhook extensions; core's route passes none. */
 export type PolarWebhookExtensionsLoader = () => Promise<PolarWebhookExtensions>
@@ -78,20 +80,13 @@ async function handlePolarWebhook(request: NextRequest, loadExtensions: PolarWeb
       console.log(`[polar-webhook] Processing event type: ${event.type}`)
 
       switch (event.type) {
-        case 'checkout.updated':
-          await handleCheckoutUpdated(event.data, eventId)
-          break
-
         case 'subscription.created':
-          await handleSubscriptionCreated(event.data)
-          break
-
+        case 'subscription.active':
         case 'subscription.updated':
-          await handleSubscriptionUpdated(event.data)
-          break
-
         case 'subscription.canceled':
-          await handleSubscriptionCanceled(event.data)
+        case 'subscription.uncanceled':
+        case 'subscription.revoked':
+          await handleSubscriptionEvent(event.data, eventId)
           break
 
         case 'order.paid':
@@ -114,158 +109,116 @@ async function handlePolarWebhook(request: NextRequest, loadExtensions: PolarWeb
 // POLAR EVENT HANDLERS
 // ===========================================
 
+/** Where the row keeps Polar's `modified_at` of the last subscription state applied to it. */
+const STAMP_KEY = 'polarModifiedAt'
+
+interface SubscriptionRow {
+  id: string
+  teamId: string
+  metadata: Record<string, unknown> | null
+}
+
 /**
- * Handle checkout.updated
- * Polar fires this when a checkout session is completed (status changes to 'succeeded')
+ * Every subscription event carries the whole subscription, so the row is set from its state and not from the event's
+ * name: a cancellation is `active` with `cancelAtPeriodEnd` until the paid period ends (`subscription.revoked`), and a
+ * plan change is another `productId`. Polar does not guarantee the order: a state older than the one applied is ignored.
  */
-async function handleCheckoutUpdated(data: Record<string, unknown>, eventId: string) {
-  const status = data.status as string
-  if (status !== 'succeeded') {
-    console.log(`[polar-webhook] Checkout status: ${status}, ignoring (only process succeeded)`)
+async function handleSubscriptionEvent(data: Record<string, unknown>, eventId: string) {
+  const externalId = data.id as string
+  const status = mapPolarStatus(data.status as string)
+  if (!status) {
+    console.log(`[polar-webhook] Subscription ${externalId} is ${data.status}, waiting for its first payment`)
+    return
+  }
+  const ended = status === 'canceled' || status === 'expired'
+  const modifiedAt = isoDate(data.modifiedAt) ?? isoDate(data.createdAt)
+  const metadata = (data.metadata ?? {}) as Record<string, string | undefined>
+
+  const bound = await queryOne<SubscriptionRow>(
+    `SELECT id, "teamId", metadata FROM subscriptions
+     WHERE "externalSubscriptionId" = $1 AND ("paymentProvider" IS NULL OR "paymentProvider" = 'polar')
+     ORDER BY "createdAt" DESC LIMIT 1 FOR UPDATE`,
+    [externalId]
+  )
+  const applied = bound?.metadata?.[STAMP_KEY]
+  if (modifiedAt && typeof applied === 'string' && Date.parse(modifiedAt) < Date.parse(applied)) {
+    console.log(`[polar-webhook] Event ${eventId} is older than the state applied to subscription ${externalId}, ignoring`)
     return
   }
 
-  const metadata = data.metadata as Record<string, string> | undefined
-  const teamId = metadata?.teamId
-  if (!teamId) {
-    console.warn('[polar-webhook] No teamId in checkout metadata')
-    return
-  }
-
-  const subscriptionId = data.subscriptionId as string | undefined
-  const customerId = data.customerId as string | undefined
-  const planSlug = metadata?.planSlug
-  const billingPeriod = metadata?.billingPeriod || 'monthly'
-
-  console.log(`[polar-webhook] Checkout completed for team ${teamId}, plan: ${planSlug}`)
-
-  // Get plan ID from slug
+  // The product is the plan the customer has now; the checkout's metadata is the one they first bought
+  const product = planForProduct(data.productId)
+  const planSlug = product?.slug ?? (bound ? undefined : metadata.planSlug)
   const planId = planSlug ? (await planRowOf(planSlug))?.id ?? null : null
 
-  if (!planId) {
-    console.warn(`[polar-webhook] Plan ${planSlug} not found in database, keeping current plan`)
+  let row: SubscriptionRow | null = bound
+  if (!row) {
+    if (ended) {
+      console.log(`[polar-webhook] Subscription ${externalId} ended and no team has it, ignoring`)
+      return
+    }
+    // Without them it may be a subscription of the project's own: never applied, never canceled
+    if (!metadata.teamId || !planSlug) {
+      console.warn(`[polar-webhook] Event ${eventId}: subscription ${externalId} names no team, or no plan of the billing config; not applied`)
+      return
+    }
+    row = await subscriptionRowForNewSubscription(metadata.teamId, {
+      gateway: 'polar',
+      eventId,
+      bind: planId ? { provider: 'polar', externalSubscriptionId: externalId } : undefined,
+      notOlderThan: modifiedAt ? { at: modifiedAt, metadataKey: STAMP_KEY } : undefined,
+      newRow: { planSlug, billingInterval: product?.interval ?? metadata.billingPeriod },
+    })
+    if (!row) return
   }
+  if (!planId) console.warn(`[polar-webhook] Subscription ${externalId}: product ${data.productId} is no plan of the billing config, keeping the current plan`)
 
-  // The team's current row, or its latest one when its subscription ended (#300)
-  const row = await subscriptionRowForNewSubscription(teamId, { gateway: 'polar', eventId, newRow: planSlug ? { planSlug, billingInterval: billingPeriod } : undefined })
-  if (!row) return
+  // Our grace period may have ended it, and the team be on the default plan since. Not for past_due: it stays expired
+  if (bound && (status === 'active' || status === 'trialing')) await endDefaultPlanForPaid(externalId)
 
-  // Update subscription with Polar IDs
-  if (planId) {
-    await query(
-      `UPDATE subscriptions
-       SET "externalSubscriptionId" = $1,
-           "externalCustomerId" = $2,
-           "paymentProvider" = 'polar',
-           "planId" = $3,
-           "billingInterval" = $4,
-           status = 'active',
-           "canceledAt" = NULL,
-           "cancelAtPeriodEnd" = false,
-           "updatedAt" = NOW()
-       WHERE id = $5`,
-      [subscriptionId || null, customerId || null, planId, billingPeriod, row.id]
-    )
-  } else {
-    await query(
-      `UPDATE subscriptions
-       SET "externalSubscriptionId" = $1,
-           "externalCustomerId" = $2,
-           "paymentProvider" = 'polar',
-           status = 'active',
-           "canceledAt" = NULL,
-           "cancelAtPeriodEnd" = false,
-           "updatedAt" = NOW()
-       WHERE id = $3`,
-      [subscriptionId || null, customerId || null, row.id]
-    )
-  }
-
-  // Log billing event
-  const amount = data.amount as number | undefined
-  const currency = data.currency as string | undefined
-  await logBillingEvent({
-    subscriptionId: row.id,
-    type: 'payment',
-    status: 'succeeded',
-    amount: amount || 0,
-    currency: currency || 'usd',
-    polarEventId: eventId,
-  })
-}
-
-/**
- * Handle subscription.created
- * New subscription was created in Polar
- */
-async function handleSubscriptionCreated(data: Record<string, unknown>) {
-  const polarSubId = data.id as string
-  const polarCustomerId = data.customerId as string | undefined
-  const status = mapPolarStatus(data.status as string)
-
-  console.log(`[polar-webhook] Subscription created: ${polarSubId}, status: ${status}`)
-
-  // Try to find existing subscription by customer ID
-  if (polarCustomerId) {
-    await query(
-      `UPDATE subscriptions
-       SET "externalSubscriptionId" = $1,
-           status = $2,
-           "paymentProvider" = 'polar',
-           "updatedAt" = NOW()
-       WHERE "externalCustomerId" = $3 AND ("externalSubscriptionId" IS NULL OR "externalSubscriptionId" = $1)`,
-      [polarSubId, status, polarCustomerId]
-    )
-  }
-}
-
-/**
- * Handle subscription.updated
- * Subscription status or plan changed
- */
-async function handleSubscriptionUpdated(data: Record<string, unknown>) {
-  const polarSubId = data.id as string
-  const status = mapPolarStatus(data.status as string)
-  const cancelAtPeriodEnd = (data.cancelAtPeriodEnd as boolean) ?? false
-
-  console.log(`[polar-webhook] Subscription updated ${polarSubId}, status: ${status}`)
-
-  if (status === 'active') await endDefaultPlanForPaid(polarSubId)
-
-  // Update subscription status
+  const cancelAtPeriodEnd = !ended && data.cancelAtPeriodEnd === true
   await query(
     `UPDATE subscriptions
-     SET status = $1,
-         "cancelAtPeriodEnd" = $2,
+     SET "externalSubscriptionId" = $1,
+         "externalCustomerId" = COALESCE($2, "externalCustomerId"),
+         "paymentProvider" = 'polar',
+         -- fallbackToDefaultPlan ends it, below
+         status = CASE WHEN $3 THEN status ELSE $4 END,
+         "cancelAtPeriodEnd" = $5,
+         "canceledAt" = CASE WHEN $3 OR $5 THEN COALESCE($6::timestamptz, "canceledAt", NOW()) ELSE NULL END,
+         "currentPeriodStart" = COALESCE($7::timestamptz, "currentPeriodStart"),
+         "currentPeriodEnd" = COALESCE($8::timestamptz, "currentPeriodEnd"),
+         "trialEndsAt" = COALESCE($9::timestamptz, "trialEndsAt"),
+         "planId" = COALESCE($10, "planId"),
+         "billingInterval" = COALESCE($11, "billingInterval"),
+         metadata = CASE WHEN $12::text IS NULL THEN metadata ELSE COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('${STAMP_KEY}', $12::text) END,
          "updatedAt" = NOW()
-     WHERE "externalSubscriptionId" = $3`,
-    [status, cancelAtPeriodEnd, polarSubId]
+     WHERE id = $13`,
+    [
+      externalId,
+      (data.customerId as string | undefined) ?? null,
+      ended,
+      status,
+      cancelAtPeriodEnd,
+      status === 'expired' ? null : isoDate(data.canceledAt),
+      isoDate(data.currentPeriodStart),
+      isoDate(data.currentPeriodEnd),
+      isoDate(data.trialEnd),
+      planId,
+      product?.interval ?? (bound ? null : metadata.billingPeriod ?? null),
+      modifiedAt,
+      row.id,
+    ]
   )
-}
-
-/**
- * Handle subscription.canceled
- * Subscription was canceled (revoked) in Polar
- */
-async function handleSubscriptionCanceled(data: Record<string, unknown>) {
-  const polarSubId = data.id as string
-
-  console.log(`[polar-webhook] Subscription canceled ${polarSubId}`)
-
-  await query(
-    `UPDATE subscriptions
-     SET status = 'canceled',
-         "canceledAt" = NOW(),
-         "updatedAt" = NOW()
-     WHERE "externalSubscriptionId" = $1`,
-    [polarSubId]
-  )
+  if (ended) await fallbackToDefaultPlan(row.teamId, { endSubscriptionId: row.id, endStatus: status })
+  console.log(`[polar-webhook] Subscription ${externalId} of team ${row.teamId}: ${data.status} -> ${status}`)
 }
 
 /**
  * Handle order.paid
  * Payment was completed for an order (Polar's equivalent of invoice.paid).
- * - With subscriptionId: recurring subscription payment → mark active, log billing event
+ * - With subscriptionId: recurring subscription payment → log billing event (its status comes with the subscription's own
+ *   events, which Polar sends with every change)
  * - Without subscriptionId: one-time purchase → delegate to extensions.onOneTimePaymentCompleted
  */
 async function handleOrderPaid(
@@ -274,25 +227,21 @@ async function handleOrderPaid(
   extensions?: PolarWebhookExtensions
 ) {
   const subscriptionId = data.subscriptionId as string | undefined
-  const amount = data.amount as number | undefined
+  // what the customer was charged, tax included; an order has no `amount`
+  const amount = data.totalAmount as number | undefined
   const currency = data.currency as string | undefined
 
   console.log(`[polar-webhook] Order paid: ${eventId}`)
 
   if (subscriptionId) {
-    // Recurring subscription payment — mark active and log
-    await endDefaultPlanForPaid(subscriptionId)
-    await query(
-      `UPDATE subscriptions
-       SET status = 'active',
-           "updatedAt" = NOW()
-       WHERE "externalSubscriptionId" = $1 AND status <> 'canceled'`,
-      [subscriptionId]
-    )
-
+    // The first payment may arrive before the event that binds the subscription: the team's row then
+    const teamId = [data, data.subscription as Record<string, unknown> | null | undefined]
+      .map(source => (source?.metadata as Record<string, string> | undefined)?.teamId).find(Boolean) ?? null
     const sub = await queryOne<{ id: string }>(
-      `SELECT id FROM subscriptions WHERE "externalSubscriptionId" = $1 LIMIT 1`,
-      [subscriptionId]
+      `SELECT id FROM subscriptions WHERE "externalSubscriptionId" = $1 OR "teamId" = $2
+       ORDER BY ("externalSubscriptionId" IS NOT DISTINCT FROM $1) DESC, (status IN ('active', 'trialing', 'past_due')) DESC, "createdAt" DESC
+       LIMIT 1`,
+      [subscriptionId, teamId]
     )
     if (sub) {
       await query(
@@ -347,7 +296,7 @@ async function handleOrderPaid(
           currency: currency ?? 'usd',
           metadata,
           customerId: data.customerId as string | undefined,
-          externalCustomerId: data.externalCustomerId as string | undefined,
+          externalCustomerId: (data.customer as { externalId?: string | null } | undefined)?.externalId ?? undefined,
           productId: data.productId as string | undefined,
         },
         { teamId, userId }
@@ -363,44 +312,34 @@ async function handleOrderPaid(
 // ===========================================
 
 /**
- * Map Polar subscription status to our internal status
+ * Polar's subscription status -> ours, or null while the first payment is not in (`incomplete`): nothing is given yet.
+ * `unpaid` is over (Polar gave up on the payment and revoked it), as our own grace period leaves it: `expired`, so a
+ * payment that does arrive brings it back.
  */
-function mapPolarStatus(polarStatus: string): string {
-  const statusMap: Record<string, string> = {
-    active: 'active',
-    trialing: 'trialing',
-    past_due: 'past_due',
-    canceled: 'canceled',
-    incomplete: 'past_due',
-    incomplete_expired: 'expired',
-    unpaid: 'past_due',
-    revoked: 'canceled',
+function mapPolarStatus(status: string): 'active' | 'trialing' | 'past_due' | 'canceled' | 'expired' | null {
+  switch (status) {
+    case 'trialing': return 'trialing'
+    case 'past_due': return 'past_due'
+    case 'canceled': return 'canceled'
+    case 'unpaid':
+    case 'incomplete_expired': return 'expired'
+    case 'incomplete': return null
+    default: return 'active'
   }
-  return statusMap[polarStatus] || polarStatus
 }
 
-/**
- * Log billing event for audit trail.
- * Also serves as idempotency record (polarEventId in metadata).
- */
-async function logBillingEvent(params: {
-  subscriptionId: string
-  type: string
-  status: string
-  amount: number
-  currency: string
-  polarEventId: string
-}) {
-  await query(
-    `INSERT INTO "billing_events" ("subscriptionId", type, status, amount, currency, metadata)
-     VALUES ($1, $2, $3, $4, $5, $6)`,
-    [
-      params.subscriptionId,
-      params.type,
-      params.status,
-      params.amount,
-      params.currency,
-      JSON.stringify({ polarEventId: params.polarEventId })
-    ]
-  )
+/** The plan and interval whose `providerPriceIds` hold this product id (Polar's checkout takes products, not prices). */
+function planForProduct(productId: unknown): { slug: string; interval: 'monthly' | 'yearly' } | null {
+  if (!productId) return null
+  for (const plan of BILLING_REGISTRY.plans) {
+    if (plan.providerPriceIds?.monthly === productId) return { slug: plan.slug, interval: 'monthly' }
+    if (plan.providerPriceIds?.yearly === productId) return { slug: plan.slug, interval: 'yearly' }
+  }
+  return null
+}
+
+/** The SDK gives dates as Date. */
+function isoDate(value: unknown): string | null {
+  const date = value instanceof Date ? value : typeof value === 'string' && value ? new Date(value) : null
+  return date && !Number.isNaN(date.getTime()) ? date.toISOString() : null
 }
