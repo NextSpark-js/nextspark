@@ -5,6 +5,7 @@
  * Mocks Polar SDK to avoid actual API calls.
  */
 
+import { createHmac } from 'node:crypto'
 import { describe, test, expect, beforeEach, afterEach, jest } from '@jest/globals'
 
 // Mock Polar SDK method stubs
@@ -23,19 +24,6 @@ jest.mock('@polar-sh/sdk', () => ({
     customers: { get: mockCustomersGet, create: mockCustomersCreate },
     subscriptions: { update: mockSubscriptionsUpdate, revoke: mockSubscriptionsRevoke },
   }))
-}))
-
-// Mock @polar-sh/sdk/webhooks
-const mockValidateEvent = jest.fn()
-class MockWebhookVerificationError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = 'WebhookVerificationError'
-  }
-}
-jest.mock('@polar-sh/sdk/webhooks', () => ({
-  validateEvent: (...args: unknown[]) => mockValidateEvent(...args),
-  WebhookVerificationError: MockWebhookVerificationError,
 }))
 
 // Mock PlanService
@@ -219,71 +207,32 @@ describe('Polar Gateway', () => {
     })
 
     describe('verifyWebhookSignature', () => {
-      test('should verify with headers object and return provider-agnostic event', () => {
-        const mockEvent = {
-          id: 'polar_evt_123',
-          type: 'subscription.created',
-          data: { subscriptionId: 'sub_123' },
-        }
-        mockValidateEvent.mockReturnValue(mockEvent)
+      const body = JSON.stringify({ type: 'subscription.updated', timestamp: 't', data: { id: 'sub_1', product_id: 'prod', metadata: { team_id: 'x' }, customer: { external_id: 'e' } } })
+      const signed = (key: string | Buffer, over: Record<string, string> = {}) => {
+        const headers = { 'webhook-id': 'wh_123', 'webhook-timestamp': String(Math.floor(Date.now() / 1000)), ...over }
+        const mac = createHmac('sha256', key).update(`${headers['webhook-id']}.${headers['webhook-timestamp']}.${body}`).digest('base64')
+        return { 'webhook-signature': `v1,AAAA v1,${mac}`, ...headers }
+      }
+      const event = { id: 'wh_123', type: 'subscription.updated', data: { id: 'sub_1', productId: 'prod', metadata: { team_id: 'x' }, customer: { externalId: 'e' } } }
 
-        const headers = {
-          'webhook-id': 'wh_123',
-          'webhook-timestamp': '1234567890',
-          'webhook-signature': 'v1,abc123',
-        }
-
-        const result = gateway.verifyWebhookSignature('payload-body', headers)
-
-        expect(result).toEqual({
-          id: 'polar_evt_123',
-          type: 'subscription.created',
-          data: { subscriptionId: 'sub_123' },
-        })
-        expect(mockValidateEvent).toHaveBeenCalledWith(
-          'payload-body',
-          headers,
-          'polar_whsec_mock_secret_123'
-        )
+      test('reads an event signed with the key of a secret of either kind', () => {
+        process.env.POLAR_WEBHOOK_SECRET = `whsec_${Buffer.from('a new secret').toString('base64')}`
+        expect(gateway.verifyWebhookSignature(body, signed('a new secret'))).toEqual(event)
+        expect(gateway.verifyWebhookSignature(Buffer.from(body), signed(process.env.POLAR_WEBHOOK_SECRET))).toEqual(event)
       })
 
-      test('should construct headers from string signature (fallback)', () => {
-        mockValidateEvent.mockReturnValue({
-          id: 'polar_evt_456',
-          type: 'checkout.updated',
-          data: {},
-        })
-
-        gateway.verifyWebhookSignature('payload', 'v1,signature_string')
-
-        expect(mockValidateEvent).toHaveBeenCalledWith(
-          'payload',
-          {
-            'webhook-id': '',
-            'webhook-timestamp': '',
-            'webhook-signature': 'v1,signature_string',
-          },
-          'polar_whsec_mock_secret_123'
-        )
+      test.each([
+        ['another key', () => signed('other')],
+        ['an old timestamp', () => signed('polar_whsec_mock_secret_123', { 'webhook-timestamp': '1234567890' })],
+        ['another id than the signed one', () => ({ ...signed('polar_whsec_mock_secret_123'), 'webhook-id': 'wh_other' })],
+        ['no headers', () => 'v1,signature'],
+      ])('refuses %s', (_name, headers) => {
+        expect(() => gateway.verifyWebhookSignature(body, headers())).toThrow('Polar webhook verification failed')
       })
 
-      test('should convert Buffer payload to string', () => {
-        mockValidateEvent.mockReturnValue({
-          id: 'polar_evt_buf',
-          type: 'order.paid',
-          data: {},
-        })
-
-        const buffer = Buffer.from('buffer-payload')
-        const headers = { 'webhook-id': 'wh_1', 'webhook-timestamp': '123', 'webhook-signature': 'sig' }
-
-        gateway.verifyWebhookSignature(buffer, headers)
-
-        expect(mockValidateEvent).toHaveBeenCalledWith(
-          'buffer-payload',
-          headers,
-          'polar_whsec_mock_secret_123'
-        )
+      test('an empty decoded key is never tried', () => {
+        process.env.POLAR_WEBHOOK_SECRET = 'whsec_'
+        expect(() => gateway.verifyWebhookSignature(body, signed(''))).toThrow('Polar webhook verification failed')
       })
 
       test('should throw when webhook secret is not configured', () => {
@@ -293,26 +242,21 @@ describe('Polar Gateway', () => {
           gateway.verifyWebhookSignature('payload', 'signature')
         }).toThrow('POLAR_WEBHOOK_SECRET is not configured')
       })
+    })
 
-      test('should wrap WebhookVerificationError with descriptive message', () => {
-        mockValidateEvent.mockImplementation(() => {
-          throw new MockWebhookVerificationError('Invalid signature')
-        })
+    test.each([['sandbox', 'sandbox'], ['production', 'production'], [undefined, 'production']])('POLAR_SERVER=%s calls %s', (value, server) => {
+      if (value) process.env.POLAR_SERVER = value
+      else delete process.env.POLAR_SERVER
+      jest.isolateModules(() => { require('@/core/lib/billing/gateways/polar').getPolarInstance() })
+      expect(require('@polar-sh/sdk').Polar).toHaveBeenLastCalledWith({ accessToken: 'polar_pat_mock_token_123', server, httpClient: expect.anything() })
+    })
 
-        expect(() => {
-          gateway.verifyWebhookSignature('payload', { 'webhook-id': '', 'webhook-timestamp': '', 'webhook-signature': 'bad' })
-        }).toThrow('Polar webhook verification failed: Invalid signature')
-      })
-
-      test('should re-throw non-WebhookVerificationError errors', () => {
-        mockValidateEvent.mockImplementation(() => {
-          throw new Error('Network error')
-        })
-
-        expect(() => {
-          gateway.verifyWebhookSignature('payload', { 'webhook-id': '', 'webhook-timestamp': '', 'webhook-signature': 'sig' })
-        }).toThrow('Network error')
-      })
+    test('every request asks for the version of the API the SDK can read', async () => {
+      jest.isolateModules(() => { require('@/core/lib/billing/gateways/polar').getPolarInstance() })
+      const { httpClient } = (require('@polar-sh/sdk').Polar as jest.Mock).mock.lastCall![0] as { httpClient: { requestHooks: ((r: unknown) => void)[] } }
+      const headers = new Map<string, string>()
+      httpClient.requestHooks.forEach(hook => hook({ headers }))
+      expect([...headers]).toEqual([['Polar-Version', '2026-10']])
     })
 
     describe('getCustomer', () => {

@@ -581,7 +581,8 @@ Record which of the two builds you ran. (`NEXTSPARK_AUTH_PREFLIGHT=off` is the o
 
 **Start the production server and check it** (`next start` needs only the output of the build):
 ```bash
-pnpm exec next start -p ${TEST_PORT} > start.log 2>&1 &
+# the test connects as the owner of the database: a new project does not start in production with it (security.requireRls)
+NEXTSPARK_ALLOW_RLS_BYPASS=true pnpm exec next start -p ${TEST_PORT} > start.log 2>&1 &
 echo $! > prod.pid
 sleep 3
 for p in / /login /dashboard; do echo "$p $(curl -s -o /dev/null -w '%{http_code}' http://localhost:${TEST_PORT}$p)"; done

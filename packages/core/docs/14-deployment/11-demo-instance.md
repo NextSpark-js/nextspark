@@ -38,6 +38,8 @@ The environment of the server and of the reset:
 NEXTSPARK_DEMO_MODE=true
 NODE_ENV=production
 DATABASE_URL=postgresql://demo_owner:CHANGE_ME@db.example.com:5432/demo
+# The demo connects as the owner of a database that holds only sample data: accept that its row-level security is not applied
+NEXTSPARK_ALLOW_RLS_BYPASS=true
 BETTER_AUTH_SECRET=<output of: openssl rand -base64 32>
 BETTER_AUTH_URL=https://demo.example.com
 NEXT_PUBLIC_APP_URL=https://demo.example.com

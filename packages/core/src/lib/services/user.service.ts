@@ -8,6 +8,7 @@
  */
 
 import { queryOneWithRLS, queryWithRLS, mutateWithRLS, getServiceTransactionClient } from '../db'
+import { LAST_SUPERADMIN, LIVE_SUPERADMIN_SQL } from '../auth/last-superadmin'
 import { MetaService } from './meta.service'
 import type { User, UserRole } from '../../types/user.types'
 import type { MetaDataType } from '../../types/meta.types'
@@ -696,6 +697,7 @@ export class UserService {
    *
    * Throws an Error with `.code === 'OWNS_TEAMS'` when the user still owns
    * teams; the caller must surface that so ownership is transferred first.
+   * Throws one with `.code === 'LAST_SUPERADMIN'` for the only superadmin: nobody could give the role to another.
    * In `single-user` mode the user can do neither, so their own team is deleted
    * with the account, as TeamService.delete does: a paid subscription
    * (TeamHasPaidSubscriptionError) or a hook (TeamDeleteVetoedError) refuses it.
@@ -726,8 +728,21 @@ export class UserService {
     const tx = await getServiceTransactionClient()
     let keyHashes: string[]
     try {
-      // The lock order of every deletion of a user (see lockTeamOwner)
-      await tx.query('SELECT id FROM "users" WHERE id = $1 FOR NO KEY UPDATE', [userId])
+      // The lock order of every deletion of a user (see lockTeamOwner). For a superadmin, with every other one and by id,
+      // as guardLastSuperadmin: of the last two, the second to leave waits for the first and is then refused
+      const locked = await tx.query<{ id: string; role: string }>(
+        `SELECT id, role FROM "users"
+         WHERE id = $1 OR (${LIVE_SUPERADMIN_SQL} AND (SELECT role FROM "users" WHERE id = $1) = 'superadmin')
+         ORDER BY id FOR NO KEY UPDATE`,
+        [userId]
+      )
+      const isSuperadmin = locked.some(user => user.id === userId && user.role === 'superadmin')
+      if (isSuperadmin && !locked.some(user => user.id !== userId)) {
+        throw Object.assign(
+          new Error('You are the only superadmin. Make another user a superadmin before deleting your account.'),
+          { code: LAST_SUPERADMIN }
+        )
+      }
       for (const team of teams) {
         const members = await TeamService.markDeleted(tx, team.id, userId)
         // Somebody joined since deletedWithOwner: the team is not only the user's
@@ -745,7 +760,8 @@ export class UserService {
                "emailVerified" = false,
                "firstName" = 'Deleted',
                "lastName" = 'account',
-               image = NULL
+               image = NULL,
+               role = 'member'
          WHERE id = $1`,
         [userId]
       )

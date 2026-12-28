@@ -504,6 +504,9 @@ DATABASE_URL="postgresql://user:password@localhost:5432/database"
 # REQUIRED once DATABASE_URL is the non-owner \`nextspark_app\` role: point it at the owner or a
 # BYPASSRLS role. Without it, sign-in and API keys answer 401.
 # DATABASE_SERVICE_URL=
+# In production the server does not start while DATABASE_URL is the owner role (security.requireRls in
+# config/app.config.ts). true accepts it in this environment: the policies of the database are not applied.
+# NEXTSPARK_ALLOW_RLS_BYPASS=
 # Owner connection used to run migrations/seeds. Optional — falls back to DATABASE_URL.
 # MIGRATE_DATABASE_URL=
 
@@ -582,6 +585,10 @@ pnpm dev           # starts the app at http://localhost:3000
 \`\`\`
 
 For production, \`pnpm build\` and then \`pnpm start\`. \`pnpm exec nextspark doctor\` checks the setup.
+Before the first production start, connect the app with the restricted role \`nextspark_app\`: while \`DATABASE_URL\` is the
+owner of the database, its row-level security is not applied and the server does not start. The steps are in
+[the NextSpark docs](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/10-backend/03-rls-policies.md#runtime-role--cutover).
+To accept it in one environment, for example to try the build on your computer, set \`NEXTSPARK_ALLOW_RLS_BYPASS=true\` there.
 
 ## Environment
 

@@ -4,6 +4,7 @@ import { auth } from "@nextsparkjs/core/lib/auth";
 import { getAuthorizationSession } from "@nextsparkjs/core/lib/auth/authorization-session";
 import { withRateLimitTier } from "@nextsparkjs/core/lib/api/rate-limit";
 import { corsPreflight } from "@nextsparkjs/core/lib/api/cors-response";
+import { LAST_SUPERADMIN } from "@nextsparkjs/core/lib/auth/last-superadmin";
 import { UserService, TeamDeleteVetoedError, TeamHasPaidSubscriptionError } from "@nextsparkjs/core/lib/services";
 
 export const DELETE = withRateLimitTier(async (req: NextRequest) => {
@@ -41,6 +42,9 @@ export const DELETE = withRateLimitTier(async (req: NextRequest) => {
     } catch (dbError) {
       if ((dbError as { code?: string })?.code === "OWNS_TEAMS") {
         return createApiError((dbError as Error).message, 409, undefined, 'CONFLICT');
+      }
+      if ((dbError as { code?: string })?.code === LAST_SUPERADMIN) {
+        return createApiError((dbError as Error).message, 409, undefined, LAST_SUPERADMIN);
       }
       // single-user mode: the user's team goes with the account
       if (dbError instanceof TeamHasPaidSubscriptionError || dbError instanceof TeamDeleteVetoedError) {

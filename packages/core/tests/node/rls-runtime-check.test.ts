@@ -52,8 +52,8 @@ test('the owner skips RLS, nextspark_app does not; the script and the startup wa
   // the startup warning: for the runtime role none with DATABASE_SERVICE_URL set and the line about the missing variable
   // without it (#492), one line for the owner
   const lines: string[] = []
-  const warn = console.warn
-  console.warn = (...a: unknown[]) => { lines.push(a.join(' ')) }
+  const { warn, error } = console
+  console.warn = console.error = (...a: unknown[]) => { lines.push(a.join(' ')) }
   try {
     const env = { NODE_ENV: 'production', DATABASE_URL: 'x' } as NodeJS.ProcessEnv
     const reset = () => delete (globalThis as Record<symbol, unknown>)[Symbol.for('nextspark.rlsBypassWarned')]
@@ -66,10 +66,15 @@ test('the owner skips RLS, nextspark_app does not; the script and the startup wa
     assert.match(lines[0], /DATABASE_SERVICE_URL is not set/)
     lines.length = 0
     reset()
-    await logRlsBypassAtStartup(q => owner.query(q), env)
+    // the owner: the server starts, unless the project sets security.requireRls (#758)
+    assert.equal(await logRlsBypassAtStartup(q => owner.query(q), env), false)
     assert.equal(lines.length, 1)
+    reset()
+    assert.equal(await logRlsBypassAtStartup(q => owner.query(q), env, true), true)
+    reset()
+    assert.equal(await logRlsBypassAtStartup(q => app.query(q), env, true), false)
   } finally {
-    console.warn = warn
+    Object.assign(console, { warn, error })
   }
 })
 

@@ -106,7 +106,7 @@ Core's root layout passes that nonce to its `ThemeProvider`, so the inline scrip
 ```typescript
 // config/app.config.ts
 export const APP_CONFIG_OVERRIDES = {
-  security: { cspNonce: true },
+  security: { cspNonce: true }, // keep the other keys of security, such as requireRls
 }
 ```
 

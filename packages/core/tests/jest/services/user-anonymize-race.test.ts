@@ -141,6 +141,48 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
     expect((await db.query(`SELECT 1 FROM "session" WHERE id = 's1'`)).rows).toHaveLength(1)
   })
 
+  describe('a superadmin deletes their own account (#802)', () => {
+    const superadmins = async () => (await db.query(`SELECT id FROM users WHERE role = 'superadmin' ORDER BY id`)).rows.map(r => r.id)
+    beforeEach(() => db.query(`UPDATE users SET role = 'superadmin' WHERE id = 'u1'`))
+
+    test('the only one is refused, and nothing changes', async () => {
+      mockUser.id = 'u1'
+      const response = await require('../../../src/routes/api/user/delete-account/route').DELETE(new NextRequest('http://localhost/api/user/delete-account', { method: 'DELETE' }))
+        .finally(() => { mockUser.id = 'admin' })
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({ code: 'LAST_SUPERADMIN' })
+      expect((await db.query(`SELECT email, role FROM users WHERE id = 'u1'`)).rows).toEqual([{ email: 'u1@example.test', role: 'superadmin' }])
+      expect((await db.query(`SELECT 1 FROM "session" WHERE id = 's1'`)).rows).toHaveLength(1)
+    })
+
+    test('with another one it goes, and the role with it', async () => {
+      await db.query(`UPDATE users SET role = 'superadmin' WHERE id = 'boss'`)
+      expect(await outcome(UserService.anonymizeAccount('u1'))).toBe('done')
+      expect(await superadmins()).toEqual(['boss'])
+      expect(await outcome(UserService.anonymizeAccount('boss'))).toBe('LAST_SUPERADMIN')
+    })
+
+    test('an account deleted before the fix, with the role still on it, does not count', async () => {
+      await db.query(`UPDATE users SET role = 'superadmin', email = 'deleted+boss@deleted.invalid' WHERE id = 'boss'`)
+      expect(await outcome(UserService.anonymizeAccount('u1'))).toBe('LAST_SUPERADMIN')
+      const { guardLastSuperadmin, LAST_SUPERADMIN } = require('@nextsparkjs/core/lib/auth/last-superadmin')
+      expect(await guardLastSuperadmin('u1', 'admin', async () => 'written')).toBe(LAST_SUPERADMIN)
+    })
+
+    test('of the last two leaving at once, one stays', async () => {
+      await db.query(`UPDATE users SET role = 'superadmin' WHERE id = 'boss'`)
+      await other.query('BEGIN')
+      await other.query(`SELECT 1 FROM "api_key" WHERE id = 'k1' FOR UPDATE`)
+      const first = outcome(UserService.anonymizeAccount('u1'))
+      await waiting(1)
+      const second = outcome(UserService.anonymizeAccount('boss'))
+      await waiting(2)
+      await other.query('COMMIT')
+      expect([await first, await second]).toEqual(['done', 'LAST_SUPERADMIN'])
+      expect(await superadmins()).toEqual(['boss'])
+    })
+  })
+
   const status = (response: Promise<Response>) => response.then(r => r.status)
   const request = (url: string) => new NextRequest(`http://localhost${url}`, { method: 'DELETE' })
   const deletions: Array<[string, () => Promise<unknown>, unknown]> = [

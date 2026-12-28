@@ -21,6 +21,7 @@ import { useAuth } from '../../../hooks/useAuth'
 import { useTeam } from '../../../hooks/useTeam'
 import { useRouter } from 'next/navigation'
 import { getEntityData, deleteEntityData, fetchWithTeam } from '../../../lib/api/entities'
+import { requestError } from '../../../hooks/hook-error-message'
 import { TeamDetailSection } from '../../teams/TeamDetailSection'
 import type { EntityConfig } from '../../../lib/entities/types'
 import { withBasePath } from '../../../lib/base-path'
@@ -322,9 +323,7 @@ export function EntityDetailWrapper({
       
       if (process.env.NODE_ENV === 'development') console.log(`[EntityDetailWrapper] Response status: ${response.status}`)
       if (!response.ok) {
-        const errorText = await response.text()
-        if (process.env.NODE_ENV === 'development') console.log(`[EntityDetailWrapper] Error response: ${errorText}`)
-        throw new Error(text('createFailed', { entity: childName, status: response.status }))
+        throw await requestError('ENTITY_CREATE_FAILED', 'Failed to create', response)
       }
       
       const result = await response.json()
@@ -356,7 +355,7 @@ export function EntityDetailWrapper({
       })
       
       if (!response.ok) {
-        throw new Error(text('updateFailed', { entity: childName, status: response.status }))
+        throw await requestError('ENTITY_UPDATE_FAILED', 'Failed to update', response)
       }
       
       const result = await response.json()
@@ -389,7 +388,7 @@ export function EntityDetailWrapper({
       })
       
       if (!response.ok) {
-        throw new Error(text('deleteChildFailed', { entity: childName, status: response.status }))
+        throw await requestError('ENTITY_DELETE_FAILED', 'Failed to delete', response)
       }
       
       // Remove only the specific item from child data instead of reloading everything

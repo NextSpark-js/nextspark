@@ -244,7 +244,11 @@ Set environment variables in Vercel dashboard:
 # ============================================
 # DATABASE (Supabase/Neon)
 # ============================================
-DATABASE_URL="postgresql://..."
+# The restricted role nextspark_app: a new project does not start in production as the owner of the database
+# (docs/10-backend/03-rls-policies.md, "Runtime role + cutover")
+DATABASE_URL="postgresql://nextspark_app:..."
+DATABASE_SERVICE_URL="postgresql://<owner>:..."
+MIGRATE_DATABASE_URL="postgresql://<owner>:..."
 
 # ============================================
 # AUTHENTICATION

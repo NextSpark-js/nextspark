@@ -106,7 +106,8 @@
       "updateFailed": "Failed to update profile",
       "deleteFailed": "Failed to delete account",
       "ownsTeams": "You own a team. Transfer it to another member or delete it before deleting your account.",
-      "paidPlan": "You have a paid plan. Cancel it in Billing, and delete your account once the paid period ends."
+      "paidPlan": "You have a paid plan. Cancel it in Billing, and delete your account once the paid period ends.",
+      "lastSuperadmin": "You are the only superadmin. Make another user a superadmin before deleting your account."
     }
   },
   "password": {

@@ -203,7 +203,6 @@
     "errorReloading": "Erro ao recarregar os dados: {message}",
     "createFailed": "Falha ao criar {entity}: {status}",
     "updateFailed": "Falha ao atualizar {entity}: {status}",
-    "deleteChildFailed": "Falha ao excluir {entity}: {status}",
     "invalidResponse": "Formato de resposta inválido",
     "configError": "Não foi possível carregar a configuração da entidade \"{entity}\".",
     "noData": "Nenhum dado encontrado para esta entidade.",

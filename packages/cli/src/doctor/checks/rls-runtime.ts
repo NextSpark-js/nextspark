@@ -3,6 +3,7 @@
  *
  * Runs core's scripts/db/check-rls-runtime.mjs against DATABASE_URL: RLS is skipped when the application connects as a
  * superuser, a BYPASSRLS role or the owner of the tables, which is the default until the nextspark_app cutover.
+ * With NODE_ENV=production that is a failure, unless NEXTSPARK_ALLOW_RLS_BYPASS=true accepts it (#758).
  * When RLS does apply, the auth lookups need DATABASE_SERVICE_URL: without it sign-in fails with 401 User not found.
  */
 
@@ -45,9 +46,10 @@ export async function checkRlsRuntime(coreDir = getCoreDir()): Promise<HealthChe
     return { name, status: 'pass', message: output }
   }
   if (run.status === 1) {
+    const env = { ...(await readProjectEnv()), ...process.env }
     return {
       name,
-      status: 'warn',
+      status: env.NODE_ENV === 'production' && env.NEXTSPARK_ALLOW_RLS_BYPASS?.trim() !== 'true' ? 'fail' : 'warn',
       message: output,
       fix: 'Connect DATABASE_URL as nextspark_app and set DATABASE_SERVICE_URL: see docs/10-backend/03-rls-policies.md (Runtime role + cutover)',
     }

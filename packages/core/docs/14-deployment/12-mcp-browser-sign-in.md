@@ -163,15 +163,16 @@ protection does not exist.
 
 Do the documented cutover before turning the feature on:
 [RLS Policies → Enforcement Layer](../10-backend/03-rls-policies.md#enforcement-layer-beta167). At a production
-start core logs a warning beginning with `[rls]` when the role of `DATABASE_URL` skips RLS, and `nextspark doctor`
-reports the same. Neither stops the server.
+start core logs an error beginning with `[rls]` when the role of `DATABASE_URL` skips RLS, and `nextspark doctor`
+reports the same. In a project created with 0.1.0-beta.213 or later the server
+[does not start](../10-backend/03-rls-policies.md#a-production-server-that-does-not-start) unless `NEXTSPARK_ALLOW_RLS_BYPASS=true` accepts it.
 
 **In production sign-in serves no OAuth request while that role skips RLS** (it owns the tables, is a superuser or
-has `BYPASSRLS`). The server starts and everything else works. The endpoints of the authorization server and the
+has `BYPASSRLS`). Where the server starts (above), everything else works. The endpoints of the authorization server and the
 discovery documents answer `503`, the OAuth path of `/api/mcp` answers `503` with no challenge, and a line
 beginning with `[mcp:oauth]` says why at start. Connecting as the owner is the default setup, so this is what a
 project that turns the feature on without the cutover sees. `MCP_OAUTH_ACCEPT_RISKS=rls-not-enforced` serves
-sign-in without the cutover.
+sign-in without the cutover, together with `NEXTSPARK_ALLOW_RLS_BYPASS=true` in a project that needs it to start.
 
 ### 7. Optional: which applications may connect
 

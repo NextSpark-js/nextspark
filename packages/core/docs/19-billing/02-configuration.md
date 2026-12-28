@@ -407,7 +407,7 @@ STRIPE_WEBHOOK_SECRET=whsec_...
 # Polar
 POLAR_ACCESS_TOKEN=pat_...
 POLAR_WEBHOOK_SECRET=whsec_...
-POLAR_SERVER=sandbox   # 'sandbox' or 'production'
+POLAR_SERVER=sandbox   # Polar's sandbox; without it, production
 
 # Lemon Squeezy (see 09-lemon-squeezy.md)
 LEMONSQUEEZY_API_KEY=...
@@ -429,7 +429,7 @@ Get Price IDs from your payment provider's dashboard and add them to `providerPr
 
 **Stripe:** Go to [Stripe Dashboard](https://dashboard.stripe.com/products) -> Create Product -> Add recurring prices -> Copy the Price ID (starts with `price_`)
 
-**Polar:** Go to your Polar organization -> Products -> Create Product -> Copy the Product Price ID
+**Polar:** Go to your Polar organization -> Products -> Create Product -> Copy the **Product ID** (Polar's checkout takes products, not prices). One product per plan and interval
 
 **Lemon Squeezy:** Store -> Products -> create a subscription product with one variant per interval -> copy each variant's ID ([Lemon Squeezy](./09-lemon-squeezy.md#2-plans-map-to-variants))
 
