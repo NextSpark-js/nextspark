@@ -46,7 +46,7 @@ In development the **owner's** URL (the role that created the database) is all y
 pnpm exec nextspark doctor
 ```
 
-`doctor` warns `Row-level security is NOT applied` while `DATABASE_URL` is the owner or a superuser. That is expected in development. Connecting as the restricted runtime role `nextspark_app` is a production step: [Runtime role + cutover](../10-backend/03-rls-policies.md#runtime-role--cutover). The second warning, about the client address, is also for deployment.
+`doctor` warns `Row-level security is NOT applied` while `DATABASE_URL` is the owner or a superuser. That is expected in development. Connecting as the restricted runtime role `nextspark_app` is a production step, and a new project does not start in production without it: [Runtime role + cutover](../10-backend/03-rls-policies.md#runtime-role--cutover). The second warning, about the client address, is also for deployment.
 
 ## 3. Create the tables and the sample users
 

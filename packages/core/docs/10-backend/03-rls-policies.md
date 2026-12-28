@@ -1072,7 +1072,7 @@ the membership first.
   assumed owner (e.g. raw DDL, seeds) behaves differently. Keep those on the
   migrate/service connection.
 
-**Cutover runbook (opt-in).** A project in development does not need it: the owner's URL in `DATABASE_URL` is enough, and `nextspark doctor` warns that row-level security is not applied. Do it before production, and to try the policies locally.
+**Cutover runbook (opt-in).** A project in development does not need it: the owner's URL in `DATABASE_URL` is enough, and `nextspark doctor` warns that row-level security is not applied. Do it before production, and to try the policies locally. A project created with 0.1.0-beta.213 or later does not start in production without it: see [below](#a-production-server-that-does-not-start).
 
 1. Run migrations (creates `nextspark_app`): `pnpm db:migrate` against a fresh database (in-place migration edits
    require a fresh DB — the runner tracks by filename, not content hash).
@@ -1115,10 +1115,9 @@ tables with RLS the role owns, and warns when RLS is not applied. It also warns 
 applies and `DATABASE_SERVICE_URL` is not set (in the environment, `.env.local` or `.env`):
 sign-in fails with 401 `User not found`. The same query runs
 once when a production server starts (not in development, not during `next build`) and
-logs one `[rls]` warning if the role skips RLS or, when RLS applies, if `DATABASE_SERVICE_URL` is
-not set, nothing otherwise. The warning names the variable, never a URL, and does not
-stop or delay the start, and it is silent when the database is unreachable or the role
-cannot read `pg_roles`. By hand:
+logs one `[rls]` error if the role skips RLS or, when RLS applies, one warning if `DATABASE_SERVICE_URL` is
+not set, nothing otherwise. The message names the variable, never a URL, and it is silent when the
+database is unreachable or the role cannot read `pg_roles`. By hand:
 
 ```sql
 SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user;
@@ -1131,8 +1130,18 @@ SELECT count(*) FROM pg_class
 
 RLS applies when `rolsuper` and `rolbypassrls` are false and the count is 0. After the
 cutover, the doctor passes and the start logs nothing as long as `DATABASE_SERVICE_URL` is set
-(without it the doctor warns and the start logs the warning above). The check only reports; it never
-stops the server.
+(without it the doctor warns and the start logs the warning above).
+
+#### A production server that does not start
+
+With `security: { requireRls: true }` in `config/app.config.ts`, a production server (`NODE_ENV=production`, a Vercel preview included) stops at start when the role of `DATABASE_URL` skips RLS. A project created with 0.1.0-beta.213 or later has it. An older project starts and logs the error; add the line to turn it on, after the cutover.
+
+- **To fix it:** follow the cutover runbook above.
+- **To accept it in one environment:** set `NEXTSPARK_ALLOW_RLS_BYPASS=true` there, for example to try `pnpm build` and `pnpm start` on your computer. The checks of the application still apply; the policies of the database do not.
+
+The start waits up to three seconds for the answer. If the database cannot be read, the server starts: the check does not stop a server because of a database that is down.
+
+`nextspark doctor` reports the bypass as a failure (exit code 1) when `NODE_ENV` is `production`, in the environment or in the project's `.env` files, and as a warning otherwise or with `NEXTSPARK_ALLOW_RLS_BYPASS=true`.
 
 **`USER_NOT_FOUND`, empty lists or 42501 after the cutover.** The policies are written `TO authenticated`, so `nextspark_app` has to be a member of `authenticated` that inherits it. Migration 022 does that `GRANT`, but when the migration role has no `CREATEROLE` and `nextspark_app` already exists (a shared cluster, a managed host) it prints a warning and goes on; `pnpm db:migrate` repeats it at the end under "Needs a superuser, by hand". Until the grant is made, `GET /api/v1/users/me` answers 404 `USER_NOT_FOUND`, `GET /api/v1/teams` returns an empty list and writes to `api_audit_log` fail with 42501. `nextspark doctor` reports it as `NS_APP_ROLE_NOT_AUTHENTICATED` with the statement; as a superuser:
 

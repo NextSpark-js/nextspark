@@ -163,7 +163,7 @@ protection does not exist.
 
 Do the documented cutover before turning the feature on:
 [RLS Policies → Enforcement Layer](../10-backend/03-rls-policies.md#enforcement-layer-beta167). At a production
-start core logs a warning beginning with `[rls]` when the role of `DATABASE_URL` skips RLS, and `nextspark doctor`
+start core logs an error beginning with `[rls]` when the role of `DATABASE_URL` skips RLS, and `nextspark doctor`
 reports the same. Neither stops the server.
 
 **In production sign-in serves no OAuth request while that role skips RLS** (it owns the tables, is a superuser or

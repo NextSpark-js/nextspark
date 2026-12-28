@@ -75,6 +75,8 @@ jobs:
           env: grepTags=@smoke
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test
+          # The tests connect as the owner of the database: without this, a production server does not start (security.requireRls)
+          NEXTSPARK_ALLOW_RLS_BYPASS: 'true'
 
       - name: Upload screenshots on failure
         uses: actions/upload-artifact@v4

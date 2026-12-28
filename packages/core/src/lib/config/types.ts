@@ -956,6 +956,12 @@ export interface AppConfig {
      * Only the request-time root layout (`cacheComponents` off) can carry a nonce.
      */
     cspNonce?: boolean
+    /**
+     * A production server does not start when the role of `DATABASE_URL` skips row-level security (the owner of the
+     * tables, a superuser, `BYPASSRLS`). A new project has it on; without it, the server logs an error and starts.
+     * `NEXTSPARK_ALLOW_RLS_BYPASS=true` in the environment accepts the bypass there. See docs/10-backend/03-rls-policies.md.
+     */
+    requireRls?: boolean
   }
 
   /**

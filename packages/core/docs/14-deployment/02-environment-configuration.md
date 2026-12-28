@@ -106,7 +106,9 @@ Optional query limits for every pool core creates (see
 [Environment Configuration](../02-getting-started/05-environment-configuration.md#db_query_timeout_ms--db_statement_timeout_ms-optional)):
 `DB_QUERY_TIMEOUT_MS` (default `60000`, `0` disables) and `DB_STATEMENT_TIMEOUT_MS` (default off; direct connections only).
 
-> The RLS cutover is **opt-in and backward-compatible**: while `DATABASE_URL` is the owner,
+> **A project created with 0.1.0-beta.213 or later does not start in production while `DATABASE_URL` is the owner**
+> (`security.requireRls`). Do the cutover, or set `NEXTSPARK_ALLOW_RLS_BYPASS=true` in that environment to accept that
+> the policies of the database are not applied. In an older project the cutover is opt-in: while `DATABASE_URL` is the owner,
 > leave `DATABASE_SERVICE_URL` unset and the app behaves as before. Once `DATABASE_URL` is
 > `nextspark_app`, `DATABASE_SERVICE_URL` is required (owner or `BYPASSRLS` role); without it
 > sign-in and API keys answer 401. See

@@ -13,6 +13,10 @@
  */
 
 export const APP_CONFIG_OVERRIDES = {
+  // In production, the server does not start when DATABASE_URL connects as a role that skips the row-level security of
+  // the database (its owner, for example). Development is not affected. How to connect: docs/10-backend/03-rls-policies.md of NextSpark, "Runtime role + cutover".
+  security: { requireRls: true },
+
   // Mount React Query and the toaster per route group, so public pages do not load them. Set 'root' to mount them in the root layout again.
   providers: { scope: 'groups' },
 

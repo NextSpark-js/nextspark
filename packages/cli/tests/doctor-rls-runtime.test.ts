@@ -64,3 +64,16 @@ test('doctor warns when the runtime role applies RLS and DATABASE_SERVICE_URL is
   // the owner role (RLS skipped) needs no service URL: the existing warning stays, without the new one
   assert.doesNotMatch((await doctor(1, URL_ENV)).message, /DATABASE_SERVICE_URL/)
 })
+
+test('with NODE_ENV=production a role that skips RLS is a failure, unless the environment accepts it (#758)', async () => {
+  const previous = process.env.NODE_ENV
+  delete process.env.NODE_ENV
+  try {
+    const production = URL_ENV + 'NODE_ENV="production"\n'
+    assert.equal((await doctor(1, production)).status, 'fail')
+    assert.equal((await doctor(1, production + 'NEXTSPARK_ALLOW_RLS_BYPASS=true\n')).status, 'warn')
+    assert.equal((await doctor(1, URL_ENV + 'NODE_ENV="development"\n')).status, 'warn')
+  } finally {
+    if (previous !== undefined) process.env.NODE_ENV = previous
+  }
+})

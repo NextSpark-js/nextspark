@@ -35,6 +35,8 @@ runs:
         # -i.bak and not a bare -i: the BSD sed of the macOS runner takes the next word as the backup suffix
         sed -i.bak 's#^DATABASE_URL=.*#DATABASE_URL=postgresql://dbuser:postgres@localhost:5432/app?sslmode=disable#' .env
         sed -i.bak 's#^NODE_ENV=.*#NODE_ENV="production"#' .env
+        # the checks connect as the owner of the database: a new project does not start with it in production (#758)
+        printf '\nNEXTSPARK_ALLOW_RLS_BYPASS=true\n' >> .env
         rm -f .env.bak
 
     - name: Migrate the project

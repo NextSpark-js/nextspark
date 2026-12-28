@@ -75,7 +75,7 @@ throw error
     .replace("'../lib/auth/readiness'", "'../lib/auth/readiness.js'")
     .replace("'../lib/auth/e2e-fixed-otp'", "'../lib/auth/e2e-fixed-otp.js'")
     .replace("'../lib/scheduled-actions'", "'../lib/scheduled-actions/index.js'")
-    .replace("'../lib/config/config-sync'", "'../lib/config/config-sync.js'")
+    .replaceAll("'../lib/config/config-sync'", "'../lib/config/config-sync.js'")
     .replace("'../lib/services/plugin.service'", "'../lib/services/plugin.service.js'")
   fs.mkdirSync(path.join(core, 'instrumentation'), { recursive: true })
   fs.writeFileSync(path.join(core, 'instrumentation/index.js'), coreInstrumentation)

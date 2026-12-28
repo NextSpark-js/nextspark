@@ -74,8 +74,18 @@ export async function register(): Promise<void> {
       }
     }
 
-    // Production only, not awaited: one warning when DATABASE_URL's role skips RLS, or applies RLS with no DATABASE_SERVICE_URL (#492), never a delay or an error at start
-    void import('../lib/rls-runtime').then(({ logRlsBypassAtStartup }) => logRlsBypassAtStartup()).catch(() => {})
+    // Production only: says when DATABASE_URL's role skips RLS, or applies RLS with no DATABASE_SERVICE_URL (#492). Awaited,
+    // for RLS_CHECK_WAIT_MS at most, only in a project that sets security.requireRls: the server does not start then (#758)
+    if (process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE !== 'phase-production-build') {
+      try {
+        const [{ logRlsBypassAtStartup, RLS_CHECK_WAIT_MS }, { APP_CONFIG_MERGED }] = await Promise.all([import('../lib/rls-runtime'), import('../lib/config/config-sync')])
+        const required = APP_CONFIG_MERGED.security?.requireRls === true
+        const check = logRlsBypassAtStartup(undefined, process.env, required).then(refused => { if (refused) process.exit(1) })
+        if (required) await Promise.race([check, new Promise<void>(resolve => { setTimeout(resolve, RLS_CHECK_WAIT_MS).unref?.() })])
+      } catch {
+        console.error('[rls] the startup check could not run')
+      }
+    }
 
     // Plugin onLoad hooks run here, once per server: the root layout of a cacheComponents project (layout.ppr.tsx)
     // never calls initializeAll() (#743). Idempotent and shared with layout.tsx, which still calls it. Not during
