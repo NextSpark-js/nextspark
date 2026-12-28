@@ -298,7 +298,7 @@ At startup the server runs core's `register()` from `src/instrumentation.ts`: it
 
 To run `pnpm build` and `pnpm start` on your machine against a local PostgreSQL:
 
-1. Set `DATABASE_URL` in `.env` with `?sslmode=disable`. A production server requires SSL unless `sslmode=disable` is explicit; a local PostgreSQL without SSL needs it.
+1. Set `DATABASE_URL` in `.env` with `?sslmode=disable`. A production server requires SSL unless `sslmode=disable` is explicit; a local PostgreSQL without SSL needs it. While that URL is the owner of the database, also set `NEXTSPARK_ALLOW_RLS_BYPASS=true`: a new project [does not start in production](../10-backend/03-rls-policies.md#a-production-server-that-does-not-start) without it.
 2. Make a sign-in provider available. Unless you entered a provider's credentials in the wizard, a new project has none that works in production (the one-time-code email only prints to the console, which is development-only), so `pnpm build` stops with `Production auth readiness failed` until you either set `RESEND_API_KEY` and `EMAIL_FROM` (and/or `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`) in `.env`, or declare that your host injects them at runtime with `NEXTSPARK_AUTH_RUNTIME_ONLY=email,google`.
 3. Set `NEXT_PUBLIC_APP_URL="http://localhost:3000"` before `pnpm build`. Next.js inlines public variables at build time, so if the port of `pnpm start` differs, update the variable and build again.
 4. Build and start on the same URL:

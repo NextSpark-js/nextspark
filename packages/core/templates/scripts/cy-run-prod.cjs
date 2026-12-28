@@ -129,6 +129,8 @@ function startServer() {
     stdio: 'pipe',
     cwd: process.cwd(),
     detached: false,
+    // A local run connects as the owner of the database: a production server does not start then without this (security.requireRls)
+    env: { NEXTSPARK_ALLOW_RLS_BYPASS: 'true', ...process.env },
   })
 
   server.stdout.on('data', (data) => {
