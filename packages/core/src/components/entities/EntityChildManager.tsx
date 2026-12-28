@@ -45,6 +45,7 @@ import {
 import type { EntityConfig, ChildEntityDefinition } from '../../lib/entities/types'
 import { EntityFieldRenderer } from './EntityFieldRenderer'
 import { EntityForm } from './EntityForm'
+import { hookErrorMessage } from '../../hooks/hook-error-message'
 import { sel } from '../../lib/test'
 
 export interface EntityChildManagerProps {
@@ -69,10 +70,15 @@ export interface EntityChildManagerProps {
    * Useful for theme-level customizations (e.g., OAuth integration for social platforms)
    *
    * Component receives same props as EntityForm:
-   * - entityConfig, initialData, mode, onSubmit, onCancel, isLoading, onRefresh
+   * - entityConfig, initialData, mode, onSubmit, onCancel, isLoading, error, onRefresh
+   *
+   * `onSubmit` closes the dialog once the record is saved. When it is not, it rejects and `error` holds the message.
    */
   customFormComponent?: React.ComponentType<any>
 }
+
+/** One object for every render: a new one would look like new data to a form that reads `initialData` in an effect */
+const NO_DATA: Record<string, unknown> = {}
 
 interface ChildFormState {
   isOpen: boolean
@@ -98,6 +104,7 @@ export function EntityChildManager({
   customFormComponent,
 }: EntityChildManagerProps) {
   const text = useTranslations('entities.childManager')
+  const errorTexts = useTranslations('entities')
   const tStatus = useTranslations('common.status')
   const locale = useLocale()
   // Debug logging
@@ -113,6 +120,7 @@ export function EntityChildManager({
   
   // Loading states
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [submissionMode, setSubmissionMode] = useState<'create' | 'edit'>('create')
   const [deletingItems, setDeletingItems] = useState<Set<string>>(new Set())
   
@@ -201,6 +209,7 @@ export function EntityChildManager({
 
   // Handle create
   const handleCreate = useCallback(() => {
+    setSubmitError(null)
     setFormState({
       isOpen: true,
       mode: 'create',
@@ -210,6 +219,7 @@ export function EntityChildManager({
 
   // Handle edit
   const handleEdit = useCallback((item: Record<string, unknown>, index: number) => {
+    setSubmitError(null)
     setFormState({
       isOpen: true,
       mode: 'edit',
@@ -220,12 +230,9 @@ export function EntityChildManager({
 
   // Handle form submit
   const handleFormSubmit = useCallback(async (data: Record<string, unknown>) => {
-    // Save the mode before closing modal
     const currentMode = formState.mode
     setSubmissionMode(currentMode)
-    
-    // Close modal immediately for better UX
-    setFormState({ isOpen: false, mode: 'create', item: null })
+    setSubmitError(null)
     setIsSubmitting(true)
     
     try {
@@ -242,14 +249,16 @@ export function EntityChildManager({
         await onChildUpdate?.(itemId, data)
         addTransitionEffect(itemId)
       }
+      // Only once it is saved: a failed save keeps the dialog open with what was typed
+      setFormState({ isOpen: false, mode: 'create', item: null })
     } catch (error) {
       console.error('Child entity operation failed:', error)
-      // Optionally show error toast/notification here instead of throwing
+      setSubmitError(hookErrorMessage(error, errorTexts))
       throw error
     } finally {
       setIsSubmitting(false)
     }
-  }, [formState, onChildAdd, onChildUpdate, addTransitionEffect])
+  }, [formState, onChildAdd, onChildUpdate, addTransitionEffect, errorTexts])
 
   // Handle delete click - show confirmation modal
   const handleDelete = useCallback((item: Record<string, unknown>) => {
@@ -287,8 +296,9 @@ export function EntityChildManager({
 
   // Handle form cancel
   const handleFormCancel = useCallback(() => {
+    if (isSubmitting) return // the answer of the save is shown in the dialog
     setFormState({ isOpen: false, mode: 'create', item: null })
-  }, [])
+  }, [isSubmitting])
 
   // Check if at max items
   const isAtMaxItems = maxItems ? childData.length >= maxItems : false
@@ -683,12 +693,13 @@ export function EntityChildManager({
                 if (process.env.NODE_ENV === 'development') console.log('[EntityChildManager RENDER] Creating custom component with stable props')
                 return React.createElement(customFormComponent, {
                   entityConfig: childEntityFormConfig as any,
-                  initialData: formState.item || {},
+                  initialData: formState.item || NO_DATA,
                   mode: formState.mode,
                   onSubmit: handleFormSubmit,
                   onCancel: handleFormCancel,
                   onRefresh: onRefresh,
                   isLoading: isSubmitting,
+                  error: submitError,
                   className: "border-0 shadow-none p-0"
                 })
               } else {
@@ -696,10 +707,11 @@ export function EntityChildManager({
                 return (
                   <EntityForm
                     entityConfig={childEntityFormConfig as any}
-                    initialData={formState.item || {}}
+                    initialData={formState.item || NO_DATA}
                     mode={formState.mode}
                     onSubmit={handleFormSubmit}
                     isLoading={isSubmitting}
+                    error={submitError}
                     className="border-0 shadow-none p-0"
                   />
                 )
@@ -713,6 +725,7 @@ export function EntityChildManager({
               handleFormCancel,
               onRefresh,
               isSubmitting,
+              submitError,
               childEntityName
             ])}
           </div>
