@@ -157,7 +157,7 @@ async function main() {
     serverProc.stdout.on('data', (c) => (serverLog += c))
     serverProc.stderr.on('data', (c) => (serverLog += c))
 
-    if (!(await waitFor(`${base}/login`, 120_000))) throw new Error('the project did not start')
+    if (!(await waitFor(`${base}/login`, 120_000))) throw new Error('the project did not start (connected as the owner of the database, a new project needs NEXTSPARK_ALLOW_RLS_BYPASS=true in its .env)')
     browser = await chromium.launch()
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
     const page = await context.newPage()

@@ -156,6 +156,7 @@ async function handleSubscriptionEvent(data: Record<string, unknown>, eventId: s
   )
   if (bound && isLate(bound)) return
   if (!bound && !live && teamId) {
+    await releaseWrongSubscription(teamId, externalId)
     // A row of 0.1.0-beta.212 or earlier can lack the subscription id: the end of the subscription is its end
     bound = await queryOne<SubscriptionRow>(
       `SELECT id, "teamId", status, metadata FROM subscriptions
@@ -198,8 +199,8 @@ async function handleSubscriptionEvent(data: Record<string, unknown>, eventId: s
   }
   if (!planId) console.warn(`[polar-webhook] Subscription ${externalId}: product ${data.productId} is no plan of the billing config, keeping the current plan`)
 
-  // It had ended, and the team may be on the default plan since. Not for past_due: an expired one stays expired
-  if (bound && (status === 'active' || status === 'trialing')) await endDefaultPlanForPaid(externalId, ['expired', 'canceled', 'paused'])
+  // It had ended, and the team may be on the default plan since. An expired one stays expired while it is past_due
+  if (bound && live) await endDefaultPlanForPaid(externalId, status === 'past_due' ? ['canceled', 'paused'] : ['expired', 'canceled', 'paused'])
 
   const cancelAtPeriodEnd = live && data.cancelAtPeriodEnd === true
   await query(
@@ -359,7 +360,7 @@ async function releaseFromOtherTeams(externalId: string, teamId: string) {
   )
 }
 
-/** Takes off the team's live row a subscription that is for another team, as Polar says: this one is not a second one then. */
+/** Takes off the team's live row a subscription that Polar says is over or for another team: this one is not a second one then. */
 async function releaseWrongSubscription(teamId: string, externalId: string) {
   const held = await queryOne<{ id: string; externalSubscriptionId: string }>(
     `SELECT id, "externalSubscriptionId" FROM subscriptions
@@ -369,9 +370,8 @@ async function releaseWrongSubscription(teamId: string, externalId: string) {
     [teamId, LIVE, externalId]
   )
   if (!held) return
-  const { polarSubscriptionTeam } = await import('@nextsparkjs/core/lib/billing/gateways/polar')
-  const owner = await polarSubscriptionTeam(held.externalSubscriptionId)
-  if (owner && owner !== teamId) await query(`UPDATE subscriptions SET "externalSubscriptionId" = NULL WHERE id = $1`, [held.id])
+  const { isLivePolarSubscriptionOf } = await import('@nextsparkjs/core/lib/billing/gateways/polar')
+  if (!await isLivePolarSubscriptionOf(held.externalSubscriptionId, teamId)) await query(`UPDATE subscriptions SET "externalSubscriptionId" = NULL WHERE id = $1`, [held.id])
 }
 
 /**

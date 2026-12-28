@@ -13,7 +13,7 @@ import { Alert, AlertDescription } from '../ui/alert'
 import { AlertCircle, Loader2 } from 'lucide-react'
 import type { EntityConfig } from '../../lib/entities/types'
 import type { Permission } from '../../lib/permissions/types'
-import { getEntity, getEntityRegistry, getEntityMetadata } from '../../lib/entities/queries'
+import { getEntityConfig } from '../../lib/entities/registry.client'
 import { EntityFieldRenderer } from './EntityFieldRenderer'
 import { EntityChildManager } from './EntityChildManager'
 import { EntityDetailHeader } from './EntityDetailHeader'
@@ -130,8 +130,9 @@ export function EntityDetail({
   if (process.env.NODE_ENV === 'development') console.log('[EntityDetail] childEntities (always show if names provided):', childEntities)
   // Each child's config in the active locale (#421), once per child list and locale
   const childConfigs = useMemo(() => new Map(childEntities.map(name => {
-    const registered = getEntity(name)
-    return [name, registered && 'slug' in registered ? localize(registered) : registered] as const
+    // The registry the dashboard fills in the browser: the one of lib/entities/queries is only filled on the server
+    const registered = getEntityConfig(name)
+    return [name, registered && localize(registered)] as const
   })), [childEntities, localize])
 
   // Handle delete with loading state
@@ -267,9 +268,8 @@ export function EntityDetail({
         {childEntities.map((childName) => {
           // Get child entity configuration from registry
           const childEntityConfig = childConfigs.get(childName)
-          const childRegistryEntry = getEntityMetadata(childName)
 
-          if (!childEntityConfig || !childRegistryEntry) {
+          if (!childEntityConfig) {
             console.warn(`Child entity "${childName}" not found in registry`)
             return null
           }

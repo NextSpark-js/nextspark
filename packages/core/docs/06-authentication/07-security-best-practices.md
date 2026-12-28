@@ -521,7 +521,7 @@ runtime role and keep the owner for migrations. See [RLS Policies](../10-backend
 In production the feature serves no OAuth request while the role of `DATABASE_URL` owns the tables, is a superuser
 or has `BYPASSRLS`: the authorization server and the OAuth path of `/api/mcp` answer `503`, and the server log says
 why at start. Connecting as the owner is the default setup until the `nextspark_app` cutover, so a project that
-turns the feature on needs the cutover, or `MCP_OAUTH_ACCEPT_RISKS=rls-not-enforced` to run without it.
+turns the feature on needs the cutover, or `MCP_OAUTH_ACCEPT_RISKS=rls-not-enforced` to run without it (and `NEXTSPARK_ALLOW_RLS_BYPASS=true` in a project created with 0.1.0-beta.213 or later, which does not start otherwise).
 
 ### 4. Review connected applications
 

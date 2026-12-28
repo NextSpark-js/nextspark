@@ -99,7 +99,7 @@ async function main() {
     })
     serverProc.stdout.on('data', (c) => (serverLog += c))
     serverProc.stderr.on('data', (c) => (serverLog += c))
-    if (!(await waitFor(`${api}/login`, 120_000))) throw new Error('the project did not start')
+    if (!(await waitFor(`${api}/login`, 120_000))) throw new Error('the project did not start (connected as the owner of the database, a new project needs NEXTSPARK_ALLOW_RLS_BYPASS=true in its .env)')
 
     // The step running now: a request that fails or hangs is that step's failure (exit 1), not an environment error
     let step = 'otp-send'

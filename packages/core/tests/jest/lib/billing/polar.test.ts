@@ -248,7 +248,15 @@ describe('Polar Gateway', () => {
       if (value) process.env.POLAR_SERVER = value
       else delete process.env.POLAR_SERVER
       jest.isolateModules(() => { require('@/core/lib/billing/gateways/polar').getPolarInstance() })
-      expect(require('@polar-sh/sdk').Polar).toHaveBeenLastCalledWith({ accessToken: 'polar_pat_mock_token_123', server })
+      expect(require('@polar-sh/sdk').Polar).toHaveBeenLastCalledWith({ accessToken: 'polar_pat_mock_token_123', server, httpClient: expect.anything() })
+    })
+
+    test('every request asks for the version of the API the SDK can read', async () => {
+      jest.isolateModules(() => { require('@/core/lib/billing/gateways/polar').getPolarInstance() })
+      const { httpClient } = (require('@polar-sh/sdk').Polar as jest.Mock).mock.lastCall![0] as { httpClient: { requestHooks: ((r: unknown) => void)[] } }
+      const headers = new Map<string, string>()
+      httpClient.requestHooks.forEach(hook => hook({ headers }))
+      expect([...headers]).toEqual([['Polar-Version', '2026-10']])
     })
 
     describe('getCustomer', () => {

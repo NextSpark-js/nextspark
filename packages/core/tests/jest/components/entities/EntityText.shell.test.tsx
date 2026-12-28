@@ -71,6 +71,7 @@ import type { SerializableEntityConfig } from '@/core/lib/entities/serialization
 const mockConfigs: EntityConfig[] = []
 jest.mock('@/core/lib/entities/registry.client', () => ({
   getAllEntityConfigs: () => mockConfigs,
+  getEntityConfig: (name: string) => mockConfigs.find(config => config.slug === name),
   getEnabledEntities: () => mockConfigs,
 }))
 jest.mock('@/core/lib/entities/queries', () => ({

@@ -49,7 +49,11 @@ VERCEL_PROJECT=your-project-name  # Optional
 # Find team slug: Vercel Dashboard → Settings → General
 ```
 
-### 5. Set the Client Address Source
+### 5. Connect as the Restricted Role
+
+A project created with 0.1.0-beta.213 or later does not start in production, previews included, while `DATABASE_URL` is the owner of the database: every page answers `500` and the function log says why. Follow the [cutover runbook](../10-backend/03-rls-policies.md#runtime-role--cutover) and set `DATABASE_URL`, `DATABASE_SERVICE_URL` and `MIGRATE_DATABASE_URL` in the project. For a preview with sample data only, `NEXTSPARK_ALLOW_RLS_BYPASS=true` accepts the owner's URL.
+
+### 6. Set the Client Address Source
 
 Rate limits and audit logs use the client address Vercel sets. With `NEXTSPARK_CLIENT_IP_SOURCE` unset, core detects Vercel from the `VERCEL=1` variable Vercel sets and uses `vercel`, saying so once at startup. Setting `NEXTSPARK_CLIENT_IP_SOURCE=vercel` in the production and preview environments makes it explicit; set another source only when something you trust sits in front of Vercel, such as `cloudflare`. See [Client Address](./10-client-address.md).
 

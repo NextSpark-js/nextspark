@@ -72,7 +72,8 @@ DATABASE_URL="postgresql://postgres.xxxxx:password@aws-0-us-east-1.pooler.supaba
 - Get from: Supabase Dashboard → Settings → Database → Connection pooling
 - After the **RLS cutover** (beta.167), this connects as the non-owner role
   `nextspark_app`. Before the cutover it stays the owner/admin connection, which skips RLS:
-  `nextspark doctor` reports it, and a production server logs one warning at start. See
+  `nextspark doctor` reports it, and a production server logs one error at start. A project created with 0.1.0-beta.213 or later does not
+  start in production with it, unless `NEXTSPARK_ALLOW_RLS_BYPASS=true` accepts it there. See
   [Runtime role + cutover](../10-backend/03-rls-policies.md#runtime-role--cutover).
 
 ### DATABASE_SERVICE_URL (optional until the cutover, then required)

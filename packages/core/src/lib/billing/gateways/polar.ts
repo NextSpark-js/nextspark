@@ -25,6 +25,7 @@
 
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { Polar } from '@polar-sh/sdk'
+import { HTTPClient } from '@polar-sh/sdk/lib/http'
 import type { CheckoutCreate } from '@polar-sh/sdk/models/components/checkoutcreate'
 import type { CustomerCreate } from '@polar-sh/sdk/models/components/customercreate'
 import { PlanService } from '../../services/plan.service'
@@ -42,6 +43,13 @@ import type {
   CreateOneTimeCheckoutParams,
 } from './types'
 
+/**
+ * The version of Polar's API the installed SDK can read. Without the header Polar answers with its current one, and
+ * from 2027-01 that one lacks fields this SDK requires: every checkout and plan change would fail.
+ * ponytail: Polar retires a version some months after the next ones; move to a newer SDK, and this date with it, before.
+ */
+const POLAR_API_VERSION = '2026-10'
+
 // Lazy-load Polar client to avoid initialization during build time
 let polarInstance: Polar | null = null
 
@@ -50,7 +58,10 @@ function getPolar(): Polar {
     if (!process.env.POLAR_ACCESS_TOKEN) {
       throw new Error('POLAR_ACCESS_TOKEN is not configured')
     }
+    const httpClient = new HTTPClient()
+    httpClient.addHook('beforeRequest', request => { request.headers.set('Polar-Version', POLAR_API_VERSION) })
     polarInstance = new Polar({
+      httpClient,
       accessToken: process.env.POLAR_ACCESS_TOKEN,
       server: process.env.POLAR_SERVER?.trim() === 'sandbox' ? 'sandbox' : 'production',
     })
@@ -95,10 +106,23 @@ function camelCaseKeys(value: unknown): unknown {
   ]))
 }
 
-/** The team the checkout of a subscription was for, as Polar has it, or null when it names none. */
-export async function polarSubscriptionTeam(subscriptionId: string): Promise<string | null> {
-  const { metadata } = await getPolar().subscriptions.get({ id: subscriptionId })
-  return typeof metadata.teamId === 'string' ? metadata.teamId : null
+/**
+ * Whether a subscription is, at Polar, the live one of this team. One Polar does not have (404) is not. One that names
+ * no team counts as the team's: nothing says otherwise.
+ */
+export async function isLivePolarSubscriptionOf(subscriptionId: string, teamId: string): Promise<boolean> {
+  let subscription: { status?: unknown; metadata?: Record<string, unknown> }
+  try {
+    subscription = await getPolar().subscriptions.get({ id: subscriptionId })
+  } catch (error) {
+    const { statusCode, rawValue } = error as { statusCode?: number; rawValue?: unknown }
+    if (statusCode === 404) return false
+    // A valid answer with a status this SDK does not know (`paused`, `trial_ended`)
+    if (!rawValue || typeof rawValue !== 'object' || !('status' in rawValue)) throw error
+    subscription = rawValue
+  }
+  const owner = subscription.metadata?.teamId
+  return ['active', 'trialing', 'past_due'].includes(String(subscription.status)) && (typeof owner !== 'string' || owner === teamId)
 }
 
 export class PolarGateway implements BillingGateway {

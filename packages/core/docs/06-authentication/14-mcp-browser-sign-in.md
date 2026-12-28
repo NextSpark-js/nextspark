@@ -152,7 +152,7 @@ Details of the database half (`lib/mcp/oauth/production-gate.ts`):
 
 A project that turns the feature on and connects as the owner of the tables, which is the default setup until the
 `nextspark_app` cutover, therefore needs the cutover
-([RLS policies: runtime role and cutover](../10-backend/03-rls-policies.md)) or `rls-not-enforced` in the variable.
+([RLS policies: runtime role and cutover](../10-backend/03-rls-policies.md)) or `rls-not-enforced` in the variable. A project created with 0.1.0-beta.213 or later does not start in production as the owner without `NEXTSPARK_ALLOW_RLS_BYPASS=true`.
 
 ---
 

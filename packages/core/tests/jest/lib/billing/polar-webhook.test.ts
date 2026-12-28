@@ -260,6 +260,13 @@ describeWithPostgres('Polar webhook', () => {
       expect(await send('subscription.active', subscription('sub_r1', team, { modified_at: at(20) }))).toBe(200)
       expect(await live(team)).toMatchObject([{ sub: 'sub_r1', slug: 'pro', canceled: false }])
     })
+    test('also when its payment is late', async () => {
+      const team = await newTeam()
+      await send('subscription.created', subscription('sub_r0', team))
+      await send('subscription.revoked', subscription('sub_r0', team, ended))
+      expect(await send('subscription.updated', subscription('sub_r0', team, { modified_at: at(20), status: 'past_due' }))).toBe(200)
+      expect(await live(team)).toMatchObject([{ sub: 'sub_r0', status: 'past_due' }])
+    })
     test('is a second one when the team pays another since', async () => {
       const team = await newTeam()
       await send('subscription.created', subscription('sub_r2', team))
@@ -327,7 +334,7 @@ describeWithPostgres('Polar webhook', () => {
       const [ours, theirs] = [`sub_ours_${both}`, `sub_theirs_${both}`]
       const other = await oldRow(both ? theirs : null)
       const team = await oldRow(theirs)
-      subscriptionAtPolar.mockResolvedValueOnce({ metadata: { teamId: other } })
+      subscriptionAtPolar.mockResolvedValueOnce({ status: 'active', metadata: { teamId: other } })
       expect(await send('subscription.updated', subscription(ours, team, { modified_at: at(5) }))).toBe(200)
       expect(await send('subscription.updated', subscription(theirs, other, { modified_at: at(6) }))).toBe(200)
       expect([(await live(team))[0].sub, (await live(other))[0].sub]).toEqual([ours, theirs])
@@ -345,9 +352,27 @@ describeWithPostgres('Polar webhook', () => {
       expect(cancel).not.toHaveBeenCalled()
     })
 
+    test('the end of its own, while it holds the one of another team', async () => {
+      const team = await oldRow('sub_not_ours')
+      subscriptionAtPolar.mockResolvedValueOnce({ status: 'active', metadata: { teamId: 'another' } })
+      await send('subscription.revoked', subscription('sub_ours_ended', team, { modified_at: at(5), status: 'canceled' }))
+      expect(await live(team)).toMatchObject([{ slug: 'free' }])
+    })
+
+    test.each([
+      ['over, in a status the SDK does not know', (team: string) => ({ rawValue: { status: 'trial_ended', metadata: { teamId: team } } })],
+      ['gone', () => ({ statusCode: 404 })],
+    ])('with one that is %s: a new purchase is applied', async (name, answer) => {
+      const [team, id] = [await oldRow(`sub_stale_${name}`), `sub_bought_${name}`]
+      subscriptionAtPolar.mockRejectedValueOnce(Object.assign(new Error('x'), answer(team)))
+      expect(await send('subscription.created', subscription(id, team))).toBe(200)
+      expect(await live(team)).toMatchObject([{ sub: id }])
+      expect(cancel).not.toHaveBeenCalled()
+    })
+
     test('with its own subscription: a second one is still canceled', async () => {
       const team = await oldRow('sub_first')
-      subscriptionAtPolar.mockResolvedValueOnce({ metadata: { teamId: team } })
+      subscriptionAtPolar.mockResolvedValueOnce({ status: 'active', metadata: { teamId: team } })
       expect(await send('subscription.created', subscription('sub_later', team))).toBe(200)
       expect(await live(team)).toMatchObject([{ sub: 'sub_first' }])
       expect(cancel.mock.calls).toEqual([['sub_later']])

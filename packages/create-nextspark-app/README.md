@@ -77,7 +77,7 @@ pnpm dev
 
 Installing with lifecycle scripts disabled (`pnpm install --ignore-scripts`) works: nothing a project needs is created at install time, and `pnpm dev` and `pnpm build` generate `src/app` and the registries first (`pnpm build:registries` does only that). Cypress downloads its binary during install; with scripts off, run `pnpm exec cypress install` before `pnpm cy:run`.
 
-After `pnpm install --frozen-lockfile --ignore-scripts`, the whole sequence is `pnpm db:migrate`, then `pnpm dev`, or `pnpm build` and `pnpm start`. `@nextsparkjs/core`'s own postinstall only prints a notice about a committed `src/app`.
+After `pnpm install --frozen-lockfile --ignore-scripts`, the whole sequence is `pnpm db:migrate`, then `pnpm dev`, or `pnpm build` and `pnpm start`. In production the server does not start while `DATABASE_URL` is the owner of the database: connect it as `nextspark_app` ([steps](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/10-backend/03-rls-policies.md#runtime-role--cutover)), or set `NEXTSPARK_ALLOW_RLS_BYPASS=true` to try the build on your computer. `@nextsparkjs/core`'s own postinstall only prints a notice about a committed `src/app`.
 
 ## Requirements
 

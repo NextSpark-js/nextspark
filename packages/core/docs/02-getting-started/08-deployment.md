@@ -46,8 +46,8 @@ rm -rf .next
 # Build production bundle
 pnpm build
 
-# Test production server locally
-pnpm start
+# Test production server locally. The variable accepts, on your computer only, that DATABASE_URL is the owner of the database
+NEXTSPARK_ALLOW_RLS_BYPASS=true pnpm start
 
 # Visit http://localhost:3000
 # Verify all features work
