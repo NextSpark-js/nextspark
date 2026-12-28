@@ -360,7 +360,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     <EntityDetailWrapper
       entityType="orders"
       id={id}
-      childEntityNames={['items']}  // Loads items automatically
+      childEntityNames={['items']}  // A full entity in children/items/ with slug 'items'
     />
   )
 }

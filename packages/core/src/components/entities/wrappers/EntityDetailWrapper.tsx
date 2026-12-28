@@ -388,7 +388,7 @@ export function EntityDetailWrapper({
       })
       
       if (!response.ok) {
-        throw new Error(text('deleteChildFailed', { entity: childName, status: response.status }))
+        throw await requestError('ENTITY_DELETE_FAILED', 'Failed to delete', response)
       }
       
       // Remove only the specific item from child data instead of reloading everything

@@ -203,7 +203,6 @@
     "errorReloading": "Error reloading data: {message}",
     "createFailed": "Failed to create {entity}: {status}",
     "updateFailed": "Failed to update {entity}: {status}",
-    "deleteChildFailed": "Failed to delete {entity}: {status}",
     "invalidResponse": "Invalid response format",
     "configError": "Could not load the configuration for entity \"{entity}\".",
     "noData": "No data found for this entity.",

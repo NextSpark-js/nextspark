@@ -48,15 +48,16 @@ const mockAuth = { user: { id: 'u1', role: 'member' }, isLoading: false }
 const mockPermissions = ['tasks.create']
 jest.mock('@/core/hooks/useAuth', () => ({ useAuth: () => mockAuth }))
 jest.mock('@/core/hooks/useTeam', () => ({ useTeam: () => ({ teamId: 'team-1', isReady: true }) }))
+let mockMayUpdate = true
 jest.mock('@/core/lib/permissions/hooks', () => ({
   usePermission: () => true,
   useOptionalPermission: () => true,
   useAllPermissions: () => mockPermissions,
-  usePermissions: (map: Record<string, string>) => Object.fromEntries(Object.keys(map).map(key => [key, true])),
+  usePermissions: (map: Record<string, string>) => Object.fromEntries(Object.keys(map).map(key => [key, mockMayUpdate])),
 }))
 jest.mock('@/core/components/entities/EntityChildManager', () => ({
-  EntityChildManager: ({ childEntityConfig }: { childEntityConfig: { display: { title: string; description: string } } }) => (
-    <section data-testid="child">{`${childEntityConfig.display.title}|${childEntityConfig.display.description}`}</section>
+  EntityChildManager: ({ childEntityConfig, onChildAdd, onChildUpdate, onChildDelete }: { childEntityConfig: { display: { title: string; description: string } } } & Record<'onChildAdd' | 'onChildUpdate' | 'onChildDelete', unknown>) => (
+    <section data-testid="child" data-writes={[onChildAdd, onChildUpdate, onChildDelete].filter(Boolean).length}>{`${childEntityConfig.display.title}|${childEntityConfig.display.description}`}</section>
   ),
 }))
 
@@ -127,6 +128,14 @@ describe.each(['es', 'de'] as const)('the shell around the starter tasks in %s',
     const entity = result.current.results.find(item => item.id === 'entity-tasks')!
     expect(entity.title).toBe(text.singular)
     expect(entity.description).toBe(text.manage)
+  })
+
+  test.each([[true, '3'], [false, '0']])('a child section offers to write only with the update permission: %s', (allowed, writes) => {
+    mockMayUpdate = allowed
+    const write = async () => {}
+    render(<EntityDetail entityConfig={PARENT} data={{ id: 'p1', title: 'Web' }} childEntityNames={['tasks']} enableActions={false} onChildAdd={write} onChildEdit={write} onChildDelete={write} />)
+    mockMayUpdate = true
+    expect(screen.getByTestId('child').dataset.writes).toBe(writes)
   })
 
   test('a child section of a detail page names the child entity from its catalog', () => {

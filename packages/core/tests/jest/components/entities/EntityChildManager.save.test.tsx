@@ -91,3 +91,15 @@ test('a form of the project gets the reason, and the same empty data on every re
   expect(seen.at(-1)?.error).toBe('No room left')
   expect(new Set(seen.map(props => props.initialData)).size).toBe(1)
 })
+
+test('a delete that fails says why, and the record stays', async () => {
+  const onChildDelete = jest.fn().mockRejectedValue(new Error('Not allowed'))
+  render(<EntityChildManager parentEntityConfig={parent} parentEntityId="p1" childEntityName="tasks" childEntityConfig={child} childData={[{ id: 'c1', title: 'Buy milk' }]} onChildDelete={onChildDelete} />)
+  fireEvent.keyDown(screen.getByText('Buy milk').closest('tr')!.querySelector('button')!, { key: 'Enter' })
+  fireEvent.click(await screen.findByText('entities.childManager.delete'))
+  const dialog = await screen.findByRole('alertdialog').catch(() => screen.getByRole('dialog'))
+  await act(async () => { fireEvent.click([...dialog.querySelectorAll('button')].find(button => /delete/i.test(button.textContent ?? ''))!) })
+  expect(onChildDelete).toHaveBeenCalledWith('c1')
+  expect(screen.getByText('Not allowed')).toBeTruthy()
+  expect(screen.getByText('Buy milk')).toBeTruthy()
+})

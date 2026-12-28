@@ -203,7 +203,6 @@
     "errorReloading": "Erreur lors du rechargement des données : {message}",
     "createFailed": "Échec de la création de {entity} : {status}",
     "updateFailed": "Échec de la mise à jour de {entity} : {status}",
-    "deleteChildFailed": "Échec de la suppression de {entity} : {status}",
     "invalidResponse": "Format de réponse invalide",
     "configError": "Impossible de charger la configuration de l'entité « {entity} ».",
     "noData": "Aucune donnée trouvée pour cette entité.",

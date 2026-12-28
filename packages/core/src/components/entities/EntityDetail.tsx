@@ -295,9 +295,10 @@ export function EntityDetail({
               childEntityName={childName}
               childEntityConfig={childConfig as any}
               childData={childData[childName] || []}
-              onChildAdd={onChildAdd ? (data) => onChildAdd(childName, data) : undefined}
-              onChildUpdate={onChildEdit ? (id, data) => onChildEdit(childName, id, data) : undefined}
-              onChildDelete={onChildDelete ? (id) => onChildDelete(childName, id) : undefined}
+              // The API asks for the update permission of the parent to write its children
+              onChildAdd={canUpdate && onChildAdd ? (data) => onChildAdd(childName, data) : undefined}
+              onChildUpdate={canUpdate && onChildEdit ? (id, data) => onChildEdit(childName, id, data) : undefined}
+              onChildDelete={canUpdate && onChildDelete ? (id) => onChildDelete(childName, id) : undefined}
               onRefresh={onRefresh}
               isLoading={isLoading}
               customFormComponent={customFormComponents[childName]}

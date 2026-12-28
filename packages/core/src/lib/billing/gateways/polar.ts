@@ -107,7 +107,8 @@ function camelCaseKeys(value: unknown): unknown {
 }
 
 /**
- * Whether a subscription is, at Polar, the live one of this team. One Polar does not have (404) is not. One that names
+ * Whether a subscription is, at Polar, the live one of this team. One Polar does not have is not: by the name of the
+ * error, since Polar also answers 404 to every request for a retired version of its API. One that names
  * no team counts as the team's: nothing says otherwise.
  */
 export async function isLivePolarSubscriptionOf(subscriptionId: string, teamId: string): Promise<boolean> {
@@ -115,8 +116,8 @@ export async function isLivePolarSubscriptionOf(subscriptionId: string, teamId: 
   try {
     subscription = await getPolar().subscriptions.get({ id: subscriptionId })
   } catch (error) {
-    const { statusCode, rawValue } = error as { statusCode?: number; rawValue?: unknown }
-    if (statusCode === 404) return false
+    const { error: name, rawValue } = error as { error?: string; rawValue?: unknown }
+    if (name === 'ResourceNotFound') return false
     // A valid answer with a status this SDK does not know (`paused`, `trial_ended`)
     if (!rawValue || typeof rawValue !== 'object' || !('status' in rawValue)) throw error
     subscription = rawValue

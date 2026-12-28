@@ -203,7 +203,6 @@
     "errorReloading": "Fehler beim erneuten Laden der Daten: {message}",
     "createFailed": "{entity} konnte nicht erstellt werden: {status}",
     "updateFailed": "{entity} konnte nicht aktualisiert werden: {status}",
-    "deleteChildFailed": "{entity} konnte nicht gelöscht werden: {status}",
     "invalidResponse": "Ungültiges Antwortformat",
     "configError": "Die Konfiguration der Entität „{entity}“ konnte nicht geladen werden.",
     "noData": "Für diese Entität wurden keine Daten gefunden.",

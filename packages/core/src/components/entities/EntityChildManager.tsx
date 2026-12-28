@@ -121,6 +121,7 @@ export function EntityChildManager({
   // Loading states
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [submissionMode, setSubmissionMode] = useState<'create' | 'edit'>('create')
   const [deletingItems, setDeletingItems] = useState<Set<string>>(new Set())
   
@@ -274,12 +275,14 @@ export function EntityChildManager({
     
     // Close confirmation modal and start loading
     setDeleteConfirmation({ isOpen: false, item: null })
+    setDeleteError(null)
     setDeletingItems(prev => new Set(prev).add(itemId))
     
     try {
       await onChildDelete(itemId)
     } catch (error) {
       console.error('Delete failed:', error)
+      setDeleteError(hookErrorMessage(error, errorTexts))
     } finally {
       setDeletingItems(prev => {
         const newSet = new Set(prev)
@@ -287,7 +290,7 @@ export function EntityChildManager({
         return newSet
       })
     }
-  }, [deleteConfirmation, onChildDelete])
+  }, [deleteConfirmation, onChildDelete, errorTexts])
   
   // Handle delete cancellation
   const handleCancelDelete = useCallback(() => {
@@ -444,10 +447,10 @@ export function EntityChildManager({
       )}
 
       {/* Error message */}
-      {error && (
+      {(error || deleteError) && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription>{error || deleteError}</AlertDescription>
         </Alert>
       )}
 

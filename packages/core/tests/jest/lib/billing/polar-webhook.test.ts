@@ -359,9 +359,16 @@ describeWithPostgres('Polar webhook', () => {
       expect(await live(team)).toMatchObject([{ slug: 'free' }])
     })
 
+    test('a 404 that is not about the subscription keeps it, and Polar sends the event again', async () => {
+      const team = await oldRow('sub_kept_404')
+      subscriptionAtPolar.mockRejectedValueOnce(Object.assign(new Error('x'), { statusCode: 404 }))
+      expect(await send('subscription.created', subscription('sub_404_new', team))).toBe(500)
+      expect(await live(team)).toMatchObject([{ sub: 'sub_kept_404' }])
+    })
+
     test.each([
       ['over, in a status the SDK does not know', (team: string) => ({ rawValue: { status: 'trial_ended', metadata: { teamId: team } } })],
-      ['gone', () => ({ statusCode: 404 })],
+      ['gone', () => ({ statusCode: 404, error: 'ResourceNotFound' })],
     ])('with one that is %s: a new purchase is applied', async (name, answer) => {
       const [team, id] = [await oldRow(`sub_stale_${name}`), `sub_bought_${name}`]
       subscriptionAtPolar.mockRejectedValueOnce(Object.assign(new Error('x'), answer(team)))
