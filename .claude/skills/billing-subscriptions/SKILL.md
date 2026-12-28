@@ -392,11 +392,8 @@ export class PolarGateway implements BillingGateway {
   }
 
   verifyWebhookSignature(payload, signature) {
-    // Polar validates against headers object, not a single signature string
-    // The signature param here carries the headers as JSON for compatibility
-    const headers = JSON.parse(signature as string)
-    const event = validateEvent(payload, headers, process.env.POLAR_WEBHOOK_SECRET!)
-    return { id: event.data.id, type: event.type, data: event.data as any }
+    // All the headers are needed (webhook-id, webhook-timestamp, webhook-signature); the event id is webhook-id
+    // Checked in core, not with the SDK's validateEvent: see packages/core/src/lib/billing/gateways/polar.ts
   }
 }
 ```
@@ -405,60 +402,14 @@ export class PolarGateway implements BillingGateway {
 
 | Event | Action |
 |-------|--------|
-| `checkout.created` | Checkout started |
-| `checkout.updated` | Checkout updated |
-| `order.created` | Order placed |
-| `order.paid` | Payment confirmed - create/update subscription |
-| `order.refunded` | Refund processed |
-| `subscription.created` | New subscription |
-| `subscription.updated` | Subscription changed |
-| `subscription.active` | Subscription activated |
-| `subscription.canceled` | Subscription canceled |
-| `subscription.revoked` | Subscription immediately revoked |
-| `subscription.uncanceled` | Cancellation reversed |
-| `customer.created` | New customer |
-| `customer.state_changed` | Customer state updated |
+| `order.paid` | A payment: recorded. A one-time purchase also goes to `polarWebhookExtensions.onOneTimePaymentCompleted` |
+| `subscription.created`, `.active`, `.updated`, `.canceled`, `.uncanceled`, `.revoked` | The team's row is set from the state the event carries, whatever its name. A cancellation keeps the plan until the period ends |
+
+Any other event is answered 200 and ignored. `checkout.updated` is not used: it has no subscription id.
 
 ### Polar Webhook Route (Provider-Specific)
 
-```typescript
-// packages/core/src/routes/api/v1/billing/webhooks/polar/route.ts
-import { validateEvent, WebhookVerificationError } from '@polar-sh/sdk/webhooks'
-
-export async function POST(request: NextRequest) {
-  const payload = await request.text()
-  const headers = Object.fromEntries(request.headers.entries())
-
-  try {
-    const event = validateEvent(payload, headers, process.env.POLAR_WEBHOOK_SECRET!)
-
-    switch (event.type) {
-      case 'order.paid':
-        await handleOrderPaid(event.data)
-        break
-      case 'subscription.active':
-        await handleSubscriptionActive(event.data)
-        break
-      case 'subscription.canceled':
-        await handleSubscriptionCanceled(event.data)
-        break
-      case 'subscription.revoked':
-        await handleSubscriptionRevoked(event.data)
-        break
-      case 'subscription.uncanceled':
-        await handleSubscriptionUncanceled(event.data)
-        break
-    }
-
-    return NextResponse.json({ received: true })
-  } catch (error) {
-    if (error instanceof WebhookVerificationError) {
-      return NextResponse.json({ error: 'Invalid signature' }, { status: 403 })
-    }
-    throw error
-  }
-}
-```
+The handler is `createPolarWebhookHandler` in `packages/core/src/routes/_internal/polar-webhook.ts`. The gateway checks the signature against all the headers (both kinds of `whsec_` key) and takes the event id from `webhook-id`: Polar's body has none. See `packages/core/docs/19-billing/05-payment-integration.md` ("Polar Webhooks").
 
 ### Polar Next.js Adapter (Shortcut)
 

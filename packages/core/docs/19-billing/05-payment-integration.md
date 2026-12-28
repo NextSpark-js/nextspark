@@ -400,9 +400,15 @@ async function handlePolarWebhook(request: NextRequest) {
 | `active` with `cancel_at_period_end` | Keeps the plan until the paid period ends |
 | `canceled` (`subscription.revoked`: the period ended, or an immediate cancellation) | Goes back to `defaultPlan`; with `defaultPlan: null` it has no plan |
 | `unpaid` (Polar gave up on the payment) | The same, as `expired`: a payment that does arrive brings the plan back |
+| `trial_ended` (the trial ended without a payment method) | The same as `unpaid` |
+| `paused` | Has no plan while it is paused |
 | `incomplete` | Nothing changes until the first payment is in |
 
-The team comes from the checkout's metadata, which Polar copies to the subscription. The plan is the one whose `providerPriceIds` hold the subscription's product, so a plan changed in Polar's portal is applied too. A subscription that names no team, or no plan of the billing config, is left alone.
+The team comes from the checkout's metadata, which Polar copies to the subscription. The plan is the one whose `providerPriceIds` hold the subscription's product, so a plan changed in Polar's portal is applied too. A subscription that names no team, or no plan of the billing config, is left alone, and the log says so.
+
+A subscription that is live again after it ended takes the plan back. If the team pays another one since, it is a second subscription and is canceled at Polar.
+
+**The secret.** `POLAR_WEBHOOK_SECRET` is the `whsec_...` value as Polar shows it. Polar derives the signing key of a secret in one way before 8 September 2026 and in another since; both work.
 
 ### Lemon Squeezy Webhooks
 

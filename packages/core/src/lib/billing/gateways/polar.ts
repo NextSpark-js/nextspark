@@ -9,7 +9,8 @@
  * - Cancel = "revoke" in Polar terminology (immediate)
  * - Customer portal via "customer sessions" (not a hosted portal page)
  * - Webhook verification requires ALL headers, not just a signature string
- * - Uses `validateEvent` from @polar-sh/sdk/webhooks
+ * - The signature is checked here, not with the SDK's `validateEvent`: the one core installs only knows the secrets
+ *   created before 8 September 2026, and rejects a valid event with a status or an event type newer than itself
  *
  * NOTE: In billing.config.ts, Polar's `providerPriceIds` should contain Polar **product IDs**
  * (not price IDs). Polar associates prices with products, so the product ID is used for checkout
@@ -22,10 +23,10 @@
  * for the same project - pick one.
  */
 
+import { createHmac, timingSafeEqual } from 'node:crypto'
 import { Polar } from '@polar-sh/sdk'
 import type { CheckoutCreate } from '@polar-sh/sdk/models/components/checkoutcreate'
 import type { CustomerCreate } from '@polar-sh/sdk/models/components/customercreate'
-import { validateEvent, WebhookVerificationError } from '@polar-sh/sdk/webhooks'
 import { PlanService } from '../../services/plan.service'
 import type { BillingGateway } from './interface'
 import type {
@@ -61,6 +62,45 @@ function getPolar(): Polar {
  * Polar.sh implementation of the BillingGateway interface.
  * Maps Polar SDK types to provider-agnostic result types.
  */
+/** How far the clock of a signed webhook may be from ours, as in the Standard Webhooks libraries. */
+const WEBHOOK_TOLERANCE_SECONDS = 300
+
+/**
+ * Standard Webhooks: base64 HMAC-SHA256 of `<id>.<timestamp>.<body>`. The key of a secret created from 8 September 2026
+ * is what follows `whsec_`, base64-decoded; the key of an older one is the bytes of the whole secret. Nothing in the
+ * secret says which one it is, so both are tried, as Polar's own newer SDKs do.
+ */
+function isValidPolarSignature(body: string, headers: Record<string, string>, secret: string): boolean {
+  const { 'webhook-id': id, 'webhook-timestamp': timestamp, 'webhook-signature': signatures } = headers
+  if (!id || !signatures || !/^\d+$/.test(timestamp ?? '') || Math.abs(Date.now() / 1000 - Number(timestamp)) > WEBHOOK_TOLERANCE_SECONDS) return false
+  const keys = [Buffer.from(secret, 'utf-8')]
+  if (secret.startsWith('whsec_')) keys.push(Buffer.from(secret.slice('whsec_'.length), 'base64'))
+  return keys.filter(key => key.length > 0).some(key => {
+    const expected = createHmac('sha256', key).update(`${id}.${timestamp}.${body}`).digest()
+    return signatures.split(' ').some(entry => {
+      const [version, value] = entry.split(',')
+      const given = Buffer.from(value ?? '', 'base64')
+      return version === 'v1' && given.length === expected.length && timingSafeEqual(given, expected)
+    })
+  })
+}
+
+/** Polar's snake_case fields as the SDK names them. What the project or its customer wrote keeps its own keys. */
+function camelCaseKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(camelCaseKeys)
+  if (!value || typeof value !== 'object') return value
+  return Object.fromEntries(Object.entries(value).map(([key, inner]) => [
+    key.replace(/_([a-z0-9])/g, (_match, letter: string) => letter.toUpperCase()),
+    key === 'metadata' || key === 'custom_field_data' ? inner : camelCaseKeys(inner),
+  ]))
+}
+
+/** The team the checkout of a subscription was for, as Polar has it, or null when it names none. */
+export async function polarSubscriptionTeam(subscriptionId: string): Promise<string | null> {
+  const { metadata } = await getPolar().subscriptions.get({ id: subscriptionId })
+  return typeof metadata.teamId === 'string' ? metadata.teamId : null
+}
+
 export class PolarGateway implements BillingGateway {
   async createCheckoutSession(params: CreateCheckoutParams): Promise<CheckoutSessionResult> {
     const { teamId, planSlug, billingPeriod, successUrl, cancelUrl, customerEmail } = params
@@ -137,28 +177,13 @@ export class PolarGateway implements BillingGateway {
       : signatureOrHeaders
 
     const body = typeof payload === 'string' ? payload : payload.toString('utf-8')
-    // The event's id is only in this header, the same on every retry: Polar's body has none
-    const id = headers['webhook-id'] || crypto.randomUUID()
-
-    try {
-      const event = validateEvent(body, headers, webhookSecret)
-      return {
-        id,
-        type: event.type,
-        data: event.data as Record<string, unknown>,
-      }
-    } catch (error) {
-      if (error instanceof WebhookVerificationError) {
-        throw new Error(`Polar webhook verification failed: ${error.message}`)
-      }
-      // The signature is valid (it is checked first) and this SDK does not know the event type: not an error to answer
-      // Polar with, which turns the endpoint off after ten in a row. The handler ignores the types it does not know
-      const { cause } = error as { cause?: unknown }
-      if (cause instanceof Error && /Unknown event type/.test(cause.message)) {
-        return { id, type: String(JSON.parse(body).type), data: {} }
-      }
-      throw error
+    if (!isValidPolarSignature(body, headers, webhookSecret.trim())) {
+      throw new Error('Polar webhook verification failed: the signature does not match the body, or its timestamp is outside the tolerance')
     }
+    const event = JSON.parse(body) as { type?: unknown; data?: unknown }
+    if (typeof event.type !== 'string' || !event.data || typeof event.data !== 'object') throw new Error('Polar webhook has no type or data')
+    // The event's id is only in this header, the same on every retry: Polar's body has none
+    return { id: headers['webhook-id'], type: event.type, data: camelCaseKeys(event.data) as Record<string, unknown> }
   }
 
   async getCustomer(customerId: string): Promise<CustomerResult> {
