@@ -66,6 +66,61 @@ There is no new migration. The steps below are only for the projects each one na
 
 - **If your code calls `resetMonthlyUsage` from `lib/billing/jobs`, call `UsageService.processMonthlyReset()`.** The old function always failed and is gone. The new one deletes the rows of earlier months of the limits that reset monthly.
 
+- **If your project stops compiling, or calls something that is gone, look it up in [Removed](#removed-before-10).** Deprecated functions, components, hooks and types were removed, with `add:theme` and two routes that only answered `501`.
+
+### Removed before 1.0
+
+The public surface was cleaned up (#746). Deprecated configuration options and the selectors of the tests are still accepted. Module paths below are under `@nextsparkjs/core/`.
+
+| Before | Now |
+|---|---|
+| **CLI and API** | |
+| `nextspark add:theme <package>` | Remove it: it only refused to run. A template is chosen when the project is created (`create-nextspark-app --theme <name>`). `add:plugin` does not change |
+| `POST` and `PUT /api/superadmin/users` | Remove the call: they answered `501` and now answer `405`. A user is changed with `PATCH` or `DELETE /api/superadmin/users/:userId` |
+| `getPolarInstance()` (`lib/billing/gateways/polar`) | `getBillingGateway()`; for a call the gateway does not have, create your own `new Polar({ accessToken })` from `@polar-sh/sdk` |
+| **Services** (`lib/services/*.service`) | |
+| `getRegisteredPlugins`, `getPlugin`, `getPluginsWithAPI`, `getPluginsWithEntities` | `PluginService.getAll`, `.get`, `.getWithAPI`, `.getWithEntities` |
+| `getAllPluginEntities`, `getPluginEntitiesByName` | `PluginService.getAllEntities`, `.getEntities` |
+| `getAllRouteEndpoints`, `findRouteEndpoint`, `getPluginRouteEndpoints`, `getRouteMetadata`, `hasRoute` | The method of the same name on `PluginService` |
+| `getPluginFunction`, `getPluginFunctions`, `hasPluginFunction`, `initializeAllPlugins` | `PluginService.getFunction`, `.getFunctions`, `.hasFunction`, `.initializeAll` |
+| `hasPermission`, `getRolePermissions`, `getCategories` (from `permission.service` or `lib/permissions/init`) | The method of the same name on `PermissionService` |
+| `getPermissionsByCategory`, `getFullMatrix`, `isValidPermission`, `getPermissionConfig` (same two modules) | `PermissionService.getByCategory`, `.getMatrix`, `.isValid`, `.getConfig` |
+| `permissionRegistry` (same two modules) | `PermissionService`: `.hasPermission`, `.canDoAction`, `.getRolePermissions`, `.getByCategory` (was `getPermissionsByCategory`), `.getMatrix` (was `getFullMatrix`), `.getConfig` (was `getPermissionConfig`), `.isValid` (was `isValidPermission`). Remove `isInitialized()`: it always answered `true` |
+| `getBaseScopes`, `getRoleScopes`, `getFlagScopes`, `getAllowedFilters`, `getRestrictionRules`, `getEntityApiPaths` | The method of the same name on `ScopeService` |
+| `getCoreNamespaces`, `getEntityNamespaces`, `getOptimizedNamespaces`, `detectRouteStrategy` | The method of the same name on `NamespaceService` |
+| `getEntityNamespacePaths` | `NamespaceService.getEntityPaths` |
+| `isEntityType`, `getAllEntityNames`, `getSearchTypePriority` | `EntityTypeService.isEntityType`, `.getAllNames`, `.getPriority` |
+| **Permissions** | |
+| `initializePermissionRegistry()`, `ensureEntityPermissionsLoaded()` (`lib/permissions/init`) | Remove the call: they did nothing |
+| `mergePermissionsConfig`, `extractEntityPermissions` (`lib/permissions/merge`, the module is gone) | Remove them: permissions are computed by `nextspark prepare`; read them with `PermissionService` |
+| **Teams** (`lib/teams/actions`, the module is gone; services from `lib/services`) | |
+| `createTeam(userId, name)` | `TeamService.create(userId, name)` |
+| `getGlobalTeam()`, `hasGlobalTeam()` | `TeamService.getGlobal()`, `.hasGlobal()`: the team marked as global, not the oldest one |
+| `addUserToGlobalTeam(userId, role, invitedBy)` | `TeamMemberService.addToGlobal(userId, role, invitedBy)`: without a role it uses `teams.roles.defaultTeamRole`, not `member` |
+| `getUserTeamRole(userId, teamId)`, `isTeamMember(userId, teamId)` | `TeamMemberService.getRole(teamId, userId)`, `.isMember(teamId, userId)`: **the arguments are swapped** |
+| `getUserTeamsWithDetails(userId)`, `getTeamWithMemberCount(teamId, userId)` | `TeamService.getUserTeams(userId)`, `.getWithMemberCount(teamId, userId)` |
+| `getTeamMembersWithUsers(teamId, userId)` | `TeamMemberService.listByTeam(teamId, userId)` |
+| `isSlugAvailable`, `switchActiveTeam`, `deleteTeam` | `TeamService.isSlugAvailable`, `.switchActive`, `.delete` |
+| **Email** | |
+| `emailTemplates.verifyEmail`, `.resetPassword`, `.otpVerification`, `.teamInvitation` (`lib/email`, `lib/email/templates`, the latter is gone) | `sendVerifyEmail`, `sendResetPasswordEmail`, `sendOtpVerificationEmail`, `sendTeamInvitationEmail` from `lib/email/send`, with the same data object. Like before, they render and do not send; `await` the result |
+| `createVerificationEmail(name, url)`, `createPasswordResetEmail(name, url)` | `sendVerifyEmail({ userName, verificationUrl, appName })`, `sendResetPasswordEmail({ userName, resetUrl, appName })` |
+| `createTeamInvitationEmail(inviteeEmail, inviterName, teamName, role, acceptUrl, expiresIn)` | `sendTeamInvitationEmail({ inviteeEmail, inviterName, teamName, role, acceptUrl, expiresIn, appName })` |
+| type `WelcomeEmailData` | Remove it, or declare your own: core had no template for it |
+| **Client user data** (`lib/user-data-client`; the plan was always `free`) | |
+| `getCachedUserPlanData`, `fetchUserPlanData` | `getCachedUserFlags`, `fetchUserFlags` |
+| `cacheUserPlanData(userId, plan, flags)` | `cacheUserFlags(userId, flags)` |
+| `clearCachedUserPlanData(userId)` | `clearCachedUserFlags(userId)`. Without an argument it cleared every user: remove the `user_flags_*` keys of `localStorage` yourself |
+| `updateUserPlanClient` | Remove it: it did nothing |
+| **Other** | |
+| `loadApplicationConfig()` (`lib/config`) | `getApplicationConfig()` |
+| `getDefaultThemeMode()` | `(await getThemeSettings()).defaultMode` |
+| `getApiAuth(request)` (`lib/api/helpers`) | The `auth` that `validateAndAuthenticateApiRequest(request)` returns |
+| `createEntityHandlers(name, handlers, options)` | `createEntityListHandlers(name, handlers, options)`, which is what it returned |
+| `useEnabledEntityConfig(name)` | `useEnabledEntities().entities.find(e => e.slug === name) ?? null` |
+| `useTranslationPreload`, `useNavigationPreload` | Remove the calls: they did nothing |
+| `AuthTranslationPreloader`, `DashboardTranslationPreloader` | Remove the element: they rendered nothing |
+| `AuthWrapperWithPreload` | Remove the wrapper and keep its children: it only rendered them |
+
 ### Changed
 
 - **A new project does not start in production while its connection skips the row-level security of the database (#758).** With the owner's URL in `DATABASE_URL`, which is what a project starts with, the policies of the database are not applied and only the application's own checks protect the data. The server said so in a warning. It now stops, and says how to connect or how to accept it with `NEXTSPARK_ALLOW_RLS_BYPASS=true`. **An existing project still starts:** the warning is now an error in its log, and `security: { requireRls: true }` turns the rule on. Development does not change.
