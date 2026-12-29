@@ -192,10 +192,18 @@ export function generateEntitySchemas(
       .filter(field => field.api.readOnly && !includeReadOnly)
       .map(field => field.name),
   ])
-  const updateSchema = z.preprocess(
-    (data) => stripKeys(data, readOnlyKeys),
-    createSchema.partial()
-  )
+  // An update holds only the keys that were sent: `.partial()` still fills in the default of an absent field, and
+  // writing it would undo the stored value.
+  const partialSchema = createSchema.partial()
+  const updateSchema = z.unknown().transform((data, ctx) => {
+    const input = stripKeys(data, readOnlyKeys)
+    const result = partialSchema.safeParse(input)
+    if (!result.success) {
+      for (const issue of result.error.issues) ctx.addIssue({ ...issue } as Parameters<typeof ctx.addIssue>[0])
+      return z.NEVER
+    }
+    return Object.fromEntries(Object.entries(result.data).filter(([key]) => key in (input as object)))
+  })
 
   // Response schema (includes all fields including read-only)
   const responseFields = entityConfig.fields.reduce((acc, field) => {

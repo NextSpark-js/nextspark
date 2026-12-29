@@ -78,7 +78,7 @@ PATCH /api/v1/tasks/<id>
 - Only the keys you send change.
 - When the stored value and the new one are both objects they are merged one level deep: above, `enabled` stays. Any other value, arrays included, is replaced.
 - A key sent as `null` is ignored, not deleted.
-- A text that reads as a number or as `true`/`false` is stored as that number or boolean.
+- A text that reads as a number is stored as that number: `"85"` comes back as `85`.
 - A key has 100 characters at most, and a value 1 MB.
 - Values are not validated against a schema. Check them in a [hook](./08-hooks-and-lifecycle.md) or where you read them.
 
