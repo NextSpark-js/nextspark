@@ -4,35 +4,6 @@
 
 This guide walks you through creating custom blocks for the Page Builder. You'll learn the file structure, how to extend base schemas, and best practices.
 
-## Automated Block Creation (Recommended)
-
-Use the `/block:create` command for the fastest approach:
-
-```bash
-# Create an FAQ accordion block
-/block:create FAQ accordion block with questions and answers
-
-# Create a pricing table in a specific theme
-/block:create Pricing table with monthly/yearly toggle
-```
-
-The command will:
-1. Determine the project (the current project root)
-2. Discover existing blocks to learn patterns
-3. Generate all 5 required files
-4. Run `packages/core/scripts/build/registry.mjs` automatically
-5. Verify the block is registered
-
-**Other helpful commands:**
-- `/block:update hero add subtitle field` - Modify existing blocks
-- `/block:validate all` - Validate block consistency
-- `/block:list` - View available blocks
-- `/block:docs hero` - Generate block documentation
-
-See [Block Commands Documentation](../16-claude-workflow/06-commands.md#block-commands) for full reference.
-
----
-
 ## Using Block Presets (Fastest)
 
 The core includes ready-to-use block presets at `core/templates/blocks/`. Simply copy them to your theme:

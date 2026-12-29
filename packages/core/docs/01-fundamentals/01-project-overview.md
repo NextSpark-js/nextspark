@@ -692,9 +692,9 @@ const tasks = await queryWithRLS<Task>(
 3. **Developer Experience**
    - Config-driven development (minimal boilerplate)
    - Comprehensive type safety
-   - Automated testing with test-writer-fixer agent
+   - Unit and end-to-end tests in every new project
    - Clear documentation
-   - Claude Code agent integration
+   - `AGENTS.md` and skills for AI agents
    - Hot module replacement in development
 
 4. **Security By Default**
@@ -764,7 +764,7 @@ Now that you understand the project architecture and main systems, explore speci
 - **[Directory Structure](./03-directory-structure.md)** - Complete project file organization
 - **[Architecture Patterns](./04-architecture-patterns.md)** - Design patterns used throughout
 - **[TypeScript Standards](./05-typescript-standards.md)** - Type conventions and standards
-- **[Development Workflow](./06-development-workflow.md)** - .rules/ system and CI/CD
+- **[Development Workflow](./06-development-workflow.md)** - Commands, tests, Git and CI/CD
 
 ---
 

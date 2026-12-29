@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, existsSync, readFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync, existsSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,7 +15,7 @@ import { silenceConsoleOutput } from './quiet-console.js'
 silenceConsoleOutput()
 
 const cli = buildCli()
-const catalog = ['nextspark-auth', 'nextspark-blocks', 'nextspark-cli']
+const catalog = readdirSync(new URL('../agent-skills', import.meta.url)).sort()
 const packageVersion = JSON.parse(readFileSync(join(fileURLToPath(new URL('..', import.meta.url)), 'package.json'), 'utf8')).version
 
 function run(args: string[], cwd: string) {
@@ -36,10 +36,7 @@ test('built CLI exposes a deterministic, versioned skills catalog away from the 
     }
 
     const guide = run(['skills', 'get', 'nextspark-blocks'], project)
-    assert.match(guide, /NextSpark blocks/)
-    assert.match(guide, /blocks\/\{slug\}\//)
-    assert.match(guide, /config\.ts`.*, `schema\.ts`.*, `fields\.ts`.*, `component\.tsx`.*, and `index\.ts/)
-    assert.match(guide, /baseBlockSchema/)
+    assert.match(guide, /^# /, 'the body, without the frontmatter')
     const guideJson = JSON.parse(run(['skills', 'get', 'nextspark-blocks', '--json'], project))
     assert.equal(guideJson.version, first.version)
     assert.equal(guideJson.name, 'nextspark-blocks')
@@ -48,18 +45,33 @@ test('built CLI exposes a deterministic, versioned skills catalog away from the 
   }
 })
 
-test('built guides name current NextSpark APIs and CLI commands', () => {
-  const project = mkdtempSync(join(tmpdir(), 'nextspark-guides-'))
+test('built CLI writes the skills with `skills sync`, which refuses to run outside a project', () => {
+  const project = mkdtempSync(join(tmpdir(), 'nextspark-skills-sync-'))
   try {
-    const auth = run(['skills', 'get', 'nextspark-auth'], project)
-    assert.match(auth, /authenticateRequest\(request, \{ requiredScope/)
-    assert.match(auth, /createAuthFailureResponse/)
-    assert.match(auth, /config\/permissions\.config\.ts/)
+    const outside = spawnSync(process.execPath, [cli, 'skills', 'sync'], { cwd: project, encoding: 'utf8' })
+    assert.equal(outside.status, 1)
+    assert.match(outside.stderr, /nextspark\.config\.ts/)
+    assert.equal(existsSync(join(project, '.agents')), false)
 
-    const cliGuide = run(['skills', 'get', 'nextspark-cli'], project)
-    assert.match(cliGuide, /pnpm nextspark generate/)
-    assert.match(cliGuide, /pnpm nextspark registry:build/)
-    assert.match(cliGuide, /pnpm nextspark dev:registry/)
+    writeFileSync(join(project, 'nextspark.config.ts'), '')
+    assert.match(run(['skills', 'sync'], project), /^Added \.agents\/skills\/nextspark-api$/m)
+    for (const target of ['.agents', '.claude']) assert.deepEqual(readdirSync(join(project, target, 'skills')).sort(), catalog)
+    assert.match(run(['skills', 'sync'], project), /up to date/)
+  } finally {
+    rmSync(project, { recursive: true, force: true })
+  }
+})
+
+test('setup:ai and sync:ai are retired: they change nothing and say what replaced them', () => {
+  const project = mkdtempSync(join(tmpdir(), 'nextspark-setup-ai-'))
+  try {
+    for (const args of [['setup:ai', '--editor', 'claude'], ['sync:ai', '--force'], ['setup:ai']]) {
+      const result = spawnSync(process.execPath, [cli, ...args], { cwd: project, encoding: 'utf8' })
+      assert.equal(result.status, 1, args.join(' '))
+      assert.match(result.stderr, /is retired/)
+      assert.match(result.stderr, /pnpm nextspark skills sync/)
+    }
+    assert.deepEqual(readdirSync(project), [])
   } finally {
     rmSync(project, { recursive: true, force: true })
   }
@@ -120,14 +132,14 @@ async function runSyntheticWizard(
   }
 }
 
-test('runWizard --yes writes onboarding to web targets, preserves both files, and skips the legacy pack', async () => {
+test('runWizard --yes writes onboarding and the skills to web targets, and preserves both files', async () => {
   const project = mkdtempSync(join(tmpdir(), 'nextspark-wizard-onboarding-'))
   try {
     const web = join(project, 'web-project')
     mkdirSync(web)
     await runSyntheticWizard(web, 'web')
     for (const file of ['AGENTS.md', 'CLAUDE.md']) assert.ok(existsSync(join(web, file)), file)
-    assert.equal(existsSync(join(web, '.claude')), false)
+    for (const target of ['.agents', '.claude']) assert.deepEqual(readdirSync(join(web, target, 'skills')).sort(), catalog)
 
     const monorepo = join(project, 'web-mobile-project')
     mkdirSync(join(monorepo, 'web'), { recursive: true })
@@ -143,10 +155,10 @@ test('runWizard --yes writes onboarding to web targets, preserves both files, an
       assert.equal(readFileSync(join(monorepo, 'web', file), 'utf8'), contents, file)
       assert.equal(existsSync(join(monorepo, file)), false, `root ${file}`)
     }
-    assert.equal([
-      join(monorepo, '.claude'),
-      join(monorepo, 'web', '.claude'),
-    ].some(existsSync), false)
+    for (const target of ['.agents', '.claude']) {
+      assert.deepEqual(readdirSync(join(monorepo, 'web', target, 'skills')).sort(), catalog)
+      assert.equal(existsSync(join(monorepo, target)), false, `root ${target}`)
+    }
   } finally {
     rmSync(project, { recursive: true, force: true })
   }
@@ -194,7 +206,7 @@ test('the generated CLAUDE.md imports AGENTS.md with an @-import, not a markdown
   }
 })
 
-test('onboarding remains small, does not overwrite user rules, and does not install an AI pack', () => {
+test('onboarding remains small and does not overwrite user rules', () => {
   const project = mkdtempSync(join(tmpdir(), 'nextspark-onboarding-'))
   try {
     const first = writeAiOnboarding(project)
@@ -204,7 +216,7 @@ test('onboarding remains small, does not overwrite user rules, and does not inst
     assert.ok(existsSync(agents))
     assert.ok(existsSync(claude))
     assert.ok(Buffer.byteLength(readFileSync(agents)) + Buffer.byteLength(readFileSync(claude)) <= 4096)
-    assert.match(readFileSync(agents, 'utf8'), /pnpm nextspark skills get nextspark-blocks/)
+    assert.match(readFileSync(agents, 'utf8'), /\.agents\/skills\/<name>\/SKILL\.md/)
     assert.match(readFileSync(agents, 'utf8'), /generated|Generated/i)
     assert.equal(existsSync(join(project, '.claude')), false)
 

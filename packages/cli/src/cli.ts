@@ -32,9 +32,8 @@ import { addThemeCommand } from './commands/add-theme.js';
 import { addMobileCommand } from './commands/add-mobile.js';
 import { doctorCommand } from './commands/doctor.js';
 import { dbMigrateCommand, dbSeedCommand, dbDemoResetCommand, mcpRevokeScopeCommand, authOtpCommand, type DbRunOptions } from './commands/db.js';
-import { setupAICommand } from './commands/setup-ai.js';
-import { syncAICommand } from './commands/sync-ai.js';
-import { skillsGetCommand, skillsListCommand } from './commands/skills.js';
+import { retiredAICommand } from './commands/setup-ai.js';
+import { skillsGetCommand, skillsListCommand, skillsSyncCommand } from './commands/skills.js';
 import { migrateCommand } from './commands/migrate.js';
 import { workerStartCommand } from './commands/worker.js';
 
@@ -276,37 +275,37 @@ program
   .description('Run the optional pg-boss worker on the project database (needs pg-boss and jobs.enabled; run it next to the app)')
   .action(workerStartCommand);
 
-// Setup AI workflow
-program
-  .command('setup:ai')
-  .description('Setup AI workflow for Claude Code (experimental; Cursor and Antigravity are not supported yet)')
-  .option('-e, --editor <editor>', 'Editor to setup (claude; all is an alias of claude)', 'claude')
-  .action(setupAICommand);
+// Retired with @nextsparkjs/ai-workflow: each only says what replaced it. The options are the ones they took.
+for (const command of ['setup:ai', 'sync:ai'] as const) {
+  program
+    .command(command)
+    .description('Retired: use "nextspark skills sync"')
+    .option('-e, --editor <editor>')
+    .option('-f, --force')
+    .action(() => retiredAICommand(command));
+}
 
-// Sync AI workflow
-program
-  .command('sync:ai')
-  .description('Sync AI workflow files from @nextsparkjs/ai-workflow (experimental)')
-  .option('-e, --editor <editor>', 'Editor to sync (claude; all is an alias of claude)', 'claude')
-  .option('-f, --force', 'Skip confirmation prompt')
-  .action(syncAICommand);
-
-// Versioned, bundled skill guides. Keep this registration small: command implementation lives separately.
+// The skills for AI agents that ship with this CLI. Keep this registration small: command implementation lives separately.
 const skills = program
   .command('skills')
-  .description('Read versioned NextSpark guidance bundled with this CLI');
+  .description('The NextSpark skills for AI agents, in the version of this CLI');
 
 skills
   .command('list')
-  .description('List available bundled guides')
+  .description('List the skills')
   .option('--json', 'Output the catalog as JSON')
   .action((options) => skillsListCommand(pkg.version, options));
 
 skills
   .command('get <name>')
-  .description('Print one bundled guide')
-  .option('--json', 'Output the guide as JSON')
+  .description('Print one skill')
+  .option('--json', 'Output the skill as JSON')
   .action((name, options) => skillsGetCommand(pkg.version, name, options));
+
+skills
+  .command('sync')
+  .description('Write the skills to .agents/skills and .claude/skills, update them and remove retired ones; the project\'s own skills are not touched')
+  .action(skillsSyncCommand);
 
 // Error handling
 program.showHelpAfterError();

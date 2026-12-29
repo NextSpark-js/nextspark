@@ -27,6 +27,7 @@ import { checkHoisting } from './checks/hoisting.js'
 import { checkApiKeyScopes } from './checks/api-key-scopes.js'
 import { checkClientIp } from './checks/client-ip.js'
 import { checkCompatShims } from './checks/compat-shims.js'
+import { checkAgentSkills } from './checks/agent-skills.js'
 import { checkE2eFixedOtp } from './checks/e2e-fixed-otp.js'
 
 /**
@@ -135,6 +136,7 @@ export async function runHealthCheck(): Promise<HealthCheckResult[]> {
     { name: 'E2E sign-in code', fn: () => checkE2eFixedOtp() },
     { name: 'Compat shims', fn: () => checkCompatShims() },
     { name: 'Hoisting', fn: () => checkHoisting() },
+    { name: 'Agent skills', fn: () => checkAgentSkills() },
   ]
 
   for (const check of checks) {

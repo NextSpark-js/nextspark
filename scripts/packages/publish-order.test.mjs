@@ -18,10 +18,9 @@ const set = [
   { name: 'create-nextspark-app', dependencies: { '@nextsparkjs/cli': '1.0.0' } },
   { name: '@nextsparkjs/plugin-ai', peerDependencies: { '@nextsparkjs/core': '>=1.0.0' } },
   { name: '@nextsparkjs/core', dependencies: { '@nextsparkjs/ui': '1.0.0', react: '^19' } },
-  { name: '@nextsparkjs/cli', peerDependencies: { '@nextsparkjs/ai-workflow': '>=1' }, optionalDependencies: { '@nextsparkjs/testing': '1' } },
+  { name: '@nextsparkjs/cli', optionalDependencies: { '@nextsparkjs/testing': '1' } },
   { name: '@nextsparkjs/ui' },
   { name: '@nextsparkjs/testing' },
-  { name: '@nextsparkjs/ai-workflow' },
 ]
 
 test('every package comes after the internal packages it depends on or peers on', () => {
@@ -177,7 +176,7 @@ function runWithFakeNpm(env) {
 const callsOf = (calls, verb) => calls.filter((c) => c.startsWith(`${verb} `))
 
 withFakeNpm('a re-run skips what is already published and still moves the beta tag', () => {
-  const { r, out, calls } = runWithFakeNpm({ FAKE_NPM_PUBLISHED: '@nextsparkjs/ai-workflow,@nextsparkjs/cli,@nextsparkjs/mobile,@nextsparkjs/testing,@nextsparkjs/ui' })
+  const { r, out, calls } = runWithFakeNpm({ FAKE_NPM_PUBLISHED: '@nextsparkjs/cli,@nextsparkjs/mobile,@nextsparkjs/testing,@nextsparkjs/ui' })
   assert.equal(r.status, 0, out)
   assert.equal([...out.matchAll(/\[SKIP\] already published/g)].length, 5)
   assert.equal(callsOf(calls, 'publish').length, 7)

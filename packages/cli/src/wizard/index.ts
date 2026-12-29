@@ -37,6 +37,7 @@ import { showConfigPreview } from './preview.js'
 import { errorLines } from '../utils/shown-path.js'
 import { EXPERIMENTAL_TEMPLATES, experimentalNotice } from '../utils/experimental.js'
 import { writeAiOnboarding } from './generators/ai-onboarding.js'
+import { syncSkills } from '../utils/agent-skills.js'
 import { authMethods } from './auth-methods.js'
 import { toSlug } from '../utils/slug.js'
 import {
@@ -215,6 +216,7 @@ export async function runWizard(
         }
       }
       const onboarding = writeAiOnboarding(getWebDir(process.cwd(), config))
+      syncSkills(getWebDir(process.cwd(), config))
       const preserved = Object.entries(onboarding).filter(([, state]) => state === 'preserved').map(([file]) => file.toUpperCase())
       if (preserved.length) showInfo(`Preserved existing ${preserved.join(' and ')}.`)
       spinner.succeed('Project generated successfully!')
@@ -464,20 +466,13 @@ function showNextSteps(
   console.log(chalk.cyan('     pnpm dev'))
   console.log('')
 
-  let nextStep = 4
-
   // Mobile-specific step for monorepo
   if (isMonorepo) {
-    console.log(chalk.white(`  ${nextStep}. (Optional) Start the mobile app:`))
+    console.log(chalk.white(`  4. (Optional) Start the mobile app:`))
     console.log(chalk.cyan('     pnpm dev:mobile'))
     console.log(chalk.gray('     Or: cd mobile && pnpm start'))
     console.log('')
-    nextStep++
   }
-
-  console.log(chalk.white(`  ${nextStep}. (Optional) Install the legacy AI workflow pack:`))
-  console.log(chalk.cyan('     nextspark setup:ai'))
-  console.log('')
 
   // Footer info
   console.log(chalk.gray('  ' + '-'.repeat(60)))
