@@ -108,10 +108,12 @@ describe('Teams Validation Schemas', () => {
         })
         expect(result.success).toBe(true)
         if (result.success) {
-          // Note: Zod string().min() doesn't auto-trim by default
-          // If trimming is needed, add .trim() to schema
-          expect(result.data.name).toBe('  Team Name  ')
+          expect(result.data.name).toBe('Team Name')
         }
+      })
+
+      it('rejects a name of only spaces', () => {
+        expect(ownerUpdateTeamSchema.safeParse({ name: '   ' }).success).toBe(false)
       })
     })
 
@@ -769,6 +771,11 @@ describe('Teams Validation Schemas', () => {
   })
 
   describe('createTeamSchema', () => {
+    it('trims the name and rejects one of only spaces', () => {
+      expect(createTeamSchema.parse({ name: ' New Team ', slug: 'new-team' }).name).toBe('New Team')
+      expect(createTeamSchema.safeParse({ name: '   ', slug: 'new-team' }).success).toBe(false)
+    })
+
     it('accepts valid team data', () => {
       const result = createTeamSchema.safeParse({
         name: 'New Team',

@@ -9,6 +9,13 @@ A link such as `./docs/10-backend/03-rls-policies.md` points to the documentatio
 
 ## [Unreleased]
 
+### Fixed
+
+- **A child entity can have `hooks` and field `validation` (#810).** The detail and edit pages of its parent failed, because those functions were passed to a Client Component.
+- **An entity config file directly in `entities/`, with no folder of its own, builds (#811).** The registry imported it from a path that does not exist.
+- **A team name of only spaces is refused, and the spaces around a name are removed,** when a team is created or updated, in the API and in the `updateTeam` action.
+- **`GET /api/v1/devtools/scheduled-actions` with an unknown `status` answers an empty list.** It answered 500.
+
 ## [0.1.0-beta.213] - 2026-12-27
 
 ### Upgrading from 0.1.0-beta.212
