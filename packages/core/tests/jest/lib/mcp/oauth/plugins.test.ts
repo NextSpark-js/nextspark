@@ -45,6 +45,7 @@ jest.mock('@/core/lib/mcp/oauth/scopes', () => ({
   mcpOAuthResourceScopes: () => ['tasks:read', 'tasks:write'],
 }));
 
+import { queryOne } from '@/core/lib/db';
 import { mcpOAuthPlugins } from '@/core/lib/mcp/oauth/plugins';
 
 const IDENTITY = ['openid', 'profile', 'email', 'offline_access'];
@@ -85,5 +86,22 @@ describe('what the OAuth provider is configured with (#541)', () => {
 
   it('brings the stored policy of the resource to its list when it starts, from any process: the list is generated data', () => {
     expect(providerOptions().resourceSeedMode).toBe('merge');
+  });
+
+  it.each([
+    ['suspended', { id: 'u1', role: 'suspended', email: 'ana@example.com' }],
+    ['deleted', { id: 'u1', role: 'member', email: 'deleted+u1@deleted.invalid' }],
+  ])('a %s account authorizes nothing and gets no token', async (_label, user) => {
+    const options = providerOptions() as {
+      postLogin: Record<'shouldRedirect' | 'consentReferenceId', (input: unknown) => Promise<unknown>>;
+      customAccessTokenClaims: (input: unknown) => Promise<unknown>;
+    };
+    // the session still holds the user as it was: the database decides
+    (queryOne as jest.Mock).mockImplementation(async () => user);
+    const input = { user: { id: 'u1', role: 'member', email: 'ana@example.com' }, session: { id: 's1' } };
+    const refused = { message: 'BAD_REQUEST' };
+    await expect(options.postLogin.shouldRedirect(input)).rejects.toMatchObject(refused);
+    await expect(options.postLogin.consentReferenceId(input)).rejects.toMatchObject(refused);
+    await expect(options.customAccessTokenClaims({ user, referenceId: 'team-1' })).rejects.toMatchObject(refused);
   });
 });

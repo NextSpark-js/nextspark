@@ -16,7 +16,6 @@ jest.mock('@better-auth/mcp', () => ({
   },
 }))
 jest.mock('@/core/lib/auth', () => ({ auth: {} }))
-jest.mock('@/core/lib/auth/suspension', () => ({ isSuspendedRole: (role: string) => role === 'suspended' }))
 jest.mock('@/core/lib/base-path', () => ({ withBasePathRequest: (request: unknown) => request }))
 
 const user = jest.fn()
@@ -157,10 +156,12 @@ describe('a verified access token is refused (#541)', () => {
     expect(dispatch).not.toHaveBeenCalled()
   })
 
-  it('when the account is gone or suspended', async () => {
+  it('when the account is gone, suspended or deleted', async () => {
     user.mockResolvedValueOnce(null)
     expect((await post(call('app_list_tasks'))).status).toBe(401)
     user.mockResolvedValueOnce({ email: 'ana@example.com', role: 'suspended', name: 'Ana' })
+    expect((await post(call('app_list_tasks'))).status).toBe(401)
+    user.mockImplementationOnce(([id]: [string]) => Promise.resolve({ email: `deleted+${id}@deleted.invalid`, role: 'member', name: '' }))
     expect((await post(call('app_list_tasks'))).status).toBe(401)
     expect(dispatch).not.toHaveBeenCalled()
   })

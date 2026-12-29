@@ -225,7 +225,7 @@ own call sites use `credentialRateLimitResponse`.
 ### What an MCP request costs
 
 On `/api/mcp` the credential pays one charge for the request and one more for each API handler a tool calls in process. A request with one generated entity tool costs two; a
-hand-written tool costs one plus the handlers it calls; a batch pays the outer request once and then each handler.
+hand-written tool costs one plus the handlers it calls. A request holds one message: a batch is refused.
 This is the same for an API key and for an MCP connection. See
 [MCP Server: rate limits](./20-mcp-server.md#rate-limits).
 

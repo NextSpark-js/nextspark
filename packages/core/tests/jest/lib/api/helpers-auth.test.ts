@@ -73,6 +73,16 @@ function makeRequest(headers: Record<string, string> = {}): NextRequest {
 const VALID_KEY_AUTH = { userId: 'user-1', keyId: 'key-1', scopes: ['tasks:read'] };
 
 describe('validateAndAuthenticateRequest (#112)', () => {
+  it('refuses the session of a suspended and of a deleted account', async () => {
+    const read = async (user: Record<string, string>) => {
+      mockGetSession.mockResolvedValueOnce({ user: { id: 'u1', role: 'member', email: 'ana@example.com', ...user } });
+      return (await validateAndAuthenticateRequest(makeRequest({ cookie: 'session=1' }))).auth;
+    };
+    expect(await read({})).toMatchObject({ userId: 'u1' });
+    expect(await read({ role: 'suspended' })).toBeNull();
+    expect(await read({ email: 'deleted+u1@deleted.invalid' })).toBeNull();
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(console, 'log').mockImplementation(() => {});
