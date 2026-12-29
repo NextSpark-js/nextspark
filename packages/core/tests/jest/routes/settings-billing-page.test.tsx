@@ -7,6 +7,7 @@
  */
 import React from 'react'
 import { render, screen } from '@testing-library/react'
+import enBilling from '@/core/messages/en/billing.json'
 
 const replace = jest.fn()
 const usePermission = jest.fn()
@@ -153,7 +154,8 @@ test('usage tiles come from the billing limits, with their real usage', () => {
 test('with a gateway: the upgrade action is there, and a team that never paid is sent to the plans, where the card is entered', () => {
   render(<BillingPage />)
   expect(screen.getByText('billing.upgrade.button')).toBeInTheDocument()
-  expect(screen.getByText('viewPlans').closest('a')).toHaveAttribute('href', '/dashboard/settings/plans')
+  expect(enBilling.quota.viewPlans).toBeTruthy()
+  expect(screen.getByText('quota.viewPlans').closest('a')).toHaveAttribute('href', '/dashboard/settings/plans')
 })
 
 test('a team with a billing account gets the portal instead of "no payment method"', () => {
@@ -161,7 +163,7 @@ test('a team with a billing account gets the portal instead of "no payment metho
   render(<BillingPage />)
   expect(screen.getByRole('button', { name: 'portal' })).toBeInTheDocument()
   expect(screen.queryByText('billing.paymentMethod.noMethod')).toBeNull()
-  expect(screen.queryByText('viewPlans')).toBeNull()
+  expect(screen.queryByText('quota.viewPlans')).toBeNull()
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
@@ -186,7 +188,7 @@ test('provider none: no upgrade and no payment method', () => {
   render(<BillingPage />)
   expect(screen.queryByText('billing.upgrade.title')).toBeNull()
   expect(screen.queryByText('billing.upgrade.button')).toBeNull()
-  expect(screen.queryByText('viewPlans')).toBeNull()
+  expect(screen.queryByText('quota.viewPlans')).toBeNull()
   expect(screen.getByTestId('usage-bar-tasks')).toBeInTheDocument()
 })
 

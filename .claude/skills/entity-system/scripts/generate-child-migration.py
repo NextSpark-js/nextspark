@@ -280,7 +280,7 @@ def main():
     print(f"\nMigration written to: {output_path}")
     print(f"\nNext steps:")
     print(f"  1. Add fields to the migration if not specified via --fields")
-    print(f"  2. Add childEntities config to {parent_slug}.config.ts")
+    print(f"  2. Declare the child in entities/{parent_slug}/children/<child>/<child>.config.ts (export ...ChildConfig)")
     print(f"  3. Run: pnpm db:migrate")
 
     return 0

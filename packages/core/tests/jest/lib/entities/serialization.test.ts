@@ -15,6 +15,8 @@
 jest.mock('server-only', () => ({}))
 
 import {
+  childAsEntityConfig,
+  deserializeEntityConfig,
   serializeEntityConfig,
   serializeChildEntityConfig,
 } from '@/core/lib/entities/serialization'
@@ -83,4 +85,19 @@ describe('serializeChildEntityConfig', () => {
     expect(serialized).not.toHaveProperty('hooks')
     expect(JSON.stringify(serialized)).not.toContain('function')
   })
+})
+
+it('a child config reaches the browser registry under its registry name, with its title and fields, and in no menu', () => {
+  const child: ChildEntityDefinition = {
+    table: 'notes', showInParentView: true, hasOwnRoutes: false,
+    fields: [{ name: 'content', type: 'text', required: true, display: { label: 'Content', showInList: true, showInDetail: true, showInForm: true, order: 1 } }],
+    display: { title: 'Notes', mode: 'table' },
+    hooks: { afterCreate: [async () => {}] } as ChildEntityDefinition['hooks'],
+  }
+  const sent = serializeEntityConfig(childAsEntityConfig('notes', child))
+  expect(JSON.parse(JSON.stringify(sent))).toEqual(sent)
+  const config = deserializeEntityConfig(sent)
+  expect(config).toMatchObject({ slug: 'notes', enabled: false, names: { plural: 'Notes' }, fields: child.fields })
+  expect(config.ui.dashboard).toEqual({ showInMenu: false, showInTopbar: false })
+  expect(config.ui.features.searchable).toBe(false)
 })

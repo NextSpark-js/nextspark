@@ -5,7 +5,7 @@
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { DashboardShell } from '@nextsparkjs/core/components/dashboard/layouts/DashboardShell'
-import { serializeEntityConfig, type SerializableEntityConfig } from '@nextsparkjs/core/lib/entities/serialization'
+import { childAsEntityConfig, serializeEntityConfig, type SerializableEntityConfig } from '@nextsparkjs/core/lib/entities/serialization'
 import { setEntityRegistry } from '@nextsparkjs/core/lib/entities/queries'
 import type { EntityConfig, ChildEntityDefinition } from '@nextsparkjs/core/lib/entities/types'
 import { getDashboardPermissionContext, contextHasPermission } from '@nextsparkjs/core/lib/auth/request-session'
@@ -46,8 +46,8 @@ function isEntityConfig(entity: EntityConfig | ChildEntityDefinition): entity is
 /** The dashboard shell with the navigation of every entity the project registers. */
 export function MainDashboardShell({ children }: { children: React.ReactNode }) {
   // Get entities directly from the imported registry
-  const allEntities = Object.values(ENTITY_REGISTRY).map(entry => entry.config)
-  const entities = allEntities.filter(isEntityConfig)
+  const registry: Record<string, { config: EntityConfig | ChildEntityDefinition }> = ENTITY_REGISTRY
+  const entities = Object.entries(registry).map(([name, { config }]) => isEntityConfig(config) ? config : childAsEntityConfig(name, config))
   const serializedEntities: SerializableEntityConfig[] = entities.map(serializeEntityConfig)
 
   return <DashboardShell entities={serializedEntities}>{children}</DashboardShell>

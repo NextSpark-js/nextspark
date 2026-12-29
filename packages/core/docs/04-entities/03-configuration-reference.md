@@ -839,11 +839,9 @@ See [Field Types](./04-field-types.md) for the complete documentation of field t
 
 ### `childEntities`
 
-Child entity configuration.
+Child rows inside the body of a create or an update of this entity, for the API contracts. It adds no routes and no section to the detail page: those come from a folder, `entities/<parent>/children/<child>/`. See [Child Entities](./06-child-entities.md).
 
 **Type:** `ChildEntityConfig | undefined`
-
-See [Child Entities](./06-child-entities.md) for the complete documentation.
 
 ```typescript
 {

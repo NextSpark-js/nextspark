@@ -435,118 +435,14 @@ GET /api/v1/products/123?metas=category,tags
 
 ## Child Entities
 
-Child entities are 1:N relationships where the child only exists in the context of its parent (e.g., order items, post comments).
+Records that belong to one record of another entity (the notes of a task). Guide: `packages/core/docs/04-entities/06-child-entities.md`.
 
-### Configuration in EntityConfig
-
-```typescript
-export const orderEntityConfig: EntityConfig = {
-  slug: 'orders',
-  // ... other config
-
-  childEntities: {
-    'items': {
-      table: 'order_items',           // Convention: {parent}_{child}
-      showInParentView: true,         // Show in parent detail view
-      hasOwnRoutes: false,            // Only via /orders/{id}/child/items
-
-      fields: [
-        {
-          name: 'productName',
-          type: 'text',
-          required: true,
-          display: { label: 'Product' }
-        },
-        {
-          name: 'quantity',
-          type: 'number',
-          required: true,
-          display: { label: 'Qty' }
-        }
-      ],
-
-      display: {
-        title: 'Order Items',
-        description: 'Products in this order',
-        mode: 'table'                 // 'table' | 'cards' | 'list'
-      }
-    }
-  }
-}
-```
-
-### ChildEntityDefinition Interface
-
-```typescript
-interface ChildEntityDefinition {
-  table: string                    // Database table name
-  fields: ChildEntityField[]       // Child entity fields
-  showInParentView: boolean        // Show in parent view
-  hasOwnRoutes: boolean            // Has independent routes?
-  // Note: Permissions are defined centrally in permissions.config.ts
-  display: {
-    title: string
-    description?: string
-    mode: 'table' | 'cards' | 'list'
-  }
-}
-```
-
-### Migration Required
-
-```sql
--- migrations/002_{parent}_{child}.sql
-CREATE TABLE "order_items" (
-  "id" TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
-  "parentId" TEXT NOT NULL REFERENCES "orders"(id) ON DELETE CASCADE,
-  "productName" VARCHAR(255) NOT NULL,
-  "quantity" INTEGER NOT NULL,
-  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT now(),
-  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE INDEX "idx_order_items_parentId" ON "order_items"("parentId");
-
--- RLS: Access via parent ownership
-ALTER TABLE "order_items" ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "order_items_via_parent" ON "order_items"
-  FOR ALL TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM "orders"
-      WHERE "orders".id = "parentId"
-      AND "orders"."userId" = (SELECT public.get_auth_user_id())
-    )
-  );
-```
-
-### Key Properties
-
-| Property | Required | Description |
-|----------|----------|-------------|
-| `table` | Yes | Table name. Convention: `{parent}_{child}` |
-| `fields` | Yes | Child entity fields (same structure as entity fields) |
-| `showInParentView` | Yes | Display in parent detail view |
-| `hasOwnRoutes` | Yes | If `true`: also `/api/v1/{child}`. If `false`: only via parent |
-| `display.mode` | Yes | `table` (rows), `cards` (cards), `list` (simple) |
-
-### Limitations
-
-- **One level deep**: Child entities cannot have their own children
-- **Cascade deletion**: Deleting parent deletes all children
-- **No public routes**: Children don't have public pages
-
-### API Access
-
-Child entity endpoints (covered in `entity-api` skill):
-```
-GET    /api/v1/orders/{id}/child/items
-POST   /api/v1/orders/{id}/child/items
-GET    /api/v1/orders/{id}/child/items/{itemId}
-PATCH  /api/v1/orders/{id}/child/items/{itemId}
-DELETE /api/v1/orders/{id}/child/items/{itemId}
-```
+- A child is a **folder**, `entities/<parent>/children/<child>/<child>.config.ts`, exporting a `ChildEntityDefinition` whose name ends in `ChildConfig`, with `table: '<child>'` and a literal `fields` array. A `childEntities` block in the parent's config adds no routes and no section.
+- The database table is `<parent>_<table>` (`tasks_notes`), with `"parentId"` (foreign key, `ON DELETE CASCADE`), `"createdAt"` and `"updatedAt"`. Its migration goes in the child's `migrations/`.
+- Row-level security: `USING (EXISTS (SELECT 1 FROM public."tasks" t WHERE t.id = "parentId"))`, and the same in `WITH CHECK`. The parent's policies apply inside the subquery.
+- **The parent's permissions apply**: `read` to read the children, `update` to create, change and delete them. An entry for the child in `permissions.config.ts` changes nothing.
+- Routes: `GET` and `POST /api/v1/<parent>/<id>/child/<table>`, `PUT` and `DELETE /api/v1/<parent>/<id>/child/<table>/<childId>`. There is no `GET` of one child and no `PATCH`.
+- The parent's detail page shows a section per child without code.
 
 ## Scripts
 

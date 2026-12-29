@@ -258,7 +258,7 @@ function BillingPage() {
                   <ManageBillingButton />
                 ) : (
                   <Button asChild variant="outline" data-cy={sel('settings.billing.paymentMethod.addButton')}>
-                    <Link href="/dashboard/settings/plans">{tb('viewPlans')}</Link>
+                    <Link href="/dashboard/settings/plans">{tb('quota.viewPlans')}</Link>
                   </Button>
                 )}
               </div>
