@@ -1,7 +1,7 @@
 /**
  * Which identity the API wrappers count and record a request under.
  * - withRateLimitTier counts per client address: an x-api-key value does not pick the bucket.
- * - withApiLogging records the API key the handler validated, and getApiAuth returns it; neither reads
+ * - withApiLogging records the API key the handler validated, and getValidatedApiKey returns it; neither reads
  *   x-api-user-id / x-api-key-id / x-api-scopes from the request.
  * - withRateLimit (legacy) limits per validated key, never per a key id named in a header.
  */
@@ -17,8 +17,8 @@ jest.mock('@/core/lib/auth', () => ({ auth: { api: { getSession: jest.fn() } } }
 import { NextRequest, NextResponse } from 'next/server'
 import { queryOne, mutateWithRLS } from '@/core/lib/db'
 import { ApiKeyManager } from '@/core/lib/api/keys'
-import { validateApiKey } from '@/core/lib/api/auth'
-import { withApiLogging, getApiAuth } from '@/core/lib/api/helpers'
+import { validateApiKey, getValidatedApiKey } from '@/core/lib/api/auth'
+import { withApiLogging } from '@/core/lib/api/helpers'
 import { withRateLimitTier, withRateLimit } from '@/core/lib/api/rate-limit'
 
 const mockedQueryOne = queryOne as unknown as jest.Mock
@@ -132,9 +132,9 @@ describe('withRateLimitTier(withApiLogging(...))', () => {
   })
 })
 
-describe('getApiAuth', () => {
+describe('getValidatedApiKey', () => {
   it('refuses a request whose identity is only in headers', () => {
-    expect(() => getApiAuth(new NextRequest('https://app.example.com/api/v1/x', { headers: IDENTITY_HEADERS }))).toThrow()
+    expect(getValidatedApiKey(new NextRequest('https://app.example.com/api/v1/x', { headers: IDENTITY_HEADERS }))).toBeNull()
   })
 
   it('returns the key validateApiKey accepted for the request', async () => {
@@ -142,7 +142,7 @@ describe('getApiAuth', () => {
     mockedQueryOne.mockImplementation(async (sql: unknown) => (String(sql).includes('WHERE "keyHash"') ? keyRow('key-owner') : String(sql).includes('FROM "api_key" k') ? { status: 'active', role: 'member' } : null))
     const request = new NextRequest('https://app.example.com/api/v1/x', { headers: { 'x-api-key': key, ...IDENTITY_HEADERS } })
     await validateApiKey(request)
-    expect(getApiAuth(request)).toEqual({ userId: 'key-owner', keyId: 'key-1', scopes: ['users:read'] })
+    expect(getValidatedApiKey(request)).toEqual({ userId: 'key-owner', keyId: 'key-1', scopes: ['users:read'] })
   })
 })
 

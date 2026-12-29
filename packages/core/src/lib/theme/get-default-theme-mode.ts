@@ -57,13 +57,3 @@ export function themeProviderProps({ defaultMode, allowUserToggle }: Pick<ThemeS
     enableSystem: allowUserToggle || defaultMode === 'system',
   }
 }
-
-/**
- * Get the default theme mode for the current user
- * Server-side only function
- * @deprecated Use getThemeSettings() instead for full theme configuration
- */
-export async function getDefaultThemeMode(): Promise<ThemeMode> {
-  const { defaultMode } = await getThemeSettings()
-  return defaultMode
-}

@@ -18,7 +18,7 @@
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getDashboardPermissionContext, contextHasPermission } from '@nextsparkjs/core/lib/auth/request-session'
-import { isValidPermission } from '@nextsparkjs/core/lib/permissions/init'
+import { PermissionService } from '@nextsparkjs/core/lib/permissions/init'
 import type { Permission } from '@nextsparkjs/core/lib/permissions/types'
 
 type EntityAction = 'list' | 'read' | 'create' | 'update' | 'delete'
@@ -86,7 +86,7 @@ export async function EntityPermissionLayout({
 
   // Skip permission validation for routes that don't have entity permissions
   // These are custom template pages (like agent-single, agent-multi) that aren't real entities
-  if (!isValidPermission(`${entity}.list` as Permission)) {
+  if (!PermissionService.isValid(`${entity}.list` as Permission)) {
     console.log('[EntityPermissionLayout] Skipping validation - no entity permission config for:', entity)
     return <>{children}</>
   }

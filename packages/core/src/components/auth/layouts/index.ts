@@ -5,4 +5,3 @@
  */
 
 export { AuthWrapper } from './AuthWrapper'
-export { AuthWrapperWithPreload } from './AuthWrapperWithPreload'

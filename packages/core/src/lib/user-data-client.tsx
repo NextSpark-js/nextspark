@@ -25,7 +25,7 @@ export interface ClientUserFlagsData {
 }
 
 /**
- * Legacy interface for backward compatibility
+ * User flags with the plan, which is hardcoded
  */
 export interface ClientUserPlanData {
   plan: PlanType
@@ -61,22 +61,6 @@ export function getCachedUserFlags(userId: string): ClientUserFlagsData | null {
 }
 
 /**
- * Get user plan and flags from localStorage (client-side cache)
- * @deprecated Use getCachedUserFlags() for flags, plan is hardcoded
- */
-export function getCachedUserPlanData(userId: string): ClientUserPlanData | null {
-  const flagsData = getCachedUserFlags(userId)
-  
-  if (!flagsData) return null
-  
-  return {
-    plan: DEFAULT_PLAN, // Always hardcoded
-    flags: flagsData.flags,
-    fromStorage: flagsData.fromStorage
-  }
-}
-
-/**
  * Cache user flags to localStorage
  */
 export function cacheUserFlags(userId: string, flags: UserFlag[]): void {
@@ -100,15 +84,6 @@ export function clearCachedUserFlags(userId: string): void {
   } catch (error) {
     console.error('Failed to clear cached user flags:', error)
   }
-}
-
-/**
- * Cache user plan data to localStorage
- * @deprecated Use cacheUserFlags() instead, plan is hardcoded
- */
-export function cacheUserPlanData(userId: string, plan: PlanType, flags: UserFlag[]): void {
-  // Only cache flags, ignore plan
-  cacheUserFlags(userId, flags)
 }
 
 /**
@@ -150,42 +125,12 @@ export async function fetchUserFlags(userId: string): Promise<ClientUserFlagsDat
 }
 
 /**
- * Fetch user plan and flags from API
- * @deprecated Use fetchUserFlags() for flags, plan is hardcoded
- */
-export async function fetchUserPlanData(userId: string): Promise<ClientUserPlanData> {
-  const flagsData = await fetchUserFlags(userId)
-  
-  return {
-    plan: DEFAULT_PLAN, // Always hardcoded
-    flags: flagsData.flags,
-    fromStorage: flagsData.fromStorage
-  }
-}
-
-/**
  * Get user plan and flags with caching strategy
  */
 export async function getUserPlanDataWithCache(userId: string): Promise<ClientUserPlanData> {
-  // Try cache first
-  const cached = getCachedUserPlanData(userId)
-  if (cached) {
-    return cached
-  }
-
-  // Fetch from API if not cached
-  return await fetchUserPlanData(userId)
-}
-
-/**
- * Update user plan via API
- * @deprecated Plans are hardcoded, this is a no-op
- */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export async function updateUserPlanClient(userId: string, plan: PlanType): Promise<boolean> {
-  console.warn('updateUserPlanClient is deprecated - plans are hardcoded')
-  // No-op - plans are not stored as user metadata
-  return true
+  // Try cache first, then the API
+  const data = getCachedUserFlags(userId) ?? await fetchUserFlags(userId)
+  return { plan: DEFAULT_PLAN, ...data }
 }
 
 /**
@@ -231,9 +176,9 @@ export function extractUserPlanDataWithCache(user: SessionUser | null): ClientUs
   }
 
   // Try to get from localStorage first
-  const cached = getCachedUserPlanData(user.id)
+  const cached = getCachedUserFlags(user.id)
   if (cached) {
-    return cached
+    return { plan: DEFAULT_PLAN, ...cached }
   }
 
   // Return defaults if no cache available
@@ -241,20 +186,6 @@ export function extractUserPlanDataWithCache(user: SessionUser | null): ClientUs
     plan: DEFAULT_PLAN,
     flags: DEFAULT_FLAGS,
     fromStorage: false
-  }
-}
-
-/**
- * Clear cached user data (useful for logout or data refresh)
- * @deprecated Use clearCachedUserFlags() instead
- */
-export function clearCachedUserPlanData(userId?: string): void {
-  if (userId) {
-    clearCachedUserFlags(userId)
-  } else {
-    // Clear all user flags data from localStorage
-    const keys = Object.keys(localStorage).filter(key => key.startsWith('user_flags_'))
-    keys.forEach(key => localStorage.removeItem(key))
   }
 }
 
@@ -305,11 +236,9 @@ export function useUserPlanData(user: SessionUser | null) {
   const updatePlan = React.useCallback(async (plan: PlanType) => {
     if (!user) return false
 
-    const success = await updateUserPlanClient(user.id, plan)
-    if (success) {
-      setPlanData(prev => ({ ...prev, plan }))
-    }
-    return success
+    // Plans are hardcoded: the value only lives in this state, nothing is stored
+    setPlanData(prev => ({ ...prev, plan }))
+    return true
   }, [user])
 
   const updateFlags = React.useCallback(async (flags: UserFlag[]) => {
@@ -330,7 +259,7 @@ export function useUserPlanData(user: SessionUser | null) {
     updateFlags,
     refetch: () => {
       if (user) {
-        clearCachedUserPlanData(user.id)
+        clearCachedUserFlags(user.id)
         // Re-trigger useEffect
         setPlanData(prev => ({ ...prev }))
       }

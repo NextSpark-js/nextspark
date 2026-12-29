@@ -3,9 +3,8 @@
  *
  * This module provides async access to the merged application configuration.
  * The actual merge logic is in config-sync.ts (synchronous).
- *
- * @deprecated Most code should import directly from config-sync.ts for synchronous access.
- * This async loader is maintained for backward compatibility with code that expects async config loading.
+
+ * Code that does not need the async form imports APP_CONFIG_MERGED from config-sync.ts.
  */
 
 import type { ApplicationConfig } from './config-types'
@@ -15,12 +14,8 @@ import { APP_CONFIG_MERGED } from './config-sync'
 // CONFIGURATION LOADING
 // =============================================================================
 
-/**
- * Load application configuration (async wrapper for compatibility)
- *
- * @deprecated Import APP_CONFIG_MERGED from config-sync.ts instead for synchronous access
- */
-export async function loadApplicationConfig(): Promise<ApplicationConfig> {
+/** The merged config in the ApplicationConfig shape; getApplicationConfig() caches it */
+async function loadApplicationConfig(): Promise<ApplicationConfig> {
   // Convert merged config to ApplicationConfig type with all required properties
   return {
     ...APP_CONFIG_MERGED,

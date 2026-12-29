@@ -36,7 +36,6 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
   let UserService: typeof import('@nextsparkjs/core/lib/services/user.service').UserService
   let TeamService: typeof import('@nextsparkjs/core/lib/services/team.service').TeamService
   let TeamMemberService: typeof import('@nextsparkjs/core/lib/services/team-member.service').TeamMemberService
-  let createTeam: typeof import('@nextsparkjs/core/lib/teams/actions').createTeam
 
   beforeAll(async () => {
     cluster = await startCluster('user-anonymize-race-pg')
@@ -55,7 +54,6 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
     UserService = require('@nextsparkjs/core/lib/services/user.service').UserService
     TeamService = require('@nextsparkjs/core/lib/services/team.service').TeamService
     TeamMemberService = require('@nextsparkjs/core/lib/services/team-member.service').TeamMemberService
-    createTeam = require('@nextsparkjs/core/lib/teams/actions').createTeam
     jest.spyOn(console, 'log').mockImplementation(() => {})
     jest.spyOn(console, 'error').mockImplementation(() => {})
   }, 120000)
@@ -95,16 +93,13 @@ describeWithPostgres('deleting an account while it gets a team (#788)', () => {
     return team.id
   }
 
-  test.each([
-    ['TeamService.create', () => TeamService.create('u1')],
-    ['createTeam (deprecated)', () => createTeam('u1')],
-  ])('%s during the deletion is refused', async (_name, create) => {
+  test('TeamService.create during the deletion is refused', async () => {
     // the deletion is held once it has written the user
     await other.query('BEGIN')
     await other.query(`SELECT 1 FROM "api_key" WHERE id = 'k1' FOR UPDATE`)
     const deletion = outcome(UserService.anonymizeAccount('u1'))
     await waiting(1)
-    const creation = outcome(create())
+    const creation = outcome(TeamService.create('u1'))
     await waiting(2)
     await other.query('COMMIT')
 

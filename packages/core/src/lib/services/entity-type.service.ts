@@ -149,18 +149,3 @@ export class EntityTypeService {
 // ============================================================================
 // These function exports maintain backward compatibility with existing code
 // that imports functions directly from the registry.
-
-/**
- * @deprecated Use EntityTypeService.isEntityType() instead
- */
-export const isEntityType = EntityTypeService.isEntityType
-
-/**
- * @deprecated Use EntityTypeService.getAllNames() instead
- */
-export const getAllEntityNames = EntityTypeService.getAllNames
-
-/**
- * @deprecated Use EntityTypeService.getPriority() instead
- */
-export const getSearchTypePriority = EntityTypeService.getPriority

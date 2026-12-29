@@ -31,7 +31,6 @@
  * if (!hasTeamPermission(session?.user.role, membership?.role, 'customers.read')) notFound()
  */
 
-import { ensureEntityPermissionsLoaded } from './init'
 import {
   appRoleSkipsTeamPermissions as appRoleSkips,
   hasTeamPermission as hasPermission,
@@ -48,12 +47,10 @@ export function appRoleSkipsTeamPermissions(appRole: Role): boolean {
 
 /** Whether a user with app role `appRole` and team role `teamRole` holds `permission` in that team. */
 export function hasTeamPermission(appRole: Role, teamRole: Role, permission: Permission): boolean {
-  ensureEntityPermissionsLoaded()
   return hasPermission(appRole, teamRole, permission)
 }
 
 /** Every permission a user holds in a team, by the same rule as `hasTeamPermission`. */
 export function teamPermissionsFor(appRole: Role, teamRole: Role): Permission[] {
-  ensureEntityPermissionsLoaded()
   return permissionsFor(appRole, teamRole)
 }

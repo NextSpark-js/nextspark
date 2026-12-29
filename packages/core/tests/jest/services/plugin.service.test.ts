@@ -10,7 +10,6 @@
  * - usePlugin Hook: Hook behavior, stubs, API extraction
  * - Server Initialization: initializeAll, onLoad hooks
  * - Metadata & Helpers: getMetadata, getNames, getCount
- * - Backward Compatibility: All deprecated exports
  * - Edge Cases: Empty registry, invalid inputs, immutability
  *
  * Target: ~120 tests with 100% coverage
@@ -19,22 +18,6 @@
 import {
   PluginService,
   usePlugin,
-  // Backward compatibility exports
-  getRegisteredPlugins,
-  getPlugin,
-  getPluginsWithAPI,
-  getPluginsWithEntities,
-  getAllPluginEntities,
-  getPluginEntitiesByName,
-  getAllRouteEndpoints,
-  findRouteEndpoint,
-  getPluginRouteEndpoints,
-  getPluginFunction,
-  getPluginFunctions,
-  hasPluginFunction,
-  getRouteMetadata,
-  hasRoute,
-  initializeAllPlugins,
 } from '@/core/lib/services/plugin.service'
 
 // Mock the plugin registry
@@ -923,113 +906,6 @@ describe('PluginService', () => {
       expect(registry['test-plugin']).toBeDefined()
       expect(registry['no-api-plugin']).toBeDefined()
       expect(registry['plugin-with-entities']).toBeDefined()
-    })
-  })
-
-  describe('Backward Compatibility - getRegisteredPlugins', () => {
-    it('should match PluginService.getAll()', () => {
-      expect(getRegisteredPlugins()).toEqual(PluginService.getAll())
-    })
-  })
-
-  describe('Backward Compatibility - getPlugin', () => {
-    it('should match PluginService.get()', () => {
-      expect(getPlugin('test-plugin')).toEqual(PluginService.get('test-plugin'))
-    })
-  })
-
-  describe('Backward Compatibility - getPluginsWithAPI', () => {
-    it('should match PluginService.getWithAPI()', () => {
-      expect(getPluginsWithAPI()).toEqual(PluginService.getWithAPI())
-    })
-  })
-
-  describe('Backward Compatibility - getPluginsWithEntities', () => {
-    it('should match PluginService.getWithEntities()', () => {
-      expect(getPluginsWithEntities()).toEqual(PluginService.getWithEntities())
-    })
-  })
-
-  describe('Backward Compatibility - getAllPluginEntities', () => {
-    it('should match PluginService.getAllEntities()', () => {
-      expect(getAllPluginEntities()).toEqual(PluginService.getAllEntities())
-    })
-  })
-
-  describe('Backward Compatibility - getPluginEntitiesByName', () => {
-    it('should match PluginService.getEntities()', () => {
-      expect(getPluginEntitiesByName('test-plugin')).toEqual(
-        PluginService.getEntities('test-plugin')
-      )
-    })
-  })
-
-  describe('Backward Compatibility - getAllRouteEndpoints', () => {
-    it('should match PluginService.getAllRouteEndpoints()', () => {
-      expect(getAllRouteEndpoints()).toEqual(PluginService.getAllRouteEndpoints())
-    })
-  })
-
-  describe('Backward Compatibility - findRouteEndpoint', () => {
-    it('should match PluginService.findRouteEndpoint()', () => {
-      const result1 = findRouteEndpoint('/api/plugins/test/endpoint')
-      const result2 = PluginService.findRouteEndpoint('/api/plugins/test/endpoint')
-
-      expect(result1).toEqual(result2)
-    })
-  })
-
-  describe('Backward Compatibility - getPluginRouteEndpoints', () => {
-    it('should match PluginService.getPluginRouteEndpoints()', () => {
-      const result1 = getPluginRouteEndpoints()
-      const result2 = PluginService.getPluginRouteEndpoints()
-
-      expect(result1).toEqual(result2)
-    })
-  })
-
-  describe('Backward Compatibility - getPluginFunction', () => {
-    it('should match PluginService.getFunction()', () => {
-      expect(getPluginFunction('test-plugin', 'testFunction')).toEqual(
-        PluginService.getFunction('test-plugin', 'testFunction')
-      )
-    })
-  })
-
-  describe('Backward Compatibility - getPluginFunctions', () => {
-    it('should match PluginService.getFunctions()', () => {
-      expect(getPluginFunctions('test-plugin')).toEqual(PluginService.getFunctions('test-plugin'))
-    })
-  })
-
-  describe('Backward Compatibility - hasPluginFunction', () => {
-    it('should match PluginService.hasFunction()', () => {
-      const result1 = hasPluginFunction('test-plugin', 'testFunction')
-      const result2 = PluginService.hasFunction('test-plugin', 'testFunction')
-
-      expect(result1).toEqual(result2)
-    })
-  })
-
-  describe('Backward Compatibility - getRouteMetadata', () => {
-    it('should match PluginService.getRouteMetadata()', () => {
-      expect(getRouteMetadata('/api/plugins/test/endpoint')).toEqual(
-        PluginService.getRouteMetadata('/api/plugins/test/endpoint')
-      )
-    })
-  })
-
-  describe('Backward Compatibility - hasRoute', () => {
-    it('should match PluginService.hasRoute()', () => {
-      expect(hasRoute('/api/plugins/test/endpoint')).toEqual(
-        PluginService.hasRoute('/api/plugins/test/endpoint')
-      )
-    })
-  })
-
-  describe('Backward Compatibility - initializeAllPlugins', () => {
-    it('should match PluginService.initializeAll()', () => {
-      expect(initializeAllPlugins).toBe(PluginService.initializeAll)
     })
   })
 
