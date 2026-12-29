@@ -49,4 +49,4 @@ find .claude -type d -empty -delete
 pnpm remove -w @nextsparkjs/ai-workflow
 ```
 
-Look at what is left in `.claude/` with `git status`, and delete what you do not use.
+Look at what is left with `find .claude -type f` (`git status` shows nothing when `.gitignore` has `.claude/`), and delete what you do not use.
