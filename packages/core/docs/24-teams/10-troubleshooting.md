@@ -414,12 +414,12 @@ ALTER TABLE public."teams" ADD COLUMN IF NOT EXISTS "description" TEXT;
              switch (teamsMode) {
                case 'single-user':
                case 'multi-tenant':
-                 await TeamService.create(user.id, `${user.name}'s Team`)
+                 await TeamService.create(user.id)
                  break
                case 'single-tenant':
                  const existingTeam = await TeamService.getGlobal()
                  if (!existingTeam) {
-                   await TeamService.create(user.id, `${user.name}'s Team`)
+                   await TeamService.create(user.id)
                  }
                  break
              }
