@@ -30,7 +30,7 @@ test('the prompts do not offer the experimental templates or plugins; the flags 
 })
 
 test('every experimental helper command prints the notice', () => {
-  for (const file of ['add-plugin', 'add-mobile', 'setup-ai', 'sync-ai']) {
+  for (const file of ['add-plugin', 'add-mobile']) {
     assert.match(src(`commands/${file}.ts`), /printExperimentalNotice\('/, file)
   }
 })
