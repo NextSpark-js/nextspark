@@ -20,7 +20,7 @@ describe('Tasks API - Metadata Operations', {
 
   // Superadmin API key for testing
   const SUPERADMIN_API_KEY = Cypress.env('SUPERADMIN_API_KEY')
-  const TEAM_ID = 'team-tmt-001'
+  const TEAM_ID = 'team-nextspark-001'
   const BASE_URL = Cypress.config('baseUrl') || 'http://localhost:5173'
 
   before(() => {

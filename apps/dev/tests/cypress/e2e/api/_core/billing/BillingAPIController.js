@@ -208,7 +208,8 @@ class BillingAPIController extends BaseAPIController {
    * @param {Object} response - Cypress response
    */
   validateLifecycleResponse(response) {
-    this.validateSuccessResponse(response, 200)
+    expect(response.status).to.eq(200)
+    expect(response.body.success).to.be.true
 
     expect(response.body).to.have.property('processed')
     expect(response.body.processed).to.be.a('number')

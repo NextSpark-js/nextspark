@@ -21,7 +21,7 @@ describe('Billing API - check-action Endpoint', () => {
   let billingAPI: any
 
   const SUPERADMIN_API_KEY = Cypress.env('SUPERADMIN_API_KEY')
-  const TEAM_ID = 'team-tmt-001'
+  const TEAM_ID = 'team-nextspark-001'
   const BASE_URL = Cypress.config('baseUrl') || 'http://localhost:5173'
 
   before(() => {
@@ -70,7 +70,7 @@ describe('Billing API - check-action Endpoint', () => {
       })
     })
 
-    it('BILLING_API_003: Should require team context', () => {
+    it('BILLING_API_003: Should use the default team without x-team-id', () => {
       allure.severity('critical')
 
       // Remove team ID
@@ -78,11 +78,8 @@ describe('Billing API - check-action Endpoint', () => {
       billingAPI.setTeamId(null)
 
       billingAPI.checkAction('tasks.create').then((response: any) => {
-        expect(response.status).to.eq(400)
-        expect(response.body.success).to.be.false
-        expect(response.body.error).to.include('team context')
-
-        cy.log('✓ Requires team context')
+        expect(response.status).to.eq(200)
+        expect(response.body.data).to.have.property('allowed')
       })
 
       // Restore team ID

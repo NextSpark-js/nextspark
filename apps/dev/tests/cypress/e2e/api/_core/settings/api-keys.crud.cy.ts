@@ -892,6 +892,7 @@ describe('API Keys API - CRUD Operations', {
       cy.request({
         method: 'OPTIONS',
         url: `${BASE_URL}/api/v1/api-keys`,
+        headers: { Origin: BASE_URL },
         failOnStatusCode: false
       }).then((response: any) => {
         expect(response.status).to.eq(200)
@@ -909,6 +910,7 @@ describe('API Keys API - CRUD Operations', {
       cy.request({
         method: 'OPTIONS',
         url: `${BASE_URL}/api/v1/api-keys/${testId}`,
+        headers: { Origin: BASE_URL },
         failOnStatusCode: false
       }).then((response: any) => {
         expect(response.status).to.eq(200)
@@ -933,17 +935,17 @@ describe('API Keys API - CRUD Operations', {
   // to exercise the actual end-user path the bug blocked.
   //
   // Seed data (migrations/090_demo_users_teams.sql):
-  // - emily.johnson@nextspark.dev / Testing1234 — `member` role in
+  // - emily.johnson@nextspark.dev / Test1234 — `member` role in
   //   `team-everpoint-001` (Everpoint Labs).
   // - `tasks` permissions for `member` (config/permissions.config.ts):
   //   create/read/list/update allowed, delete is owner/admin only.
   describe('#94/#95 — non-superadmin scope minting matches real team-role permissions', () => {
     const MEMBER_EMAIL = 'emily.johnson@nextspark.dev'
-    const MEMBER_PASSWORD = 'Testing1234'
+    const MEMBER_PASSWORD = Cypress.env('TEST_PASSWORD') || 'Test1234'
     const MEMBER_TEAM_ID = 'team-everpoint-001'
     const createdKeys: string[] = []
 
-    before(() => {
+    beforeEach(() => {
       cy.login(MEMBER_EMAIL, MEMBER_PASSWORD)
     })
 

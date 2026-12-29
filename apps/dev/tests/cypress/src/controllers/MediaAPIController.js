@@ -28,7 +28,7 @@ class MediaAPIController extends BaseAPIController {
    * @param {number} [options.offset] - Offset for pagination (default: 0)
    * @param {string} [options.type] - Filter by type (image, video, document, audio)
    * @param {string} [options.search] - Search in filename
-   * @param {string} [options.orderBy] - Sort field (filename, uploadedAt, size, etc.)
+   * @param {string} [options.orderBy] - Sort field (createdAt, filename, fileSize)
    * @param {string} [options.orderDir] - Sort direction (asc, desc)
    * @param {Object} [options.headers] - Additional headers
    * @returns {Cypress.Chainable} Cypress response

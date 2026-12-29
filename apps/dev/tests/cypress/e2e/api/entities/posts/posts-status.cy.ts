@@ -21,7 +21,7 @@ describe('Posts API - Status System', {
 }, () => {
   // Test constants
   const SUPERADMIN_API_KEY = Cypress.env('SUPERADMIN_API_KEY')
-  const TEAM_ID = 'team-tmt-001'
+  const TEAM_ID = 'team-nextspark-001'
   const BASE_URL = Cypress.config('baseUrl') || 'http://localhost:5173'
 
   // Controller instance
@@ -302,8 +302,7 @@ describe('Posts API - Status System', {
       const postData = PostsAPIController.generateRandomPostData({
         title: `Integration Test ${Date.now()}`,
         status: 'published',
-        excerpt: 'Integration test excerpt',
-        categoryIds: [] // Empty for now, can be extended with actual category IDs
+        excerpt: 'Integration test excerpt'
       })
 
       // 1. CREATE published post
