@@ -22,7 +22,7 @@ import {
 } from '@/core/lib/entities/serialization'
 import type { EntityConfig, ChildEntityDefinition } from '@/core/lib/entities/types'
 import { CheckSquare } from 'lucide-react'
-import { z } from 'zod'
+import * as z from 'zod'
 
 const BASE_ENTITY: EntityConfig = {
   slug: 'tasks',
