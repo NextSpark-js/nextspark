@@ -506,7 +506,7 @@ The dynamic-import routes shown above are the form of apps that committed their 
 
 ```typescript
 // lib/billing/stripe-webhook-extensions.ts
-import type { StripeWebhookExtensions } from '@nextsparkjs/core/lib/billing/stripe-webhook'
+import type { StripeWebhookExtensions } from '@nextsparkjs/core/lib/billing/config-types'
 
 export const stripeWebhookExtensions: StripeWebhookExtensions = {
   /**

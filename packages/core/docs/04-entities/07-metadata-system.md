@@ -18,348 +18,110 @@ Metadata are key-value pairs stored in a separate table (`{entity}_metas`) that 
 }
 ```
 
-This automatically:
-- Creates `{slug}_metas` table in migrations
-- Enables metadata APIs
-- Allows adding/editing metadata in UI
+With it, the API reads and writes metadata for the entity. The table is yours to create.
 
-## Database Structure
+## The Table
 
-### Automatic Table
+The table is named `<table>_metas`, after the entity's table, and its migration goes with the entity's. The starter has a complete one to copy, with its trigger, indexes and row level security policy: `entities/tasks/migrations/002_task_metas.sql`.
 
 ```sql
-CREATE TABLE "{entity}_metas" (
-  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  "entityId" UUID NOT NULL REFERENCES "{entity}"("id") ON DELETE CASCADE,
-  "metaKey" VARCHAR(255) NOT NULL,
-  "metaValue" TEXT,
-  "createdAt" TIMESTAMP DEFAULT NOW(),
-  "updatedAt" TIMESTAMP DEFAULT NOW(),
-  UNIQUE("entityId", "metaKey")
-);
-
-CREATE INDEX "idx_{entity}_metas_entityId" ON "{entity}_metas"("entityId");
-CREATE INDEX "idx_{entity}_metas_metaKey" ON "{entity}_metas"("metaKey");
-```
-
-**Example for `tasks`:**
-
-```sql
-CREATE TABLE "tasks_metas" (
-  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  "entityId" UUID NOT NULL REFERENCES "tasks"("id") ON DELETE CASCADE,
-  "metaKey" VARCHAR(255) NOT NULL,
-  "metaValue" TEXT,
-  "createdAt" TIMESTAMP DEFAULT NOW(),
-  "updatedAt" TIMESTAMP DEFAULT NOW(),
-  UNIQUE("entityId", "metaKey")
+CREATE TABLE IF NOT EXISTS public."tasks_metas" (
+  id             TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "entityId"     TEXT NOT NULL REFERENCES public."tasks"(id) ON DELETE CASCADE,
+  "metaKey"      TEXT NOT NULL,
+  "metaValue"    JSONB NOT NULL DEFAULT '{}'::jsonb,
+  "dataType"     TEXT DEFAULT 'json',
+  "isPublic"     BOOLEAN NOT NULL DEFAULT false,
+  "isSearchable" BOOLEAN NOT NULL DEFAULT false,
+  "createdAt"    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "updatedAt"    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT tasks_metas_unique_key UNIQUE ("entityId", "metaKey")
 );
 ```
 
-## Usage in APIs
+`"entityId"` has the type of the entity's `id`, which is `TEXT` in the tables of NextSpark. The unique constraint is required: each write is an upsert on it. The policy checks the parent record, so metadata is visible to whoever can see the record.
 
-### GET with Metadata
+## Usage in the API
 
-```typescript
-// GET /api/v1/tasks/123?include=metadata
+### Reading
 
+Metadata is not in a response unless you ask for it, in a list or in one record:
+
+```bash
+GET /api/v1/tasks/<id>?metas=all
+GET /api/v1/tasks?metas=external_id,reminder
+```
+
+```json
 {
   "success": true,
   "data": {
-    "id": "123",
+    "id": "...",
     "title": "My task",
-    "status": "todo",
-    // Main fields...
-    
     "metas": {
-      "custom_field_1": "value1",
-      "custom_field_2": "value2",
-      "priority_score": "85",
-      "external_id": "EXT-123"
+      "external_id": "EXT-123",
+      "reminder": { "enabled": true, "days": 2 }
     }
   }
 }
 ```
 
-### POST/PATCH with Metadata
+### Writing
 
-```typescript
-// POST /api/v1/tasks
-{
-  "title": "New task",
-  "status": "todo",
-  "metas": {
-    "custom_field_1": "value1",
-    "priority_score": "90"
-  }
-}
+Send a `metas` object with the record, or alone in a `PATCH`:
 
-// PATCH /api/v1/tasks/123
-{
-  "status": "in-progress",
-  "metas": {
-    "priority_score": "95"  // Updates only this meta
-  }
-}
+```bash
+PATCH /api/v1/tasks/<id>
+{ "metas": { "reminder": { "days": 5 } } }
 ```
 
-## Use Cases
+- Only the keys you send change.
+- When the stored value and the new one are both objects they are merged one level deep: above, `enabled` stays. Any other value, arrays included, is replaced.
+- A key sent as `null` is ignored, not deleted.
+- A text that reads as a number or as `true`/`false` is stored as that number or boolean.
+- A key has 100 characters at most, and a value 1 MB.
+- Values are not validated against a schema. Check them in a [hook](./08-hooks-and-lifecycle.md) or where you read them.
 
-### 1. Custom Fields per User
+## Querying from SQL
 
-```typescript
-// User A adds "Department"
-{
-  "metas": {
-    "department": "Marketing"
-  }
-}
-
-// User B adds "Cost Center"
-{
-  "metas": {
-    "cost_center": "CC-001"
-  }
-}
-```
-
-### 2. External Integrations
-
-```typescript
-// Store IDs from external systems
-{
-  "metas": {
-    "jira_id": "PROJ-123",
-    "salesforce_id": "SF-456",
-    "slack_thread_id": "T123456"
-  }
-}
-```
-
-### 3. Specific Configurations
-
-```typescript
-// Instance-specific configurations
-{
-  "metas": {
-    "notification_enabled": "true",
-    "reminder_frequency": "daily",
-    "assigned_color": "#FF5733"
-  }
-}
-```
-
-### 4. Temporary Data/Cache
-
-```typescript
-// Calculated data or cache
-{
-  "metas": {
-    "last_calculated_score": "85.5",
-    "cache_completion_percentage": "75",
-    "cached_at": "2024-01-15T10:00:00Z"
-  }
-}
-```
-
-## Smart Merge
-
-The system automatically merges in queries:
-
-```typescript
-// Optimized SQL query
-SELECT 
-  t.*,
-  json_object_agg(m."metaKey", m."metaValue") as metas
-FROM tasks t
-LEFT JOIN tasks_metas m ON t.id = m."entityId"
-WHERE t.id = $1
-GROUP BY t.id
-```
-
-**Result:** A single object with main data + metadata.
-
-## Performance
-
-### Indexing
-
-Metadata tables have automatic indexes:
-- `entityId`: To find all metas of an entity
-- `metaKey`: To find entities by specific meta
-
-### Limits
-
-- **metaKey**: 255 characters max
-- **metaValue**: TEXT (virtually unlimited)
-- Recommendation: Max 50-100 metas per entity
-
-### Optimized Queries
+`"metaValue"` is JSONB, so `#>> '{}'` gives its text and `@>` compares objects:
 
 ```sql
--- Search by specific meta
-SELECT t.* 
-FROM tasks t
-JOIN tasks_metas m ON t.id = m."entityId"
-WHERE m."metaKey" = 'priority_score'
-AND m."metaValue"::integer > 80
+SELECT t.*
+FROM "tasks" t
+JOIN "tasks_metas" m ON m."entityId" = t.id
+WHERE m."metaKey" = 'external_id' AND m."metaValue" #>> '{}' = 'EXT-123';
 ```
 
-## Row Level Security
+The list endpoint of the API does not filter by metadata.
+
+## Metadata or a Field
+
+| | Field | Metadata |
+|---|---|---|
+| **Schema** | A column and a migration | None: any key |
+| **Validation** | From the entity config | Yours |
+| **Form and list** | Yes | No |
+| **Filter and sort in the API** | Yes | No |
+
+Use metadata for identifiers of external systems, optional settings and data that only some records have. Use a field for anything people fill in, filter by or relate to another entity.
+
+## Moving a Key to a Field
+
+Add the field to the config, and a new migration with the column and its values:
 
 ```sql
--- RLS for metadata (inherits from parent)
-ALTER TABLE "tasks_metas" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "tasks" ADD COLUMN IF NOT EXISTS "externalId" TEXT;
 
-CREATE POLICY "tasks_metas_select" ON "tasks_metas"
-  FOR SELECT
-  USING (
-    EXISTS (
-      SELECT 1 FROM "tasks"
-      WHERE "tasks"."id" = "tasks_metas"."entityId"
-      AND "tasks"."userId" = auth.uid()
-    )
-  );
-
--- Similar policies for INSERT, UPDATE, DELETE
-```
-
-## Validation
-
-### Data Types
-
-`metaValue` is always TEXT. You must cast in queries:
-
-```sql
--- For numbers
-WHERE ("metaValue")::integer > 50
-
--- For booleans
-WHERE ("metaValue")::boolean = true
-
--- For dates
-WHERE ("metaValue")::timestamp > NOW()
-
--- For JSON
-WHERE ("metaValue")::jsonb @> '{"key": "value"}'
-```
-
-### In Code
-
-```typescript
-// Type-safe with schemas
-const taskMetaSchema = z.object({
-  priority_score: z.string().transform(Number),
-  notification_enabled: z.string().transform(Boolean),
-  tags: z.string().transform(JSON.parse)
-})
-
-// Validate
-const validated = taskMetaSchema.parse(task.metas)
-```
-
-## Differences: Metadata vs Normal Fields
-
-| Aspect | Normal Fields | Metadata |
-|---------|---------------|----------|
-| **Schema** | Fixed (requires migration) | Flexible (no migration) |
-| **Validation** | Automatic (Zod) | Manual (TEXT) |
-| **Indexing** | Direct | Via separate table |
-| **Performance** | Faster | Slightly slower |
-| **Queries** | Simple | JOIN required |
-| **Usage** | Known fields | Dynamic fields |
-
-## Best Practices
-
-### ✅ Use Metadata For:
-
-- Custom fields per user
-- IDs from external systems
-- Optional configurations
-- Temporary data/cache
-- Experimental features
-- Data that changes frequently
-
-### ❌ Avoid Metadata For:
-
-- Critical business fields
-- Frequently queried data
-- Relationships between entities
-- Fields with complex validation
-- Data that needs specific indexes
-
-## Migration to Normal Fields
-
-If a metadata becomes critical, migrate it:
-
-```sql
--- 1. Add normal column
-ALTER TABLE "tasks" ADD COLUMN "priority_score" INTEGER;
-
--- 2. Migrate data
 UPDATE "tasks" t
-SET "priority_score" = (
-  SELECT ("metaValue")::integer
-  FROM "tasks_metas" m
-  WHERE m."entityId" = t.id
-  AND m."metaKey" = 'priority_score'
-);
+SET "externalId" = m."metaValue" #>> '{}'
+FROM "tasks_metas" m
+WHERE m."entityId" = t.id AND m."metaKey" = 'external_id';
 
--- 3. (Optional) Remove metadata
-DELETE FROM "tasks_metas" WHERE "metaKey" = 'priority_score';
-```
-
-## Complete Example
-
-```typescript
-// 1. Enable in config
-{
-  access: {
-    metadata: true
-  }
-}
-
-// 2. Create task with metadata
-const task = await createEntity('tasks', {
-  title: 'New task',
-  status: 'todo',
-  metas: {
-    department: 'Engineering',
-    priority_score: '90',
-    external_id: 'JIRA-123',
-    tags: JSON.stringify(['urgent', 'backend'])
-  }
-})
-
-// 3. Read with metadata
-const task = await getEntity('tasks', '123', {
-  include: ['metadata']
-})
-
-console.log(task.metas.department)  // 'Engineering'
-console.log(task.metas.priority_score)  // '90'
-
-// 4. Update metadata
-await updateEntity('tasks', '123', {
-  metas: {
-    priority_score: '95'  // Only updates this field
-  }
-})
-
-// 5. Search by metadata
-const tasks = await listEntities('tasks', {
-  metaFilters: {
-    department: 'Engineering',
-    'priority_score>': '80'
-  }
-})
+DELETE FROM "tasks_metas" WHERE "metaKey" = 'external_id';
 ```
 
 ## Next Steps
 
-1. **[Advanced Patterns](./11-advanced-patterns.md)** - Advanced patterns with metadata
-2. **[Permissions](./09-permissions.md)** - Permissions in metadata
-3. **[Examples](./12-examples.md)** - Complete examples
-
----
-
-> 💡 **Tip**: Use metadata for fields that only some users need or for external integrations. For core business fields, use normal fields in EntityConfig.
+1. **[Hooks and Lifecycle](./08-hooks-and-lifecycle.md)** - Validation and side effects
+2. **[Permissions](./09-permissions.md)** - Who can read and write the record
