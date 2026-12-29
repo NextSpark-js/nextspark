@@ -740,7 +740,7 @@ The full battery is two scripts. It is not automatic by decision: it needs the s
 it takes minutes of deliberate waiting, and it changes the database it runs on. Nothing in the repository runs it
 on a push, a pull request or a schedule, and none should.
 
-- `scripts/auth/mcp-oauth-full-check.mjs` runs 184 checks over HTTP and SQL against the built `apps/dev`: the
+- `scripts/auth/mcp-oauth-full-check.mjs` runs 181 checks over HTTP and SQL against the built `apps/dev`: the
   discovery documents, the `401` challenge, the team picker, consent, the token claims, every MCP call and its
   refusals (missing scopes, invalid tokens, protocol negatives), role changes and removal from a team, refresh
   rotation and reuse, revocation, the audit trail, the connected-apps API, permission edits, key rotation,

@@ -15,7 +15,7 @@ entities/tasks/
     └── notes/
         ├── notes.config.ts
         └── migrations/
-            └── 001_tasks_notes.sql
+            └── 010_tasks_notes.sql
 ```
 
 ```typescript
@@ -46,10 +46,10 @@ export const notesChildConfig: ChildEntityDefinition = {
 
 ## Create the table
 
-`pnpm db:migrate` runs the migrations of the child's folder.
+`pnpm db:migrate` runs the migrations of the child's folder. It orders the files of all the entities by number and then by name, so give this one a higher number than the migration that creates the parent's table.
 
 ```sql
--- entities/tasks/children/notes/migrations/001_tasks_notes.sql
+-- entities/tasks/children/notes/migrations/010_tasks_notes.sql
 CREATE TABLE IF NOT EXISTS public."tasks_notes" (
   id           TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
   "parentId"   TEXT NOT NULL REFERENCES public."tasks"(id) ON DELETE CASCADE,

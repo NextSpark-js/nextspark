@@ -12,7 +12,7 @@
  *   team picker          a user in several teams chooses one per authorization; foreign teams, reuse and races
  *   consent              unticked permissions, a consent that asks for more, the token claims bound to the team
  *   mcp                  initialize, tools/list, a tool call, the audit row, x-team-id, the audience, API key plus token
- *   missing scopes       403 insufficient_scope before anything runs, in single calls and in batches
+ *   missing scopes       403 insufficient_scope before anything runs; a batch is refused
  *   invalid tokens       tampered, unsigned, HMAC-forged, edited, garbage, session JWT, a token with no resource
  *   protocol negatives   no PKCE, plain, wrong verifier, redirect URIs, unknown client, wildcard scopes, denied consent
  *   authorization        role changes, removal from a team and the end of the connection that follows
@@ -20,7 +20,7 @@
  *   revocation           revoking a refresh token, bystander clients and teams, single-use codes and their replay
  *   audit trail          what was refused or not found is in the audit trail
  *   connected apps       the settings API: who sees whose connection, ending one, the owner and admin rights
- *   findings K, L, M     renewal racing a disconnection, the role held at consent, batch size, narrowing a consent
+ *   findings K, L, M     renewal racing a disconnection, the role held at consent, narrowing a consent
  *   permissions          editing what a connection may do, the scopes published and offered, retired scopes
  *   consent authority    the resource server reads the consent on every request, whatever the token says
  *   delete-consent       removing a consent through the authorization server's own endpoint, update-consent
@@ -544,10 +544,9 @@ async function battery({ base, api, ownerUrl, passwordOf, requestTimeout }) {
     const refusedBefore = Number(sql(`select count(*) from api_audit_log where "requestBody"->>'oauthTokenId'='${claims.jti}' and "requestBody"->>'refused' = 'insufficient_scope'`))
     const notJsonRpc = await mcp(access, { method: 'tools/call', params: { name: 'app_list_customers', arguments: {} }, id: 9 })
     check('a message that is not JSON-RPC is an invalid request, not a scope question', notJsonRpc.status !== 403 && notJsonRpc.json?.error?.code === -32600, `${notJsonRpc.status} ${notJsonRpc.json?.error?.code}`)
-    const mixed = await mcp(access, [rpc('tools/call', { name: 'app_list_tasks', arguments: {} }, 1), rpc('tools/call', { name: 'app_create_task', arguments: { title: 'full check batch' } }, 2), rpc('tools/call', { name: 'app_list_customers', arguments: {} }, 3)])
-    check('a batch with calls that need missing scopes is refused whole, naming them all, and none of it runs', mixed.status === 403 && /scope="offline_access customers:read tasks:read tasks:write"/.test(wwwAuthenticate(mixed)) && sql(`select count(*) from api_audit_log where "requestBody"->>'oauthTokenId'='${claims.jti}' and "requestBody"->>'refused' is null`) === auditBefore && sql(`select count(*) from api_audit_log where "requestBody"->>'oauthTokenId'='${claims.jti}' and "statusCode" = 403 and "requestBody"->>'refused' = 'insufficient_scope'`) === String(refusedBefore + 3) && sql(`select count(*) from tasks where title='full check batch'`) === '0', wwwAuthenticate(mixed).slice(0, 90))
-    const okBatch = await mcp(access, [rpc('tools/call', { name: 'app_list_tasks', arguments: {} }, 1), rpc('tools/list', {}, 2)])
-    check('a batch within the granted scopes runs', okBatch.status === 200 && Array.isArray(okBatch.json) && okBatch.json.length === 2)
+    const batch = await mcp(access, [rpc('tools/call', { name: 'app_create_task', arguments: { title: 'full check batch' } }, 1), rpc('tools/list', {}, 2)])
+    const refusedAfter = Number(sql(`select count(*) from api_audit_log where "requestBody"->>'oauthTokenId'='${claims.jti}' and "requestBody"->>'refused' = 'insufficient_scope'`))
+    check('a batch is an invalid request: none of it runs and nothing is written', batch.status === 400 && batch.json?.error?.code === -32600 && refusedAfter === refusedBefore && sql(`select count(*) from api_audit_log where "requestBody"->>'oauthTokenId'='${claims.jti}' and "requestBody"->>'refused' is null`) === auditBefore && sql(`select count(*) from tasks where title='full check batch'`) === '0', `${batch.status} ${batch.json?.error?.code}`)
   })
 
   // ================================================================ invalid tokens
@@ -758,13 +757,6 @@ async function battery({ base, api, ownerUrl, passwordOf, requestTimeout }) {
     const noScope = await user('POST', '/api/auth/oauth2/consent', { body: { accept: true, oauth_query: unnamed.consentQuery } })
     const noScopeClaims = (await claimsFor(kc2, noScope, unnamed.verifier)).scope
     check('a consent that names no scope is held to the role too', noScopeClaims === 'openid offline_access tasks:read tasks:write', noScopeClaims)
-
-    // K-06: a batch is bounded
-    const bt = await tokens((await newClient(user, 'Full check batch client')).client_id, 'openid offline_access tasks:read')
-    const big = await mcp(bt.access_token, Array.from({ length: 51 }, (_, i) => rpc('tools/call', { name: 'app_create_task', arguments: { title: 'x' } }, i + 1)))
-    const rowsAfter = sql(`select count(*) from api_audit_log where "requestBody"->>'oauthTokenId' = '${bt.claims.jti}'`)
-    check('a batch of more than 50 messages is refused and writes nothing to the audit trail', big.status === 400 && big.json?.error?.code === -32600 && rowsAfter === '0', `${big.status} ${big.json?.error?.code} rows ${rowsAfter}`)
-    check('a batch of 50 is still handled', (await mcp(bt.access_token, Array.from({ length: 50 }, (_, i) => rpc('tools/list', {}, i + 1)))).status === 200)
   })
 
   // ================================================================ findings of review L

@@ -22,6 +22,7 @@ import {
 } from '@/core/lib/entities/serialization'
 import type { EntityConfig, ChildEntityDefinition } from '@/core/lib/entities/types'
 import { CheckSquare } from 'lucide-react'
+import { z } from 'zod'
 
 const BASE_ENTITY: EntityConfig = {
   slug: 'tasks',
@@ -94,7 +95,10 @@ it('a child config reaches the browser registry under its registry name, with it
     display: { title: 'Notes', mode: 'table' },
     hooks: { afterCreate: [async () => {}] } as ChildEntityDefinition['hooks'],
   }
-  const sent = serializeEntityConfig(childAsEntityConfig('notes', child))
+  // a Zod schema cannot cross to the browser: it stays on the server
+  const checked = { ...child, fields: [{ ...child.fields[0], validation: z.string().min(2) }] }
+  expect(serializeChildEntityConfig(checked).fields).toEqual(child.fields)
+  const sent = serializeEntityConfig(childAsEntityConfig('notes', checked))
   expect(JSON.parse(JSON.stringify(sent))).toEqual(sent)
   const config = deserializeEntityConfig(sent)
   expect(config).toMatchObject({ slug: 'notes', enabled: false, names: { plural: 'Notes' }, fields: child.fields })

@@ -104,8 +104,8 @@ There is no new migration. The steps below are only for the projects each one na
 - **"Add Payment Method" in Billing goes somewhere.** A team that never paid saw a button that did nothing. It is now "View Plans" and opens the plans, where the card is entered.
 - **The notice of a failed delete of a child record goes away when the user adds or edits another one.** It stayed, and the next save looked like it had failed too.
 - **The `Patterns` and `Layout` tabs of the page editor are in Spanish.** They are now "Patrones" and "Estructura".
-- **A session saved while its account was being deleted does not open the app.** A sign-in under way during the deletion could leave a session in the empty account. It is refused like the session of a suspended account.
-- **`/api/mcp` refuses JSON-RPC batches (#781).** An empty one was answered `202`, and with an API key one request could ask for any number of tool calls and pay for one.
+- **A session saved while its account was being deleted does not open the app.** A sign-in under way during the deletion could leave a session in the empty account. It is refused like the session of a suspended account, and so is an API key.
+- **`/api/mcp` refuses JSON-RPC batches (#781).** The current version of the protocol has no batches. Send one message per request.
 - **The `.env` of a new project has no active sample passwords (#760).** The Cypress credentials are commented out; the tests use the same values when nothing is set.
 - **The child entities guide says what the code does.** It taught a `childEntities` block in the parent's config, which adds no routes and no section. A child is a folder, `entities/<parent>/children/<child>/`, and it has the parent's permissions: a role that can edit the parent can delete its children.
 
