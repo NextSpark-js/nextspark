@@ -62,13 +62,9 @@ export async function discoverNestedEntities(config, basePath, relativePath = ''
 
           const currentRelativePath = relativePath ? `${relativePath}/${entityName}` : entityName
 
-          // Determine base import path based on owner context
-          let baseImportPath
-          if (ownerContext?.type === 'plugin') {
-            baseImportPath = `${ownerContext.importBase ?? `@/plugins/${ownerContext.name}`}/entities/${currentRelativePath}`
-          } else {
-            baseImportPath = `@/entities/${currentRelativePath}`
-          }
+          // The file sits in the scanned directory itself: it has no folder named after the entity
+          const ownerBase = ownerContext?.type === 'plugin' ? ownerContext.importBase ?? `@/plugins/${ownerContext.name}` : '@'
+          const baseImportPath = [ownerBase, 'entities', relativePath].filter(Boolean).join('/')
 
           entities.push({
             name: entityName,

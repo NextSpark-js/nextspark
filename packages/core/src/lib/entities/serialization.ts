@@ -39,11 +39,14 @@ function withoutSchemas<T extends { validation?: unknown }>(fields: T[]): T[] {
 export function serializeEntityConfig(config: EntityConfig): SerializableEntityConfig {
   const iconName = getIconName(config.icon)
 
-  const { icon, i18n, hooks, ...rest } = config
+  const { icon, i18n, hooks, childEntities, ...rest } = config
 
   return {
     ...rest,
     fields: withoutSchemas(config.fields),
+    ...(childEntities && {
+      childEntities: Object.fromEntries(Object.entries(childEntities).map(([name, { hooks, ...child }]) => [name, { ...child, fields: withoutSchemas(child.fields) }])),
+    }),
     iconName,
     i18nFallbackLocale: i18n?.fallbackLocale || 'en'
   } as SerializableEntityConfig
