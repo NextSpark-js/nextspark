@@ -221,14 +221,14 @@ export const auth = betterAuth({
             case 'single-user':
             case 'multi-tenant':
               // Always create a team for the user
-              await createTeam(user.id)
+              await TeamService.create(user.id, `${user.name}'s Team`)
               break
 
             case 'single-tenant':
               // Only first user creates the global team
-              const existingTeam = await getGlobalTeam()
+              const existingTeam = await TeamService.getGlobal()
               if (!existingTeam) {
-                await createTeam(user.id, `${user.name}'s Company`)
+                await TeamService.create(user.id, `${user.name}'s Company`)
               }
               // Subsequent users must be invited
               break
@@ -257,11 +257,11 @@ In `single-tenant` mode, the first user to sign up creates the global team and b
 async function handleSignup(userData) {
   if (isPublicSignupRestricted()) {
     // Check if global team exists
-    const globalTeam = await getGlobalTeam()
+    const globalTeam = await TeamService.getGlobal()
 
     if (!globalTeam) {
       // First user: create global team
-      return await createTeam(user.id)
+      return await TeamService.create(user.id, `${user.name}'s Team`)
     } else {
       // Subsequent users: must use invitation
       throw new Error('PUBLIC_SIGNUP_RESTRICTED')

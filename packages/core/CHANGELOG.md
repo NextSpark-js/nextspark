@@ -77,7 +77,7 @@ The public surface was cleaned up (#746). Deprecated configuration options and t
 | **CLI and API** | |
 | `nextspark add:theme <package>` | Remove it: it only refused to run. A template is chosen when the project is created (`create-nextspark-app --theme <name>`). `add:plugin` does not change |
 | `POST` and `PUT /api/superadmin/users` | Remove the call: they answered `501` and now answer `405`. A user is changed with `PATCH` or `DELETE /api/superadmin/users/:userId` |
-| `getPolarInstance()` (`lib/billing/gateways/polar`) | `getBillingGateway()`; for a call the gateway does not have, create your own `new Polar({ accessToken })` from `@polar-sh/sdk` |
+| `getPolarInstance()` (`lib/billing/gateways/polar`) | `await getBillingGateway()` (`lib/billing/gateways/factory`); for a call the gateway does not have, your own client **with the server and the API version that core sets**: [Your own calls to Polar](./docs/19-billing/05-payment-integration.md#your-own-calls-to-polar) |
 | **Services** (`lib/services/*.service`) | |
 | `getRegisteredPlugins`, `getPlugin`, `getPluginsWithAPI`, `getPluginsWithEntities` | `PluginService.getAll`, `.get`, `.getWithAPI`, `.getWithEntities` |
 | `getAllPluginEntities`, `getPluginEntitiesByName` | `PluginService.getAllEntities`, `.getEntities` |
@@ -93,8 +93,10 @@ The public surface was cleaned up (#746). Deprecated configuration options and t
 | **Permissions** | |
 | `initializePermissionRegistry()`, `ensureEntityPermissionsLoaded()` (`lib/permissions/init`) | Remove the call: they did nothing |
 | `mergePermissionsConfig`, `extractEntityPermissions` (`lib/permissions/merge`, the module is gone) | Remove them: permissions are computed by `nextspark prepare`; read them with `PermissionService` |
+| `isSuspendedRole(role)` (`lib/auth/suspension`) | `isClosedAccount(user)` (`lib/auth/closed-account`), which also refuses a deleted account |
+| `MAX_BATCH_MESSAGES` (`lib/mcp/oauth/resource-server`) | Remove it: `/api/mcp` refuses batches |
 | **Teams** (`lib/teams/actions`, the module is gone; services from `lib/services`) | |
-| `createTeam(userId, name)` | `TeamService.create(userId, name)` |
+| `createTeam(userId, name)` | `TeamService.create(userId, name)`: it subscribes the team to `billing.defaultPlan`, not always to `free`, and to none when that is `null` |
 | `getGlobalTeam()`, `hasGlobalTeam()` | `TeamService.getGlobal()`, `.hasGlobal()`: the team marked as global, not the oldest one |
 | `addUserToGlobalTeam(userId, role, invitedBy)` | `TeamMemberService.addToGlobal(userId, role, invitedBy)`: without a role it uses `teams.roles.defaultTeamRole`, not `member` |
 | `getUserTeamRole(userId, teamId)`, `isTeamMember(userId, teamId)` | `TeamMemberService.getRole(teamId, userId)`, `.isMember(teamId, userId)`: **the arguments are swapped** |
@@ -103,8 +105,8 @@ The public surface was cleaned up (#746). Deprecated configuration options and t
 | `isSlugAvailable`, `switchActiveTeam`, `deleteTeam` | `TeamService.isSlugAvailable`, `.switchActive`, `.delete` |
 | **Email** | |
 | `emailTemplates.verifyEmail`, `.resetPassword`, `.otpVerification`, `.teamInvitation` (`lib/email`, `lib/email/templates`, the latter is gone) | `sendVerifyEmail`, `sendResetPasswordEmail`, `sendOtpVerificationEmail`, `sendTeamInvitationEmail` from `lib/email/send`, with the same data object. Like before, they render and do not send; `await` the result |
-| `createVerificationEmail(name, url)`, `createPasswordResetEmail(name, url)` | `sendVerifyEmail({ userName, verificationUrl, appName })`, `sendResetPasswordEmail({ userName, resetUrl, appName })` |
-| `createTeamInvitationEmail(inviteeEmail, inviterName, teamName, role, acceptUrl, expiresIn)` | `sendTeamInvitationEmail({ inviteeEmail, inviterName, teamName, role, acceptUrl, expiresIn, appName })` |
+| `createVerificationEmail(name, url)`, `createPasswordResetEmail(name, url)` | `sendVerifyEmail({ userName, verificationUrl, appName })`, `sendResetPasswordEmail({ userName, resetUrl, appName })`: `userName` and `appName` are required, the old functions filled them in |
+| `createTeamInvitationEmail(inviteeEmail, inviterName, teamName, role, acceptUrl, expiresIn)` | `sendTeamInvitationEmail({ inviteeEmail, inviterName, teamName, role, acceptUrl, expiresIn, appName })`: `expiresIn` (it was `'7 days'` when missing) and `appName` are required |
 | type `WelcomeEmailData` | Remove it, or declare your own: core had no template for it |
 | **Client user data** (`lib/user-data-client`; the plan was always `free`) | |
 | `getCachedUserPlanData`, `fetchUserPlanData` | `getCachedUserFlags`, `fetchUserFlags` |
@@ -114,7 +116,8 @@ The public surface was cleaned up (#746). Deprecated configuration options and t
 | **Other** | |
 | `loadApplicationConfig()` (`lib/config`) | `getApplicationConfig()` |
 | `getDefaultThemeMode()` | `(await getThemeSettings()).defaultMode` |
-| `getApiAuth(request)` (`lib/api/helpers`) | The `auth` that `validateAndAuthenticateApiRequest(request)` returns |
+| `getApiAuth(request)` (`lib/api/helpers`) | `getValidatedApiKey(request)` (`lib/api/auth`), which answers `null` instead of throwing; in a handler that authenticates by itself, the `auth` that `await validateAndAuthenticateApiRequest(request)` returns |
+| `authRateLimiter`, `apiRateLimiter`, `strictRateLimiter` (`lib/rate-limit-redis`) | `checkRateLimit(identifier, type)` with type `auth`, `api` or `strict`: the three were always `null` |
 | `createEntityHandlers(name, handlers, options)` | `createEntityListHandlers(name, handlers, options)`, which is what it returned |
 | `useEnabledEntityConfig(name)` | `useEnabledEntities().entities.find(e => e.slug === name) ?? null` |
 | `useTranslationPreload`, `useNavigationPreload` | Remove the calls: they did nothing |

@@ -143,9 +143,3 @@ export class EntityTypeService {
     return ENTITY_METADATA.totalEntities
   }
 }
-
-// ============================================================================
-// Backward Compatibility Exports
-// ============================================================================
-// These function exports maintain backward compatibility with existing code
-// that imports functions directly from the registry.

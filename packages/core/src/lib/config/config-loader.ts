@@ -3,7 +3,7 @@
  *
  * This module provides async access to the merged application configuration.
  * The actual merge logic is in config-sync.ts (synchronous).
-
+ *
  * Code that does not need the async form imports APP_CONFIG_MERGED from config-sync.ts.
  */
 

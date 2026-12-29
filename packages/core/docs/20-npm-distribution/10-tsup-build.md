@@ -63,8 +63,6 @@ export default defineConfig({
       '**/*.test.tsx',
       '**/*.spec.ts',
       '**/*.spec.tsx',
-      // Exclude files with duplicate names
-      'src/lib/user-data-client.ts',
     ],
   }),
 

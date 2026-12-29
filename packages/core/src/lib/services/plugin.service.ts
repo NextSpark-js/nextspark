@@ -772,9 +772,3 @@ function createPluginStubs(pluginName: string, reason: 'NOT_FOUND' | 'NO_API'): 
 
   return stubs as PluginStubs
 }
-
-// ============================================================================
-// Backward Compatibility Exports
-// ============================================================================
-// These function exports maintain backward compatibility with existing code
-// that imports functions directly from the registry.

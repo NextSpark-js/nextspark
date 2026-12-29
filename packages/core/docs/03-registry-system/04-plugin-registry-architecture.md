@@ -562,7 +562,7 @@ Get client-safe plugin metadata.
 
 **Signature:**
 ```typescript
-static get(name: string): ClientPluginConfig | null
+function getPlugin(name: string): ClientPluginConfig | null
 ```
 
 **Example:**

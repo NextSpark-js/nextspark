@@ -233,9 +233,3 @@ export class ScopeService {
     return API_CONFIG
   }
 }
-
-// ============================================================================
-// Backward Compatibility Exports
-// ============================================================================
-// These function exports maintain backward compatibility with existing code
-// that imports functions directly from the registry.

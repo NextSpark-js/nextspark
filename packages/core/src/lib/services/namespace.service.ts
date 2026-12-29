@@ -221,9 +221,3 @@ export class NamespaceService {
     return NAMESPACE_CONFIG
   }
 }
-
-// ============================================================================
-// Backward Compatibility Exports
-// ============================================================================
-// These function exports maintain backward compatibility with existing code
-// that imports functions directly from the registry.
