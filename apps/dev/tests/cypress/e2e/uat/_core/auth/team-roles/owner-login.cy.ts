@@ -18,12 +18,12 @@
 
 import * as allure from 'allure-cypress'
 
-import { loginAsDefaultOwner, DEFAULT_THEME_USERS } from '../../../../src/session-helpers'
-import { DashboardPOM } from '../../../../src/features/DashboardPOM'
-import { SettingsPOM } from '../../../../src/features/SettingsPOM'
-import { BillingPOM } from '../../../../src/features/BillingPOM'
-import { SuperadminPOM } from '../../../../src/features/SuperadminPOM'
-import { DevAreaPOM } from '../../../../src/features/DevAreaPOM'
+import { loginAsDefaultOwner, DEFAULT_THEME_USERS } from '../../../../../src/session-helpers'
+import { DashboardPOM } from '../../../../../src/features/DashboardPOM'
+import { SettingsPOM } from '../../../../../src/features/SettingsPOM'
+import { BillingPOM } from '../../../../../src/features/BillingPOM'
+import { SuperadminPOM } from '../../../../../src/features/SuperadminPOM'
+import { DevtoolsPOM } from '../../../../../src/features/DevtoolsPOM'
 
 describe('Authentication - Owner Team Role Permissions', {
   tags: ['@uat', '@feat-auth', '@team-role', '@owner']
@@ -32,7 +32,7 @@ describe('Authentication - Owner Team Role Permissions', {
   const settings = SettingsPOM.create()
   const billing = BillingPOM.create()
   const superadmin = SuperadminPOM.create()
-  const devArea = DevAreaPOM.create()
+  const devArea = DevtoolsPOM.create()
 
   beforeEach(() => {
     allure.epic('Authentication')

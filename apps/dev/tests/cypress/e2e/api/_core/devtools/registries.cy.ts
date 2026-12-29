@@ -24,7 +24,7 @@ describe('DevTools Registries API', {
   const BASE_URL = Cypress.config('baseUrl') || 'http://localhost:5173'
 
   // Superadmin API key (same as other API tests): refused here, the devtools APIs are developer-only
-  const SUPERADMIN_API_KEY = 'test_api_key_for_testing_purposes_only_not_a_real_secret_key_abc123'
+  const SUPERADMIN_API_KEY = Cypress.env('SUPERADMIN_API_KEY')
   const INVALID_API_KEY = 'test_invalid_key_placeholder_does_not_exist_00000'
 
   /**

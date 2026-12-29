@@ -44,7 +44,7 @@ describe('Billing API - Starter Plan Features', () => {
   // since there's no Starter team in sample data
 
   before(() => {
-    billingAPI = new BillingAPIController(BASE_URL, SUPERADMIN.apiKey, SUPERADMIN.teamId)
+    billingAPI = new BillingAPIController(BASE_URL, Cypress.env('SUPERADMIN_API_KEY'), SUPERADMIN.teamId)
     cy.log('BillingAPIController initialized for Starter Plan tests')
     cy.log('Testing Starter plan configuration and feature matrix')
   })

@@ -38,7 +38,7 @@ describe('Billing API - Free Plan Restrictions', () => {
   const BASE_URL = Cypress.config('baseUrl') || 'http://localhost:5173'
 
   before(() => {
-    billingAPI = new BillingAPIController(BASE_URL, SUPERADMIN.apiKey, TEST_TEAM.teamId)
+    billingAPI = new BillingAPIController(BASE_URL, Cypress.env('SUPERADMIN_API_KEY'), TEST_TEAM.teamId)
     cy.log('BillingAPIController initialized for Free Plan tests')
     cy.log(`Team: ${TEST_TEAM.description}`)
     cy.log(`Team ID: ${TEST_TEAM.teamId}`)

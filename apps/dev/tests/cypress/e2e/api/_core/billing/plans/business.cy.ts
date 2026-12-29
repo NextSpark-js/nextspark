@@ -41,7 +41,7 @@ describe('Billing API - Business Plan Features', () => {
 
   before(() => {
     // Use Enterprise team to test "all features" scenario
-    billingAPI = new BillingAPIController(BASE_URL, SUPERADMIN.apiKey, ENTERPRISE_TEAM.teamId)
+    billingAPI = new BillingAPIController(BASE_URL, Cypress.env('SUPERADMIN_API_KEY'), ENTERPRISE_TEAM.teamId)
     cy.log('BillingAPIController initialized for Business Plan tests')
     cy.log(`Using Enterprise team to validate all-features access: ${ENTERPRISE_TEAM.description}`)
   })

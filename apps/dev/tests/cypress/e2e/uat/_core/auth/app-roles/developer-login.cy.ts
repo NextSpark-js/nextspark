@@ -14,7 +14,7 @@
 
 import * as allure from 'allure-cypress'
 
-import { loginAsDefaultDeveloper, CORE_USERS } from '../../../../src/session-helpers'
+import { loginAsDefaultDeveloper, CORE_USERS } from '../../../../../src/session-helpers'
 
 describe('Authentication - Developer App Role', {
   tags: ['@uat', '@feat-auth', '@app-role', '@developer']

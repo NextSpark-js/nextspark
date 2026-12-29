@@ -18,13 +18,13 @@
 
 import * as allure from 'allure-cypress'
 
-const PostsAPIController = require('../../src/controllers/PostsAPIController.js')
+const PostsAPIController = require('../../../../src/controllers/PostsAPIController.js')
 
 describe('Posts API - CRUD Operations', {
   tags: ['@api', '@feat-posts', '@crud', '@regression']
 }, () => {
   // Test constants
-  const SUPERADMIN_API_KEY = 'test_api_key_for_testing_purposes_only_not_a_real_secret_key_abc123'
+  const SUPERADMIN_API_KEY = Cypress.env('SUPERADMIN_API_KEY')
   const TEAM_ID = 'team-tmt-001'
   const BASE_URL = Cypress.config('baseUrl') || 'http://localhost:5173'
 

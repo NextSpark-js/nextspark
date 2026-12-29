@@ -150,7 +150,7 @@ describe('Pages List - Admin UI', {
         method: 'POST',
         url: '/api/v1/pages',
         headers: {
-          'x-api-key': 'test_api_key_for_testing_purposes_only_not_a_real_secret_key_abc123',
+          'x-api-key': Cypress.env('SUPERADMIN_API_KEY'),
           'x-team-id': 'team-everpoint-001',
           'Content-Type': 'application/json'
         },
@@ -186,7 +186,7 @@ describe('Pages List - Admin UI', {
           method: 'DELETE',
           url: `/api/v1/pages/${pageId}`,
           headers: {
-            'x-api-key': 'test_api_key_for_testing_purposes_only_not_a_real_secret_key_abc123',
+            'x-api-key': Cypress.env('SUPERADMIN_API_KEY'),
             'x-team-id': 'team-everpoint-001'
           }
         })
@@ -205,7 +205,7 @@ describe('Pages List - Admin UI', {
         method: 'POST',
         url: '/api/v1/pages',
         headers: {
-          'x-api-key': 'test_api_key_for_testing_purposes_only_not_a_real_secret_key_abc123',
+          'x-api-key': Cypress.env('SUPERADMIN_API_KEY'),
           'x-team-id': 'team-everpoint-001',
           'Content-Type': 'application/json'
         },

@@ -18,11 +18,11 @@
 
 import * as allure from 'allure-cypress'
 
-import { loginAsDefaultMember, DEFAULT_THEME_USERS } from '../../../../src/session-helpers'
-import { DashboardPOM } from '../../../../src/features/DashboardPOM'
-import { SettingsPOM } from '../../../../src/features/SettingsPOM'
-import { SuperadminPOM } from '../../../../src/features/SuperadminPOM'
-import { DevAreaPOM } from '../../../../src/features/DevAreaPOM'
+import { loginAsDefaultMember, DEFAULT_THEME_USERS } from '../../../../../src/session-helpers'
+import { DashboardPOM } from '../../../../../src/features/DashboardPOM'
+import { SettingsPOM } from '../../../../../src/features/SettingsPOM'
+import { SuperadminPOM } from '../../../../../src/features/SuperadminPOM'
+import { DevtoolsPOM } from '../../../../../src/features/DevtoolsPOM'
 
 describe('Authentication - Member Team Role Restrictions', {
   tags: ['@uat', '@feat-auth', '@team-role', '@member']
@@ -30,7 +30,7 @@ describe('Authentication - Member Team Role Restrictions', {
   const dashboard = DashboardPOM.create()
   const settings = SettingsPOM.create()
   const superadmin = SuperadminPOM.create()
-  const devArea = DevAreaPOM.create()
+  const devArea = DevtoolsPOM.create()
 
   beforeEach(() => {
     allure.epic('Authentication')

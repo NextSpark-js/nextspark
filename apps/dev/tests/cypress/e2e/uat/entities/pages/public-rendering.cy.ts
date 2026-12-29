@@ -130,7 +130,7 @@ describe('Public Page Rendering', {
         method: 'POST',
         url: '/api/v1/pages',
         headers: {
-          'x-api-key': 'test_api_key_for_testing_purposes_only_not_a_real_secret_key_abc123',
+          'x-api-key': Cypress.env('SUPERADMIN_API_KEY'),
           'Content-Type': 'application/json'
         },
         body: {
@@ -157,7 +157,7 @@ describe('Public Page Rendering', {
           method: 'DELETE',
           url: `/api/v1/pages/${pageId}`,
           headers: {
-            'x-api-key': 'test_api_key_for_testing_purposes_only_not_a_real_secret_key_abc123'
+            'x-api-key': Cypress.env('SUPERADMIN_API_KEY')
           }
         })
       })

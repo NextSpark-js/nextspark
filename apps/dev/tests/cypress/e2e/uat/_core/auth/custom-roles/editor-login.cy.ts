@@ -17,12 +17,12 @@
 
 import * as allure from 'allure-cypress'
 
-import { loginAsDefaultEditor, DEFAULT_THEME_USERS } from '../../../../src/session-helpers'
-import { DashboardPOM } from '../../../../src/features/DashboardPOM'
-import { SettingsPOM } from '../../../../src/features/SettingsPOM'
-import { SuperadminPOM } from '../../../../src/features/SuperadminPOM'
-import { DevAreaPOM } from '../../../../src/features/DevAreaPOM'
-import { AuthPOM } from '../../../../src/core/AuthPOM'
+import { loginAsDefaultEditor, DEFAULT_THEME_USERS } from '../../../../../src/session-helpers'
+import { DashboardPOM } from '../../../../../src/features/DashboardPOM'
+import { SettingsPOM } from '../../../../../src/features/SettingsPOM'
+import { SuperadminPOM } from '../../../../../src/features/SuperadminPOM'
+import { DevtoolsPOM } from '../../../../../src/features/DevtoolsPOM'
+import { AuthPOM } from '../../../../../src/core/AuthPOM'
 
 describe('Authentication - Editor Custom Role Permissions', {
   tags: ['@uat', '@feat-auth', '@custom-role', '@editor']
@@ -30,7 +30,7 @@ describe('Authentication - Editor Custom Role Permissions', {
   const dashboard = DashboardPOM.create()
   const settings = SettingsPOM.create()
   const superadmin = SuperadminPOM.create()
-  const devArea = DevAreaPOM.create()
+  const devArea = DevtoolsPOM.create()
   const auth = new AuthPOM()
 
   beforeEach(() => {
