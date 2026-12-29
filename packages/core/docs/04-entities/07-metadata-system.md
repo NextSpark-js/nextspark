@@ -79,8 +79,8 @@ PATCH /api/v1/tasks/<id>
 - When the stored value and the new one are both objects they are merged one level deep: above, `enabled` stays. Any other value, arrays included, is replaced.
 - A key sent as `null` is ignored, not deleted.
 - A text that reads as a number is stored as that number: `"85"` comes back as `85`.
-- A key has 100 characters at most, and a value 1 MB.
-- Values are not validated against a schema. Check them in a [hook](./08-hooks-and-lifecycle.md) or where you read them.
+- A key has 100 characters at most, and a value 1 MB. One over the limit is left out: the server logs it and the request still succeeds.
+- Values are not validated against a schema, and the entity's hooks do not receive them. Check them where you read them.
 
 ## Querying from SQL
 

@@ -15,6 +15,8 @@ A link such as `./docs/10-backend/03-rls-policies.md` points to the documentatio
 
 There is no new migration. The steps below are only for the projects each one names.
 
+- **Before you update, if your project has `@nextsparkjs/ai-workflow`, remove it.** The package is retired and has no version from this release on, so `update-core` cannot move it. [Working with AI agents](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/16-ai-agents/01-working-with-ai-agents.md) has the commands that also delete its files from `.claude/` and keep the ones you edited or created.
+
 - **Before you update, if your project creates its own Stripe checkout with a delayed payment method** (a bank debit, for example): add `checkout.session.async_payment_succeeded` to the events of your webhook endpoint in Stripe. Without it, those payments are no longer applied. A one-time purchase completed before the update and paid after it is delivered again: make your extension skip a `session.id` it already handled. If the first payment of a subscription fails, cancel that subscription in Stripe and ask the customer to check out again: a later retry that succeeds may not give the plan. Core's own checkout accepts only cards and needs nothing.
 
 - **If your project bills through Polar:**
@@ -66,7 +68,7 @@ There is no new migration. The steps below are only for the projects each one na
 
 - **If your code calls `resetMonthlyUsage` from `lib/billing/jobs`, call `UsageService.processMonthlyReset()`.** The old function always failed and is gone. The new one deletes the rows of earlier months of the limits that reset monthly.
 
-- **If your project has `@nextsparkjs/ai-workflow`, remove it before you run `pnpm update-core`.** The package is retired and has no version from this release on, so `update-core` cannot move it. [Working with AI agents](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/16-ai-agents/01-working-with-ai-agents.md) has the commands that also delete its files from `.claude/` and keep the ones you edited or created.
+- **If a `beforeUpdate` hook of yours reads a field that was not sent, read it from the record.** The hook used to get the field's `defaultValue`, which was not a change and was not the stored value either.
 
 - **Optional: get the NextSpark skills for AI agents with `pnpm nextspark skills sync`.** It writes `.agents/skills/nextspark-*` and `.claude/skills/nextspark-*`. If your `.gitignore` has `.claude/`, change it to `.claude/*` and `!.claude/skills/` so that they are committed.
 

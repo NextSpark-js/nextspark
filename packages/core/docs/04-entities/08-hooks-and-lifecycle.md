@@ -12,18 +12,22 @@ Hooks are functions that execute automatically at specific moments in an entity'
 
 ```typescript
 interface EntityHooks {
-  beforeCreate?: HookFunction[]    // data: the validated values; can change or reject them
+  beforeCreate?: HookFunction[]    // data: the values; can change or reject them
   afterCreate?: HookFunction[]     // data: the new record
   beforeUpdate?: HookFunction[]    // data: only the changed fields; can change or reject them
   afterUpdate?: HookFunction[]     // data: the updated record
   beforeDelete?: HookFunction[]    // data: the id; can reject the deletion
   afterDelete?: HookFunction[]     // no data
-  beforeQuery?: HookFunction[]     // can change the query
+  beforeQuery?: HookFunction[]     // can change the query of the REST list
   afterQuery?: HookFunction[]      // can change the results
 }
 ```
 
-The hooks of a key run one after the other, in the order of the array. The type also has keys for plan limits, flags and child entities (`onPlanLimitReached`, `beforeChildCreate` and the like): core does not call them.
+The `before` hooks and `afterQuery` run one after the other, in the order of the array, each with the data the one before returned. The hooks of `afterCreate`, `afterUpdate` and `afterDelete` start together, and an error in one is logged and does not fail the operation.
+
+The REST API and the MCP tools validate the values before the hook; server actions, after it. In `beforeUpdate` change only fields that are in `data`: the REST API ignores the ones a hook adds.
+
+The type also has keys for plan limits, flags and child entities (`onPlanLimitReached`, `beforeChildCreate` and the like): core does not call them.
 
 ## HookFunction Structure
 
@@ -167,7 +171,7 @@ export async function logChanges(context: HookContext): Promise<HookResult> {
 ```typescript
 // hooks/syncToExternal.ts
 export async function syncToExternal(context: HookContext): Promise<HookResult> {
-  const { data } = context
+  const data = context.data as Task
   
   try {
     // Sync with external system (e.g., Jira, Salesforce)
@@ -193,7 +197,7 @@ export async function syncToExternal(context: HookContext): Promise<HookResult> 
 ```typescript
 // hooks/calculateTotalPrice.ts
 export async function calculateTotalPrice(context: HookContext): Promise<HookResult> {
-  const { data } = context
+  const data = context.data as Partial<Order>
   
   // Calculate item subtotals
   const items = data.items || []
@@ -223,7 +227,7 @@ export async function calculateTotalPrice(context: HookContext): Promise<HookRes
 
 ```typescript
 export async function checkBusinessRules(context: HookContext): Promise<HookResult> {
-  const { data } = context
+  const data = context.data as Partial<Task>
   
   if (!meetsBusinessRules(data)) {
     return {
@@ -262,14 +266,14 @@ import { getGlobalHooks } from '@nextsparkjs/core/lib/plugins/hook-system'
 const hooks = getGlobalHooks()
 
 // For all entities: entity.created, entity.updated and entity.deleted
-hooks.addAction('entity.created', async (data) => {
-  console.log(`Created a record of ${data.entityName}`)
+hooks.addAction('entity.created', async (event) => {
+  console.log(`Created a record of ${event.entityName}`)
 })
 
 // Specific hook for tasks
-hooks.addAction('entity.tasks.created', async (data) => {
-  // Executes after creating a task
-  await sendSlackNotification(`New task: ${data.data.title}`)
+hooks.addAction('entity.tasks.created', async (event) => {
+  const task = event.data as Task
+  await sendSlackNotification(`New task: ${task.title}`)
 })
 ```
 
@@ -328,7 +332,7 @@ describe('validateTaskData', () => {
 ```typescript
 // ✅ Good: Fast and efficient
 export async function fastHook(context: HookContext): Promise<HookResult> {
-  const data = await cache.get(context.data.id)
+  const data = await cache.get((context.data as Task).id)
   return { continue: true, data }
 }
 
@@ -409,7 +413,7 @@ addAction('entity.tasks.created', async (hookData: Record<string, unknown>) => {
 
 **What core provides:**
 - Deferred execution (doesn't block the request)
-- Time-window deduplication of actions whose payload has an `entityId` (absorbs double fires)
+- Time-window deduplication of actions whose payload has an `entityType` and an `entityId` (absorbs double fires)
 - Automatic retry when the handler throws
 
 **What the project provides:** the `webhook:send` handler, its endpoint routing and the URLs it posts to.
