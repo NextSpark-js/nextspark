@@ -99,6 +99,7 @@ it('a child config reaches the browser registry under its registry name, with it
   const checked = { ...child, fields: [{ ...child.fields[0], validation: z.string().min(2) }] }
   expect(serializeChildEntityConfig(checked).fields).toEqual(child.fields)
   const sent = serializeEntityConfig(childAsEntityConfig('notes', checked))
+  expect(sent.fields).toEqual(child.fields)
   expect(JSON.parse(JSON.stringify(sent))).toEqual(sent)
   const config = deserializeEntityConfig(sent)
   expect(config).toMatchObject({ slug: 'notes', enabled: false, names: { plural: 'Notes' }, fields: child.fields })
