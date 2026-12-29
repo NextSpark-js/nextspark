@@ -64,29 +64,36 @@ export default billingConfig
 
 ## Gating your own action
 
-On the server, in a new Route Handler such as `routes/v1/reports/export/route.ts` (served at `/api/v1/reports/export`):
+On the server, in a new Route Handler such as `routes/reports/export/route.ts` (served at `/api/reports/export`; skill `nextspark-api` has the rules of a route):
 
 ```ts
 import { NextRequest, NextResponse } from 'next/server'
-import { authenticateRequest, createAuthFailureResponse } from '@nextsparkjs/core/lib/api/auth/dual-auth'
+import {
+  authenticateRequest,
+  createAuthFailureResponse,
+  resolveTeamContext,
+} from '@nextsparkjs/core/lib/api/auth/dual-auth'
+import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit'
 import { SubscriptionService } from '@nextsparkjs/core/lib/services'
 
-export async function POST(request: NextRequest) {
+export const POST = withRateLimitTier(async (request: NextRequest) => {
+  // declare this scope in api.scopes of config/app.config.ts
   const auth = await authenticateRequest(request, { requiredScope: 'reports:read' })
   if (!auth.success || !auth.user) return createAuthFailureResponse(auth)
 
-  const teamId = request.headers.get('x-team-id') || auth.user.defaultTeamId
-  if (!teamId) return NextResponse.json({ error: 'No team' }, { status: 400 })
+  // checks that the user is a member of the team
+  const teamId = await resolveTeamContext(request, auth)
+  if (teamId instanceof NextResponse) return teamId
 
-  // canPerformAction checks membership, then the plan's feature, then its limit
+  // the plan's feature, then its limit
   const check = await SubscriptionService.canPerformAction(auth.user.id, teamId, 'reports.export')
-  if (!check.allowed) return NextResponse.json({ error: check.reason }, { status: 403 })
+  if (!check.allowed) return NextResponse.json({ success: false, error: check.reason }, { status: 403 })
 
   return NextResponse.json({ success: true })
-}
+}, 'write')
 ```
 
-`reason` is `no_permission`, `feature_not_in_plan` or `quota_exceeded`. Superadmin and developer accounts skip plan features and limits. For a limit core does not count (API calls, uploads), record each use with `UsageService.track({ teamId, userId, limitSlug, delta, action })` from the same subpath.
+`reason` is `no_permission`, `feature_not_in_plan` or `quota_exceeded`. For superadmin and developer accounts `canPerformAction` allows everything the action has no permission for in `actionMappings.permissions`, without looking at the plan or the membership: always resolve the team first. For a limit core does not count (API calls, uploads), record each use with `UsageService.track({ teamId, userId, limitSlug, delta, action })` from the same subpath.
 
 In a client component under the dashboard (these hooks need the dashboard's providers):
 

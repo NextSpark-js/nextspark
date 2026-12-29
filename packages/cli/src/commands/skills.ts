@@ -48,6 +48,6 @@ export function skillsSyncCommand(): void {
   for (const [word, paths] of [['Added', added], ['Updated', updated], ['Removed', removed]] as const) {
     for (const path of paths) console.log(`${word} ${path}`)
   }
-  for (const path of kept) console.warn(`Kept ${path}: it is a skill of the project with a name of NextSpark's. Rename it to get ours.`)
+  for (const path of kept) console.warn(`Kept ${path}: what is there is the project's, under a name of NextSpark's. Move it to get our skill.`)
   if (added.length + updated.length + removed.length === 0) console.log('The NextSpark skills are up to date.')
 }

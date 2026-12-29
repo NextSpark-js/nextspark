@@ -68,7 +68,7 @@ The handler receives `(payload, action, { signal })`; `action.teamId` is the tea
 
 Options: `scheduledAt`, `teamId`, `maxRetries` (total attempts, default 3), `lockGroup` (one at a time per group), `recurrenceType` (`'fixed'` keeps the clock time, `'rolling'` counts from completion), `tx` (enqueue inside your transaction from `getServiceTransactionClient()`). `cancelScheduledAction(id)` cancels a pending one.
 
-A payload with `entityId` is deduplicated: the same action type and entity within a few seconds (`scheduledActions.deduplication.windowSeconds`, default 5, `0` to disable) updates the pending one instead of adding another.
+A payload with `entityType` and `entityId` is deduplicated: the same action type and entity within a few seconds (`scheduledActions.deduplication.windowSeconds`, default 5, `0` to disable) updates the pending one instead of adding another.
 
 To react to entity changes, call `scheduleAction` from an `afterCreate`/`afterUpdate` hook of the entity. Sending outgoing webhooks is project code: there is no built-in handler.
 

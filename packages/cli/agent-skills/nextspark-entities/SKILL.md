@@ -98,14 +98,14 @@ A relation stores the other record's id:
 Records that belong to one parent record (order lines, task notes). Folder `entities/<parent>/children/<child>/` with `<child>.config.ts` and its own `migrations/`.
 
 - Export name ends in `ChildConfig`, typed `ChildEntityDefinition`, with `table` (the folder name), `fields` (a literal array), `showInParentView`, `hasOwnRoutes` and `display: { title, mode: 'table' }`.
-- The database table is `<parent>_<child>`, with `id`, `"parentId"` (foreign key, `ON DELETE CASCADE`), the fields, `"createdAt"`, `"updatedAt"`.
+- The database table is `<parent>_<child>`, with `id`, `"parentId"` (foreign key, `ON DELETE CASCADE`), the fields, `"createdAt"`, `"updatedAt"`. Give its migration a higher number than the one that creates the parent's table.
 - No permissions of its own: reading needs `read` on the parent; create, update and delete need `update` on the parent. API key scopes are the parent's.
 - API: `/api/v1/<parent>/<id>/child/<child>` (GET, POST) and `.../<childId>` (PUT, not PATCH; DELETE).
 - A `childEntities` block in the parent config is something else (child rows inside the parent's payload) and adds no routes.
 
 ## Hooks
 
-Business rules go in the config's `hooks`, so the dashboard, API, server actions and MCP all keep them. Keys: `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`. In `beforeUpdate`, `data` holds only the changes; in `beforeDelete`, it is the id.
+Business rules go in the config's `hooks`, so the dashboard, API, server actions and MCP all keep them. Keys: `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`. In `beforeUpdate`, `data` holds only the changes; in `beforeDelete`, it is the id; `afterDelete` gets no `data`. `user.id` is who acts; `user.role` is always `member` there, so do not decide permissions with it. The keys for child entities, plan limits and flags are never called.
 
 ```ts
 hooks: {

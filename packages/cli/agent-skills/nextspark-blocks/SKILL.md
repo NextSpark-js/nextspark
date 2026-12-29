@@ -19,7 +19,7 @@ A block is a page section an editor adds and configures in the dashboard. Pages 
 
 ## Rules
 
-- A block has exactly these files: `config.ts`, `schema.ts`, `fields.ts`, `component.tsx`, `index.ts`, plus an optional `thumbnail.png`. A folder missing one of the first four is skipped with a warning.
+- A block has these files: `config.ts`, `schema.ts`, `fields.ts`, `component.tsx` and `index.ts`. `thumbnail.png` and `examples.ts` (sample props) are optional. A folder missing one of the first four is skipped with a warning.
 - The folder name equals `config.slug`.
 - `scope` is required. A block without it is available nowhere. Use entity slugs (`'pages'`, `'posts'`) or `'*'`.
 - The registry reads `config.ts` as text: `slug`, `name`, `description`, `category`, `icon`, `scope` and `allowInPatterns` must be literals, never variables or function calls.
@@ -73,10 +73,10 @@ export type FaqBlockProps = z.infer<typeof schema>
 
 ```ts
 // fields.ts
-import { baseContentFields, baseDesignFields, baseAdvancedFields, type FieldDefinition } from '@nextsparkjs/core/types/blocks'
+import { baseDesignFields, baseAdvancedFields, type FieldDefinition } from '@nextsparkjs/core/types/blocks'
 
 export const fieldDefinitions: FieldDefinition[] = [
-  ...baseContentFields,
+  { name: 'title', label: 'Title', type: 'text', tab: 'content' },
   {
     name: 'items',
     label: 'Questions',
@@ -93,6 +93,8 @@ export const fieldDefinitions: FieldDefinition[] = [
 
 export const fields = fieldDefinitions
 ```
+
+`baseContentFields` adds `title`, `content` and `cta` at once: use it only when the component draws the three.
 
 ```tsx
 // component.tsx

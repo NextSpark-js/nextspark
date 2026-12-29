@@ -4,7 +4,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -153,6 +153,39 @@ test('sync updates an edited copy, removes a retired skill of ours, and leaves t
   assert.equal(readFileSync(join(claude, 'house-rules/SKILL.md'), 'utf8'), own)
   assert.equal(readFileSync(join(root, '.agents/skills/nextspark-api/SKILL.md'), 'utf8'), own)
   assert.equal(checkAgentSkills(root).status, 'pass')
+}))
+
+test('sync does not touch a copy of a skill of ours under another name, nor what else is at one of our names', () => project((root) => {
+  syncSkills(root)
+  const claude = join(root, '.claude/skills')
+  const copied = `${readFileSync(join(claude, 'nextspark-api/SKILL.md'), 'utf8')}\nHouse rule\n`
+  mkdirSync(join(claude, 'my-api'))
+  writeFileSync(join(claude, 'my-api/SKILL.md'), copied)
+  rmSync(join(claude, 'nextspark-design/SKILL.md'))
+  writeFileSync(join(claude, 'nextspark-design/notes.md'), 'notes')
+  rmSync(join(claude, 'nextspark-i18n'), { recursive: true })
+  writeFileSync(join(claude, 'nextspark-i18n'), 'a file')
+  rmSync(join(claude, 'nextspark-cli/SKILL.md')) // an empty folder is free
+
+  assert.deepEqual(syncSkills(root), { added: ['.claude/skills/nextspark-cli'], updated: [], removed: [], kept: ['.claude/skills/nextspark-design', '.claude/skills/nextspark-i18n'] })
+  assert.equal(readFileSync(join(claude, 'my-api/SKILL.md'), 'utf8'), copied)
+  assert.equal(readFileSync(join(claude, 'nextspark-design/notes.md'), 'utf8'), 'notes')
+  assert.equal(readFileSync(join(claude, 'nextspark-i18n'), 'utf8'), 'a file')
+}))
+
+test('a folder that cannot be written keeps the skill it had', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, () => project((root) => {
+  syncSkills(root)
+  const base = join(root, '.agents/skills')
+  const file = join(base, 'nextspark-api/SKILL.md')
+  const edited = `${readFileSync(file, 'utf8')}\nedited\n`
+  writeFileSync(file, edited)
+  chmodSync(base, 0o555)
+  try {
+    assert.throws(() => syncSkills(root), /EACCES/)
+    assert.equal(readFileSync(file, 'utf8'), edited)
+  } finally {
+    chmodSync(base, 0o755)
+  }
 }))
 
 test('copies checked out with CRLF are the same skills', () => project((root) => {

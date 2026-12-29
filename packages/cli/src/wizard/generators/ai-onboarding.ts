@@ -17,7 +17,7 @@ const agents = (ref: string) => `# NextSpark project guidance
 
 Before you change an area, read its skill in \`.agents/skills/<name>/SKILL.md\`: nextspark-entities, -database, -api, -auth, -permissions, -billing, -blocks, -design, -i18n, -scheduled-actions, -testing and -cli.
 
-They match the installed version: \`pnpm nextspark skills sync\` updates them, here and in \`.claude/skills/\`, and replaces edits to them. Write your own skills under other names.
+They match the installed version: \`pnpm nextspark skills sync\` updates them, here and in \`.claude/skills/\`, and replaces edits to them. Name your own skills without the \`nextspark-\` prefix.
 
 ## Add an entity
 

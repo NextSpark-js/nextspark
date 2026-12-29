@@ -45,7 +45,7 @@ export const PERMISSIONS_CONFIG_OVERRIDES: ThemePermissionsConfig = {
 
 In an existing project add to the file that is there; keep its `teams` and `entities` entries.
 
-A custom team role (for example `editor`) goes in three places: `teams.availableTeamRoles` in `config/app.config.ts`, `roles.additionalRoles` (and `hierarchy`, `displayNames`) in the permissions config, and the `roles` arrays of what it may do.
+A custom team role (for example `editor`) goes in two places: `roles.additionalRoles` (and `hierarchy`, `displayNames`) in the permissions config, and the `roles` arrays of what it may do.
 
 ## Check on the server
 

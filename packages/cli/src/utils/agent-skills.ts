@@ -2,14 +2,15 @@
  * The skills NextSpark gives to AI agents: one source, `agent-skills/` of this package, copied into a project as
  * `.agents/skills/<name>/` (Codex, Cursor, Gemini and others) and `.claude/skills/<name>/` (Claude Code reads only that one).
  */
-import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 // src/utils/ in the tests, dist/ in the package: the folder is beside whichever package.json is above
 const SOURCE = ['../agent-skills', '../../agent-skills'].map((path) => fileURLToPath(new URL(path, import.meta.url))).find(existsSync) ?? ''
 export const SKILL_TARGETS = ['.agents/skills', '.claude/skills'] as const
-/** In the frontmatter of every skill of ours, and what tells it from a skill the project wrote. */
+/** In the frontmatter of every skill of ours. With our prefix in the name, it tells it from a skill the project wrote or copied from one. */
+const PREFIX = 'nextspark-'
 const OWNER = 'source: "@nextsparkjs/cli"'
 
 export interface AgentSkill {
@@ -22,7 +23,7 @@ export interface SkillsSyncResult {
   added: string[]
   updated: string[]
   removed: string[]
-  /** Skills of the project under a name of ours: left alone. */
+  /** What the project has under a name of ours: left alone. */
   kept: string[]
 }
 
@@ -61,6 +62,12 @@ export function listSkills(): AgentSkill[] {
   })
 }
 
+/** Nothing there, or an empty folder. */
+function isFree(path: string): boolean {
+  const found = lstatSync(path, { throwIfNoEntry: false })
+  return !found || (found.isDirectory() && readdirSync(path).length === 0)
+}
+
 /** What each copy needs to match this CLI. Nothing is written. */
 function plan(root: string) {
   const catalog = folders(SOURCE)
@@ -70,10 +77,10 @@ function plan(root: string) {
     return [
       ...catalog.map((name) => {
         const [from, to] = [join(SOURCE, name), join(base, name)]
-        const action = !present.includes(name) ? 'added' : !isOurs(to) ? 'kept' : sameFolder(from, to) ? null : 'updated'
+        const action = isFree(to) ? 'added' : !present.includes(name) || !isOurs(to) ? 'kept' : sameFolder(from, to) ? null : 'updated'
         return { action, name, path: `${target}/${name}`, from, to } as const
       }),
-      ...present.filter((name) => !catalog.includes(name) && isOurs(join(base, name)))
+      ...present.filter((name) => name.startsWith(PREFIX) && !catalog.includes(name) && isOurs(join(base, name)))
         .map((name) => ({ action: 'removed', name, path: `${target}/${name}`, from: '', to: join(base, name) }) as const),
     ]
   })
@@ -87,10 +94,14 @@ export function syncSkills(root: string): SkillsSyncResult {
     if (!action) continue
     result[action].push(path)
     if (action === 'kept') continue
-    if (lstatSync(to, { throwIfNoEntry: false })) rmSync(to, { recursive: true })
-    if (action === 'removed') continue
-    mkdirSync(to, { recursive: true })
-    cpSync(from, to, { recursive: true })
+    // Copied beside it first: when the folder cannot be written, the skill that was there is still whole
+    const copy = `${to}.new`
+    if (action !== 'removed') {
+      mkdirSync(copy, { recursive: true })
+      cpSync(from, copy, { recursive: true })
+    }
+    rmSync(to, { recursive: true, force: true })
+    if (action !== 'removed') renameSync(copy, to)
   }
   return result
 }

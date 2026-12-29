@@ -81,7 +81,7 @@ pnpm nextspark skills sync        # writes .agents/skills and .claude/skills
 | Scheduled jobs | `CRON_SECRET` |
 | Rate limits on several instances | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` |
 
-A production server does not start while `DATABASE_URL` is the database owner, because row-level security would not apply. `NEXTSPARK_ALLOW_RLS_BYPASS=true` accepts that for a local try only. `NEXT_PUBLIC_*` values are fixed at build time. Without an email provider, production sign-in emails fail.
+With `security.requireRls: true` in `config/app.config.ts`, as in a new project, a production server does not start while `DATABASE_URL` is the database owner, because row-level security would not apply. `NEXTSPARK_ALLOW_RLS_BYPASS=true` accepts that for a local try only. `NEXT_PUBLIC_*` values are fixed at build time. Without an email provider, production sign-in emails fail.
 
 Deploy order: run `pnpm db:migrate` against the target database, then `pnpm build` and `pnpm start`. `next start` is the stable way to run the app. Changing a production database or deploying is the user's decision: prepare the commands and ask.
 

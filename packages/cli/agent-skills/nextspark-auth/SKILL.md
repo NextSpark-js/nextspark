@@ -36,11 +36,13 @@ The first email method in `methods` is the form shown first. Lists replace the d
 | `registration.mode` | Who can create an account |
 | --- | --- |
 | `open` | anyone |
-| `domain-open` | emails of `allowedDomains`, any method |
-| `domain-restricted` | Google accounts of `allowedDomains` only |
+| `domain-open` | emails of `registration.allowedDomains`, any method |
+| `domain-restricted` | emails of `registration.allowedDomains`; the form shows only the social buttons and password sign-up is refused, but an emailed code still creates an account |
 | `invitation-only` | invited addresses (the first user bootstraps); needs a real email service |
 
-Environment: `BETTER_AUTH_SECRET`, `NEXT_PUBLIC_APP_URL`, and per provider `<ID>_CLIENT_ID` / `<ID>_CLIENT_SECRET` (`GOOGLE_CLIENT_ID`, `GITHUB_CLIENT_ID`, ...). A social button appears once its credentials exist.
+Both domain modes need the list, for example `registration: { mode: 'domain-open', allowedDomains: ['example.com'] }`: **without it, or with an empty one, every domain is allowed.**
+
+Environment: `BETTER_AUTH_SECRET`, `NEXT_PUBLIC_APP_URL`, and per provider `<ID>_CLIENT_ID` / `<ID>_CLIENT_SECRET` (`GOOGLE_CLIENT_ID`, `GITHUB_CLIENT_ID`, ...). Apple has `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY` instead. A social button appears once its credentials exist.
 
 ## Protect your own pages
 
@@ -99,7 +101,7 @@ Fixed texts like this one must go through the project's messages, in every local
 
 ## Emails
 
-Without a provider key, emails are printed in the server log, including sign-in codes; in production, sign-in needs `RESEND_API_KEY` and `EMAIL_FROM`, or `EMAIL_PROVIDER=smtp` with `SMTP_HOST` (and `nodemailer`).
+In development, emails are printed in the server log, sign-in codes included, even with a provider key; `FORCE_RESEND_IN_DEV=true` or `EMAIL_PROVIDER` sends them. In production, sign-in needs `EMAIL_FROM` and either `RESEND_API_KEY` or `EMAIL_PROVIDER=smtp` with `SMTP_HOST` (and the `nodemailer` package).
 
 Override a template with a file in `emails/` named after it: `verify-email`, `reset-password`, `otp-verification`, `magic-link`, `team-invitation`. It default-exports `(data, locale) => Promise<{ subject, html }>`; `emails/verify-email.ts` is the example. Types: `@nextsparkjs/core/lib/email/types`.
 
@@ -109,7 +111,7 @@ Users create them at `/dashboard/settings/api-keys`; they are sent as `Authoriza
 
 ## Development users
 
-`pnpm db:seed` creates the users listed in `devKeyring` of `config/dev.config.ts`; password sign-in works for them outside production. `nextspark auth:otp <email>` prints the current sign-in code of an address.
+`pnpm db:seed` creates core's sample users; password sign-in works for them outside production. `devKeyring` of `config/dev.config.ts` lists them on the sign-in page: adding one there creates nobody. `nextspark auth:otp <email>` prints the current sign-in code of an address.
 
 ## Check
 
