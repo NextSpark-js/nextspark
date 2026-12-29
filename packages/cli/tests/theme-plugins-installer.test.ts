@@ -6,7 +6,6 @@ import path from 'node:path'
 
 import { installPlugins, installTheme, selectPlugins, selectTheme } from '../src/wizard/generators/theme-plugins-installer.js'
 import { addPluginCommand } from '../src/commands/add-plugin.js'
-import { addThemeCommand } from '../src/commands/add-theme.js'
 import { runWizard } from '../src/wizard/index.js'
 import { silenceConsoleOutput } from './quiet-console.js'
 
@@ -182,20 +181,18 @@ tar -czf "$4/not-a-nextspark-package-0.0.0.tgz" -C "$work" package
   }
 })
 
-// `nextspark add:theme` and `add:plugin` run through commander's synchronous parse, so a failed add
+// `nextspark add:plugin` runs through commander's synchronous parse, so a failed add
 // has to set the exit code itself instead of leaving a rejected promise to Node.
-test('add:theme and add:plugin set a failing exit code when the add fails', async () => {
+test('add:plugin sets a failing exit code when the add fails', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nextspark-add-command-'))
   const previousCwd = process.cwd()
   const previousExitCode = process.exitCode
   process.chdir(root)
   try {
-    for (const command of [addThemeCommand, addPluginCommand]) {
-      process.exitCode = undefined
-      // No root-first project marker: the add fails before it fetches anything.
-      await command('./missing.tgz', {})
-      assert.equal(process.exitCode, 1, `${command.name} left exit code ${process.exitCode}`)
-    }
+    process.exitCode = undefined
+    // No root-first project marker: the add fails before it fetches anything.
+    await addPluginCommand('./missing.tgz', {})
+    assert.equal(process.exitCode, 1)
   } finally {
     process.exitCode = previousExitCode
     process.chdir(previousCwd)

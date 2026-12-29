@@ -66,14 +66,6 @@ export async function installPlugin(
   }
 }
 
-export async function installTheme(
-  extractedPath: string,
-  packageJson: NextSparkPackageJson,
-  options: InstallOptions = {}
-): Promise<InstallResult> {
-  throw new Error('Themes are install-once project templates. Select one when creating the project; add:theme is not supported in root-first projects.')
-}
-
 /** An npm package name: lowercase, optionally scoped, no leading dot, dash or underscore in either part. */
 const NPM_NAME = /^(@[a-z0-9~][a-z0-9._~-]*\/)?[a-z0-9~][a-z0-9._~-]*$/
 

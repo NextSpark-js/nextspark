@@ -28,7 +28,6 @@ import { PROJECT_TEMPLATE_OPTIONS } from './wizard/generators/theme-plugins-inst
 import { AVAILABLE_LOCALES } from './wizard/types.js';
 import { TEAM_MODES, BILLING_MODELS, PROJECT_TYPES } from './wizard/defaults.js';
 import { addPluginCommand } from './commands/add-plugin.js';
-import { addThemeCommand } from './commands/add-theme.js';
 import { addMobileCommand } from './commands/add-mobile.js';
 import { doctorCommand } from './commands/doctor.js';
 import { dbMigrateCommand, dbSeedCommand, dbDemoResetCommand, mcpRevokeScopeCommand, authOtpCommand, type DbRunOptions } from './commands/db.js';
@@ -173,17 +172,6 @@ program
   .option('--no-deps', 'Skip installing dependencies')
   .option('--dry-run', 'Show what would be done without making changes')
   .action(addPluginCommand);
-
-// Add theme command
-program
-  .command('add:theme <package>')
-  .description('Explain the install-once project-template workflow (experimental; not supported, use create-nextspark-app --theme)')
-  .option('-v, --version <version>', 'Specific version to install')
-  .option('-f, --force', 'Overwrite if already exists')
-  .option('--skip-postinstall', 'Skip postinstall hooks')
-  .option('--no-deps', 'Skip installing dependencies')
-  .option('--dry-run', 'Show what would be done without making changes')
-  .action(addThemeCommand);
 
 // Add mobile command
 program

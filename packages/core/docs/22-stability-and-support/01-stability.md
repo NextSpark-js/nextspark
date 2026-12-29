@@ -58,7 +58,7 @@ This page lists which parts of NextSpark are **stable**, **experimental** or **d
 | The plugin system and `definePlugin`, and the first-party plugins `ai`, `amplitude`, `langchain`, `marketplace-payments`, `social-media-publisher`, `walkme` | Paused for the launch. The one documented model is a local plugin (`plugins/<name>/` in the project, added with `add:plugin`). A plugin installed as an npm package that ships migrations is refused. `onActivate`, `onDeactivate`, `onUnload`, `enabled` and `dependencies` are not acted on yet. |
 | Templates `blog`, `crm`, `productivity` | See [Project themes](../07-theme-system/01-introduction.md). |
 | AI workflow: `@nextsparkjs/ai-workflow`, `setup:ai`, `sync:ai` | Legacy, opt-in. |
-| CLI: `add:plugin`, `add:mobile`, and `@nextsparkjs/testing` | `add:theme` is not supported: it fails with "add:theme is not supported". |
+| CLI: `add:plugin`, `add:mobile`, and `@nextsparkjs/testing` | A template is chosen when the project is created; no command adds one later. |
 | Vercel deployment | See [Vercel deployment](../14-deployment/03-vercel-deployment.md). |
 
 ## Plugins in CI

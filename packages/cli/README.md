@@ -2,7 +2,7 @@
 
 The `nextspark` command: generates the host and the registries, runs the development server and the build, and runs migrations and checks for a NextSpark project.
 
-> **Stability.** Stable: `dev`, `build`, `prepare`, `db:*`, `doctor` and `migrate`. Experimental: `add:plugin`, `add:mobile`, `setup:ai`, `sync:ai`, `skills`. `add:theme` is not supported. Commands not named here (`init`, `worker`, `db:demo-reset`, `mcp:revoke-scope`, `auth:otp`, `check:mobile`, the `registry` aliases) are not on the stable list. See [Stability](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/22-stability-and-support/01-stability.md).
+> **Stability.** Stable: `dev`, `build`, `prepare`, `db:*`, `doctor` and `migrate`. Experimental: `add:plugin`, `add:mobile`, `setup:ai`, `sync:ai`, `skills`. Commands not named here (`init`, `worker`, `db:demo-reset`, `mcp:revoke-scope`, `auth:otp`, `check:mobile`, the `registry` aliases) are not on the stable list. See [Stability](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/22-stability-and-support/01-stability.md).
 
 ## Installation
 
@@ -79,7 +79,7 @@ nextspark build --debug --profile
 
 ### Experimental helpers
 
-> **Experimental:** `add:plugin`, `add:mobile`, `setup:ai` and `sync:ai` are not part of the stable 1.0 surface and may change without a deprecation period. Each prints this notice when it runs. `add:theme` is not supported: templates are extracted once from `@nextsparkjs/core` when the project is created (`create-nextspark-app --theme <name>`).
+> **Experimental:** `add:plugin`, `add:mobile`, `setup:ai` and `sync:ai` are not part of the stable 1.0 surface and may change without a deprecation period. Each prints this notice when it runs. There is no command to add a template later: templates are extracted once from `@nextsparkjs/core` when the project is created (`create-nextspark-app --theme <name>`).
 
 ### Database
 
