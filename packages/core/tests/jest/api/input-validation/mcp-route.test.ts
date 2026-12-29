@@ -57,7 +57,6 @@ describe('POST /api/mcp — bodies', () => {
     ['a tool call with no name', '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{}}'],
     ['a tool call for a tool that does not exist', '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"nothing_here","arguments":{}}}'],
     ['a tool call with arguments given text', '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"x","arguments":"y"}}'],
-    ['an empty batch', '[]'],
   ]
 
   test.each(WELL_FORMED_REFUSALS)('%s is answered without a server error and runs no tool', async (_label, text) => {
@@ -74,15 +73,27 @@ describe('POST /api/mcp — bodies', () => {
     ['a JSON string', '"tools/list"'],
     ['a JSON number', '42'],
     ['a JSON boolean', 'true'],
-    ['a batch of numbers', '[1,2,3]'],
     ['a method given a number', '{"jsonrpc":"2.0","id":1,"method":5}'],
     ['params given text', '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":"x"}'],
   ])('%s is answered with a JSON-RPC error, promptly and without a server error', async (_label, text) => {
     const response = await post(raw(text))
     if (response === 'hang') throw new Error('no answer within 1.5 s')
     expect(response.status).toBeLessThan(500)
-    const body = (await bodyOf(response)) as { error?: { code: number } } | Array<{ error?: { code: number } }>
-    expect((Array.isArray(body) ? body[0] : body).error?.code).toBe(-32600)
+    const body = (await bodyOf(response)) as { error?: { code: number } }
+    expect(body.error?.code).toBe(-32600)
+    expect(executeEntityOperation).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ['an empty batch', '[]'],
+    ['a batch of numbers', '[1,2,3]'],
+    ['a batch of one tool list', '[{"jsonrpc":"2.0","id":1,"method":"tools/list"}]'],
+    ['a batch of notifications', '[{"jsonrpc":"2.0","method":"notifications/initialized"}]'],
+  ])('%s is refused whole: 400 and one -32600', async (_label, text) => {
+    const response = await post(raw(text))
+    if (response === 'hang') throw new Error('no answer')
+    expect(response.status).toBe(400)
+    expect(await bodyOf(response)).toMatchObject({ jsonrpc: '2.0', id: null, error: { code: -32600 } })
     expect(executeEntityOperation).not.toHaveBeenCalled()
   })
 

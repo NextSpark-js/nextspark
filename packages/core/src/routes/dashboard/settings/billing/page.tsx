@@ -74,10 +74,6 @@ function BillingPage() {
     setStatusMessage(t('billing.messages.upgradeRedirect'))
   }, [t])
 
-  const handleAddPayment = useCallback(() => {
-    setStatusMessage(t('billing.messages.addPaymentForm'))
-  }, [t])
-
   const handleLoadMoreInvoices = useCallback(() => {
     setInvoicesLimit(prev => prev + 10)
   }, [])
@@ -261,13 +257,8 @@ function BillingPage() {
                 {hasBillingAccount ? (
                   <ManageBillingButton />
                 ) : (
-                  <Button
-                    variant="outline"
-                    onClick={handleAddPayment}
-                    data-cy={sel('settings.billing.paymentMethod.addButton')}
-                  >
-                    <CreditCard className="mr-2 h-4 w-4" aria-hidden="true" />
-                    {t('billing.paymentMethod.addButton')}
+                  <Button asChild variant="outline" data-cy={sel('settings.billing.paymentMethod.addButton')}>
+                    <Link href="/dashboard/settings/plans">{tb('viewPlans')}</Link>
                   </Button>
                 )}
               </div>

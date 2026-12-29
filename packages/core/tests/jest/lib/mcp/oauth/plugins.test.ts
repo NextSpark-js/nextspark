@@ -14,7 +14,6 @@ jest.mock('better-auth/plugins', () => ({ jwt: () => ({ id: 'jwt' }) }));
 jest.mock('better-auth', () => ({ APIError: class APIError extends Error {} }));
 jest.mock('@/core/lib/db', () => ({ queryOne: jest.fn() }));
 jest.mock('@/core/lib/base-path', () => ({ withBasePath: (path: string) => path }));
-jest.mock('@/core/lib/auth/suspension', () => ({ isSuspendedRole: () => false }));
 jest.mock('@/core/lib/mcp/oauth/allowed-clients', () => ({ isClientAllowed: () => true }));
 jest.mock('@/core/lib/mcp/oauth/consent-plugin', () => ({
   consentWithinRolePlugin: () => ({ id: 'consent-within-role' }),

@@ -25,6 +25,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { APP_CONFIG_MERGED } from '../lib/config'
+import { isClosedAccount } from '../lib/auth/closed-account'
 import { accessDeniedPath } from '../lib/auth/home-route'
 import {
   hasProjectMiddleware,
@@ -236,7 +237,7 @@ function redirectAccessDenied(request: NextRequest, role?: string): NextResponse
  * (lib/auth/session-refresh). `disableCookieCache`: the session comes from the
  * database, not the signed session_data cookie, so a sign-out, a revoked
  * session or a role change counts at once (lib/auth/authorization-session).
- * A suspended account's session is no session (lib/auth/suspension).
+ * The session of a suspended or deleted account is no session (lib/auth/closed-account).
  */
 async function getSession(request: NextRequest): Promise<Session | null> {
   // Loaded on the first session read, not with the proxy: building the Better Auth instance starts its schema check,
@@ -247,7 +248,7 @@ async function getSession(request: NextRequest): Promise<Session | null> {
     headers: new Headers({ cookie: request.headers.get('cookie') || '' }),
     query: { disableRefresh: true, disableCookieCache: true },
   })
-  return session && (session.user as { role?: unknown }).role !== 'suspended' ? (session as Session) : null
+  return session && !isClosedAccount(session.user) ? (session as Session) : null
 }
 
 /**

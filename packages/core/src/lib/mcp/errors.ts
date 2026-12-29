@@ -23,6 +23,9 @@ interface ErrorContext {
 export const RATE_LIMIT_MESSAGE =
   'Rate limit reached for this credential. It is counted in charges: one per request, and one more for each API call a tool makes. Wait before retrying (a minute, by default); for large loads use the batch tools if the entity exposes them.'
 
+/** MCP removed JSON-RPC batches in revision 2025-06-18: one request carries one message, so one charge pays for one call. */
+export const BATCH_REFUSED_MESSAGE = 'Invalid Request: batches are not supported, send one JSON-RPC message per request'
+
 export function translateApiError(result: EntityApiResult, context: ErrorContext): string {
   const { status, body } = result
   const code = body.code ?? `HTTP_${status}`

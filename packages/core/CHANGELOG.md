@@ -64,6 +64,8 @@ There is no new migration. The steps below are only for the projects each one na
 
 - **If your project deploys to Vercel with routes in `api/`, move them to another folder.** Vercel builds a root `api/` as functions of its own, and in one project that made every URL of a deployment answer `500`. The steps are in [the Vercel guide](./docs/14-deployment/03-vercel-deployment.md#the-projects-api-directory); the URLs do not change.
 
+- **If a client of your MCP endpoint sends several JSON-RPC messages in one array, send them one by one.** `/api/mcp` now answers a batch `400` with `-32600`, with an API key too. MCP removed batches in revision 2025-06-18, and the clients that follow it send none.
+
 - **If your code calls `resetMonthlyUsage` from `lib/billing/jobs`, call `UsageService.processMonthlyReset()`.** The old function always failed and is gone. The new one deletes the rows of earlier months of the limits that reset monthly.
 
 ### Changed
@@ -88,7 +90,7 @@ There is no new migration. The steps below are only for the projects each one na
 - **A Stripe checkout whose payment takes days gives the plan when the money arrives.** With a delayed payment method, such as a bank debit, Stripe completes the session before it is paid, and the webhook already gave the team its plan, or called `onOneTimePaymentCompleted`, also when the payment failed later. It now waits for `checkout.session.async_payment_succeeded`. Core's own checkout accepts only cards, which are paid at once, so nothing changes with it. A project that creates its own Stripe checkout with such a method has a step to do before it updates: see the upgrade notes above.
 - **Deleting an account while its password is being changed no longer fails.** The two requests could wait for each other, and one ended with an error. Nothing was damaged, and trying again worked. It can still happen to an account with an application connected over MCP.
 - **A failed save in an entity form is seen without scrolling.** The message showed above the first field, out of view on a phone or in a long form, and the save looked like it had done nothing. It now shows next to the save button.
-- **Below 1024 px the page editor stacks its three panels.** They were always side by side: at 375 px the preview had no width and the block settings were cut. They now go one under the other, and the area scrolls. In the Layout tab, a block can now be dragged with a finger. From 1024 px the layout does not change.
+- **Below 1280 px the page editor stacks its three panels.** They were always side by side: at 375 px the preview had no width and the block settings were cut. They now go one under the other, and the area scrolls. In the Layout tab, a block can now be dragged with a finger. From 1024 px the layout does not change.
 - **Polar: a team keeps its plan until the end of the period it paid for (#755).** `subscription.canceled`, which Polar sends when the cancellation is scheduled, took the plan away at once. The plan now ends when Polar says so, and the team goes back to the default plan. A plan changed in Polar's portal is applied, a cancellation taken back too, and an event that arrives late does not undo a newer one.
 - **Polar: a purchase always leaves the team its subscription id (#803).** It came from `checkout.updated`, which does not carry it, so renewals, changes and cancellations could find no team. A one-time purchase also erased the id of the team's subscription. A second subscription of a team is now canceled at Polar, as with the other providers.
 - **Polar: an event delivered again is processed once.** Each delivery got a new id, so a retry of `order.paid` could give a one-time purchase twice.
@@ -99,6 +101,12 @@ There is no new migration. The steps below are only for the projects each one na
 - **The child records of an entity show on its detail page.** The page read their configuration from a registry that is empty in the browser, so the section never appeared. A child declared as a full entity in `children/<name>/`, with that same name as its `slug`, now shows. Who may not update the parent sees the records without the buttons to change them, and a delete that fails says why.
 - **The dialog of a child record stays open when the save fails.** It closed before the answer, so what was typed was lost and nothing said it had failed. It now closes once the record is saved, and otherwise shows the reason, for example that the plan does not allow it. A form of the project (`customFormComponents`) stays mounted during the save and receives the reason in the new `error` prop.
 - **`resetMonthlyUsage` is no longer exported from `lib/billing/jobs`.** It wrote a column that the `usage` table does not have, so it always failed, and nothing in core called it. The billing lifecycle cron resets the monthly usage with `UsageService.processMonthlyReset()`, which works.
+- **"Add Payment Method" in Billing goes somewhere.** A team that never paid saw a button that did nothing. It is now "View Plans" and opens the plans, where the card is entered.
+- **The notice of a failed delete of a child record goes away when the user adds or edits another one.** It stayed, and the next save looked like it had failed too.
+- **The `Patterns` and `Layout` tabs of the page editor are in Spanish.** They are now "Patrones" and "Estructura".
+- **A session saved while its account was being deleted does not open the app.** A sign-in under way during the deletion could leave a session in the empty account. It is refused like the session of a suspended account.
+- **`/api/mcp` refuses JSON-RPC batches (#781).** An empty one was answered `202`, and with an API key one request could ask for any number of tool calls and pay for one.
+- **The `.env` of a new project has no active sample passwords (#760).** The Cypress credentials are commented out; the tests use the same values when nothing is set.
 
 ## [0.1.0-beta.212] - 2026-12-25
 

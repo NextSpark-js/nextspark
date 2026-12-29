@@ -381,19 +381,6 @@ describe('createMcpEngine', () => {
     expect(result.isError).toBeUndefined();
   });
 
-  it('a batch where every message is a notification returns null, not an empty array', async () => {
-    const registry = { customers: makeEntity({ slug: 'customers' }) };
-    const engine = createMcpEngine(registry, { toolPrefix: 'acme', executor: jest.fn() });
-    const responses = await engine.handleJsonRpc(
-      [
-        { jsonrpc: '2.0', method: 'notifications/initialized' },
-        { jsonrpc: '2.0', method: 'notifications/cancelled' },
-      ],
-      CTX
-    );
-    expect(responses).toBeNull();
-  });
-
   it('a JSON-RPC notification (no id) yields a null response', async () => {
     const registry = { customers: makeEntity({ slug: 'customers' }) };
     const engine = createMcpEngine(registry, { toolPrefix: 'acme', executor: jest.fn() });
@@ -404,14 +391,12 @@ describe('createMcpEngine', () => {
     expect(response).toBeNull();
   });
 
-  it('processes a batch (array) of messages and returns only the responses', async () => {
-    const registry = { customers: makeEntity({ slug: 'customers' }) };
-    const engine = createMcpEngine(registry, { toolPrefix: 'acme', executor: jest.fn() });
-    const responses = (await engine.handleJsonRpc(
-      [req(1, 'tools/list'), { jsonrpc: '2.0', method: 'notifications/initialized' }],
-      CTX
-    )) as unknown[];
-    expect(responses).toHaveLength(1);
+  it('a batch is an invalid request, and no message of it runs', async () => {
+    const executor: EntityExecutor = jest.fn();
+    const engine = createMcpEngine({ customers: makeEntity({ slug: 'customers' }) }, { toolPrefix: 'acme', executor });
+    const call = req(1, 'tools/call', { name: 'acme_list_customers', arguments: {} });
+    expect(await engine.handleJsonRpc([call, call], CTX)).toMatchObject({ id: null, error: { code: -32600 } });
+    expect(executor).not.toHaveBeenCalled();
   });
 });
 
@@ -661,30 +646,23 @@ describe('the audit trail of what did not succeed (#541)', () => {
     });
   });
 
-  it('calls refused for missing scopes are recorded one by one, with what each lacked, and nothing runs', async () => {
+  it('a call refused for missing scopes is recorded with what it lacked, and nothing runs', async () => {
     const executor: EntityExecutor = jest.fn();
     const audit = jest.fn().mockResolvedValue(undefined);
     const engine = createMcpEngine(registry, { toolPrefix: 'acme', executor, audit });
     const ctx = { ...CTX, apiKeyId: null, principal: { oauth: { clientId: 'https://client.example/meta', tokenId: 'jti-1' } } } as unknown as ToolExecutionContext;
-    await engine.auditRefused(
-      [
-        req(1, 'tools/call', { name: 'acme_delete_customer', arguments: { id: 'c-1' } }),
-        req(2, 'tools/call', { name: 'acme_list_customers', arguments: {} }),
-        req(3, 'tools/list'),
-        req(4, 'tools/call', { name: 'acme_unknown', arguments: {} }),
-        { method: 'tools/call', params: { name: 'acme_delete_customer' } },
-      ],
-      ctx,
-      ['customers:read']
-    );
+    for (const body of [
+      req(1, 'tools/call', { name: 'acme_delete_customer', arguments: { id: 'c-1' } }),
+      req(3, 'tools/list'),
+      req(4, 'tools/call', { name: 'acme_unknown', arguments: {} }),
+      { method: 'tools/call', params: { name: 'acme_delete_customer' } },
+    ]) await engine.auditRefused(body, ctx, ['customers:read']);
     expect(executor).not.toHaveBeenCalled();
-    expect(audit).toHaveBeenCalledTimes(2);
+    expect(audit).toHaveBeenCalledTimes(1);
     expect(audit.mock.calls[0][0]).toMatchObject({
       tool: 'acme_delete_customer', entitySlug: 'customers', operation: 'delete', recordId: 'c-1',
       statusCode: 403, missingScopes: ['customers:delete'], teamId: 'team-1', userId: 'user-1',
       oauth: { clientId: 'https://client.example/meta', tokenId: 'jti-1' },
     });
-    // The call of the same batch that was allowed did not run either: recorded as refused, missing nothing itself
-    expect(audit.mock.calls[1][0]).toMatchObject({ tool: 'acme_list_customers', statusCode: 403, missingScopes: [] });
   });
 });

@@ -1064,10 +1064,10 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
         </div>
       </header>
 
-      {/* Main Layout: three columns from lg; below it they do not fit, so they stack and this area scrolls */}
-      <div className="flex flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+      {/* Main Layout: three columns from xl; below it, with the side menu open, they do not fit, so they stack and this area scrolls */}
+      <div className="flex flex-1 flex-col overflow-y-auto xl:flex-row xl:overflow-hidden">
         {/* Left Sidebar - Always visible with tabs inside */}
-        <div className="h-80 w-full shrink-0 overflow-hidden border-b shadow-sm lg:h-auto lg:w-80 lg:border-b-0 lg:border-r">
+        <div className="h-80 w-full shrink-0 overflow-hidden border-b shadow-sm xl:h-auto xl:w-80 xl:border-b-0 xl:border-r">
           <BlockPicker
             TreeView={TreeView}
             blocks={availableBlocks}
@@ -1093,7 +1093,7 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
         </div>
 
         {/* Center - Preview or Settings */}
-        <div className="relative h-96 shrink-0 overflow-hidden lg:h-auto lg:flex-1">
+        <div className="relative h-96 shrink-0 overflow-hidden xl:h-auto xl:flex-1">
           {/* Preview Mode - Single canvas with variable width for viewport simulation */}
           <div
             className={cn(
@@ -1153,7 +1153,7 @@ export function BuilderEditorView({ entitySlug, entityConfig, id, mode, onEntity
         </div>
 
         {/* Right Sidebar - Block Settings */}
-        <div className="w-full shrink-0 overflow-hidden border-t shadow-sm lg:w-96 lg:shrink lg:border-l lg:border-t-0">
+        <div className="w-full shrink-0 overflow-hidden border-t shadow-sm xl:w-96 xl:shrink xl:border-l xl:border-t-0">
           <BlockSettingsPanel
             block={selectedBlock}
             selectedCount={selectedBlockIds.size}

@@ -20,23 +20,23 @@ import { consentWithinRolePlugin, productionGateOnRequestPlugin, refuseConsentSk
 import { purgeExpiredOAuthIfDue } from './purge'
 import { mcpOAuthAcceptedScopes, mcpOAuthResourceScopes } from './scopes'
 import { APIError } from 'better-auth'
-import { isSuspendedRole } from '../../auth/suspension'
+import { isClosedAccount } from '../../auth/closed-account'
 import { tryGetCurrentAuthEndpointContext } from '@better-auth/core/context'
 import { isAuthorizationKey, selectableTeams, selectedTeam, selectTeam } from './team-selection'
 import { allowedClientHosts, isMcpOAuthEnabled, mcpResourceUrl, OIDC_SCOPES, REVOCATION_CLAIM, TEAM_CLAIM } from './config'
 import { latestRevocation } from './revocation'
 
-/** A suspended account's browser session can still be alive in its cookie cache: it authorizes nothing. */
-function refuseSuspended(user: { role?: unknown } | Record<string, unknown>, error: 'access_denied' | 'invalid_grant' = 'access_denied'): void {
-  if (isSuspendedRole((user as { role?: unknown }).role)) {
-    throw new APIError('BAD_REQUEST', { error, error_description: 'the account is suspended' })
+/** The browser session of a suspended or deleted account can still be alive in its cookie cache: it authorizes nothing. */
+function refuseClosed(user: Record<string, unknown>, error: 'access_denied' | 'invalid_grant' = 'access_denied'): void {
+  if (isClosedAccount(user)) {
+    throw new APIError('BAD_REQUEST', { error, error_description: 'the account is not active' })
   }
 }
 
-/** The same from the database: the session's copy of the user can be older than the suspension. */
-async function refuseSuspendedNow(userId: string): Promise<void> {
-  const row = await queryOne<{ role: string }>('SELECT role FROM "users" WHERE id = $1', [userId])
-  refuseSuspended({ role: row?.role ?? 'suspended' })
+/** The same from the database: the session's copy of the user can be older than the suspension or the deletion. */
+async function refuseClosedNow(userId: string): Promise<void> {
+  const row = await queryOne<{ id: string; email: string; role: string }>('SELECT id, email, role FROM "users" WHERE id = $1', [userId])
+  refuseClosed(row ?? { role: 'suspended' })
 }
 
 /**
@@ -111,7 +111,7 @@ export function mcpOAuthPlugins() {
         // After sign-in and before consent: a user in several teams picks the one to connect. Every authorization
         // asks, since the choice is kept for that authorization alone.
         shouldRedirect: async ({ user, session }) => {
-          await refuseSuspendedNow(user.id)
+          await refuseClosedNow(user.id)
           const authorization = currentAuthorization()
           if (!authorization) throw noTeam()
           const teams = await selectableTeams(user.id)
@@ -123,7 +123,7 @@ export function mcpOAuthPlugins() {
           return !(await selectedTeam(session.id, authorization, user.id))
         },
         consentReferenceId: async ({ user, session }) => {
-          await refuseSuspendedNow(user.id)
+          await refuseClosedNow(user.id)
           // Asked for by every authorization before a code is issued, with or without a consent screen
           refuseUnlistedClient(currentClientId())
           await refuseConsentSkippingClient(currentClientId())
@@ -134,7 +134,7 @@ export function mcpOAuthPlugins() {
       },
       customAccessTokenClaims: async ({ user, referenceId }) => {
         // Every token, refreshed ones included, is issued through here: none for a suspended account
-        if (user) refuseSuspended(user, 'invalid_grant')
+        if (user) refuseClosed(user, 'invalid_grant')
         if (!user || !referenceId) return {}
         // Housekeeping rides on token issuance: at most once an hour per process, and it never fails the token
         await purgeExpiredOAuthIfDue()

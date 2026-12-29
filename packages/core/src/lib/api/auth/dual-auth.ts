@@ -12,7 +12,7 @@ import { repairMissingPersonalTeam } from '../../auth/personal-team-repair'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '../../auth'
 import { validateApiKey } from '../auth'
-import { isSuspendedRole } from '../../auth/suspension'
+import { isClosedAccount } from '../../auth/closed-account'
 import { credentialRateLimitResponse } from '../rate-limit'
 import { queryOne } from '../../db'
 import { TeamMemberService } from '../../services/team-member.service'
@@ -332,8 +332,8 @@ async function trySessionAuth(request: NextRequest): Promise<DualAuthResult> {
     // From the database, not the cookie cache: a sign-out, a revoked session or a role change counts at once
     // (lib/auth/authorization-session.ts).
     const session = await auth.api.getSession({ headers: request.headers, query: { disableCookieCache: true } })
-    // A suspended account's session is refused (lib/auth/suspension.ts).
-    if (!session?.user || isSuspendedRole((session.user as { role?: unknown }).role)) {
+    // The session of a suspended or deleted account is refused (lib/auth/closed-account.ts).
+    if (!session?.user || isClosedAccount(session.user)) {
       return { success: false, type: 'none', user: null }
     }
 

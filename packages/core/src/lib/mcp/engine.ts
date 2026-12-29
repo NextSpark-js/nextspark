@@ -49,7 +49,7 @@ export interface McpEngine {
   handleJsonRpc: (
     body: unknown,
     ctx: ToolExecutionContext
-  ) => Promise<JSONRPCMessage | JSONRPCMessage[] | null>
+  ) => Promise<JSONRPCMessage | null>
   api: EngineApi
   /** The scopes a call to a tool needs before it runs: an entity tool's own, or the ones a tool declares in `meta.requiredScopes`. */
   requiredScopesFor: (toolName: string) => string[]
@@ -165,7 +165,7 @@ export function createMcpEngine(
   async function handleJsonRpc(
     body: unknown,
     ctx: ToolExecutionContext
-  ): Promise<JSONRPCMessage | JSONRPCMessage[] | null> {
+  ): Promise<JSONRPCMessage | null> {
     const server = new McpServer(
       options.serverInfo ?? { name: `${options.toolPrefix}-mcp`, version: '1.0.0' }
     )
@@ -234,27 +234,17 @@ export function createMcpEngine(
     await server.connect(transport)
     // A message that is not a JSON-RPC envelope is answered -32600 right away: the SDK never replies to it, so the
     // transport would otherwise hold the connection until its timeout.
-    const handleOne = async (message: unknown): Promise<JSONRPCMessage | null> => {
-      if (!JSONRPCMessageSchema.safeParse(message).success) {
-        const id = (message as { id?: unknown } | null)?.id
+    // An array is one of them: `/api/mcp` refuses a batch before it gets here.
+    try {
+      if (!JSONRPCMessageSchema.safeParse(body).success) {
+        const id = (body as { id?: unknown } | null)?.id
         return {
           jsonrpc: '2.0',
           id: typeof id === 'string' || typeof id === 'number' ? id : null,
           error: { code: -32600, message: 'Invalid Request' },
         } as unknown as JSONRPCMessage
       }
-      return transport.handleMessage(message as JSONRPCMessage)
-    }
-    try {
-      if (Array.isArray(body)) {
-        const responses: JSONRPCMessage[] = []
-        for (const message of body) {
-          const response = await handleOne(message)
-          if (response) responses.push(response)
-        }
-        return responses.length ? responses : null
-      }
-      return await handleOne(body)
+      return await transport.handleMessage(body as JSONRPCMessage)
     } finally {
       await transport.close()
     }
@@ -271,37 +261,31 @@ export function createMcpEngine(
   }
 
   /**
-   * Records, best effort, the tool calls of a body that was refused before anything ran because the credential
-   * lacks scopes: for each well-formed call of a known tool it tries to write a row with status 403 and what that
-   * call was missing (a failed write is logged, lib/mcp/audit). An attempt to do what was not granted is the part
-   * of an agent's activity most worth being able to reconstruct.
+   * Records, best effort, a tool call that was refused before anything ran because the credential lacks scopes: for a
+   * well-formed call of a known tool it tries to write a row with status 403 and what the call was missing (a failed
+   * write is logged, lib/mcp/audit). An attempt to do what was not granted is the part of an agent's activity most
+   * worth being able to reconstruct.
    */
   async function auditRefused(body: unknown, ctx: ToolExecutionContext, granted: readonly string[]): Promise<void> {
-    // Written together: each write has its own deadline (lib/mcp/audit), and one after another a refused batch
-    // would wait for the sum of them before its 403
-    const writes: Array<Promise<void>> = []
-    for (const message of Array.isArray(body) ? body : [body]) {
-      const call = message as { jsonrpc?: unknown; method?: unknown; params?: { name?: unknown; arguments?: unknown } } | null
-      if (call?.jsonrpc !== '2.0' || call.method !== 'tools/call' || typeof call.params?.name !== 'string') continue
-      const tool = tools.find(candidate => candidate.name === call.params!.name)
-      if (!tool) continue
-      const args = (call.params.arguments && typeof call.params.arguments === 'object' ? call.params.arguments : {}) as Record<string, unknown>
-      writes.push(audit({
-        apiKeyId: ctx.apiKeyId,
-        oauth: ctx.principal?.oauth,
-        userId: ctx.userId,
-        tool: tool.name,
-        entitySlug: tool.meta?.entitySlug,
-        operation: tool.meta?.operation,
-        recordId: typeof args.id === 'string' ? args.id : undefined,
-        teamId: ctx.teamId,
-        statusCode: 403,
-        requestSummary: args,
-        responseTimeMs: 0,
-        missingScopes: requiredScopesFor(tool.name).filter(scope => !granted.includes(scope)),
-      }))
-    }
-    await Promise.all(writes)
+    const call = body as { jsonrpc?: unknown; method?: unknown; params?: { name?: unknown; arguments?: unknown } } | null
+    if (call?.jsonrpc !== '2.0' || call.method !== 'tools/call' || typeof call.params?.name !== 'string') return
+    const tool = tools.find(candidate => candidate.name === call.params!.name)
+    if (!tool) return
+    const args = (call.params.arguments && typeof call.params.arguments === 'object' ? call.params.arguments : {}) as Record<string, unknown>
+    await audit({
+      apiKeyId: ctx.apiKeyId,
+      oauth: ctx.principal?.oauth,
+      userId: ctx.userId,
+      tool: tool.name,
+      entitySlug: tool.meta?.entitySlug,
+      operation: tool.meta?.operation,
+      recordId: typeof args.id === 'string' ? args.id : undefined,
+      teamId: ctx.teamId,
+      statusCode: 403,
+      requestSummary: args,
+      responseTimeMs: 0,
+      missingScopes: requiredScopesFor(tool.name).filter(scope => !granted.includes(scope)),
+    })
   }
 
   /** Every scope some tool needs, for telling a client what there is to ask for. */

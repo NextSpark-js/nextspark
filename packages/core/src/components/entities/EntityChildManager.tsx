@@ -211,6 +211,7 @@ export function EntityChildManager({
   // Handle create
   const handleCreate = useCallback(() => {
     setSubmitError(null)
+    setDeleteError(null)
     setFormState({
       isOpen: true,
       mode: 'create',
@@ -221,6 +222,7 @@ export function EntityChildManager({
   // Handle edit
   const handleEdit = useCallback((item: Record<string, unknown>, index: number) => {
     setSubmitError(null)
+    setDeleteError(null)
     setFormState({
       isOpen: true,
       mode: 'edit',

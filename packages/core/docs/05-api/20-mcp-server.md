@@ -320,10 +320,8 @@ has none of the feature's routes.
   down to what the user's role in the team allows at that moment. The user, the membership and the team are read
   again too.
 - **Step-up.** A call that needs a scope the connection was not granted is answered `403` with an
-  `insufficient_scope` challenge before anything runs. A batch is refused whole. See
+  `insufficient_scope` challenge before anything runs. See
   [Scopes a tool needs](#scopes-a-tool-needs).
-- **Batches are bounded.** A request with an access token may batch at most 50 JSON-RPC messages
-  (`MAX_BATCH_MESSAGES`); a larger batch is `400` with `-32600`. The API key path has no such bound.
 - **Access tokens** are JWTs for `/api/mcp` only and live ten minutes; refresh tokens rotate.
 - **Which applications may connect** is open by default and can be restricted with
   `mcp.oauth.allowedClientHosts` in `config/app.config.ts`. An unusable list closes the server to every application.
@@ -417,8 +415,7 @@ Two limits apply to `/api/mcp`. The per-address one counts every request; the pe
 | Tier `credential` | The API key, or the OAuth connection (application and user) | 1000 charges per minute | `credentialRateLimitResponse`, after the credential is verified |
 
 - **The credential limit charges per request, and again per API handler**: one charge for the request and one more for each API handler a tool calls in process. A request with one
-  generated entity tool therefore costs two, a hand-written tool one plus the handlers it calls, and a batch pays
-  the outer request once and then each handler. This is the same for both credentials.
+  generated entity tool therefore costs two, a hand-written tool one plus the handlers it calls. This is the same for both credentials.
 - **The in-process handlers are not counted per address.** The executor calls the entity handlers directly, without
   the per-route wrapper, so the `api` tier on `/api/mcp` is the only per-address limit on the whole MCP surface.
   Size it with MCP traffic in mind: the users of a hosted client can arrive from a few shared addresses.
@@ -634,8 +631,9 @@ connect to another team.
 **`401` "The account of this access token is not active."**
 The account was suspended or deleted.
 
-**`400` "Invalid Request: a batch holds at most 50 messages"**
-A request with an access token batches at most 50 JSON-RPC messages. Split the batch.
+**`400` "Invalid Request: batches are not supported, send one JSON-RPC message per request"**
+The body is an array. It is refused before anything runs, for an API key and for an access token alike. MCP removed
+JSON-RPC batches in protocol revision 2025-06-18.
 
 **The consent screen does not appear when the application is connected again**
 Everything the application asked for was already consented, so Better Auth skips the screen. Use Settings >

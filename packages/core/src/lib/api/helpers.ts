@@ -5,7 +5,7 @@ import { credentialRateLimitResponse } from './rate-limit';
 import { getRecordedClientIp } from './client-ip';
 import { getApplicationConfig } from '../config';
 import { auth } from '../auth';
-import { isSuspendedRole } from '../auth/suspension';
+import { isClosedAccount } from '../auth/closed-account';
 import { MetaService } from '../services/meta.service';
 import { hasMetaTable } from '../entities/custom-fields';
 import { ScopeService } from '../services/scope.service';
@@ -73,8 +73,8 @@ export async function validateAndAuthenticateRequest(
         query: { disableCookieCache: true }
       });
 
-      // A suspended account's session is refused (lib/auth/suspension.ts).
-      if (session?.user?.id && !isSuspendedRole((session.user as { role?: unknown }).role)) {
+      // The session of a suspended or deleted account is refused (lib/auth/closed-account.ts).
+      if (session?.user?.id && !isClosedAccount(session.user)) {
         // Create session auth object with appropriate scopes based on user role
         // @ts-expect-error — pre-existing type error, tracked in https://github.com/NextSpark-js/nextspark/issues/131
         const userRole = session.user.role || 'member';

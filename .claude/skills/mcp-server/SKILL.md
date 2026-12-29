@@ -482,10 +482,8 @@ action. A project that wants its own schedule calls `purgeExpiredOAuth()`.
   API key by its key id, for an OAuth connection by `oauthRateLimitKey` (`oauth:<clientId>:<userId>:<teamId>`:
   one count per connection, so the same client in two teams has two).
 - The charge is per authenticated `Request` object: one charge for the request and one more for each API handler a tool calls in process. A request with one generated entity tool
-  costs two; a hand-written tool costs one plus the handlers it calls; a batch pays the outer request once and
-  then each handler. Same with an API key.
-- On the OAuth path a request batches at most 50 JSON-RPC messages (`MAX_BATCH_MESSAGES`); a larger batch is
-  `400 -32600`.
+  costs two; a hand-written tool costs one plus the handlers it calls. Same with an API key.
+- One request carries one JSON-RPC message: a batch is `400 -32600` on both paths, before anything runs.
 
 Details (Redis, fail-open, `DISABLE_RATE_LIMITING`): see the `rate-limiting` skill.
 
