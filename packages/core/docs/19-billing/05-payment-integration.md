@@ -320,7 +320,11 @@ Production:
 
 ### Your own calls to Polar
 
-`getBillingGateway()` covers checkouts, the portal and changes of plan. For anything else create your own client, with two settings of core's:
+`getBillingGateway()` covers checkouts, the portal and changes of plan. For anything else install the version of the SDK that core uses (the code below does not compile with 1.x) and create your own client, with two settings of core's:
+
+```bash
+pnpm add @polar-sh/sdk@^0.43.1
+```
 
 ```typescript
 // lib/polar.ts
@@ -334,7 +338,7 @@ httpClient.addHook('beforeRequest', request => { request.headers.set('Polar-Vers
 export const polar = new Polar({
   httpClient,
   accessToken: process.env.POLAR_ACCESS_TOKEN,
-  server: process.env.POLAR_SERVER === 'sandbox' ? 'sandbox' : 'production', // the SDK's default is production
+  server: process.env.POLAR_SERVER?.trim() === 'sandbox' ? 'sandbox' : 'production', // the SDK's default is production
 })
 ```
 
