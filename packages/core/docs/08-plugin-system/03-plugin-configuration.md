@@ -669,7 +669,7 @@ export const fullLifecyclePluginConfig: PluginConfig = {
 **Rules**:
 - Functions must be server-side only (not exposed to client)
 - Use lazy imports for better performance
-- Functions accessed via `usePlugin(name)` or `getPluginFunction(name, func)`
+- Functions accessed via `usePlugin(name)` or `PluginService.getFunction(name, func)`
 
 **Examples**:
 

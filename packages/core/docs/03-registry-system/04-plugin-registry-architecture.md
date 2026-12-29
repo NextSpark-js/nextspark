@@ -92,7 +92,7 @@ export const PLUGIN_REGISTRY = {
 **Server-only features:**
 - ✅ Full `PluginConfig` with API functions
 - ✅ `usePlugin(name)` returns actual API functions
-- ✅ `getPluginFunction(name, funcName)` for direct function access
+- ✅ `PluginService.getFunction(name, funcName)` for direct function access
 - ✅ `PLUGIN_REGISTRY` entries carry each plugin's `hooks`; `PluginService.initializeAll()` runs their `onLoad` at server start
 - ✅ Route file metadata with file paths
 - ✅ Entity configurations with full metadata
@@ -264,22 +264,22 @@ export const PLUGIN_REGISTRY: ClientPluginRegistry = {
 
 ### Server-Only Functions
 
-#### `getRegisteredPlugins()`
+#### `PluginService.getAll()`
 
 Get all registered plugin configurations.
 
 **Signature:**
 ```typescript
-function getRegisteredPlugins(): PluginConfig[]
+static getAll(): PluginConfig[]
 ```
 
 **Example:**
 ```typescript
-import { getRegisteredPlugins } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
 // Server Component
 export default async function PluginsPage() {
-  const plugins = getRegisteredPlugins()
+  const plugins = PluginService.getAll()
   return (
     <div>
       {plugins.map(plugin => (
@@ -295,115 +295,115 @@ export default async function PluginsPage() {
 
 ---
 
-#### `getPlugin(name)`
+#### `PluginService.get(name)`
 
 Get a specific plugin configuration by name.
 
 **Signature:**
 ```typescript
-function getPlugin(name: PluginName): PluginConfig | undefined
+static get(name: PluginName): PluginConfig | undefined
 ```
 
 **Example:**
 ```typescript
-import { getPlugin } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
-const aiPlugin = getPlugin('ai')
+const aiPlugin = PluginService.get('ai')
 console.log(aiPlugin?.name, aiPlugin?.version)
 ```
 
 ---
 
-#### `getPluginsWithAPI()`
+#### `PluginService.getWithAPI()`
 
 Get all plugins that have API capabilities.
 
 **Signature:**
 ```typescript
-function getPluginsWithAPI(): PluginRegistryEntry[]
+static getWithAPI(): PluginRegistryEntry[]
 ```
 
 **Example:**
 ```typescript
-import { getPluginsWithAPI } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
-const apiPlugins = getPluginsWithAPI()
+const apiPlugins = PluginService.getWithAPI()
 // Returns plugins with hasAPI: true
 ```
 
 ---
 
-#### `getPluginsWithEntities()`
+#### `PluginService.getWithEntities()`
 
 Get all plugins that define entities.
 
 **Signature:**
 ```typescript
-function getPluginsWithEntities(): PluginRegistryEntry[]
+static getWithEntities(): PluginRegistryEntry[]
 ```
 
 **Example:**
 ```typescript
-import { getPluginsWithEntities } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
-const entityPlugins = getPluginsWithEntities()
+const entityPlugins = PluginService.getWithEntities()
 console.log(`Found ${entityPlugins.length} plugins with entities`)
 ```
 
 ---
 
-#### `getAllPluginEntities()`
+#### `PluginService.getAllEntities()`
 
 Get all entities across all plugins.
 
 **Signature:**
 ```typescript
-function getAllPluginEntities(): PluginEntity[]
+static getAllEntities(): PluginEntity[]
 ```
 
 **Example:**
 ```typescript
-import { getAllPluginEntities } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
-const entities = getAllPluginEntities()
+const entities = PluginService.getAllEntities()
 // Returns flattened array of all plugin entities
 ```
 
 ---
 
-#### `getPluginEntitiesByName(pluginName)`
+#### `PluginService.getEntities(pluginName)`
 
 Get all entities for a specific plugin.
 
 **Signature:**
 ```typescript
-function getPluginEntitiesByName(pluginName: PluginName): PluginEntity[]
+static getEntities(pluginName: PluginName): PluginEntity[]
 ```
 
 **Example:**
 ```typescript
-import { getPluginEntitiesByName } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
-const aiEntities = getPluginEntitiesByName('ai')
+const aiEntities = PluginService.getEntities('ai')
 console.log(aiEntities) // ['ai-history']
 ```
 
 ---
 
-#### `getAllRouteEndpoints()`
+#### `PluginService.getAllRouteEndpoints()`
 
 Get all route file endpoints across all plugins.
 
 **Signature:**
 ```typescript
-function getAllRouteEndpoints(): RouteFileEndpoint[]
+static getAllRouteEndpoints(): RouteFileEndpoint[]
 ```
 
 **Example:**
 ```typescript
-import { getAllRouteEndpoints } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
-const routes = getAllRouteEndpoints()
+const routes = PluginService.getAllRouteEndpoints()
 routes.forEach(route => {
   console.log(`${route.methods.join('|')} ${route.path}`)
 })
@@ -411,32 +411,32 @@ routes.forEach(route => {
 
 ---
 
-#### `findRouteEndpoint(path)`
+#### `PluginService.findRouteEndpoint(path)`
 
 Find a specific route endpoint by path.
 
 **Signature:**
 ```typescript
-function findRouteEndpoint(path: string): RouteFileEndpoint | undefined
+static findRouteEndpoint(path: string): RouteFileEndpoint | undefined
 ```
 
 **Example:**
 ```typescript
-import { findRouteEndpoint } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
-const endpoint = findRouteEndpoint('/api/plugins/ai/generate')
+const endpoint = PluginService.findRouteEndpoint('/api/plugins/ai/generate')
 console.log(endpoint?.methods) // ['POST', 'GET']
 ```
 
 ---
 
-#### `getPluginFunction(pluginName, functionName)`
+#### `PluginService.getFunction(pluginName, functionName)`
 
 Get a specific function from a plugin's API. **Server-only.**
 
 **Signature:**
 ```typescript
-function getPluginFunction<T = any>(
+static getFunction<T = any>(
   pluginName: PluginName,
   functionName: string
 ): T | undefined
@@ -444,10 +444,10 @@ function getPluginFunction<T = any>(
 
 **Example:**
 ```typescript
-import { getPluginFunction } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
 // Get AI generate function
-const generateText = getPluginFunction<(prompt: string) => Promise<string>>('ai', 'generateText')
+const generateText = PluginService.getFunction<(prompt: string) => Promise<string>>('ai', 'generateText')
 
 if (generateText) {
   const result = await generateText('Write a blog post')
@@ -457,40 +457,40 @@ if (generateText) {
 
 ---
 
-#### `getPluginFunctions(pluginName)`
+#### `PluginService.getFunctions(pluginName)`
 
 Get all available function names from a plugin's API.
 
 **Signature:**
 ```typescript
-function getPluginFunctions(pluginName: PluginName): string[]
+static getFunctions(pluginName: PluginName): string[]
 ```
 
 **Example:**
 ```typescript
-import { getPluginFunctions } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
-const functions = getPluginFunctions('ai')
+const functions = PluginService.getFunctions('ai')
 console.log(functions)
 // ['generateText', 'enhanceText', 'analyzeText', ...]
 ```
 
 ---
 
-#### `hasPluginFunction(pluginName, functionName)`
+#### `PluginService.hasFunction(pluginName, functionName)`
 
 Check if a plugin has a specific function.
 
 **Signature:**
 ```typescript
-function hasPluginFunction(pluginName: PluginName, functionName: string): boolean
+static hasFunction(pluginName: PluginName, functionName: string): boolean
 ```
 
 **Example:**
 ```typescript
-import { hasPluginFunction } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
-if (hasPluginFunction('ai', 'generateText')) {
+if (PluginService.hasFunction('ai', 'generateText')) {
   console.log('AI plugin has generateText function')
 }
 ```
@@ -562,7 +562,7 @@ Get client-safe plugin metadata.
 
 **Signature:**
 ```typescript
-function getPlugin(name: string): ClientPluginConfig | null
+static get(name: string): ClientPluginConfig | null
 ```
 
 **Example:**
@@ -796,10 +796,10 @@ export async function POST(request: NextRequest) {
 ### Direct Function Access
 
 ```typescript
-import { getPluginFunction } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
 // Get specific function
-const generateText = getPluginFunction('ai', 'generateText')
+const generateText = PluginService.getFunction('ai', 'generateText')
 
 if (generateText) {
   const result = await generateText('prompt')
@@ -820,10 +820,10 @@ const result = await generateText('prompt')
 ### Check Function Availability
 
 ```typescript
-import { hasPluginFunction } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
-if (hasPluginFunction('ai', 'generateText')) {
-  const generateText = getPluginFunction('ai', 'generateText')
+if (PluginService.hasFunction('ai', 'generateText')) {
+  const generateText = PluginService.getFunction('ai', 'generateText')
   await generateText('prompt')
 } else {
   console.warn('generateText not available')
@@ -941,10 +941,10 @@ export async function processWithAI(text: string) {
 ### Pattern 5: List All Plugin Routes
 
 ```typescript
-import { getAllRouteEndpoints } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
 export default async function RoutesPage() {
-  const routes = getAllRouteEndpoints()
+  const routes = PluginService.getAllRouteEndpoints()
 
   return (
     <div>
@@ -985,17 +985,17 @@ export default async function RoutesPage() {
 // Mock server-only to allow testing
 jest.mock('server-only', () => ({}))
 
-import { getPlugin, usePlugin, getPluginFunctions } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService, usePlugin } from '@nextsparkjs/core/lib/services'
 
 describe('Plugin Registry (Server)', () => {
   it('should get plugin by name', () => {
-    const plugin = getPlugin('ai')
+    const plugin = PluginService.get('ai')
     expect(plugin).toBeDefined()
     expect(plugin?.name).toBe('ai')
   })
 
   it('should return all plugin functions', () => {
-    const functions = getPluginFunctions('ai')
+    const functions = PluginService.getFunctions('ai')
     expect(functions).toContain('generateText')
   })
 
@@ -1059,15 +1059,15 @@ import { usePlugin } from '@nextsparkjs/registries/plugin-registry.client'
 
 ### Issue 2: Plugin Function Returns Undefined
 
-**Symptom:** `getPluginFunction()` returns `undefined`
+**Symptom:** `PluginService.getFunction()` returns `undefined`
 
 **Cause:** Function doesn't exist or plugin has no API
 
 **Solution:**
 ```typescript
 // Check if function exists first
-if (hasPluginFunction('ai', 'generateText')) {
-  const generateText = getPluginFunction('ai', 'generateText')
+if (PluginService.hasFunction('ai', 'generateText')) {
+  const generateText = PluginService.getFunction('ai', 'generateText')
   await generateText('prompt')
 } else {
   console.warn('Function not available')
@@ -1078,7 +1078,7 @@ if (hasPluginFunction('ai', 'generateText')) {
 
 ### Issue 3: Plugin Not Found in Registry
 
-**Symptom:** `getPlugin()` returns `undefined`
+**Symptom:** `PluginService.get()` returns `undefined`
 
 **Cause:** Plugin not discovered during build
 

@@ -114,7 +114,7 @@ if (NODE_ENV === 'production') {
 packages/core/src/lib/email/
 ├── factory.ts       # EmailFactory singleton
 ├── types.ts         # TypeScript interfaces
-├── templates.ts     # HTML email templates
+├── send.ts          # Typed helpers that render the templates
 ├── index.ts         # Module exports
 └── providers/
     ├── resend.ts    # Resend.com integration
@@ -227,7 +227,7 @@ for common transactional emails.
 │  Sent: After user signup                    │
 │  Contains: Verification link                │
 │  Color: Purple gradient                     │
-│  Function: emailTemplates.verifyEmail()     │
+│  Function: sendVerifyEmail()                │
 └─────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────────┐
@@ -236,7 +236,7 @@ for common transactional emails.
 │  Sent: When user requests password reset    │
 │  Contains: Reset link (expires in 1 hour)   │
 │  Color: Pink gradient                       │
-│  Function: emailTemplates.resetPassword()   │
+│  Function: sendResetPasswordEmail()         │
 └─────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────────┐
@@ -245,7 +245,7 @@ for common transactional emails.
 │  Sent: When inviting a new team member      │
 │  Contains: Accept invitation link           │
 │  Color: Indigo gradient                     │
-│  Function: emailTemplates.teamInvitation()  │
+│  Function: sendTeamInvitationEmail()        │
 └─────────────────────────────────────────────┘
 ```
 
@@ -316,13 +316,13 @@ in your application.
 
 ```typescript
 import { EmailFactory } from '@nextsparkjs/core/lib/email'
-import { emailTemplates } from '@nextsparkjs/core/lib/email/templates'
+import { sendVerifyEmail } from '@nextsparkjs/core/lib/email/send'
 
 // 1. Get the email service instance (singleton)
 const emailService = EmailFactory.getInstance()
 
 // 2. Create template content
-const template = emailTemplates.verifyEmail({
+const template = await sendVerifyEmail({
   userName: 'John',
   verificationUrl: 'https://myapp.com/verify?token=abc123',
   appName: 'My App'
@@ -366,19 +366,20 @@ interface EmailOptions {
 // From: /api/v1/teams/[teamId]/members/route.ts
 
 import { EmailFactory } from '@nextsparkjs/core/lib/email'
-import { createTeamInvitationEmail } from '@nextsparkjs/core/lib/email/templates'
+import { sendTeamInvitationEmail } from '@nextsparkjs/core/lib/email/send'
 
 // In your API handler:
 const emailProvider = EmailFactory.getInstance()
 
-const emailContent = createTeamInvitationEmail(
-  validatedData.email,           // inviteeEmail
-  authResult.user!.email,        // inviterName
-  team.name,                     // teamName
-  validatedData.role,            // role
-  acceptUrl,                     // acceptUrl
-  '7 days'                       // expiresIn
-)
+const emailContent = await sendTeamInvitationEmail({
+  inviteeEmail: validatedData.email,
+  inviterName: authResult.user!.email,
+  teamName: team.name,
+  role: validatedData.role,
+  acceptUrl,
+  expiresIn: '7 days',
+  appName: process.env.NEXT_PUBLIC_APP_NAME || 'Your App'
+})
 
 await emailProvider.send({
   to: validatedData.email,
@@ -399,7 +400,7 @@ emailAndPassword: {
   enabled: true,
   requireEmailVerification: true,
   sendResetPassword: async ({ user, url, token }) => {
-    const template = emailTemplates.resetPassword({
+    const template = await sendResetPasswordEmail({
       userName: user.firstName || '',
       resetUrl: `${url}?token=${token}`,
       appName: process.env.NEXT_PUBLIC_APP_NAME || 'App',
@@ -553,7 +554,7 @@ To add a custom provider:
 ```
 📋 Creating Custom Templates:
 
-1. Add template function to templates.ts:
+1. Add a template function in your own code:
 
    export function createWelcomeEmail(data: WelcomeEmailData) {
      return {
@@ -570,7 +571,7 @@ To add a custom provider:
      }
    }
 
-2. Add type definition to types.ts:
+2. Add its type definition next to it:
 
    export interface WelcomeEmailData {
      userName: string

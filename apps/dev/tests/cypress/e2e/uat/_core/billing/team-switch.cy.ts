@@ -116,7 +116,7 @@ describe('Billing Page - Team Switching', {
   it('documents billing team-switch tests pending due to permission check', () => {
     cy.log('4 billing team-switch tests are pending due to usePermission hook issue')
     cy.log('The billing page redirects to /dashboard/settings for all users')
-    cy.log('Investigation needed in: usePermission, TeamContext, permissionRegistry')
+    cy.log('Investigation needed in: usePermission, TeamContext, PermissionService')
     cy.wrap(true).should('be.true')
   })
 })

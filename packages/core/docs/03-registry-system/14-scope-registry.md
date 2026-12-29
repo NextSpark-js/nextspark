@@ -321,30 +321,6 @@ pnpm jest core/tests/jest/services/scope.service.test.ts --coverage
 
 ---
 
-## Backward Compatibility
-
-The service exports deprecated function aliases for backward compatibility:
-
-```typescript
-// ❌ Deprecated (still works)
-import { getBaseScopes } from '@nextsparkjs/core/lib/services/scope.service'
-const scopes = getBaseScopes()
-
-// ✅ Recommended
-import { ScopeService } from '@nextsparkjs/core/lib/services'
-const scopes = ScopeService.getBaseScopes()
-```
-
-**Deprecated exports:**
-- `getBaseScopes` → Use `ScopeService.getBaseScopes()`
-- `getRoleScopes` → Use `ScopeService.getRoleScopes()`
-- `getFlagScopes` → Use `ScopeService.getFlagScopes()`
-- `getAllowedFilters` → Use `ScopeService.getAllowedFilters()`
-- `getRestrictionRules` → Use `ScopeService.getRestrictionRules()`
-- `getEntityApiPaths` → Use `ScopeService.getEntityApiPaths()`
-
----
-
 ## Related Documentation
 
 - [Registry System Introduction](./01-introduction.md)

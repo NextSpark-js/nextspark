@@ -5,7 +5,7 @@
  * emits in production, but constructed by hand so unit tests don't depend
  * on running the real registry build before each test run. Imports the
  * actual core default templates so end-to-end tests for
- * `lib/email/send` and the deprecated `lib/email/templates` adapters
+ * `lib/email/send`
  * exercise real output.
  *
  * Tests that need to spy on the registry should use `jest.mock(

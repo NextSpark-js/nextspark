@@ -227,11 +227,11 @@ await emailQueue.add(
 ```typescript
 // core/lib/jobs/email-jobs.ts
 import { emailQueue } from './queue';
-import { emailTemplates } from '@nextsparkjs/core/lib/email';
+import { sendVerifyEmail } from '@nextsparkjs/core/lib/email/send';
 
 export class EmailJobs {
   static async sendVerificationEmail(userId: string, email: string, verificationUrl: string) {
-    const template = emailTemplates.verifyEmail({
+    const template = await sendVerifyEmail({
       userName: email,
       verificationUrl,
       appName: 'Your App'

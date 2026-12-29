@@ -170,7 +170,7 @@ emailAndPassword: {
   
   sendResetPassword: async ({ user, url, token }) => {
     const resetUrl = `${url}?token=${token}`;
-    const template = emailTemplates.resetPassword({
+    const template = await sendResetPasswordEmail({
       userName: user.firstName || '',
       resetUrl: resetUrl,
       appName: process.env.NEXT_PUBLIC_APP_NAME || 'Your App',
@@ -210,7 +210,7 @@ emailAndPassword: {
 emailVerification: {
   sendVerificationEmail: async ({ user, token }) => {
     const verifyUrl = `${baseUrl}/api/auth/verify-email?token=${token}`;
-    const template = emailTemplates.verifyEmail({
+    const template = await sendVerifyEmail({
       userName: user.firstName || '',
       verificationUrl: verifyUrl,
       appName: process.env.NEXT_PUBLIC_APP_NAME || 'Your App'
@@ -244,30 +244,9 @@ import { EmailFactory } from './email';
 const emailService = EmailFactory.create();
 ```
 
-**Email Templates** (`core/lib/email.ts`):
-
-```typescript
-export const emailTemplates = {
-  verifyEmail: ({ userName, verificationUrl, appName }) => ({
-    subject: `Welcome to ${appName}!`,
-    html: `
-      <h1>Hi ${userName || 'there'}!</h1>
-      <p>Please verify your email address:</p>
-      <a href="${verificationUrl}">Verify Email</a>
-    `
-  }),
-  
-  resetPassword: ({ userName, resetUrl, appName, expiresIn }) => ({
-    subject: `Reset your ${appName} password`,
-    html: `
-      <h1>Hi ${userName || 'there'}!</h1>
-      <p>Click the link below to reset your password:</p>
-      <a href="${resetUrl}">Reset Password</a>
-      <p>This link expires in ${expiresIn}.</p>
-    `
-  })
-};
-```
+**Email Templates**: the four transactional templates are rendered by `sendVerifyEmail`, `sendResetPasswordEmail`,
+`sendOtpVerificationEmail` and `sendTeamInvitationEmail` from `@nextsparkjs/core/lib/email/send`. A project replaces one
+with a root-level `emails/<slug>.ts` file.
 
 ## Session Configuration
 

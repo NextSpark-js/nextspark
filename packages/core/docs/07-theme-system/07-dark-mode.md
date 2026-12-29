@@ -348,8 +348,6 @@ Neither the server render nor the root layout reads the pathname for this. The r
 
 A signed-in user's saved preference is not read while rendering: the areas with a session apply it from a cookie, see [User Profile](#user-profile).
 
-`getDefaultThemeMode()` still exists but is **deprecated**: it returns only `defaultMode` and drops `allowUserToggle`, which is how the root layout once ended up hardcoding `enableSystem` (#79).
-
 ## Forcing a Theme per Route
 
 Some routes should always render in one theme no matter what the visitor prefers: auth and marketing pages in light, an embeddable widget in dark. Declare them in `theme.config.ts`:
