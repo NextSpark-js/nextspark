@@ -155,7 +155,6 @@
 
   "testCredentials": {
     "superadmin": {
-      "apiKey": "test_api_key_for_testing_purposes_only_not_a_real_secret_key_abc123",
       "userId": "test-superadmin-001",
       "teamId": "team-tmt-001"
     }

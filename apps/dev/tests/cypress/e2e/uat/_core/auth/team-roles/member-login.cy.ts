@@ -148,7 +148,7 @@ describe('Authentication - Member Team Role Restrictions', {
       allure.severity('high')
 
       // 1. Attempt to visit Dev Zone
-      devArea.attemptToVisitDev()
+      devArea.attemptToVisitDevtools()
 
       // 2. Should be redirected
       devArea.assertRedirectedToDashboard()

@@ -31,7 +31,7 @@ function isChildEntityConfig(config: EntityConfig | ChildEntityDefinition): conf
   return 'parent' in config && typeof config.parent === 'string'
 }
 
-/** `validation` is a Zod schema: it cannot be sent to the browser, and only the server checks it. */
+/** `validation` is a Zod schema: it cannot be sent to the browser. */
 function withoutSchemas<T extends { validation?: unknown }>(fields: T[]): T[] {
   return fields?.map(({ validation, ...field }) => field as T)
 }

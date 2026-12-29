@@ -126,7 +126,7 @@ describe('Authentication - Owner Team Role Permissions', {
       allure.severity('high')
 
       // 1. Attempt to visit Dev Zone
-      devArea.attemptToVisitDev()
+      devArea.attemptToVisitDevtools()
 
       // 2. Should be redirected (Owner is not developer)
       devArea.assertRedirectedToDashboard()

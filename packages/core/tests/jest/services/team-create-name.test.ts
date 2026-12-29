@@ -20,4 +20,11 @@ describe('TeamService.create', () => {
     await TeamService.create('u1')
     expect((mockTxQueryOne.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO "teams"'))?.[1] as unknown[])[0]).toBe("Ada's Team")
   })
+
+  test('a blank name falls back to the derived one', async () => {
+    mockTxQueryOne.mockClear()
+    mockQueryOneWithRLS.mockResolvedValue({ id: 'u1', email: 'ada@example.test', name: 'Ada' })
+    await TeamService.create('u1', '   ')
+    expect((mockTxQueryOne.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO "teams"'))?.[1] as unknown[])[0]).toBe("Ada's Team")
+  })
 })
