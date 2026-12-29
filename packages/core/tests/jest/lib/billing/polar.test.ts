@@ -44,7 +44,15 @@ jest.mock('@/core/lib/registries/billing-registry', () => ({
 }))
 
 // Import after mocks are set up
-import { PolarGateway, getPolarInstance } from '@/core/lib/billing/gateways/polar'
+import { PolarGateway } from '@/core/lib/billing/gateways/polar'
+
+/** Any gateway call builds the SDK client on first use; what the mocked call answers does not matter here. */
+const callPolar = (Gateway: typeof PolarGateway) => new Gateway().getCustomer('polar_cus_123').catch(() => {})
+const freshGateway = (): typeof PolarGateway => {
+  let Gateway!: typeof PolarGateway
+  jest.isolateModules(() => { Gateway = require('@/core/lib/billing/gateways/polar').PolarGateway })
+  return Gateway
+}
 
 describe('Polar Gateway', () => {
   const originalEnv = process.env
@@ -244,15 +252,15 @@ describe('Polar Gateway', () => {
       })
     })
 
-    test.each([['sandbox', 'sandbox'], ['production', 'production'], [undefined, 'production']])('POLAR_SERVER=%s calls %s', (value, server) => {
+    test.each([['sandbox', 'sandbox'], ['production', 'production'], [undefined, 'production']])('POLAR_SERVER=%s calls %s', async (value, server) => {
       if (value) process.env.POLAR_SERVER = value
       else delete process.env.POLAR_SERVER
-      jest.isolateModules(() => { require('@/core/lib/billing/gateways/polar').getPolarInstance() })
+      await callPolar(freshGateway())
       expect(require('@polar-sh/sdk').Polar).toHaveBeenLastCalledWith({ accessToken: 'polar_pat_mock_token_123', server, httpClient: expect.anything() })
     })
 
     test('every request asks for the version of the API the SDK can read', async () => {
-      jest.isolateModules(() => { require('@/core/lib/billing/gateways/polar').getPolarInstance() })
+      await callPolar(freshGateway())
       const { httpClient } = (require('@polar-sh/sdk').Polar as jest.Mock).mock.lastCall![0] as { httpClient: { requestHooks: ((r: unknown) => void)[] } }
       const headers = new Map<string, string>()
       httpClient.requestHooks.forEach(hook => hook({ headers }))
@@ -459,40 +467,26 @@ describe('Polar Gateway', () => {
   })
 
   // ===========================================
-  // getPolarInstance tests
+  // SDK client tests
   // ===========================================
 
-  describe('getPolarInstance', () => {
-    test('should return Polar instance', () => {
-      const instance = getPolarInstance()
-      expect(instance).toBeDefined()
-      expect(instance.checkouts).toBeDefined()
-      expect(instance.customerSessions).toBeDefined()
-      expect(instance.subscriptions).toBeDefined()
-      expect(instance.customers).toBeDefined()
-    })
-
-    test('should throw error when POLAR_ACCESS_TOKEN is not configured', () => {
-      jest.resetModules()
-
-      const originalToken = process.env.POLAR_ACCESS_TOKEN
+  describe('SDK client', () => {
+    test('should throw error when POLAR_ACCESS_TOKEN is not configured', async () => {
       delete process.env.POLAR_ACCESS_TOKEN
+      const Gateway = freshGateway()
 
-      const { getPolarInstance: freshGetPolarInstance } = require('@/core/lib/billing/gateways/polar')
-
-      try {
-        expect(() => {
-          freshGetPolarInstance()
-        }).toThrow('POLAR_ACCESS_TOKEN is not configured')
-      } finally {
-        process.env.POLAR_ACCESS_TOKEN = originalToken
-      }
+      await expect(new Gateway().getCustomer('polar_cus_123')).rejects.toThrow('POLAR_ACCESS_TOKEN is not configured')
     })
 
-    test('should reuse same instance (lazy loading)', () => {
-      const instance1 = getPolarInstance()
-      const instance2 = getPolarInstance()
-      expect(instance1).toBe(instance2)
+    test('should reuse same instance (lazy loading)', async () => {
+      const Gateway = freshGateway()
+      const Polar = require('@polar-sh/sdk').Polar as jest.Mock
+      Polar.mockClear()
+
+      await callPolar(Gateway)
+      await callPolar(Gateway)
+
+      expect(Polar).toHaveBeenCalledTimes(1)
     })
   })
 })

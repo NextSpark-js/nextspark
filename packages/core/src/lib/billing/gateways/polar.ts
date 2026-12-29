@@ -324,11 +324,3 @@ export class PolarGateway implements BillingGateway {
     }
   }
 }
-
-/**
- * Get raw Polar instance for advanced usage (e.g., webhook handlers that need full types).
- * Prefer using getBillingGateway() for all other operations.
- */
-export function getPolarInstance(): Polar {
-  return getPolar()
-}

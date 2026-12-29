@@ -897,7 +897,7 @@ Both gateway implementations have comprehensive Jest unit tests:
 ```
 packages/core/tests/jest/lib/billing/
 ├── stripe.test.ts    # 38 tests - StripeGateway, factory, deprecated compat
-├── polar.test.ts     # 26 tests - PolarGateway, getPolarInstance
+├── polar.test.ts     # PolarGateway
 └── (billing-queries.test.ts)  # Billing query tests
 ```
 
