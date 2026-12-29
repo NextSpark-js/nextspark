@@ -87,11 +87,6 @@ async function loadUpstashModules(): Promise<boolean> {
   }
 }
 
-// Exported getters for rate limiters (for backwards compatibility)
-export const authRateLimiter = null // Deprecated: use checkRateLimit with type 'auth'
-export const apiRateLimiter = null // Deprecated: use checkRateLimit with type 'api'
-export const strictRateLimiter = null // Deprecated: use checkRateLimit with type 'strict'
-
 export interface RateLimitCheckResult {
   success: boolean
   remaining: number

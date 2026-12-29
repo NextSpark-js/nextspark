@@ -10,7 +10,6 @@ export { SignupForm } from './forms/SignupForm'
 
 // Layouts
 export { AuthWrapper } from './layouts/AuthWrapper'
-export { AuthWrapperWithPreload } from './layouts/AuthWrapperWithPreload'
 
 // Session
 export { SessionCookieRefresher } from './SessionCookieRefresher'

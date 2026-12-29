@@ -13,17 +13,11 @@
  * - getStrategies() - Get all strategies
  * - hasStrategy() - Check if strategy exists
  * - getConfig() - Get full configuration
- * - Backward compatibility exports
  * - Integration tests for cross-method consistency
  */
 
 import {
   NamespaceService,
-  getCoreNamespaces,
-  getEntityNamespaces,
-  getOptimizedNamespaces,
-  detectRouteStrategy,
-  getEntityNamespacePaths,
 } from '@/core/lib/services/namespace.service'
 import { NAMESPACE_CONFIG } from '@/core/lib/registries/namespace-registry'
 import type { RouteStrategy } from '@/core/lib/services/namespace.service'
@@ -428,53 +422,6 @@ describe('NamespaceService', () => {
       const config = NamespaceService.getConfig()
 
       expect(config).toBe(NAMESPACE_CONFIG)
-    })
-  })
-
-  describe('Backward Compatibility Exports', () => {
-    describe('getCoreNamespaces function export', () => {
-      it('should be an alias for NamespaceService.getCoreNamespaces', () => {
-        const fromExport = getCoreNamespaces()
-        const fromService = NamespaceService.getCoreNamespaces()
-
-        expect(fromExport).toEqual(fromService)
-      })
-    })
-
-    describe('getEntityNamespaces function export', () => {
-      it('should be an alias for NamespaceService.getEntityNamespaces', () => {
-        const fromExport = getEntityNamespaces()
-        const fromService = NamespaceService.getEntityNamespaces()
-
-        expect(fromExport).toEqual(fromService)
-      })
-    })
-
-    describe('getOptimizedNamespaces function export', () => {
-      it('should be an alias for NamespaceService.getOptimizedNamespaces', () => {
-        const fromExport = getOptimizedNamespaces('DASHBOARD_AUTHENTICATED')
-        const fromService = NamespaceService.getOptimizedNamespaces('DASHBOARD_AUTHENTICATED')
-
-        expect(fromExport).toEqual(fromService)
-      })
-    })
-
-    describe('detectRouteStrategy function export', () => {
-      it('should be an alias for NamespaceService.detectRouteStrategy', () => {
-        expect(detectRouteStrategy('/dashboard')).toBe(
-          NamespaceService.detectRouteStrategy('/dashboard')
-        )
-        expect(detectRouteStrategy('/login')).toBe(NamespaceService.detectRouteStrategy('/login'))
-      })
-    })
-
-    describe('getEntityNamespacePaths function export', () => {
-      it('should be an alias for NamespaceService.getEntityPaths', () => {
-        const fromExport = getEntityNamespacePaths()
-        const fromService = NamespaceService.getEntityPaths()
-
-        expect(fromExport).toEqual(fromService)
-      })
     })
   })
 

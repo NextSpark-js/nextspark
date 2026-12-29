@@ -13,7 +13,7 @@ let requestHeaders = new Headers()
 
 jest.mock('next/navigation', () => ({ redirect: (url: string) => redirect(url) }))
 jest.mock('next/headers', () => ({ headers: async () => requestHeaders }))
-jest.mock('@nextsparkjs/core/lib/permissions/init', () => ({ isValidPermission: () => true }))
+jest.mock('@nextsparkjs/core/lib/permissions/init', () => ({ PermissionService: { isValid: () => true } }))
 jest.mock('@nextsparkjs/core/lib/auth/request-session', () => ({
   getDashboardPermissionContext: () => getDashboardPermissionContext(),
   contextHasPermission: (...args: unknown[]) => contextHasPermission(...args),

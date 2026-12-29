@@ -233,39 +233,3 @@ export class ScopeService {
     return API_CONFIG
   }
 }
-
-// ============================================================================
-// Backward Compatibility Exports
-// ============================================================================
-// These function exports maintain backward compatibility with existing code
-// that imports functions directly from the registry.
-
-/**
- * @deprecated Use ScopeService.getBaseScopes() instead
- */
-export const getBaseScopes = ScopeService.getBaseScopes
-
-/**
- * @deprecated Use ScopeService.getRoleScopes() instead
- */
-export const getRoleScopes = ScopeService.getRoleScopes
-
-/**
- * @deprecated Use ScopeService.getFlagScopes() instead
- */
-export const getFlagScopes = ScopeService.getFlagScopes
-
-/**
- * @deprecated Use ScopeService.getAllowedFilters() instead
- */
-export const getAllowedFilters = ScopeService.getAllowedFilters
-
-/**
- * @deprecated Use ScopeService.getRestrictionRules() instead
- */
-export const getRestrictionRules = ScopeService.getRestrictionRules
-
-/**
- * @deprecated Use ScopeService.getEntityApiPaths() instead
- */
-export const getEntityApiPaths = ScopeService.getEntityApiPaths

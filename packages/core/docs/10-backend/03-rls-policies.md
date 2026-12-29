@@ -1052,7 +1052,7 @@ Routing is by **presence of `userId`**:
 Privileged **bootstrap** writes that create the **first** membership/subscription of a
 team can't satisfy the membership-based RLS insert policies under the user's own GUC
 (the user isn't a member yet). These run on the service pool: `TeamService.create`,
-`teams/actions.ts:createTeam`, `addUserToGlobalTeam`, `TeamMemberService.add`.
+`TeamMemberService.addToGlobal`, `TeamMemberService.add`.
 Authorization for them is enforced at the API/action layer, not by RLS.
 
 **System reads the acting user cannot make.** A check that asks something about the team, not about the user, reads

@@ -223,20 +223,6 @@ export async function validateAndAuthenticateApiRequest(request: NextRequest): P
 }
 
 /**
- * The API key this request was authenticated with: the one validateApiKey accepted for it (directly, or through
- * authenticateRequest / validateAndAuthenticateRequest). Throws when no key was validated for the request.
- * Identity never comes from request headers.
- * @deprecated Use validateAndAuthenticateApiRequest instead
- */
-export function getApiAuth(request: NextRequest): ApiKeyAuth {
-  const auth = getValidatedApiKey(request);
-  if (!auth) {
-    throw new Error('No validated API key for this request');
-  }
-  return auth;
-}
-
-/**
  * Verifica que la autenticación tenga el scope requerido
  * Retorna un NextResponse de error si no tiene permisos, null si está autorizado
  *

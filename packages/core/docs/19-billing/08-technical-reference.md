@@ -473,7 +473,6 @@ export async function trackUsage(params) {
 | Export | Description |
 |--------|-------------|
 | `PolarGateway` | Class implementing `BillingGateway` with Polar SDK |
-| `getPolarInstance()` | Get lazy-loaded Polar SDK instance |
 
 **Polar-specific notes:**
 - `providerPriceIds` in `billing.config.ts` should contain Polar **product IDs** (not price IDs)

@@ -2,8 +2,8 @@
  * Audit logging for the generic entity routes (#105).
  *
  * `logApiUsage` (lib/api/helpers.ts) is hard-typed to `ApiKeyAuth` and is
- * only triggered by the legacy `withApiLogging` wrapper, whose header-based
- * `getApiAuth` never sees the dual-auth flow the generic handlers use — so
+ * only triggered by the legacy `withApiLogging` wrapper, which only knows API keys
+ * and never sees the dual-auth flow the generic handlers use — so
  * neither session nor API-key activity on `/api/v1/[entity]` was ever
  * written to `api_audit_log`.
  *

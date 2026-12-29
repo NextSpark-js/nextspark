@@ -59,7 +59,7 @@ export default async function RootLayout({
   // Can use async/await directly
   const locale = await getUserLocale()
   const messages = await getMessages({ locale })
-  const defaultTheme = await getDefaultThemeMode()
+  const { defaultMode: defaultTheme } = await getThemeSettings()
 
   return (
     <html lang={locale} suppressHydrationWarning>

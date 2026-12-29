@@ -74,20 +74,6 @@ export interface PasswordResetEmailData extends EmailTemplateData {
   expiresIn?: string;
 }
 
-/**
- * @deprecated Orphaned type — no template implementation in core or any
- * theme as of 0.1.0-beta.149. Either implement a `welcome-email` template
- * (drop a file at `packages/core/src/emails/welcome-email.ts` exporting
- * `EmailTemplateFn<WelcomeEmailData>`) or remove this interface in a
- * follow-up cleanup. Kept exported for now to avoid breaking any
- * out-of-tree consumer that imports the type.
- */
-export interface WelcomeEmailData extends EmailTemplateData {
-  userName: string;
-  appName: string;
-  loginUrl: string;
-}
-
 export interface TeamInvitationEmailData extends EmailTemplateData {
   inviteeEmail: string;
   inviterName: string;

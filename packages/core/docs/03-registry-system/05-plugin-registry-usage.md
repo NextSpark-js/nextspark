@@ -212,24 +212,19 @@ const routes = aiPlugin.routeFiles
 ### Helper Functions
 
 ```typescript
-import {
-  getRegisteredPlugins,
-  getPlugin,
-  getPluginsWithAPI,
-  getPluginsWithEntities
-} from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
 // Get all plugin configs
-const allPlugins = getRegisteredPlugins()
+const allPlugins = PluginService.getAll()
 
 // Get specific plugin
-const aiPlugin = getPlugin('ai')
+const aiPlugin = PluginService.get('ai')
 
 // Get plugins with API capabilities
-const apiPlugins = getPluginsWithAPI()
+const apiPlugins = PluginService.getWithAPI()
 
 // Get plugins with entities
-const entityPlugins = getPluginsWithEntities()
+const entityPlugins = PluginService.getWithEntities()
 ```
 
 ---
@@ -267,15 +262,15 @@ console.log(status)
 // }
 ```
 
-### getPluginFunction() - Direct Function Access
+### PluginService.getFunction() - Direct Function Access
 
 **Type-safe direct access** to specific functions:
 
 ```typescript
-import { getPluginFunction } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
 // Get specific function from plugin
-const generateText = getPluginFunction<typeof import('@/plugins/ai/api').generateText>(
+const generateText = PluginService.getFunction<typeof import('@/plugins/ai/api').generateText>(
   'ai',
   'generateText'
 )
@@ -288,24 +283,24 @@ if (generateText) {
 }
 ```
 
-### getPluginFunctions() - List Available Functions
+### PluginService.getFunctions() - List Available Functions
 
 ```typescript
-import { getPluginFunctions } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
 // Get all function names from plugin
-const aiFunctions = getPluginFunctions('ai')
+const aiFunctions = PluginService.getFunctions('ai')
 
 console.log(aiFunctions)
 // ['generateText', 'enhanceText', 'analyzeText', 'getSuggestions', ...]
 ```
 
-### hasPluginFunction() - Check Function Availability
+### PluginService.hasFunction() - Check Function Availability
 
 ```typescript
-import { hasPluginFunction } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
-if (hasPluginFunction('ai', 'generateText')) {
+if (PluginService.hasFunction('ai', 'generateText')) {
   // Function exists, safe to use
   const ai = usePlugin('ai')
   await ai.generateText({...})
@@ -319,16 +314,13 @@ if (hasPluginFunction('ai', 'generateText')) {
 ### Accessing Plugin Entities
 
 ```typescript
-import {
-  getAllPluginEntities,
-  getPluginEntitiesByName
-} from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
 // Get all entities across all plugins
-const allEntities = getAllPluginEntities()
+const allEntities = PluginService.getAllEntities()
 
 // Get entities from specific plugin
-const aiEntities = getPluginEntitiesByName('ai')
+const aiEntities = PluginService.getEntities('ai')
 
 console.log(aiEntities)
 // [
@@ -346,13 +338,13 @@ console.log(aiEntities)
 
 ```typescript
 import { ENTITY_REGISTRY } from '@nextsparkjs/registries/entity-registry'
-import { getPluginEntitiesByName } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
 // Plugin entities are also in entity registry
 const aiHistory = ENTITY_REGISTRY['ai-history']
 
 // Can also access via plugin registry
-const pluginEntities = getPluginEntitiesByName('ai')
+const pluginEntities = PluginService.getEntities('ai')
 const aiHistoryFromPlugin = pluginEntities.find(e => e.name === 'ai-history')
 
 // Both refer to the same entity
@@ -366,17 +358,13 @@ console.log(aiHistory.slug === aiHistoryFromPlugin.name) // true
 ### Accessing Route Endpoints
 
 ```typescript
-import {
-  getAllRouteEndpoints,
-  findRouteEndpoint,
-  getPluginRouteEndpoints
-} from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
 // Get all plugin route endpoints
-const allRoutes = getAllRouteEndpoints()
+const allRoutes = PluginService.getAllRouteEndpoints()
 
 // Find specific endpoint
-const generateEndpoint = findRouteEndpoint('/api/plugins/ai/generate')
+const generateEndpoint = PluginService.findRouteEndpoint('/api/plugins/ai/generate')
 
 console.log(generateEndpoint)
 // {
@@ -388,16 +376,16 @@ console.log(generateEndpoint)
 // }
 
 // Get all plugin routes
-const pluginRoutes = getPluginRouteEndpoints()
+const pluginRoutes = PluginService.getPluginRouteEndpoints()
 ```
 
 ### Route Metadata Access
 
 ```typescript
-import { getRouteMetadata, hasRoute } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
 // Get route metadata
-const metadata = getRouteMetadata('/api/plugins/ai/generate')
+const metadata = PluginService.getRouteMetadata('/api/plugins/ai/generate')
 
 console.log(metadata)
 // {
@@ -407,7 +395,7 @@ console.log(metadata)
 // }
 
 // Check if route exists
-if (hasRoute('/api/plugins/ai/generate', 'POST')) {
+if (PluginService.hasRoute('/api/plugins/ai/generate', 'POST')) {
   // Route is available
 }
 ```
@@ -576,12 +564,12 @@ export async function POST(request: NextRequest) {
 
 ```typescript
 // app/(protected)/dashboard/page.tsx
-import { hasPluginFunction } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
 export default async function DashboardPage() {
   // Check if AI features are available
-  const hasAI = hasPluginFunction('ai', 'generateText')
-  const hasBilling = hasPluginFunction('billing', 'createSubscription')
+  const hasAI = PluginService.hasFunction('ai', 'generateText')
+  const hasBilling = PluginService.hasFunction('billing', 'createSubscription')
   
   return (
     <div>
@@ -639,17 +627,17 @@ export function PluginMenu() {
 ### Example 4: Plugin Status Dashboard
 
 ```typescript
-import { getRegisteredPlugins, getPluginFunctions } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
 export async function PluginStatusPage() {
-  const plugins = getRegisteredPlugins()
+  const plugins = PluginService.getAll()
   
   return (
     <div>
       <h1>Plugin Status</h1>
       
       {plugins.map(plugin => {
-        const functions = getPluginFunctions(plugin.slug as any)
+        const functions = PluginService.getFunctions(plugin.slug as any)
         const entry = PLUGIN_REGISTRY[plugin.slug as keyof typeof PLUGIN_REGISTRY]
         
         return (
@@ -795,7 +783,7 @@ const functions = await loadPluginFunctions(plugin.path)
 
 // After (Registry): no I/O
 const plugin = PLUGIN_REGISTRY.ai
-const functions = getPluginFunctions('ai')
+const functions = PluginService.getFunctions('ai')
 ```
 
 ### Function Access
@@ -891,7 +879,7 @@ import { PLUGIN_REGISTRY_CLIENT } from '@nextsparkjs/registries/plugin-registry.
 
 ### Function Not Available
 
-**Problem:** `hasPluginFunction('ai', 'myFunction')` returns false
+**Problem:** `PluginService.hasFunction('ai', 'myFunction')` returns false
 
 **Solutions:**
 1. Check function is exported in `plugin.config.ts`

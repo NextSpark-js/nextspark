@@ -244,7 +244,7 @@ describe('Billing Page - UAT Tests', {
   it('documents billing page tests pending due to permission check', () => {
     cy.log('10 billing page tests are pending due to usePermission hook issue')
     cy.log('The billing page redirects to /dashboard/settings for all users')
-    cy.log('Investigation needed in: usePermission, TeamContext, permissionRegistry')
+    cy.log('Investigation needed in: usePermission, TeamContext, PermissionService')
     cy.wrap(true).should('be.true')
   })
 })

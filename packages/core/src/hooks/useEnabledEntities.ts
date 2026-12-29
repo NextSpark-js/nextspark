@@ -75,16 +75,3 @@ export function useIsEntityEnabled(entityName: string): boolean {
     [entities, entityName]
   )
 }
-
-/**
- * Hook to get a specific entity configuration from enabled entities list
- * Optimized to avoid re-calling useEnabledEntities multiple times
- * @deprecated Use useEntityConfig from './useEntityConfig' for full-featured config loading
- */
-export function useEnabledEntityConfig(entityName: string): EntityConfig | null {
-  const { entities } = useEnabledEntities()
-  return useMemo(() =>
-    entities.find(entity => entity.slug === entityName) || null,
-    [entities, entityName]
-  )
-}

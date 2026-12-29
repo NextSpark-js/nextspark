@@ -68,7 +68,7 @@ Bootstrap writes that create the **first** membership/subscription of a team can
 membership-based RLS insert policies under the new member's own GUC (they aren't a member
 yet). These run on the **service pool**, authorized at the API/action layer (not RLS):
 
-- `TeamService.create`, `teams/actions.ts:createTeam`, `addUserToGlobalTeam`,
+- `TeamService.create`, `TeamMemberService.addToGlobal`,
   `TeamMemberService.add` (via `{ service: true }`).
 
 If you add a new "first-membership" writer, route it the same way or it will break under RLS.

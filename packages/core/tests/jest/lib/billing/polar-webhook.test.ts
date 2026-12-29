@@ -16,6 +16,9 @@ jest.mock('@nextsparkjs/registries/billing-registry', () => ({
   BILLING_REGISTRY: { provider: 'polar', currency: 'usd', defaultPlan: 'free', plans: [], limits: {}, features: {} },
 }))
 
+const mockSubscriptionGet = jest.fn()
+jest.mock('@polar-sh/sdk', () => ({ Polar: jest.fn(() => ({ subscriptions: { get: mockSubscriptionGet } })) }))
+
 const CORE = path.resolve(__dirname, '../../../..')
 const SECRET = 'polar_whs_test'
 const T0 = Date.parse('2026-12-01T10:00:00Z')
@@ -54,7 +57,7 @@ describeWithPostgres('Polar webhook', () => {
   let db: Client
   let createHandler: typeof import('@nextsparkjs/core/routes/_internal/polar-webhook').createPolarWebhookHandler
   let cancel: jest.SpyInstance
-  let subscriptionAtPolar: jest.SpyInstance
+  let subscriptionAtPolar: jest.Mock
   const onOneTimePaymentCompleted = jest.fn(async (..._args: unknown[]) => {})
   let deliveries = 0
 
@@ -102,9 +105,9 @@ describeWithPostgres('Polar webhook', () => {
     process.env.POLAR_WEBHOOK_SECRET = SECRET
     process.env.POLAR_ACCESS_TOKEN = 'polar_test'
     createHandler = require('@nextsparkjs/core/routes/_internal/polar-webhook').createPolarWebhookHandler
-    const { PolarGateway, getPolarInstance } = require('@nextsparkjs/core/lib/billing/gateways/polar')
+    const { PolarGateway } = require('@nextsparkjs/core/lib/billing/gateways/polar')
     cancel = jest.spyOn(PolarGateway.prototype, 'cancelSubscriptionImmediately').mockResolvedValue({} as never)
-    subscriptionAtPolar = jest.spyOn(getPolarInstance().subscriptions, 'get').mockRejectedValue(new Error('not expected'))
+    subscriptionAtPolar = mockSubscriptionGet.mockRejectedValue(new Error('not expected'))
     for (const method of ['log', 'warn', 'error'] as const) jest.spyOn(console, method).mockImplementation(() => {})
   }, 120000)
   afterAll(async () => {

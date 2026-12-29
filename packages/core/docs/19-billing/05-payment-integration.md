@@ -318,6 +318,26 @@ Production:
 
 **Two checkouts paid for one team.** Opening a checkout closes the plan checkouts the team left open. If two are paid anyway, the first subscription stays and the webhook cancels the second at Stripe. The payment already taken is not refunded: the webhook logs an error that names the team and the subscription, and a person refunds it. A restricted Stripe key needs write permission on Checkout Sessions and on Subscriptions for this. To change the plan of a team that has a subscription, use `POST /api/v1/billing/change-plan`: a new checkout would be that second subscription. With Polar the webhook does the same with the second subscription, but opening a checkout does not close the others. Polar's own "Allow multiple subscriptions" setting, off by default, is a limit per customer, not per team: with it off, one person cannot pay for two teams.
 
+### Your own calls to Polar
+
+`getBillingGateway()` covers checkouts, the portal and changes of plan. For anything else create your own client, with two settings of core's:
+
+```typescript
+// lib/polar.ts
+import { Polar } from '@polar-sh/sdk'
+import { HTTPClient } from '@polar-sh/sdk/lib/http'
+
+const httpClient = new HTTPClient()
+// The version of Polar's API this SDK reads: without the header Polar answers with its current one
+httpClient.addHook('beforeRequest', request => { request.headers.set('Polar-Version', '2026-10') })
+
+export const polar = new Polar({
+  httpClient,
+  accessToken: process.env.POLAR_ACCESS_TOKEN,
+  server: process.env.POLAR_SERVER === 'sandbox' ? 'sandbox' : 'production', // the SDK's default is production
+})
+```
+
 ### Polar Webhooks
 
 Polar requires **ALL request headers** for webhook verification (not just a signature header):

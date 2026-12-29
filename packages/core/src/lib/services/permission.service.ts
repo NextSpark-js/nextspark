@@ -225,64 +225,7 @@ export class PermissionService {
 // ===========================================
 
 /**
- * Check if role has permission
- * @deprecated Use PermissionService.hasPermission() instead
- */
-export const hasPermission = PermissionService.hasPermission
-
-/**
  * Unified permission check - works for teams, entities, and features
  * This is the recommended function for checking any type of permission.
  */
 export const canDoAction = PermissionService.canDoAction
-
-/**
- * Get all permissions for a role
- * @deprecated Use PermissionService.getRolePermissions() instead
- */
-export const getRolePermissions = PermissionService.getRolePermissions
-
-/**
- * Get permissions by category
- * @deprecated Use PermissionService.getByCategory() instead
- */
-export const getPermissionsByCategory = PermissionService.getByCategory
-
-/**
- * Get all categories
- * @deprecated Use PermissionService.getCategories() instead
- */
-export const getCategories = PermissionService.getCategories
-
-/**
- * Get full matrix for UI
- * @deprecated Use PermissionService.getMatrix() instead
- */
-export const getFullMatrix = PermissionService.getMatrix
-
-/**
- * Check if permission exists
- * @deprecated Use PermissionService.isValid() instead
- */
-export const isValidPermission = PermissionService.isValid
-
-/**
- * Get permission config
- * @deprecated Use PermissionService.getConfig() instead
- */
-export const getPermissionConfig = PermissionService.getConfig
-
-/**
- * Legacy permission registry interface
- * @deprecated Use PermissionService class methods instead
- */
-export const permissionRegistry = {
-  hasPermission: PermissionService.hasPermission,
-  canDoAction: PermissionService.canDoAction,
-  getRolePermissions: PermissionService.getRolePermissions,
-  getPermissionsByCategory: PermissionService.getByCategory,
-  getFullMatrix: PermissionService.getMatrix,
-  getPermissionConfig: PermissionService.getConfig,
-  isValidPermission: PermissionService.isValid,
-  isInitialized: () => true
-}

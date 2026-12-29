@@ -13,7 +13,6 @@ import { getTypedSession, type TypedSession } from '../auth'
 import { getAuthorizationSession } from './authorization-session'
 import { ACTIVE_TEAM_COOKIE, activeTeamIdForSession } from '../teams/active-team-cookie'
 import { getDashboardMembership } from '../teams/dashboard-team'
-import { ensureEntityPermissionsLoaded } from '../permissions/init'
 import { hasTeamPermission } from '../permissions/app-role-bypass'
 import type { Permission } from '../permissions/types'
 
@@ -57,6 +56,5 @@ export function contextHasPermission(
   context: { teamRole: string | null; appRole: string | null },
   permission: Permission
 ): boolean {
-  ensureEntityPermissionsLoaded()
   return hasTeamPermission(context.appRole, context.teamRole, permission)
 }

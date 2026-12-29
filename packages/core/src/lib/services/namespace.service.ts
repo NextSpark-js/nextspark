@@ -221,34 +221,3 @@ export class NamespaceService {
     return NAMESPACE_CONFIG
   }
 }
-
-// ============================================================================
-// Backward Compatibility Exports
-// ============================================================================
-// These function exports maintain backward compatibility with existing code
-// that imports functions directly from the registry.
-
-/**
- * @deprecated Use NamespaceService.getCoreNamespaces() instead
- */
-export const getCoreNamespaces = NamespaceService.getCoreNamespaces
-
-/**
- * @deprecated Use NamespaceService.getEntityNamespaces() instead
- */
-export const getEntityNamespaces = NamespaceService.getEntityNamespaces
-
-/**
- * @deprecated Use NamespaceService.getOptimizedNamespaces() instead
- */
-export const getOptimizedNamespaces = NamespaceService.getOptimizedNamespaces
-
-/**
- * @deprecated Use NamespaceService.detectRouteStrategy() instead
- */
-export const detectRouteStrategy = NamespaceService.detectRouteStrategy
-
-/**
- * @deprecated Use NamespaceService.getEntityPaths() instead
- */
-export const getEntityNamespacePaths = NamespaceService.getEntityPaths
