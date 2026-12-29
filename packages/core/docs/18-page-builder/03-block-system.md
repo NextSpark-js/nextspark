@@ -266,7 +266,7 @@ blocks/{block-slug}/
 ```typescript
 import type { BlockConfig } from '@nextsparkjs/core/types/blocks'
 
-export const config: Omit<BlockConfig, 'fieldDefinitions'> = {
+export const config: Omit<BlockConfig, 'schema' | 'fieldDefinitions' | 'Component' | 'examples'> = {
   slug: 'hero',
   name: 'Hero Section',
   description: 'Full-width hero with title, subtitle, and CTA',

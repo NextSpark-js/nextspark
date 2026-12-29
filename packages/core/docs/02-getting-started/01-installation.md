@@ -154,7 +154,6 @@ ls -la
 **Expected structure:**
 ```text
 nextspark/
-├── .rules/                  # Claude Code development rules
 ├── src/app/                 # Generated Next.js adapter
 ├── config/                  # Project configuration
 ├── entities/                # Project entities

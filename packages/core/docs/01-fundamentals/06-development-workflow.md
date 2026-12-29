@@ -4,91 +4,16 @@
 
 ## Introduction
 
-This document describes the development workflow, from task planning to deployment. The workflow is optimized for AI-assisted development using Claude Code with the `.rules/` system.
+This document describes the development workflow of the monorepo, from the first command to deployment. For AI agents, see [Working with AI agents](../16-ai-agents/01-working-with-ai-agents.md).
 
 **Core Principles:**
 - **Zero Tolerance** - No errors, warnings, or failing tests
-- **AI-Assisted** - Claude Code agents for automation
-- **Task Tracking** - TodoWrite for complex tasks
 - **Testing First** - Write tests before/during implementation
 - **Type Safety** - TypeScript strict mode always
 
 ---
 
-## 1. The .rules/ System
-
-### Overview
-
-The `.rules/` system provides modular, contextual guidelines for AI-assisted development with Claude Code.
-
-**Directory Structure:**
-```text
-.rules/
-├── core.md                   # Core development principles
-├── testing.md                # Testing guidelines
-├── components.md             # Component patterns
-├── performance.md            # Performance rules
-├── planning.md               # Task planning templates
-├── auth.md                   # Authentication patterns
-├── api.md                    # API development standards
-├── i18n.md                   # Internationalization
-├── documentation.md          # Documentation requirements
-├── migration.md              # Migration guides
-├── plugins.md                # Plugin development
-├── dependencies.md           # Dependency management
-└── dynamic-imports.md        # Import policy enforcement
-```
-
-### Rule Loading Strategy
-
-**Automatic Context Loading:**
-```typescript
-// Claude Code automatically loads relevant rules based on task context
-
-if (task.involves('development')) {
-  await Read('.rules/core.md')
-  await TodoWrite() // For complex tasks (3+ steps)
-}
-
-if (task.involves('testing') || task.involves('code_changes')) {
-  await Read('.rules/testing.md')
-  await launchAgent('test-writer-fixer')
-}
-
-if (task.involves('components') || task.involves('ui')) {
-  await Read('.rules/components.md')
-  await launchAgent('frontend-developer')
-}
-
-if (task.involves('api') || task.involves('entity')) {
-  await Read('.rules/api.md')
-  await launchAgent('backend-developer')
-}
-```
-
-### Key Rules
-
-**From `.rules/core.md`:**
-- Zero tolerance for errors (TypeScript, linting, tests)
-- Registry-based architecture (no dynamic imports)
-- Build-time generation (static registries)
-- Type safety everywhere
-
-**From `.rules/testing.md`:**
-- Test coverage: 90%+ critical, 80%+ important
-- Cypress E2E + Jest unit testing
-- Global sessions (login once per role) for faster E2E
-- POM (Page Object Model) patterns
-
-**From `.rules/components.md`:**
-- shadcn/ui only (no modifications)
-- CSS variables for theming
-- Full accessibility (ARIA, keyboard nav)
-- Compound component patterns
-
----
-
-## 2. Zero Tolerance Policy
+## 1. Zero Tolerance Policy
 
 ### No Errors Allowed
 
@@ -148,68 +73,7 @@ pnpm cy:run
 
 ---
 
-## 3. TodoWrite Integration
-
-### When to Use TodoWrite
-
-**Mandatory for:**
-- Complex tasks (3+ steps)
-- Multi-file changes
-- New feature development
-- Bug fixes requiring investigation
-- Entity creation
-- API endpoint development
-
-**NOT needed for:**
-- Single trivial tasks (1-2 steps)
-- Simple documentation updates
-- Minor text changes
-
-### TodoWrite Format
-
-```typescript
-await TodoWrite({
-  todos: [
-    {
-      content: "Research existing code and patterns",
-      status: "completed",
-      activeForm: "Researching code patterns"
-    },
-    {
-      content: "Implement new feature with types",
-      status: "in_progress",
-      activeForm: "Implementing feature"
-    },
-    {
-      content: "Write comprehensive tests (unit + E2E)",
-      status: "pending",
-      activeForm: "Writing tests"
-    },
-    {
-      content: "Update documentation",
-      status: "pending",
-      activeForm: "Updating documentation"
-    }
-  ]
-})
-```
-
-### Todo States
-
-- **pending** - Not started
-- **in_progress** - Currently working (ONLY ONE at a time)
-- **completed** - Finished successfully
-
-### Rules
-
-1. **One in_progress** - Only one task marked as in_progress at any time
-2. **Mark completed** - Mark tasks completed IMMEDIATELY after finishing
-3. **Update frequently** - Update status as you work
-4. **Detailed descriptions** - Clear, actionable task descriptions
-
----
-
-## 4. Development Commands
+## 2. Development Commands
 
 ### Setup & Installation
 
@@ -293,152 +157,7 @@ pnpm build && pnpm --dir apps/dev exec next start -p 3010
 
 ---
 
-## 5. Task Planning Workflow
-
-### Step 1: Analyze Requirements
-
-```typescript
-// Load planning rules
-await Read('.rules/planning.md')
-
-// Use TodoWrite for complex tasks (3+ steps)
-await TodoWrite({
-  todos: [
-    { content: "Analyze requirements and existing code", status: "in_progress", activeForm: "Analyzing requirements" },
-    { content: "Plan implementation approach", status: "pending", activeForm: "Planning implementation" },
-    { content: "Create task breakdown", status: "pending", activeForm: "Creating task breakdown" }
-  ]
-})
-```
-
-### Step 2: Break Down Tasks
-
-**For Entity Creation:**
-```typescript
-await TodoWrite({
-  todos: [
-    { content: "Create entity config in entities/[entity]/", status: "pending", activeForm: "Creating entity config" },
-    { content: "Define field definitions with validation", status: "pending", activeForm: "Defining fields" },
-    { content: "Create database migration", status: "pending", activeForm: "Creating migration" },
-    { content: "Add translations (en.json + es.json)", status: "pending", activeForm: "Adding translations" },
-    { content: "Rebuild registries (cd apps/dev && node ../../packages/cli/dist/cli.js prepare)", status: "pending", activeForm: "Rebuilding registries" },
-    { content: "Test CRUD operations via API", status: "pending", activeForm: "Testing CRUD" },
-    { content: "Write unit tests for service layer", status: "pending", activeForm: "Writing unit tests" },
-    { content: "Write E2E tests for dashboard", status: "pending", activeForm: "Writing E2E tests" }
-  ]
-})
-```
-
-**For API Endpoint:**
-```typescript
-await TodoWrite({
-  todos: [
-    { content: "Review API standards in .rules/api.md", status: "pending", activeForm: "Reviewing API standards" },
-    { content: "Create route handler in api/[endpoint]/route.ts", status: "pending", activeForm: "Creating route handler" },
-    { content: "Implement dual authentication (session + API key)", status: "pending", activeForm: "Implementing auth" },
-    { content: "Add service layer methods with RLS", status: "pending", activeForm: "Adding service methods" },
-    { content: "Write API tests (unit + integration)", status: "pending", activeForm: "Writing tests" },
-    { content: "Test with curl and Postman", status: "pending", activeForm: "Manual testing" }
-  ]
-})
-```
-
-### Step 3: Execute Tasks
-
-```typescript
-// Load relevant rules
-await Read('.rules/core.md')
-await Read('.rules/api.md')
-
-// Mark first task as in_progress
-await TodoWrite({ /* mark task 1 in_progress */ })
-
-// Implement task 1
-// ... code ...
-
-// Mark task 1 completed, task 2 in_progress
-await TodoWrite({ /* update statuses */ })
-
-// Continue for all tasks
-```
-
----
-
-## 6. Claude Code Agent Integration
-
-### Available Agents
-
-**test-writer-fixer:**
-- Runs after ANY code changes
-- Writes missing tests
-- Fixes failing tests
-- Validates coverage
-
-**frontend-developer:**
-- Component development
-- shadcn/ui integration
-- Accessibility implementation
-- Responsive design
-
-**backend-developer:**
-- API endpoint creation
-- Service layer implementation
-- Database operations
-- Authentication
-
-**api-architect:**
-- API design
-- Endpoint planning
-- Response formatting
-- Error handling
-
-**performance-optimizer:**
-- Bundle size optimization
-- Code splitting
-- Performance monitoring
-- Core Web Vitals
-
-### Agent Orchestration
-
-**Single Agent (Focused Work):**
-```typescript
-// For specific domain work
-await launchAgent('frontend-developer', {
-  focus: 'component_system',
-  requirements: ['shadcn/ui', 'accessibility', 'theme awareness']
-})
-```
-
-**Multi-Agent (Complex Features):**
-```typescript
-// Phase 1: Architecture
-await launchAgent('api-architect', {
-  focus: 'endpoint_design',
-  deliverables: ['API spec', 'response schemas']
-})
-
-// Phase 2: Implementation
-await launchAgent('backend-developer', {
-  focus: 'api_implementation',
-  requirements: ['dual auth', 'RLS', 'type safety']
-})
-
-// Phase 3: Testing
-await launchAgent('test-writer-fixer', {
-  focus: 'comprehensive_testing',
-  coverage: ['unit tests', 'E2E tests', '90%+ coverage']
-})
-
-// Phase 4: Optimization
-await launchAgent('performance-optimizer', {
-  focus: 'api_performance',
-  targets: ['response time <100ms', 'memory usage']
-})
-```
-
----
-
-## 7. Testing Workflow
+## 3. Testing Workflow
 
 ### Test-Driven Development
 
@@ -510,7 +229,7 @@ pnpm cy:open
 
 ---
 
-## 8. Git Workflow
+## 4. Git Workflow
 
 ### Branch Strategy
 
@@ -634,7 +353,7 @@ gh pr merge --squash
 
 ---
 
-## 9. Code Review Standards
+## 5. Code Review Standards
 
 ### Reviewer Checklist
 
@@ -710,7 +429,7 @@ describe('processPayment', () => {
 
 ---
 
-## 10. CI/CD Pipeline
+## 6. CI/CD Pipeline
 
 ### GitHub Actions Workflow
 
@@ -790,25 +509,17 @@ RESEND_API_KEY=...
 ## Summary
 
 **Workflow Steps:**
-1. Load relevant `.rules/` files
-2. Use TodoWrite for complex tasks (3+ steps)
-3. Implement with zero tolerance (no errors)
-4. Write tests (90%+ critical, 80%+ important)
-5. Launch test-writer-fixer agent
-6. Create pull request
-7. Address review comments
-8. Merge and deploy
+1. Implement with zero tolerance (no errors)
+2. Write tests (90%+ critical, 80%+ important)
+3. Create pull request
+4. Address review comments
+5. Merge and deploy
 
 **Zero Tolerance:**
 - No TypeScript errors
 - No linting errors
 - No failing tests
 - Fix issues, don't suppress
-
-**Agent Integration:**
-- test-writer-fixer after ALL code changes
-- Specialized agents for domain work
-- Multi-agent orchestration for complex features
 
 **Testing:**
 - Test-driven development preferred

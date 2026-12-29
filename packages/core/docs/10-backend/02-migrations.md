@@ -188,7 +188,7 @@ CREATE TRIGGER table_name_set_updated_at
 -- ============================================
 CREATE TABLE IF NOT EXISTS "users_metas" (
   id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
-  "userId" TEXT NOT NULL REFERENCES public."user"(id) ON DELETE CASCADE,
+  "userId" TEXT NOT NULL REFERENCES public."users"(id) ON DELETE CASCADE,
   "metaKey" TEXT NOT NULL,
   "metaValue" JSONB NOT NULL DEFAULT '{}'::jsonb,
   "dataType" TEXT,

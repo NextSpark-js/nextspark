@@ -213,16 +213,11 @@ importers:
         specifier: ^5
         version: 5.9.3
 
-  packages/ai-workflow: {}
-
   packages/cli:
     dependencies:
       '@inquirer/prompts':
         specifier: ^7.2.0
         version: 7.10.1(@types/node@20.19.27)
-      '@nextsparkjs/ai-workflow':
-        specifier: '>=0.1.0-beta.0'
-        version: 0.1.0-beta.92
       chalk:
         specifier: ^5.3.0
         version: 5.6.2
@@ -3427,9 +3422,6 @@ packages:
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
-
-  '@nextsparkjs/ai-workflow@0.1.0-beta.92':
-    resolution: {integrity: sha512-9w4WCFx139rzU+uSgcX8YOCaSypk8k/AjAaz6Qefkt/XPS9cVhWNlQmlFOMTjaNzGWd0qpUg1aTOBP5mNO8xBQ==}
 
   '@noble/ciphers@2.4.0':
     resolution: {integrity: sha512-AnjFn0Jv92laAkvMrghlFZq4qQCIN/4DxFV/eooqtC2YTjB7kBeLMS2T9KJX4Dn+ZVXLOwK0lSgqDtx9gvxtiw==}
@@ -13091,8 +13083,6 @@ snapshots:
 
   '@next/swc-win32-x64-msvc@16.4.5':
     optional: true
-
-  '@nextsparkjs/ai-workflow@0.1.0-beta.92': {}
 
   '@noble/ciphers@2.4.0': {}
 

@@ -28,8 +28,9 @@ src/app/
 # Mocks
 _tmp/
 
-# Claude Code
-.claude/
+# Claude Code: its skills are part of the project
+.claude/*
+!.claude/skills/
 
 # Playwright MCP
 .playwright-mcp/

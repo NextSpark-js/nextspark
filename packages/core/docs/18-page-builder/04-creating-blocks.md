@@ -4,35 +4,6 @@
 
 This guide walks you through creating custom blocks for the Page Builder. You'll learn the file structure, how to extend base schemas, and best practices.
 
-## Automated Block Creation (Recommended)
-
-Use the `/block:create` command for the fastest approach:
-
-```bash
-# Create an FAQ accordion block
-/block:create FAQ accordion block with questions and answers
-
-# Create a pricing table in a specific theme
-/block:create Pricing table with monthly/yearly toggle
-```
-
-The command will:
-1. Determine the project (the current project root)
-2. Discover existing blocks to learn patterns
-3. Generate all 5 required files
-4. Run `packages/core/scripts/build/registry.mjs` automatically
-5. Verify the block is registered
-
-**Other helpful commands:**
-- `/block:update hero add subtitle field` - Modify existing blocks
-- `/block:validate all` - Validate block consistency
-- `/block:list` - View available blocks
-- `/block:docs hero` - Generate block documentation
-
-See [Block Commands Documentation](../16-claude-workflow/06-commands.md#block-commands) for full reference.
-
----
-
 ## Using Block Presets (Fastest)
 
 The core includes ready-to-use block presets at `core/templates/blocks/`. Simply copy them to your theme:
@@ -108,7 +79,7 @@ Define block metadata:
 // blocks/pricing-table/config.ts
 import type { BlockConfig } from '@nextsparkjs/core/types/blocks'
 
-export const config: Omit<BlockConfig, 'fieldDefinitions'> = {
+export const config: Omit<BlockConfig, 'schema' | 'fieldDefinitions' | 'Component' | 'examples'> = {
   slug: 'pricing-table',
   name: 'Pricing Table',
   description: 'Display pricing plans with features and CTAs',
@@ -125,7 +96,7 @@ export const config: Omit<BlockConfig, 'fieldDefinitions'> = {
 **Translating the name and description**: `name` and `description` accept a string (the same in every language) or a text per locale. The block picker, the layout tree, the settings panel and the DevTools viewers show the text of the editor's active locale; a locale with no entry uses its language (`es-MX` uses `es`), then `en` (the same rule as the message catalogs), then the app's default locale, then the first entry. A plain string keeps working everywhere. The language is resolved on the server: the browser receives the one text (English, else the first) the generated registry keeps, plus the resolved text of the request's language for the blocks that list more than one, so the other languages of a block add nothing to the editor's JavaScript. A project template that renders `BuilderEditorView` itself needs nothing: core wraps the page of an entity with a builder.
 
 ```typescript
-export const config: Omit<BlockConfig, 'fieldDefinitions'> = {
+export const config: Omit<BlockConfig, 'schema' | 'fieldDefinitions' | 'Component' | 'examples'> = {
   slug: 'pricing-table',
   name: { en: 'Pricing Table', es: 'Tabla de precios' },
   description: { en: 'Display pricing plans with features and CTAs', es: 'Muestra planes con sus características' },

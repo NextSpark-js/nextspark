@@ -146,20 +146,9 @@ The starter project template includes these blocks:
 
 > **Tip**: New blocks are auto-discovered from `BLOCK_REGISTRY`. Run `cd apps/dev && node ../../packages/cli/dist/cli.js prepare` after creating a block.
 
-## Developer Tools
+## AI agents
 
-For automated block development, use the specialized Claude Code workflow:
-
-| Tool | Purpose | Command |
-|------|---------|---------|
-| **Block Developer Agent** | AI-assisted block creation and modification | `Launch block-developer` |
-| **Create Block** | Generate complete 5-file structure | `/block:create` |
-| **Update Block** | Modify existing blocks safely | `/block:update` |
-| **Validate Block** | Check structure and consistency | `/block:validate` |
-| **List Blocks** | View available blocks by theme | `/block:list` |
-| **Document Block** | Generate block documentation | `/block:docs` |
-
-See [Claude Workflow - Block Developer Agent](../16-claude-workflow/03-agents.md#12-block-developer) and [Block Commands](../16-claude-workflow/06-commands.md#block-commands) for details.
+The `nextspark-blocks` skill teaches an AI agent to create and change blocks. See [Working with AI agents](../16-ai-agents/01-working-with-ai-agents.md).
 
 ## Recent Updates (v1.1.0)
 

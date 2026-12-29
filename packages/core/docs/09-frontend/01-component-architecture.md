@@ -1206,7 +1206,6 @@ describe('EntityList Component', () => {
 - `core/components/ui/` - UI component library
 - `core/components/entities/` - Entity components
 - `.nextspark/registries/entity-registry.ts` - Entity registry (auto-generated)
-- `.rules/components.md` - Component development rules
 
 **External Resources:**
 - [shadcn/ui Documentation](https://ui.shadcn.com)

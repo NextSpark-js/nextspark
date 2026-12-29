@@ -564,7 +564,7 @@ Only if you need a screen of your own, create the file in `templates/dashboard/(
 
 ### 2. The API
 
-Your entity already has automatic endpoints. With the session (or an API key with the `products:*` scopes) and the active team in the `x-team-id` header:
+Your entity already has automatic endpoints. Call them with the session and the active team in the `x-team-id` header. To use an API key instead, first declare the scopes `products:read`, `products:write` and `products:delete` in `api.scopes` of `config/app.config.ts`: a key cannot be created with a scope nobody declares.
 
 ```bash
 # List products

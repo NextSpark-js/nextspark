@@ -28,7 +28,7 @@
 #   ./repackage.sh --package plugin-ai             # Package a specific plugin
 #
 # PACKAGE NAMES:
-#   Core packages: core, testing, cli, create-app, ai-workflow
+#   Core packages: core, testing, cli, create-app
 #   Plugins:       plugin-ai, plugin-amplitude, plugin-langchain, plugin-social-media-publisher, etc.
 #
 # BUILD ORDER:
@@ -120,7 +120,7 @@ while [[ $# -gt 0 ]]; do
             echo "  --skip-build       Skip building before packing"
             echo "  --clean            Clean output directory first"
             echo ""
-            echo "Package names: core, testing, cli, create-app, ai-workflow, plugin-*"
+            echo "Package names: core, testing, cli, create-app, plugin-*"
             echo ""
             echo "Examples:"
             echo "  $0 --all"
@@ -164,9 +164,6 @@ resolve_package_path() {
             ;;
         create-app)
             echo "$REPO_ROOT/packages/create-nextspark-app"
-            ;;
-        ai-workflow)
-            echo "$REPO_ROOT/packages/ai-workflow"
             ;;
         plugin-*)
             local plugin_name="${name#plugin-}"
@@ -282,7 +279,6 @@ if [ "$PACK_ALL" = true ]; then
     FINAL_PACKAGES+=("$REPO_ROOT/packages/testing")
     FINAL_PACKAGES+=("$REPO_ROOT/packages/cli")
     FINAL_PACKAGES+=("$REPO_ROOT/packages/create-nextspark-app")
-    FINAL_PACKAGES+=("$REPO_ROOT/packages/ai-workflow")
 
     # Add all plugins
     for plugin in "$REPO_ROOT/plugins"/*; do
@@ -296,7 +292,7 @@ else
         pkg_path=$(resolve_package_path "$pkg_name")
         if [ -z "$pkg_path" ]; then
             echo -e "${RED}Error: Unknown package name '$pkg_name'${NC}"
-            echo "Valid names: core, testing, cli, create-app, ai-workflow, plugin-*"
+            echo "Valid names: core, testing, cli, create-app, plugin-*"
             exit 1
         fi
         if [ ! -d "$pkg_path" ] || [ ! -f "$pkg_path/package.json" ]; then
@@ -366,19 +362,6 @@ if [ "$SKIP_BUILD" = false ]; then
             echo -e "    ${GREEN}[OK]${NC} Mobile templates synced"
         else
             echo -e "    ${RED}[FAIL]${NC} Mobile template sync failed"
-            exit 1
-        fi
-    fi
-
-    # Sync .claude/ into ai-workflow package before building
-    # This ensures agents, commands, skills, etc. are up-to-date
-    if [[ " ${FINAL_PACKAGES[*]} " =~ " $REPO_ROOT/packages/ai-workflow " ]]; then
-        echo -e "  ${CYAN}Syncing .claude/ into ai-workflow package...${NC}"
-        cd "$REPO_ROOT"
-        if node packages/ai-workflow/scripts/sync.mjs > /dev/null 2>&1; then
-            echo -e "    ${GREEN}[OK]${NC} AI workflow synced"
-        else
-            echo -e "    ${RED}[FAIL]${NC} AI workflow sync failed"
             exit 1
         fi
     fi

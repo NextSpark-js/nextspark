@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, rmSync } from 'node:fs'
+import { copyFileSync, cpSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { packageManagerCommand } from '../src/utils/package-manager.js'
@@ -18,12 +18,13 @@ const PKG_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
  * a shared dist/ is cleaned and rewritten by each build. The directory sits
  * under node_modules/.cache, where the CLI's dependencies resolve as they do
  * from dist/, with a copy of package.json beside it, where the CLI reads its
- * version.
+ * version, and of the skills it ships.
  */
 export function buildCli(): string {
   const root = join(PKG_ROOT, 'node_modules', '.cache', `nextspark-cli-test-${process.pid}`)
   execFileSync(...pnpmCall(['exec', 'tsup', 'src/cli.ts', '--format', 'esm', '--outDir', join(root, 'dist')], { cwd: PKG_ROOT, stdio: 'ignore' }))
   copyFileSync(join(PKG_ROOT, 'package.json'), join(root, 'package.json'))
+  cpSync(join(PKG_ROOT, 'agent-skills'), join(root, 'agent-skills'), { recursive: true })
   process.once('exit', () => rmSync(root, { recursive: true, force: true }))
   return join(root, 'dist', 'cli.js')
 }

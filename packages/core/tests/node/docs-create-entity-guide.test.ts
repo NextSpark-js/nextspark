@@ -1,6 +1,5 @@
 /**
- * #647: the guides that create an entity (the quick start in the docs, and the /how-to:create-entity tutorial that
- * mirrors it) are followed literally on a new starter project. The steps that failed there stay out of them: a
+ * #647: the guides that create an entity are followed literally on a new starter project. The steps that failed there stay out of them: a
  * registry file the project does not have, tables and column types the database does not have, Supabase's `auth`
  * schema, a table without `"teamId"`, and permissions without `list`.
  */
@@ -13,7 +12,6 @@ import { fileURLToPath } from 'node:url'
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 const GUIDES = [
   'packages/core/docs/04-entities/02-quick-start.md',
-  '.claude/commands/how-to/create-entity.md',
   'packages/core/docs/02-getting-started/04-first-project.md', // #661
 ]
 

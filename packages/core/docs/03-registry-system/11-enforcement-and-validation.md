@@ -351,7 +351,6 @@ if [ ! -z "$HARDCODED" ]; then
 fi
 
 if [ $FOUND_VIOLATIONS -eq 1 ]; then
-  echo "See .rules/dynamic-imports.md for allowed patterns"
   exit 1
 fi
 
@@ -375,7 +374,6 @@ exit 0
 # 🔍 Checking for dynamic import violations...
 # ❌ DYNAMIC IMPORT VIOLATIONS FOUND:
 # core/lib/bad-file.ts:15: const config = await import('@/entities/...')
-# See .rules/dynamic-imports.md for allowed patterns
 ```
 
 ---
@@ -455,8 +453,6 @@ $ git commit -m "Add new feature"
 ❌ DYNAMIC IMPORT VIOLATIONS FOUND:
 core/lib/entities/loader.ts:45: const config = await import(configPath)
 
-See .rules/dynamic-imports.md for allowed patterns
-
 ❌ Pre-commit checks failed
 Fix violations before committing
 ```
@@ -498,7 +494,6 @@ jobs:
         if: failure()
         run: |
           echo "❌ Dynamic import policy violations detected"
-          echo "Review .rules/dynamic-imports.md for allowed patterns"
           exit 1
 ```
 
@@ -556,7 +551,7 @@ module.exports = {
       'error',
       {
         selector: 'ImportExpression',
-        message: 'Dynamic imports are restricted. See .rules/dynamic-imports.md for allowed patterns.',
+        message: 'Dynamic imports are restricted.',
       },
     ],
     // Restrict direct imports from project-owned compiler inputs

@@ -109,7 +109,6 @@ function findVersionMatchedTarball(packageName: string, targetVersion: string): 
  * out, even one whose script only prints a warning, as protobufjs's does.
  */
 const PACKAGES_ALLOWED_TO_BUILD = [
-  '@nextsparkjs/ai-workflow',
   '@nextsparkjs/core',
   '@parcel/watcher',
   '@swc/core',
@@ -146,7 +145,6 @@ export function allowlistEntries(projectPath: string, localTarballs: LocalTarbal
 
 /** The NextSpark packages a project can install, all released at one version. */
 const NEXTSPARK_PACKAGES = [
-  '@nextsparkjs/ai-workflow',
   '@nextsparkjs/cli',
   '@nextsparkjs/core',
   '@nextsparkjs/mobile',

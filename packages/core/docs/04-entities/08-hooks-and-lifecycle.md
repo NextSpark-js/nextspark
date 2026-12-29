@@ -7,77 +7,44 @@ The hook system allows extending entity behavior without modifying core code. In
 Hooks are functions that execute automatically at specific moments in an entity's lifecycle:
 - **before hooks**: Execute BEFORE the operation (can modify data or cancel it)
 - **after hooks**: Execute AFTER the operation (for side effects)
-- **event hooks**: Execute on specific events (limits, flags, etc.)
 
 ## Available Hook Types
 
-### CRUD Hooks
-
 ```typescript
 interface EntityHooks {
-  // Create
-  beforeCreate?: HookFunction[]    // Before creating
-  afterCreate?: HookFunction[]     // After creating
-  
-  // Update
-  beforeUpdate?: HookFunction[]    // Before updating
-  afterUpdate?: HookFunction[]     // After updating
-  
-  // Delete
-  beforeDelete?: HookFunction[]    // Before deleting
-  afterDelete?: HookFunction[]     // After deleting
-  
-  // Query
-  beforeQuery?: HookFunction[]     // Before querying
-  afterQuery?: HookFunction[]      // After querying
+  beforeCreate?: HookFunction[]    // data: the validated values; can change or reject them
+  afterCreate?: HookFunction[]     // data: the new record
+  beforeUpdate?: HookFunction[]    // data: only the changed fields; can change or reject them
+  afterUpdate?: HookFunction[]     // data: the updated record
+  beforeDelete?: HookFunction[]    // data: the id; can reject the deletion
+  afterDelete?: HookFunction[]     // no data
+  beforeQuery?: HookFunction[]     // can change the query
+  afterQuery?: HookFunction[]      // can change the results
 }
 ```
 
-### Plan & Flag Hooks
-
-```typescript
-interface EntityHooks {
-  onPlanLimitReached?: HookFunction[]      // Plan limit reached
-  onPlanUpgradeRequired?: HookFunction[]   // Upgrade required
-  onFlagConflict?: HookFunction[]          // Flag conflict
-  onFlagAccessGranted?: HookFunction[]     // Access granted
-  onFlagAccessDenied?: HookFunction[]      // Access denied
-}
-```
-
-### Child Entity Hooks
-
-```typescript
-interface EntityHooks {
-  beforeChildCreate?: HookFunction[]       // Before creating child
-  afterChildCreate?: HookFunction[]        // After creating child
-  beforeChildUpdate?: HookFunction[]       // Before updating child
-  afterChildUpdate?: HookFunction[]        // After updating child
-  beforeChildDelete?: HookFunction[]       // Before deleting child
-  afterChildDelete?: HookFunction[]        // After deleting child
-  onChildValidation?: HookFunction[]       // Child validation
-}
-```
+The hooks of a key run one after the other, in the order of the array. The type also has keys for plan limits, flags and child entities (`onPlanLimitReached`, `beforeChildCreate` and the like): core does not call them.
 
 ## HookFunction Structure
 
 ```typescript
-type HookFunction = (context: HookContext) => Promise<HookResult>
+type HookFunction = (context: HookContext) => Promise<void | HookResult>
 
 interface HookContext {
-  entityName: string                // Entity name
-  operation: CRUDOperation         // 'create' | 'read' | 'update' | 'delete'
-  data: unknown                    // Operation data
-  userId?: string                  // User ID
-  metadata?: Record<string, unknown> // Additional metadata
+  entityName: string               // Entity slug
+  operation: 'create' | 'read' | 'update' | 'delete' | 'query'
+  data?: unknown                   // See the list above
+  user: { id: string; role: TeamRole }
 }
 
 interface HookResult {
-  continue: boolean                // Continue with operation?
-  data?: unknown                   // Modified data
-  error?: string                   // Error message
+  continue: boolean                // false in a before hook of create, update or delete rejects the operation
+  data?: unknown                   // Replaces the data, in a before hook or in afterQuery
+  error?: string                   // Why it was rejected
 }
 ```
+
+Use `user.id` to know who is acting. `user.role` is always `member` here, so do not decide permissions with it: they belong in `config/permissions.config.ts`. `data` is `unknown`: cast it to the shape of your entity.
 
 ## Hook Configuration
 
@@ -108,7 +75,7 @@ export const taskEntityConfig: EntityConfig = {
 import type { HookContext, HookResult } from '@nextsparkjs/core/lib/entities/types'
 
 export async function validateTaskData(context: HookContext): Promise<HookResult> {
-  const { data } = context
+  const data = context.data as Partial<Task>
   
   // Custom validation
   if (data.priority === 'urgent' && !data.assignedTo) {
@@ -134,12 +101,12 @@ export async function validateTaskData(context: HookContext): Promise<HookResult
 ```typescript
 // hooks/setDefaultValues.ts
 export async function setDefaultValues(context: HookContext): Promise<HookResult> {
-  const { data, userId } = context
+  const data = context.data as Partial<Task>
   
   // Add calculated values
   const modifiedData = {
     ...data,
-    createdBy: userId,
+    createdBy: context.user.id,
     status: data.status || 'todo',
     priority: data.priority || 'medium',
     taskNumber: await generateTaskNumber()
@@ -162,9 +129,9 @@ async function generateTaskNumber(): Promise<string> {
 ```typescript
 // hooks/sendNotification.ts
 export async function sendNotification(context: HookContext): Promise<HookResult> {
-  const { data, operation } = context
+  const data = context.data as Task
   
-  if (operation === 'create' && data.assignedTo) {
+  if (context.operation === 'create' && data.assignedTo) {
     await sendEmail({
       to: data.assignedTo,
       subject: 'New Task Assigned',
@@ -181,12 +148,12 @@ export async function sendNotification(context: HookContext): Promise<HookResult
 ```typescript
 // hooks/logChanges.ts
 export async function logChanges(context: HookContext): Promise<HookResult> {
-  const { entityName, operation, data, userId } = context
+  const { entityName, operation, data, user } = context
   
   await createAuditLog({
     entity: entityName,
     operation,
-    userId,
+    userId: user.id,
     data,
     timestamp: new Date()
   })
@@ -250,28 +217,6 @@ export async function calculateTotalPrice(context: HookContext): Promise<HookRes
 }
 ```
 
-## Hook Priorities
-
-Hooks execute in priority order:
-
-```typescript
-enum HookPriority {
-  CRITICAL = 1,    // Executes first
-  HIGH = 5,
-  NORMAL = 10,     // Default
-  LOW = 15,
-  CLEANUP = 20     // Executes last
-}
-
-// Use with EntityHookManager
-hookManager.registerHook(
-  'tasks',
-  'beforeCreate',
-  validateTaskData,
-  HookPriority.CRITICAL  // Executes before others
-)
-```
-
 ## Error Handling
 
 ### Cancel Operation
@@ -306,41 +251,9 @@ export async function optionalSync(context: HookContext): Promise<HookResult> {
 }
 ```
 
-## Hooks for Child Entities
-
-```typescript
-export const projectEntityConfig: EntityConfig = {
-  slug: 'projects',
-  // ...
-  
-  hooks: {
-    afterChildCreate: [
-      async (context) => {
-        if (context.metadata?.childType === 'task') {
-          // A task was created in the project
-          await updateProjectProgress(context.data.parentId)
-          await notifyProjectOwner(context.data.parentId)
-        }
-        return { continue: true }
-      }
-    ],
-    
-    afterChildDelete: [
-      async (context) => {
-        if (context.metadata?.childType === 'task') {
-          // A task was deleted from the project
-          await recalculateProjectMetrics(context.data.parentId)
-        }
-        return { continue: true }
-      }
-    ]
-  }
-}
-```
-
 ## Global Hooks (Plugin System)
 
-Besides entity-specific hooks, you can register global hooks for all entities:
+A plugin registers its hooks by event name, for one entity or for all of them. Names have no wildcards:
 
 ```typescript
 // In a plugin
@@ -348,11 +261,9 @@ import { getGlobalHooks } from '@nextsparkjs/core/lib/plugins/hook-system'
 
 const hooks = getGlobalHooks()
 
-// Global hook for all entities
-hooks.addFilter('entity.*.before_create', async (data) => {
-  // Executes for ANY entity before creating
-  console.log(`Creating ${data.entityName}`)
-  return data
+// For all entities: entity.created, entity.updated and entity.deleted
+hooks.addAction('entity.created', async (data) => {
+  console.log(`Created a record of ${data.entityName}`)
 })
 
 // Specific hook for tasks
@@ -376,7 +287,8 @@ describe('validateTaskData', () => {
       data: {
         priority: 'urgent',
         assignedTo: null
-      }
+      },
+      user: { id: 'user-1', role: 'member' as const }
     }
     
     const result = await validateTaskData(context)
@@ -392,7 +304,8 @@ describe('validateTaskData', () => {
       data: {
         priority: 'medium',
         title: 'Valid task'
-      }
+      },
+      user: { id: 'user-1', role: 'member' as const }
     }
     
     const result = await validateTaskData(context)
@@ -409,7 +322,7 @@ describe('validateTaskData', () => {
 1. **Async hooks**: Use `async/await` correctly
 2. **Avoid heavy operations**: In critical hooks (`before*`)
 3. **Use cache**: For frequent data
-4. **Priorities**: Critical hooks first
+4. **Order**: put the checks that reject first in the array
 5. **Error handling**: Don't fail operations due to optional hooks
 
 ```typescript

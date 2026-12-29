@@ -1,7 +1,6 @@
 # React Patterns and useEffect Guidelines
 
 > **Source of Truth** for React patterns, useEffect guidelines, and modern React 19 patterns.
-> Referenced by: `CLAUDE.md`, `.rules/components.md`
 
 ## Core Principle
 
@@ -296,4 +295,3 @@ Before writing `useEffect`, verify all these are "No":
 - State Management: `core/docs/09-frontend/05-state-management.md`
 - Forms and Validation: `core/docs/09-frontend/06-forms-and-validation.md`
 - Performance Optimization: `core/docs/09-frontend/09-performance-optimization.md`
-- Component Rules: `.rules/components.md`

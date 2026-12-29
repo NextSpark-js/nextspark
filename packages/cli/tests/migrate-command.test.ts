@@ -3515,11 +3515,11 @@ test('addBuildAllowlist reuses the indentation of existing blocks, honors an exp
   assert.deepEqual(refused, { text: "allowBuilds:\n  sharp: false\n  'esbuild': true\n\nonlyBuiltDependencies:\n  - 'esbuild'\n", added: ['esbuild'] })
 })
 
-test('BUILD_ALLOWLIST matches create-nextspark-app PACKAGES_ALLOWED_TO_BUILD', () => {
+test('BUILD_ALLOWLIST matches create-nextspark-app PACKAGES_ALLOWED_TO_BUILD, plus the retired ai-workflow', () => {
   const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../create-nextspark-app/src/create.ts'), 'utf8')
   const body = /PACKAGES_ALLOWED_TO_BUILD\s*=\s*\[([^\]]*)\]/.exec(source)?.[1]
   assert.ok(body, 'PACKAGES_ALLOWED_TO_BUILD not found')
-  assert.deepEqual([...body.matchAll(/'([^']+)'/g)].map(match => match[1]), BUILD_ALLOWLIST)
+  assert.deepEqual(['@nextsparkjs/ai-workflow', ...[...body.matchAll(/'([^']+)'/g)].map(match => match[1])], BUILD_ALLOWLIST)
 })
 
 test('migrate refuses an untracked directory of more than 1 MB of file names with the dirty-tree message, not ENOBUFS', async () => {

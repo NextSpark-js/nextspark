@@ -18,7 +18,7 @@ jest.mock('@nextsparkjs/registries/entity-registry', () => ({
     pets: { name: 'pets', config: {}, tableName: 'pets', parent: null, children: ['visits'], depth: 0 },
     visits: {
       name: 'visits', tableName: 'pets_visits', parent: 'pets', children: [], depth: 1,
-      config: { table: 'visits', fields: [{ name: 'note', type: 'text', required: false }, { name: 'parentId', type: 'text', required: true }] },
+      config: { table: 'visits', fields: [{ name: 'note', type: 'text', required: false }, { name: 'paid', type: 'boolean', required: false, defaultValue: false }, { name: 'parentId', type: 'text', required: true }] },
     },
   },
   ENTITY_METADATA: {},
@@ -139,4 +139,15 @@ it('child routes: a closed parent hides an invalid childType from an API key', a
   const res = (await handleChildList(req('GET', `pets/${ID}/child/nope`), { params: Promise.resolve({ entity: 'pets', id: ID, childType: 'nope' }) })) as unknown as Res
   expect(res.status).toBe(404)
   expect(res.body.error).toBe('Entity not found')
+})
+
+it('child routes: updating one field does not write the default of the others', async () => {
+  setup(withAccess({ api: true }), SESSION_AUTH())
+  const { generateEntitySchemas } = jest.requireActual('@/core/lib/entities/schema-generator') as typeof import('@/core/lib/entities/schema-generator')
+  mocks.generateEntitySchemas.mockImplementation(generateEntitySchemas)
+  await handleChildUpdate(makeRequest({ method: 'PUT', url: `http://localhost/api/v1/pets/${ID}/child/visits/${CHILD_ID}`, headers: HEADERS, body: { note: 'checkup' } }), { params })
+  const [sql, values] = mocks.mutateWithRLS.mock.calls.find(([text]: [string]) => text.includes('UPDATE "visits"') || text.includes('UPDATE "pets_visits"'))
+  expect(sql).toContain('"note" = $3')
+  expect(sql).not.toContain('"paid"')
+  expect(values).toEqual([CHILD_ID, ID, 'checkup'])
 })
