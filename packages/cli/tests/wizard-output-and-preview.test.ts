@@ -1,6 +1,6 @@
 /**
  * #648: the output guard escapes a newline or a tab inside one call, so the logo and `skills` print a line per call;
- * the preview lists the files the project has; a slug transliterates; the legacy AI pack is not the default.
+ * the preview lists the files the project has; a slug transliterates.
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -20,7 +20,7 @@ import { buildConfig } from '../src/wizard/defaults.js'
 import { copyStarterTheme } from '../src/wizard/generators/theme-renamer.js'
 import { pruneUnselectedContentFeatures } from '../src/wizard/generators/content-features-generator.js'
 import { processI18n } from '../src/wizard/generators/messages-generator.js'
-import { noteLegacyPackInstalled, writeAiOnboarding } from '../src/wizard/generators/ai-onboarding.js'
+import { writeAiOnboarding } from '../src/wizard/generators/ai-onboarding.js'
 import { toSlug } from '../src/utils/slug.js'
 import type { WizardConfig } from '../src/wizard/types.js'
 
@@ -47,9 +47,9 @@ test('skills list and skills get print lines of text, not quoted strings with \\
   const cli = buildCli()
   const run = (...args: string[]) => execFileSync(process.execPath, [cli, ...args], { encoding: 'utf8', env: { ...process.env, FORCE_COLOR: '0' } })
   const list = run('skills', 'list')
-  assert.doesNotMatch(list, /\\t|\\n|"/)
-  assert.match(list, /^nextspark-auth +Implement/m)
-  assert.equal(list.split('\n').filter(Boolean).length, 4, 'the heading and the three skills, a line each')
+  assert.doesNotMatch(list, /\\t|\\n|^"/m)
+  assert.match(list, /^nextspark-auth +\S/m)
+  assert.equal(list.split('\n').filter(Boolean).length, 1 + fs.readdirSync(new URL('../agent-skills', import.meta.url)).length, 'the heading and the skills, a line each')
   const guide = run('skills', 'get', 'nextspark-blocks')
   assert.doesNotMatch(guide, /\\n|^"/)
   assert.ok(guide.split('\n').length > 5)
@@ -122,28 +122,4 @@ test('the AGENTS.md of a project links the tutorial at the release tag of the CL
     else process.env.NEXTSPARK_CLI_VERSION = saved
     fs.rmSync(dir, { recursive: true, force: true })
   }
-})
-
-test('the AGENTS.md of a project says the legacy pack is not installed, until the wizard installs it', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nextspark-agents-'))
-  try {
-    writeAiOnboarding(dir)
-    assert.match(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), /not installed by project creation/)
-    noteLegacyPackInstalled(dir)
-    const text = fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8')
-    assert.doesNotMatch(text, /not installed by project creation/)
-    assert.match(text, /was installed with this project, in `\.claude\/`/)
-    fs.writeFileSync(path.join(dir, 'AGENTS.md'), 'my own file\n')
-    noteLegacyPackInstalled(dir)
-    assert.equal(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), 'my own file\n', 'a file of the project is not touched')
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true })
-  }
-})
-
-test('the wizard does not ask about the legacy pack: it installs nothing, and the next steps name setup:ai', () => {
-  const source = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/wizard/index.ts'), 'utf8')
-  assert.ok(!source.includes('Install the legacy AI-assisted'))
-  assert.ok(!source.includes('setupAIWorkflow'))
-  assert.match(source, /nextspark setup:ai/)
 })

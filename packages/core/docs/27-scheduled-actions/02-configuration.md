@@ -89,7 +89,7 @@ deduplication: {
 - `windowSeconds > 0`: Duplicates within window update the existing action's payload
 - `windowSeconds = 0`: Deduplication disabled (all actions created)
 
-**Deduplication key:** `actionType + entityId + entityType` (from payload), against `pending` actions created within the window. Only a payload with an `entityId` is deduplicated; recurring actions (see [Recurring Actions](./06-deduplication.md#recurring-actions)) and DevTools retries are not.
+**Deduplication key:** `actionType + entityId + entityType` (from payload), against `pending` actions created within the window. Only a payload with both `entityType` and `entityId` is deduplicated; recurring actions (see [Recurring Actions](./06-deduplication.md#recurring-actions)) and DevTools retries are not.
 
 See [Deduplication](./06-deduplication.md) for detailed usage.
 

@@ -187,4 +187,4 @@ Then deberia ver el estado de suscripcion (activo, trial, etc.)
 - Billing page redirects to /dashboard/settings for all users
 - `usePermission('settings.billing')` hook may not resolve correctly
 - TeamContext may not be properly hydrated during Cypress session restore
-- Investigation needed in: usePermission, TeamContext, permissionRegistry
+- Investigation needed in: usePermission, TeamContext, PermissionService

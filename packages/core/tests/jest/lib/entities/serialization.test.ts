@@ -15,11 +15,14 @@
 jest.mock('server-only', () => ({}))
 
 import {
+  childAsEntityConfig,
+  deserializeEntityConfig,
   serializeEntityConfig,
   serializeChildEntityConfig,
 } from '@/core/lib/entities/serialization'
 import type { EntityConfig, ChildEntityDefinition } from '@/core/lib/entities/types'
 import { CheckSquare } from 'lucide-react'
+import * as z from 'zod'
 
 const BASE_ENTITY: EntityConfig = {
   slug: 'tasks',
@@ -83,4 +86,23 @@ describe('serializeChildEntityConfig', () => {
     expect(serialized).not.toHaveProperty('hooks')
     expect(JSON.stringify(serialized)).not.toContain('function')
   })
+})
+
+it('a child config reaches the browser registry under its registry name, with its title and fields, and in no menu', () => {
+  const child: ChildEntityDefinition = {
+    table: 'notes', showInParentView: true, hasOwnRoutes: false,
+    fields: [{ name: 'content', type: 'text', required: true, display: { label: 'Content', showInList: true, showInDetail: true, showInForm: true, order: 1 } }],
+    display: { title: 'Notes', mode: 'table' },
+    hooks: { afterCreate: [async () => {}] } as ChildEntityDefinition['hooks'],
+  }
+  // a Zod schema cannot cross to the browser: it stays on the server
+  const checked = { ...child, fields: [{ ...child.fields[0], validation: z.string().min(2) }] }
+  expect(serializeChildEntityConfig(checked).fields).toEqual(child.fields)
+  const sent = serializeEntityConfig(childAsEntityConfig('notes', checked))
+  expect(sent.fields).toEqual(child.fields)
+  expect(JSON.parse(JSON.stringify(sent))).toEqual(sent)
+  const config = deserializeEntityConfig(sent)
+  expect(config).toMatchObject({ slug: 'notes', enabled: false, names: { plural: 'Notes' }, fields: child.fields })
+  expect(config.ui.dashboard).toEqual({ showInMenu: false, showInTopbar: false })
+  expect(config.ui.features.searchable).toBe(false)
 })

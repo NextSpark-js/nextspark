@@ -180,8 +180,7 @@
       "title": "Metodo di Pagamento",
       "description": "Gestisci i tuoi metodi di pagamento",
       "noMethod": "Nessun metodo di pagamento configurato",
-      "addCard": "Aggiungi una carta per aggiornare il tuo piano",
-      "addButton": "Aggiungi Metodo di Pagamento"
+      "addCard": "Aggiungi una carta per aggiornare il tuo piano"
     },
     "billingHistory": {
       "title": "Cronologia Fatturazione",
@@ -236,8 +235,7 @@
       "description": "Cosa include il tuo piano attuale"
     },
     "messages": {
-      "upgradeRedirect": "Reindirizzamento alla pagina di aggiornamento piano",
-      "addPaymentForm": "Apertura modulo per aggiungere metodo di pagamento"
+      "upgradeRedirect": "Reindirizzamento alla pagina di aggiornamento piano"
     }
   },
   "teams": {

@@ -286,14 +286,13 @@ POST /api/v1/customers/cust456/child/contacts   # Create contact
 **Note:** The `parentId` is automatically set from the URL parameter.
 
 ### Single Child Entity Operations
-`GET/PATCH/DELETE /api/v1/{entity}/{id}/child/{childType}/{childId}`
+`PUT/DELETE /api/v1/{entity}/{id}/child/{childType}/{childId}`
 
-Manage individual child entities.
+Update or delete one child. `PUT` changes only the fields sent. To read children, use the list above or `?child=all` on the parent.
 
 **URL Examples:**
 ```
-GET    /api/v1/orders/ord123/child/order-items/item1   # Get item
-PATCH  /api/v1/orders/ord123/child/order-items/item1   # Update item
+PUT    /api/v1/orders/ord123/child/order-items/item1   # Update item
 DELETE /api/v1/orders/ord123/child/order-items/item1   # Delete item
 ```
 

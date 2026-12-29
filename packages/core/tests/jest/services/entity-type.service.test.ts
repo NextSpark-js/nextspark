@@ -11,15 +11,11 @@
  * - getSystemTypes() - Get system types array
  * - getMetadata() - Get registry metadata
  * - getCount() - Get total entity count
- * - Backward compatibility exports
  * - Integration tests for cross-method consistency
  */
 
 import {
   EntityTypeService,
-  isEntityType,
-  getAllEntityNames,
-  getSearchTypePriority,
 } from '@/core/lib/services/entity-type.service'
 import {
   SEARCH_TYPE_PRIORITIES,
@@ -278,61 +274,6 @@ describe('EntityTypeService', () => {
       const names = EntityTypeService.getAllNames()
 
       expect(count).toBe(names.length)
-    })
-  })
-
-  describe('Backward Compatibility Exports', () => {
-    describe('isEntityType function export', () => {
-      it('should be an alias for EntityTypeService.isEntityType', () => {
-        expect(isEntityType('customers')).toBe(EntityTypeService.isEntityType('customers'))
-        expect(isEntityType('page')).toBe(EntityTypeService.isEntityType('page'))
-      })
-
-      it('should work with all entity types', () => {
-        const names = EntityTypeService.getAllNames()
-        names.forEach((name) => {
-          expect(isEntityType(name)).toBe(true)
-        })
-      })
-
-      it('should work with all system types', () => {
-        SYSTEM_TYPES.forEach((type) => {
-          expect(isEntityType(type)).toBe(false)
-        })
-      })
-    })
-
-    describe('getAllEntityNames function export', () => {
-      it('should be an alias for EntityTypeService.getAllNames', () => {
-        const fromExport = getAllEntityNames()
-        const fromService = EntityTypeService.getAllNames()
-
-        expect(fromExport).toEqual(fromService)
-      })
-
-      it('should return all entity names', () => {
-        const names = getAllEntityNames()
-
-        expect(names).toContain('customers')
-        expect(names).toContain('pages')
-        expect(names).toContain('posts')
-        expect(names).toContain('tasks')
-      })
-    })
-
-    describe('getSearchTypePriority function export', () => {
-      it('should be an alias for EntityTypeService.getPriority', () => {
-        expect(getSearchTypePriority('customers')).toBe(EntityTypeService.getPriority('customers'))
-        expect(getSearchTypePriority('page')).toBe(EntityTypeService.getPriority('page'))
-        expect(getSearchTypePriority('unknown' as SearchResultType)).toBe(
-          EntityTypeService.getPriority('unknown' as SearchResultType)
-        )
-      })
-
-      it('should return correct priorities', () => {
-        expect(getSearchTypePriority('task')).toBe(1)
-        expect(getSearchTypePriority('page')).toBe(5)
-      })
     })
   })
 

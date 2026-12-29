@@ -101,7 +101,6 @@ nextspark/
 │   ├── create-nextspark-app/  # Project scaffolding
 │   ├── testing/               # Test helpers and page objects
 │   ├── mobile/                # Mobile client
-│   ├── ai-workflow/           # AI workflow pack (.claude)
 │   └── contracts/             # Shared contracts (private)
 ├── plugins/                   # First-party plugins
 ├── apps/

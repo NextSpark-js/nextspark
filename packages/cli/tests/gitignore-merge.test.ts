@@ -53,3 +53,7 @@ test('an existing .gitignore gains the development uploads rule', () => {
   const lines = mergeGitignore('dist\n').split('\n')
   assert.ok(lines.includes('public/uploads/temp/'))
 })
+
+test('a new project commits the NextSpark skills of .claude/ and ignores the rest of it', () => {
+  assert.match(GITIGNORE_CONTENT, /^\.claude\/\*\n!\.claude\/skills\/$/m)
+})

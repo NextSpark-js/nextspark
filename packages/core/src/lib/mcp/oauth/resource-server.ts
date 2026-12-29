@@ -20,7 +20,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireMcpAuth } from '@better-auth/mcp'
 import type { JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js'
 import { auth } from '../../auth'
-import { isSuspendedRole } from '../../auth/suspension'
+import { isClosedAccount } from '../../auth/closed-account'
 import { queryOne } from '../../db'
 import { validateScopesForUser } from '../../api/auth'
 import { credentialRateLimitResponse } from '../../api/rate-limit'
@@ -29,7 +29,7 @@ import { oauthRateLimitKey } from '../../api/auth/in-process-principal'
 import { TeamService } from '../../services/team.service'
 import { TeamMemberService } from '../../services/team-member.service'
 import { withBasePathRequest } from '../../base-path'
-import { RATE_LIMIT_MESSAGE } from '../errors'
+import { BATCH_REFUSED_MESSAGE, RATE_LIMIT_MESSAGE } from '../errors'
 import type { ToolExecutionContext } from '../types'
 import { isClientAllowed } from './allowed-clients'
 import { allowedClientHosts, mcpOAuthIssuer, mcpResourceMetadataUrl, mcpResourceUrl, OIDC_SCOPES, REVOCATION_CLAIM, TEAM_CLAIM } from './config'
@@ -37,7 +37,7 @@ import { mcpOAuthRefusedByGate, NOT_AVAILABLE } from './production-gate'
 import { isRevokedSince } from './revocation'
 import { mcpOAuthDefaultScopes, mcpOAuthStepUpScopes } from './scopes'
 
-type McpDispatch = (body: unknown, ctx: ToolExecutionContext) => Promise<JSONRPCMessage | JSONRPCMessage[] | null>
+type McpDispatch = (body: unknown, ctx: ToolExecutionContext) => Promise<JSONRPCMessage | null>
 
 export interface OAuthMcpHandlers {
   dispatch: McpDispatch
@@ -90,7 +90,7 @@ async function principalFromClaims(
     'SELECT email, role, name FROM "users" WHERE id = $1',
     [userId]
   )
-  if (!user || isSuspendedRole(user.role)) return jsonRpcError(401, -32001, 'The account of this access token is not active.')
+  if (!user || isClosedAccount({ ...user, id: userId })) return jsonRpcError(401, -32001, 'The account of this access token is not active.')
 
   const team = await TeamService.getById(teamId)
   if (!team || team.deletedAt || !(await TeamMemberService.isMember(teamId, userId))) {
@@ -129,19 +129,13 @@ async function principalFromClaims(
 }
 
 /**
- * The scopes the calls in a JSON-RPC body need and the token was never granted. Only well-formed calls count: a
+ * The scopes the call in a JSON-RPC body needs and the token was never granted. Only a well-formed call counts: a
  * message that is not JSON-RPC is the engine's to refuse as an invalid request.
  */
 function missingScopes(body: unknown, granted: readonly string[], requiredScopesFor: OAuthMcpHandlers['requiredScopesFor']): string[] {
-  const missing = new Set<string>()
-  for (const message of Array.isArray(body) ? body : [body]) {
-    const call = message as { jsonrpc?: unknown; method?: unknown; params?: { name?: unknown } } | null
-    if (call?.jsonrpc !== '2.0' || call.method !== 'tools/call' || typeof call.params?.name !== 'string') continue
-    for (const scope of requiredScopesFor(call.params.name)) {
-      if (!granted.includes(scope)) missing.add(scope)
-    }
-  }
-  return [...missing].sort()
+  const call = body as { jsonrpc?: unknown; method?: unknown; params?: { name?: unknown } } | null
+  if (call?.jsonrpc !== '2.0' || call.method !== 'tools/call' || typeof call.params?.name !== 'string') return []
+  return [...new Set(requiredScopesFor(call.params.name).filter(scope => !granted.includes(scope)))].sort()
 }
 
 /** RFC 9728's location for the resource's metadata: the well-known path at the origin, then the resource's path. */
@@ -149,9 +143,6 @@ function rfcResourceMetadataUrl(): string {
   const resource = new URL(mcpResourceUrl())
   return `${resource.origin}/.well-known/oauth-protected-resource${resource.pathname}`
 }
-
-/** The most JSON-RPC messages one request may batch on the OAuth path. */
-export const MAX_BATCH_MESSAGES = 50
 
 /** `missing`: what the call needs and was not granted. `ask`: what the client is told to authorize for. */
 function insufficientScope(missing: string[], ask: string[]): NextResponse {
@@ -198,11 +189,7 @@ export async function handleOAuthMcpRequest(request: NextRequest, { dispatch, re
         return jsonRpcError(400, -32700, 'Parse error: body must be JSON-RPC')
       }
 
-      // A batch is bounded: every message of one costs work, and a refused one an attempted write to the audit trail
-      // for each well-formed call of a known tool
-      if (Array.isArray(body) && body.length > MAX_BATCH_MESSAGES) {
-        return jsonRpcError(400, -32600, `Invalid Request: a batch holds at most ${MAX_BATCH_MESSAGES} messages`)
-      }
+      if (Array.isArray(body)) return jsonRpcError(400, -32600, BATCH_REFUSED_MESSAGE)
 
       const ctx: ToolExecutionContext = {
         userId: principal.user!.id,
@@ -214,8 +201,7 @@ export async function handleOAuthMcpRequest(request: NextRequest, { dispatch, re
         principal,
       }
 
-      // Before anything runs: one missing scope refuses the whole body, a batch included, so nothing is half done.
-      // The refused calls are recorded, best effort: nothing ran, and the attempt is still part of the trail.
+      // Before anything runs: one missing scope refuses the call. It is recorded, best effort: nothing ran, and the attempt is still part of the trail.
       const missing = missingScopes(body, granted, requiredScopesFor)
       if (missing.length) {
         await auditRefused?.(body, ctx, granted)

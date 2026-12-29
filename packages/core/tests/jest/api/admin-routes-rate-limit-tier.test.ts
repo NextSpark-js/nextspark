@@ -48,13 +48,16 @@ describe('reads of the admin pages', () => {
 
 describe('what changes users is in the write tier (50 a minute), so a run of role changes is not stopped at ten', () => {
   it.each([
-    ['POST /api/superadmin/users', superadminUsers, 'POST'],
-    ['PUT /api/superadmin/users', superadminUsers, 'PUT'],
     ['PATCH /api/superadmin/users/:userId', superadminUser, 'PATCH'],
     ['DELETE /api/superadmin/users/:userId', superadminUser, 'DELETE'],
   ] as const)('%s', (_name, module, method) => {
     expect(tierOf(module, method)).toBe('write')
   })
+})
+
+it('/api/superadmin/users takes no writes: without the export, Next answers 405', () => {
+  expect(superadminUsers).not.toHaveProperty('POST')
+  expect(superadminUsers).not.toHaveProperty('PUT')
 })
 
 describe('what changes credentials stays strict', () => {

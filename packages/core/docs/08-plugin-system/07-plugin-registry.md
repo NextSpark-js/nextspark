@@ -253,25 +253,25 @@ export function PluginStatus() {
 
 ### Server-Only Functions
 
-#### `getRegisteredPlugins()`
+#### `PluginService.getAll()`
 Get all registered plugin configurations.
 
 ```typescript
-import { getRegisteredPlugins } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
-const plugins = getRegisteredPlugins()
+const plugins = PluginService.getAll()
 // Returns: PluginConfig[]
 ```
 
 ---
 
-#### `getPlugin(name)`
+#### `PluginService.get(name)`
 Get specific plugin configuration.
 
 ```typescript
-import { getPlugin } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
-const aiPlugin = getPlugin('ai')
+const aiPlugin = PluginService.get('ai')
 if (aiPlugin) {
   console.log(aiPlugin.name, aiPlugin.version)
 }
@@ -304,13 +304,13 @@ const result = await generateText('prompt')
 
 ---
 
-#### `getPluginsWithAPI()`
+#### `PluginService.getWithAPI()`
 Get all plugins that have API capabilities.
 
 ```typescript
-import { getPluginsWithAPI } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
-const apiPlugins = getPluginsWithAPI()
+const apiPlugins = PluginService.getWithAPI()
 apiPlugins.forEach(plugin => {
   console.log(`${plugin.name} has API at ${plugin.apiPath}`)
 })
@@ -318,25 +318,25 @@ apiPlugins.forEach(plugin => {
 
 ---
 
-#### `getPluginsWithEntities()`
+#### `PluginService.getWithEntities()`
 Get all plugins that define entities.
 
 ```typescript
-import { getPluginsWithEntities } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
-const entityPlugins = getPluginsWithEntities()
+const entityPlugins = PluginService.getWithEntities()
 console.log(`Found ${entityPlugins.length} plugins with entities`)
 ```
 
 ---
 
-#### `getAllRouteEndpoints()`
+#### `PluginService.getAllRouteEndpoints()`
 Get all route file endpoints across all plugins.
 
 ```typescript
-import { getAllRouteEndpoints } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
-const routes = getAllRouteEndpoints()
+const routes = PluginService.getAllRouteEndpoints()
 routes.forEach(route => {
   console.log(`${route.methods.join('|')} ${route.path}`)
 })
@@ -542,10 +542,10 @@ export async function processWithAI(text: string) {
 ### Pattern 2: Plugin Feature Detection
 
 ```typescript
-import { getPlugin } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
 export function checkPluginFeatures() {
-  const aiPlugin = getPlugin('ai')
+  const aiPlugin = PluginService.get('ai')
 
   if (aiPlugin) {
     console.log('AI Plugin Features:')
@@ -561,10 +561,10 @@ export function checkPluginFeatures() {
 ### Pattern 3: List All Plugin Routes
 
 ```typescript
-import { getAllRouteEndpoints } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
 export default async function RoutesPage() {
-  const routes = getAllRouteEndpoints()
+  const routes = PluginService.getAllRouteEndpoints()
 
   return (
     <div>
@@ -604,16 +604,16 @@ import { getPlugin } from '@nextsparkjs/registries/plugin-registry.client'
 
 ### Issue 2: Plugin Function Returns Undefined
 
-**Symptom**: `getPluginFunction()` returns `undefined`
+**Symptom**: `PluginService.getFunction()` returns `undefined`
 
 **Cause**: Function doesn't exist or plugin has no API
 
 **Solution**: Check if function exists first
 ```typescript
-import { hasPluginFunction, getPluginFunction } from '@nextsparkjs/registries/plugin-registry'
+import { PluginService } from '@nextsparkjs/core/lib/services'
 
-if (hasPluginFunction('ai', 'generateText')) {
-  const generateText = getPluginFunction('ai', 'generateText')
+if (PluginService.hasFunction('ai', 'generateText')) {
+  const generateText = PluginService.getFunction('ai', 'generateText')
   await generateText('prompt')
 } else {
   console.warn('Function not available')
@@ -624,7 +624,7 @@ if (hasPluginFunction('ai', 'generateText')) {
 
 ### Issue 3: Plugin Not Found in Registry
 
-**Symptom**: `getPlugin()` returns `undefined`
+**Symptom**: `PluginService.get()` returns `undefined`
 
 **Cause**: Plugin not discovered during build
 

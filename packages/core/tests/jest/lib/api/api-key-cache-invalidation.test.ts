@@ -49,11 +49,11 @@ function lookupCalls() {
 }
 
 /** The rows the two reads see: the key lookup by hash (cached) and the per-request status and role read */
-const db = { status: 'active', role: 'member', exists: true }
+const db = { status: 'active', role: 'member', owner: {}, exists: true }
 function serveKey(id: string, hash?: string) {
   mockedQueryOne.mockImplementation(async (sql: string) => {
     if (String(sql).includes('WHERE "keyHash"')) return db.exists ? { ...activeRow(id), status: db.status } : null
-    if (String(sql).includes('FROM "api_key" k')) return db.exists ? { status: db.status, role: db.role } : null
+    if (String(sql).includes('FROM "api_key" k')) return db.exists ? { status: db.status, role: db.role, ...db.owner } : null
     if (hash && String(sql).includes('SELECT "keyHash"')) return { keyHash: hash }
     return null
   })
@@ -63,7 +63,7 @@ const statusReads = () => mockedQueryOne.mock.calls.filter(([sql]) => String(sql
 describe('API key cache invalidation (#92)', () => {
   beforeEach(() => {
     mockedQueryOne.mockReset()
-    Object.assign(db, { status: 'active', role: 'member', exists: true })
+    Object.assign(db, { status: 'active', role: 'member', owner: {}, exists: true })
   })
 
   test('a key revoked elsewhere stops authenticating on the next request, though this process cached it', async () => {
@@ -110,6 +110,13 @@ describe('API key cache invalidation (#92)', () => {
     expect(await validateApiKey(requestWithKey(key))).toBeNull()
     expect(lookupCalls()).toBe(1)
     expect(statusReads()).toBe(2)
+  })
+
+  test('a key saved while its owner was being deleted is refused', async () => {
+    const { key } = await ApiKeyManager.generateApiKey()
+    serveKey('key-deleted-owner')
+    db.owner = { id: 'u1', email: 'deleted+u1@deleted.invalid' }
+    expect(await validateApiKey(requestWithKey(key))).toBeNull()
   })
 
   test('a request validates its key once, however many callers ask: one lookup and one status read', async () => {

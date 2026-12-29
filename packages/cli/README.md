@@ -2,7 +2,7 @@
 
 The `nextspark` command: generates the host and the registries, runs the development server and the build, and runs migrations and checks for a NextSpark project.
 
-> **Stability.** Stable: `dev`, `build`, `prepare`, `db:*`, `doctor` and `migrate`. Experimental: `add:plugin`, `add:mobile`, `setup:ai`, `sync:ai`, `skills`. `add:theme` is not supported. Commands not named here (`init`, `worker`, `db:demo-reset`, `mcp:revoke-scope`, `auth:otp`, `check:mobile`, the `registry` aliases) are not on the stable list. See [Stability](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/22-stability-and-support/01-stability.md).
+> **Stability.** Stable: `dev`, `build`, `prepare`, `db:*`, `doctor` and `migrate`. Experimental: `add:plugin`, `add:mobile`, `skills`. `setup:ai` and `sync:ai` are retired. Commands not named here (`init`, `worker`, `db:demo-reset`, `mcp:revoke-scope`, `auth:otp`, `check:mobile`, the `registry` aliases) are not on the stable list. See [Stability](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/22-stability-and-support/01-stability.md).
 
 ## Installation
 
@@ -30,18 +30,17 @@ pnpm exec nextspark init --theme blog # Template (flag only): starter (stable); 
 
 > **Experimental:** the blog, crm and productivity templates, the first-party plugins (`--plugins`), and billing are not part of the stable 1.0 surface and may change without a deprecation period.
 
-### Versioned skill guides
+### Skills for AI agents
 
-The project-local CLI bundles concise offline guidance that matches its installed version. No monorepo `.claude/` folder or network access is required:
+A new project has an `AGENTS.md`, a `CLAUDE.md` that imports it, and the NextSpark skills in `.agents/skills/` with a copy in `.claude/skills/`. The skills ship with this CLI, so they match its version:
 
 ```bash
-pnpm exec nextspark skills list --json
-pnpm exec nextspark skills get nextspark-blocks
-pnpm exec nextspark skills get nextspark-auth
-pnpm exec nextspark skills get nextspark-cli
+pnpm exec nextspark skills sync                   # Write or update both folders, and remove the skills NextSpark retired
+pnpm exec nextspark skills list                   # --json for the catalog as JSON
+pnpm exec nextspark skills get nextspark-blocks   # Print one
 ```
 
-New projects receive small `AGENTS.md` and `CLAUDE.md` pointers only. The legacy `@nextsparkjs/ai-workflow` pack remains an explicit opt-in through `pnpm exec nextspark setup:ai`; it is not installed by `nextspark init --yes`.
+`sync` never touches a skill of the project, and replaces edits made to one of NextSpark's. `nextspark doctor` warns when the copies are not the ones of the installed CLI.
 
 ### Development
 
@@ -79,7 +78,7 @@ nextspark build --debug --profile
 
 ### Experimental helpers
 
-> **Experimental:** `add:plugin`, `add:mobile`, `setup:ai` and `sync:ai` are not part of the stable 1.0 surface and may change without a deprecation period. Each prints this notice when it runs. `add:theme` is not supported: templates are extracted once from `@nextsparkjs/core` when the project is created (`create-nextspark-app --theme <name>`).
+> **Experimental:** `add:plugin` and `add:mobile` are not part of the stable 1.0 surface and may change without a deprecation period. Each prints this notice when it runs. There is no command to add a template later: templates are extracted once from `@nextsparkjs/core` when the project is created (`create-nextspark-app --theme <name>`).
 
 ### Database
 

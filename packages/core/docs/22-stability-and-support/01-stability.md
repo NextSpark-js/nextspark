@@ -51,14 +51,13 @@ This page lists which parts of NextSpark are **stable**, **experimental** or **d
 | Page builder dashboard editor | Becomes stable when it has an end-to-end test. See [Block editor](../18-page-builder/05-block-editor.md). |
 | Media library | See [Media library](../21-media-library/01-introduction.md). |
 | Scheduled actions | See [Scheduled actions](../27-scheduled-actions/01-overview.md). |
-| `nextspark skills` | The offline skill catalog of the CLI. |
+| `nextspark skills` and the `nextspark-*` skills | See [Working with AI agents](../16-ai-agents/01-working-with-ai-agents.md). |
 | Billing (Stripe, Polar) | The create flow defaults to the `free` plan. See [Billing](../19-billing/01-overview.md). |
 | MCP server | `/api/mcp`, with tools generated from the entity registry and an API key as the credential. In production it is off unless `MCP_ENABLED=true`. MCP enabled by default in every web project is not part of 1.0. See [MCP server](../05-api/20-mcp-server.md). |
 | MCP browser sign-in (OAuth 2.1) | Opt-in and off by default: `features: { mcpOAuth: true }` in `nextspark.config.ts`, and `MCP_OAUTH_ENABLED=false` switches it off at runtime. With it the app is the authorization server of its own MCP endpoint (Better Auth's OAuth provider, `~1.7.27`), and a client connects by signing in through the browser, bound to one team and to the permissions the user consents to. Run by hand against Claude (web, desktop and mobile) and ChatGPT (web); not run against other clients. **A production gate for two conditions**: in production it does not start without Redis for the shared rate limit, and it serves no OAuth request while the database role skips row-level security, unless `MCP_OAUTH_ACCEPT_RISKS` names what the deployment accepts; the rest of the [deployment checklist](../14-deployment/12-mcp-browser-sign-in.md) is the operator's to follow. The rules it keeps in the database have a `node:test` suite that the CI workflows run against a real PostgreSQL (`tests/node/oauth-connections-pg.test.ts`); no CI job connects a real client. The config keys (`features.mcpOAuth`, `mcp.oauth.allowedClientHosts`), the routes, the tables of migration 052 and `lib/mcp` may change in a minor. |
 | The plugin system and `definePlugin`, and the first-party plugins `ai`, `amplitude`, `langchain`, `marketplace-payments`, `social-media-publisher`, `walkme` | Paused for the launch. The one documented model is a local plugin (`plugins/<name>/` in the project, added with `add:plugin`). A plugin installed as an npm package that ships migrations is refused. `onActivate`, `onDeactivate`, `onUnload`, `enabled` and `dependencies` are not acted on yet. |
 | Templates `blog`, `crm`, `productivity` | See [Project themes](../07-theme-system/01-introduction.md). |
-| AI workflow: `@nextsparkjs/ai-workflow`, `setup:ai`, `sync:ai` | Legacy, opt-in. |
-| CLI: `add:plugin`, `add:mobile`, and `@nextsparkjs/testing` | `add:theme` is not supported: it fails with "add:theme is not supported". |
+| CLI: `add:plugin`, `add:mobile`, and `@nextsparkjs/testing` | A template is chosen when the project is created; no command adds one later. |
 | Vercel deployment | See [Vercel deployment](../14-deployment/03-vercel-deployment.md). |
 
 ## Plugins in CI

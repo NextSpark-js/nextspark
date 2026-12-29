@@ -170,7 +170,7 @@ describe('Billing Page - Usage Limits', {
   it('documents billing usage tests pending due to permission check', () => {
     cy.log('6 billing usage tests are pending due to usePermission hook issue')
     cy.log('The billing page redirects to /dashboard/settings for all users')
-    cy.log('Investigation needed in: usePermission, TeamContext, permissionRegistry')
+    cy.log('Investigation needed in: usePermission, TeamContext, PermissionService')
     cy.wrap(true).should('be.true')
   })
 })

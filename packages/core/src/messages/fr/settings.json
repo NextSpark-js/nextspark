@@ -180,8 +180,7 @@
       "title": "Méthode de paiement",
       "description": "Gérez vos méthodes de paiement",
       "noMethod": "Aucune méthode de paiement configurée",
-      "addCard": "Ajoutez une carte pour mettre à niveau votre plan",
-      "addButton": "Ajouter une méthode de paiement"
+      "addCard": "Ajoutez une carte pour mettre à niveau votre plan"
     },
     "billingHistory": {
       "title": "Historique de facturation",
@@ -236,8 +235,7 @@
       "description": "Ce que comprend votre plan actuel"
     },
     "messages": {
-      "upgradeRedirect": "Redirection vers la page de mise à niveau du plan",
-      "addPaymentForm": "Ouverture du formulaire pour ajouter une méthode de paiement"
+      "upgradeRedirect": "Redirection vers la page de mise à niveau du plan"
     }
   },
   "teams": {

@@ -206,12 +206,6 @@ jest.mock('next/navigation', () => ({
   notFound: jest.fn(),
 }))
 
-// 🎭 Mock de useTranslationPreload hook
-jest.mock('@/core/hooks/useTranslationPreload', () => ({
-  useTranslationPreload: jest.fn(),
-  useNavigationPreload: jest.fn(() => ({ preloadForRoute: jest.fn() }))
-}))
-
 // 🎭 Mock de next-intl with realistic translations
 jest.mock('next-intl', () => ({
   useTranslations: (namespace?: string) => (key: string, options?: any) => {

@@ -41,6 +41,7 @@ import { resolveBaseUrl } from './utils/base-url';
 import { AUTH_CLIENT_IP_HEADER } from './api/client-ip';
 import { isRateLimitingDisabled } from './api/rate-limit-disabled';
 import { runAfterResponse } from './auth/background-tasks';
+import { isClosedAccount } from './auth/closed-account';
 import { mcpOAuthPlugins } from './mcp/oauth/plugins';
 import { debugLog } from './utils/debug-log';
 
@@ -595,10 +596,13 @@ export const auth = betterAuth({
         // Enforce domain restrictions on EVERY login (not just signup)
         // @ts-expect-error — pre-existing type error, tracked in https://github.com/NextSpark-js/nextspark/issues/131
         before: async (session: { userId: string; [key: string]: unknown }) => {
-          // A suspended account gets no new session (lib/auth/suspension.ts)
-          const owner = await pool.query('SELECT role FROM users WHERE id = $1 LIMIT 1', [session.userId]);
+          // A suspended or deleted account gets no new session (lib/auth/closed-account.ts)
+          const owner = await pool.query('SELECT id, email, role FROM users WHERE id = $1 LIMIT 1', [session.userId]);
           if (owner.rows[0]?.role === 'suspended') {
             throw new APIError('FORBIDDEN', { message: 'This account is suspended', code: 'ACCOUNT_SUSPENDED' });
+          }
+          if (owner.rows[0] && isClosedAccount(owner.rows[0])) {
+            throw new APIError('UNAUTHORIZED', { message: 'This account no longer exists', code: 'ACCOUNT_DELETED' });
           }
 
           const registrationMode = AUTH_CONFIG?.registration?.mode ?? 'open';

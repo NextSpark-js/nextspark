@@ -247,8 +247,7 @@
       "title": "Payment Method",
       "description": "Manage your payment methods",
       "noMethod": "No payment method configured",
-      "addCard": "Add a card to upgrade your plan",
-      "addButton": "Add Payment Method",
+      "addCard": "You add your card when you choose a paid plan",
       "managed": "Your payment method is in the billing portal",
       "managedDescription": "Change your card, pay an invoice or see your receipts there",
       "managedByOwner": "The owner of the team can open it"
@@ -306,8 +305,7 @@
       "description": "What's included in your current plan"
     },
     "messages": {
-      "upgradeRedirect": "Redirecting to plan upgrade page",
-      "addPaymentForm": "Opening form to add payment method"
+      "upgradeRedirect": "Redirecting to plan upgrade page"
     },
     "pastDue": {
       "title": "Your last payment failed",

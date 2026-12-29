@@ -470,8 +470,8 @@ next request, and a connection with no consent row is refused with `401`, whatev
 A call that needs a scope the connection was not granted is answered `403` before anything runs, with an RFC 6750
 `insufficient_scope` challenge. The `scope` of the challenge is the active scopes the connection has plus the
 active scopes that are missing (`mcpOAuthStepUpScopes`), so a client that authorizes again with exactly that list
-loses nothing that does something. A retired scope the connection still holds is not named. A batch is refused
-whole when any of its calls lacks a scope. The refused calls are written to the audit log.
+loses nothing that does something. A retired scope the connection still holds is not named. The refused
+call is written to the audit log.
 
 A scope that *was* granted and that the user's role no longer allows is a different case: the call is answered
 with a tool error and no challenge, because asking again would not help. The engine refuses it before the tool
@@ -740,7 +740,7 @@ The full battery is two scripts. It is not automatic by decision: it needs the s
 it takes minutes of deliberate waiting, and it changes the database it runs on. Nothing in the repository runs it
 on a push, a pull request or a schedule, and none should.
 
-- `scripts/auth/mcp-oauth-full-check.mjs` runs 184 checks over HTTP and SQL against the built `apps/dev`: the
+- `scripts/auth/mcp-oauth-full-check.mjs` runs 181 checks over HTTP and SQL against the built `apps/dev`: the
   discovery documents, the `401` challenge, the team picker, consent, the token claims, every MCP call and its
   refusals (missing scopes, invalid tokens, protocol negatives), role changes and removal from a team, refresh
   rotation and reuse, revocation, the audit trail, the connected-apps API, permission edits, key rotation,

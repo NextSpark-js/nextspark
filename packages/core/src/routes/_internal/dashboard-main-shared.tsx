@@ -5,11 +5,11 @@
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { DashboardShell } from '@nextsparkjs/core/components/dashboard/layouts/DashboardShell'
-import { serializeEntityConfig, type SerializableEntityConfig } from '@nextsparkjs/core/lib/entities/serialization'
+import { childAsEntityConfig, serializeEntityConfig, type SerializableEntityConfig } from '@nextsparkjs/core/lib/entities/serialization'
 import { setEntityRegistry } from '@nextsparkjs/core/lib/entities/queries'
 import type { EntityConfig, ChildEntityDefinition } from '@nextsparkjs/core/lib/entities/types'
 import { getDashboardPermissionContext, contextHasPermission } from '@nextsparkjs/core/lib/auth/request-session'
-import { isValidPermission } from '@nextsparkjs/core/lib/permissions/init'
+import { PermissionService } from '@nextsparkjs/core/lib/permissions/init'
 import type { Permission } from '@nextsparkjs/core/lib/permissions/types'
 // Import registry directly - webpack resolves @nextsparkjs/registries alias at compile time
 import { ENTITY_REGISTRY, ENTITY_METADATA } from '@nextsparkjs/registries/entity-registry'
@@ -46,8 +46,8 @@ function isEntityConfig(entity: EntityConfig | ChildEntityDefinition): entity is
 /** The dashboard shell with the navigation of every entity the project registers. */
 export function MainDashboardShell({ children }: { children: React.ReactNode }) {
   // Get entities directly from the imported registry
-  const allEntities = Object.values(ENTITY_REGISTRY).map(entry => entry.config)
-  const entities = allEntities.filter(isEntityConfig)
+  const registry: Record<string, { config: EntityConfig | ChildEntityDefinition }> = ENTITY_REGISTRY
+  const entities = Object.entries(registry).map(([name, { config }]) => isEntityConfig(config) ? config : childAsEntityConfig(name, config))
   const serializedEntities: SerializableEntityConfig[] = entities.map(serializeEntityConfig)
 
   return <DashboardShell entities={serializedEntities}>{children}</DashboardShell>
@@ -69,7 +69,7 @@ export async function enforceEntityPermission(): Promise<void> {
       const { entity, action } = parsed
       const permission = `${entity}.${action}` as Permission
 
-      if (isValidPermission(`${entity}.list` as Permission)) {
+      if (PermissionService.isValid(`${entity}.list` as Permission)) {
         const hasPermission = contextHasPermission(context, permission)
 
         if (!hasPermission) {

@@ -94,7 +94,7 @@ test('a form of the project gets the reason, and the same empty data on every re
 
 test('a delete that fails says why, and the record stays', async () => {
   const onChildDelete = jest.fn().mockRejectedValue(new Error('Not allowed'))
-  render(<EntityChildManager parentEntityConfig={parent} parentEntityId="p1" childEntityName="tasks" childEntityConfig={child} childData={[{ id: 'c1', title: 'Buy milk' }]} onChildDelete={onChildDelete} />)
+  render(<EntityChildManager parentEntityConfig={parent} parentEntityId="p1" childEntityName="tasks" childEntityConfig={child} childData={[{ id: 'c1', title: 'Buy milk' }]} onChildAdd={jest.fn()} onChildDelete={onChildDelete} />)
   fireEvent.keyDown(screen.getByText('Buy milk').closest('tr')!.querySelector('button')!, { key: 'Enter' })
   fireEvent.click(await screen.findByText('entities.childManager.delete'))
   const dialog = await screen.findByRole('alertdialog').catch(() => screen.getByRole('dialog'))
@@ -102,4 +102,8 @@ test('a delete that fails says why, and the record stays', async () => {
   expect(onChildDelete).toHaveBeenCalledWith('c1')
   expect(screen.getByText('Not allowed')).toBeTruthy()
   expect(screen.getByText('Buy milk')).toBeTruthy()
+
+  // The notice is about the delete: it goes when the user moves on to another record
+  fireEvent.click(document.querySelector('[data-cy="projects-tasks-add"]')!)
+  expect(screen.queryByText('Not allowed')).toBeNull()
 })

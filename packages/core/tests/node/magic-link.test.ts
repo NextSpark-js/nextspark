@@ -140,7 +140,7 @@ test('a link delivered through SMTP signs in a new and an existing user, once, a
   signedIn(rewritten.at(-1)!)
 })
 
-test('a link out of time signs nobody in and creates nothing; a suspended account gets the error page', { skip, timeout: 300000 }, async t => {
+test('a link out of time signs nobody in and creates nothing; a suspended or a deleted account gets the error page', { skip, timeout: 300000 }, async t => {
   const { owner, ownerUrl } = await cutoverDatabase(t)
   await addUser(owner, 'suspended-user', 'suspended@example.test', 'suspended')
 
@@ -157,6 +157,13 @@ test('a link out of time signs nobody in and creates nothing; a suspended accoun
     { op: 'magic-open', email: 'suspended@example.test' },
   ])
   refused(suspended, 'ACCOUNT_SUSPENDED')
+
+  await addUser(owner, 'gone', 'deleted+gone@deleted.invalid', 'member')
+  const [, deleted] = runSteps(ownerUrl, LINK, [
+    { op: 'magic-send', email: 'deleted+gone@deleted.invalid', provider: 'ok' },
+    { op: 'magic-open', email: 'deleted+gone@deleted.invalid' },
+  ])
+  refused(deleted, 'ACCOUNT_DELETED')
 })
 
 test('invitation-only: a new address needs an invitation; domain-open: the address is checked before anything is sent', { skip, timeout: 300000 }, async t => {

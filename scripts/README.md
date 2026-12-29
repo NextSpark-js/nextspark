@@ -28,7 +28,6 @@ pnpm setup:local         # Crear proyecto test NUEVO con paquetes locales
 pnpm setup:npm           # Crear proyecto test NUEVO con paquetes npm
 pnpm setup:update-local  # Actualizar proyecto EXISTENTE (my-app) con paquetes locales
 pnpm setup:mobile-local  # Crear proyecto Expo test con mobile package local
-pnpm setup:claude        # Configurar Claude Code
 
 pnpm pkg:version         # Incrementar versiones
 pnpm pkg:pack            # Empaquetar todo a .packages/
@@ -222,21 +221,6 @@ Crea proyecto test NUEVO con paquetes publicados en npm.
 ```
 
 **Ubicación:** `../projects/test-npm-packages/`
-
----
-
-### `claude.sh`
-
-Configura Claude Code creando symlinks.
-
-```bash
-./scripts/setup/claude.sh
-```
-
-**¿Por qué es necesario?**
-- Claude Code lee configuración desde `.claude/` en root
-- El repo está en `/repo/`, configuración vive en `repo/.claude/`
-- Este script crea symlinks para que Claude encuentre la configuración
 
 ---
 

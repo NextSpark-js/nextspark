@@ -1,4 +1,4 @@
-import { permissionRegistry, ensureEntityPermissionsLoaded } from './init'  // Import from init to ensure initialization
+import { PermissionService } from '../services/permission.service'
 import type { Permission, TeamRole } from './types'
 import { queryOneWithRLS } from '../db'
 import { hasTeamPermission, teamPermissionsFor } from './app-role-bypass'
@@ -49,8 +49,6 @@ export async function checkPermission(
   teamId: string,
   permission: Permission
 ): Promise<boolean> {
-  // Ensure entity permissions are loaded (handles lazy initialization)
-  ensureEntityPermissionsLoaded()
 
   // 1. Get user's role in the team
   const roles = await getTeamMemberRole(userId, teamId)
@@ -171,7 +169,7 @@ export function hasPermissionSync(
   teamRole: TeamRole,
   permission: Permission
 ): boolean {
-  return permissionRegistry.hasPermission(teamRole, permission)
+  return PermissionService.hasPermission(teamRole, permission)
 }
 
 /**
@@ -188,5 +186,5 @@ export function publishPermissionFor(entitySlug: string, next: unknown, current?
 /** `<slug>.publish` when the entity declares that action, else null. */
 export function declaredPublishPermission(entitySlug: string): Permission | null {
   const permission = `${entitySlug}.publish` as Permission
-  return permissionRegistry.isValidPermission(permission) ? permission : null
+  return PermissionService.isValid(permission) ? permission : null
 }

@@ -42,6 +42,11 @@ describe('authenticateRequest (session)', () => {
     expect((await authenticateRequest(request(), { requiredScope: 'users:read' })).success).toBe(false)
   })
 
+  it('a deleted account\'s session, saved while it was being deleted, is not authenticated', async () => {
+    mockGetSession.mockResolvedValue({ session: { id: 's1' }, user: { id: 'u1', email: 'deleted+u1@deleted.invalid', role: 'member' } })
+    expect((await authenticateRequest(request(), { requiredScope: 'users:read' })).success).toBe(false)
+  })
+
   it('a signed-out session (no row any more) is not authenticated, whatever the cookies still carry', async () => {
     mockGetSession.mockResolvedValue(null)
     const result = await authenticateRequest(request(), { requiredScope: 'users:read' })
@@ -53,6 +58,13 @@ describe('getAuthorizationSession', () => {
   it('a suspended account\'s session is no session', async () => {
     mockGetSession.mockResolvedValue({ session: { id: 's1' }, user: { id: 'u1', role: 'suspended' } })
     expect(await getAuthorizationSession(new Headers(COOKIES))).toBeNull()
+  })
+
+  it('a deleted account\'s session is no session, and another account\'s with such an email is', async () => {
+    mockGetSession.mockResolvedValue({ session: { id: 's1' }, user: { id: 'u1', email: 'deleted+u1@deleted.invalid', role: 'member' } })
+    expect(await getAuthorizationSession(new Headers(COOKIES))).toBeNull()
+    mockGetSession.mockResolvedValue({ session: { id: 's1' }, user: { id: 'u2', email: 'deleted+u1@deleted.invalid', role: 'member' } })
+    expect(await getAuthorizationSession(new Headers(COOKIES))).not.toBeNull()
   })
 
   it('passes the request headers and disables the cookie cache', async () => {

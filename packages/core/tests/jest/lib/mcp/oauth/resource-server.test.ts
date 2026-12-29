@@ -16,7 +16,6 @@ jest.mock('@better-auth/mcp', () => ({
   },
 }))
 jest.mock('@/core/lib/auth', () => ({ auth: {} }))
-jest.mock('@/core/lib/auth/suspension', () => ({ isSuspendedRole: (role: string) => role === 'suspended' }))
 jest.mock('@/core/lib/base-path', () => ({ withBasePathRequest: (request: unknown) => request }))
 
 const user = jest.fn()
@@ -60,7 +59,7 @@ jest.mock('@/core/lib/mcp/oauth/scopes', () => ({
   mcpOAuthStepUpScopes: (granted: string[], missing: string[]) => ['offline_access', ...granted, ...missing],
 }))
 
-import { handleOAuthMcpRequest, MAX_BATCH_MESSAGES } from '@/core/lib/mcp/oauth/resource-server'
+import { handleOAuthMcpRequest } from '@/core/lib/mcp/oauth/resource-server'
 import { RATE_LIMIT_MESSAGE } from '@/core/lib/mcp/errors'
 import type { ToolExecutionContext } from '@/core/lib/mcp/types'
 
@@ -157,10 +156,12 @@ describe('a verified access token is refused (#541)', () => {
     expect(dispatch).not.toHaveBeenCalled()
   })
 
-  it('when the account is gone or suspended', async () => {
+  it('when the account is gone, suspended or deleted', async () => {
     user.mockResolvedValueOnce(null)
     expect((await post(call('app_list_tasks'))).status).toBe(401)
     user.mockResolvedValueOnce({ email: 'ana@example.com', role: 'suspended', name: 'Ana' })
+    expect((await post(call('app_list_tasks'))).status).toBe(401)
+    user.mockImplementationOnce(([id]: [string]) => Promise.resolve({ email: `deleted+${id}@deleted.invalid`, role: 'member', name: '' }))
     expect((await post(call('app_list_tasks'))).status).toBe(401)
     expect(dispatch).not.toHaveBeenCalled()
   })
@@ -263,12 +264,6 @@ describe('a call for a scope the connection was not granted (#541)', () => {
     expect(auditRefused.mock.calls[0][2]).toEqual(['tasks:read', 'tasks:write'])
   })
 
-  it('refuses the whole batch: nothing of it is half done', async () => {
-    const response = await post([call('app_list_tasks', 1), call('app_delete_task', 2)])
-    expect(response.status).toBe(403)
-    expect(dispatch).not.toHaveBeenCalled()
-  })
-
   it('a scope that was consented and the role no longer allows is not asked for again: the tool refuses it', async () => {
     // tasks:write is in the consent, so asking the user again would change nothing
     const response = await post(call('app_create_task'))
@@ -283,12 +278,12 @@ describe('a call for a scope the connection was not granted (#541)', () => {
 })
 
 describe('what bounds a request with an access token (#541)', () => {
-  it(`a batch of more than ${MAX_BATCH_MESSAGES} messages is refused`, async () => {
-    const response = await post(Array.from({ length: MAX_BATCH_MESSAGES + 1 }, (_, index) => call('app_list_tasks', index)))
+  it.each([[[]], [[call('app_list_tasks')]], [[call('app_list_tasks', 1), call('app_delete_task', 2)]]])('a batch is refused whole, before anything runs: %j', async batch => {
+    const response = await post(batch)
     expect(response.status).toBe(400)
     expect((await errorOf(response)).code).toBe(-32600)
     expect(dispatch).not.toHaveBeenCalled()
-    expect((await post(Array.from({ length: MAX_BATCH_MESSAGES }, (_, index) => call('app_list_tasks', index)))).status).toBe(200)
+    expect(auditRefused).not.toHaveBeenCalled()
   })
 
   it('a body that is not JSON is a parse error', async () => {

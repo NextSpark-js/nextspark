@@ -5,13 +5,9 @@ import { canActOnUser, restoredRole } from './assignable-roles'
  * A suspended account: `users.role = 'suspended'` (allowed by `check_users_role` since migration 031). It gets no new
  * session (the session create hook in lib/auth.ts), and its existing session and its API keys are refused where core
  * authenticates: dual-auth, `validateAndAuthenticateRequest`, getAuthorizationSession, validateApiKey and the proxy
- * template.
+ * template (`isClosedAccount`, ./closed-account).
  */
 export const SUSPENDED_ROLE = 'suspended'
-
-export function isSuspendedRole(role: unknown): boolean {
-  return role === SUSPENDED_ROLE
-}
 
 /**
  * Suspends `userId` in one statement: sets the role, deletes the user's sessions and deactivates their active API keys

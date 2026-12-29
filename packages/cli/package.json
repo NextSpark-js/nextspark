@@ -9,7 +9,8 @@
   "files": [
     "dist",
     "bin",
-    "templates"
+    "templates",
+    "agent-skills"
   ],
   "scripts": {
     "build": "tsup src/cli.ts --format esm --dts --clean --outDir dist",
@@ -34,14 +35,6 @@
     "semver": "~7.7.3",
     "tsup": "^8.0.0",
     "typescript": "^5.0.0"
-  },
-  "peerDependencies": {
-    "@nextsparkjs/ai-workflow": ">=0.1.0-beta.0"
-  },
-  "peerDependenciesMeta": {
-    "@nextsparkjs/ai-workflow": {
-      "optional": true
-    }
   },
   "keywords": [
     "nextspark",

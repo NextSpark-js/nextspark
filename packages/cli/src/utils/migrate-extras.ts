@@ -623,7 +623,7 @@ export function removeBlockThumbnails(text: string): string {
  * fails the install over each one left out, so a legacy list of two is completed with these.
  */
 export const BUILD_ALLOWLIST = [
-  '@nextsparkjs/ai-workflow',
+  '@nextsparkjs/ai-workflow', // retired: a new project has none, but a legacy one may still install it
   '@nextsparkjs/core',
   '@parcel/watcher',
   '@swc/core',

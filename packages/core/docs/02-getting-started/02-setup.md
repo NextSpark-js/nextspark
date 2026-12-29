@@ -315,27 +315,9 @@ rm test-file.js
 git commit --no-verify -m "emergency fix"
 ```
 
-### 2.5 Claude Code AI Workflow (Optional)
+### 2.5 AI agents
 
-If you're using Claude Code for AI-assisted development, you can set up the workflow system:
-
-**Setup command:**
-```bash
-nextspark setup:ai
-```
-
-**What it provides:**
-- AI agent templates for specialized development tasks
-- Optional ClickUp integration for project management
-- Session-based workflow tracking
-- Customizable automation patterns
-
-**When to use:**
-- Working with Claude Code AI assistant
-- Want structured AI development workflow
-- Need project management integration
-
-**Learn more:** See [Claude Workflow Documentation](../16-claude-workflow/01-introduction.md) for complete setup guide and customization options.
+A new project has an `AGENTS.md` and a set of skills that tell an AI agent how to work in it. There is nothing to set up. See [Working with AI agents](../16-ai-agents/01-working-with-ai-agents.md).
 
 ---
 

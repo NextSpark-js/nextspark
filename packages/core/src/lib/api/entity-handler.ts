@@ -105,19 +105,6 @@ export interface EntityCRUDHandlers {
 }
 
 /**
- * Legacy function - use createEntityListHandlers or createEntityDetailHandlers instead
- * @deprecated
- */
-export function createEntityHandlers(
-  entityName: string,
-  handlers: EntityCRUDHandlers,
-  options: EntityHandlerOptions = {}
-) {
-  console.warn(`createEntityHandlers is deprecated. Use createEntityListHandlers or createEntityDetailHandlers instead for ${entityName}`);
-  return createEntityListHandlers(entityName, handlers, options);
-}
-
-/**
  * Wrapper for entity auth - simplified without permissions
  */
 export function withEntityAuth(

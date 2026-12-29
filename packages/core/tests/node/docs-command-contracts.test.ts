@@ -21,7 +21,7 @@ const README_FILES = [
   'apps/mobile/README.md',
 ]
 
-const CLAUDE_COMMANDS_DIR = '.claude/commands'
+const AGENT_SKILLS_DIR = 'packages/cli/agent-skills'
 
 function packageAndPluginReadmes(): string[] {
   return ['packages', 'plugins'].flatMap(dir => {
@@ -68,7 +68,7 @@ function markdownFiles(relDir: string): string[] {
 function documentationFiles(): string[] {
   return [...new Set([
     ...DOCS_DIRS.flatMap(markdownFiles),
-    ...markdownFiles(CLAUDE_COMMANDS_DIR),
+    ...markdownFiles(AGENT_SKILLS_DIR),
     ...README_FILES.filter(file => fs.existsSync(path.join(SOURCE_ROOT, file))),
     ...packageAndPluginReadmes(),
   ])]
@@ -130,9 +130,6 @@ test('monorepo guides do not invoke absent root test or start scripts', () => {
     'packages/core/docs/12-testing/02-unit-testing-jest.md',
     'packages/core/docs/12-testing/10-ci-workflows.md',
     'packages/core/docs/25-permissions/05-migration-guide.md',
-    'packages/core/docs/16-claude-workflow/03-agents.md',
-    'packages/core/docs/16-claude-workflow/04-workflow-phases.md',
-    'packages/core/docs/16-claude-workflow/07-quality-gates.md',
   ]) {
     const content = fs.readFileSync(path.join(SOURCE_ROOT, file), 'utf8')
     assert.doesNotMatch(content, /pnpm\s+test(?=\s|[`'"),.;]|$)/, `${file} invokes the absent root test script`)

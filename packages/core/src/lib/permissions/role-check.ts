@@ -3,8 +3,7 @@
  *
  * `checkPermission(userId, teamId, permission)` reads the team role and the app role from the database before it
  * decides. A server layout that already loads the session and the membership of this request (example below) has both,
- * and decides each check with them, with no further query. These are the same rules as `checkPermission` (including `teams.appRoleBypass`), and, as there,
- * `ensureEntityPermissionsLoaded()` runs before the decision.
+ * and decides each check with them, with no further query. These are the same rules as `checkPermission` (including `teams.appRoleBypass`).
  *
  * Contract for the caller:
  * - `appRole` and `teamRole` come from the verified session of THIS request, and `teamRole` is the role in THIS
@@ -31,7 +30,6 @@
  * if (!hasTeamPermission(session?.user.role, membership?.role, 'customers.read')) notFound()
  */
 
-import { ensureEntityPermissionsLoaded } from './init'
 import {
   appRoleSkipsTeamPermissions as appRoleSkips,
   hasTeamPermission as hasPermission,
@@ -48,12 +46,10 @@ export function appRoleSkipsTeamPermissions(appRole: Role): boolean {
 
 /** Whether a user with app role `appRole` and team role `teamRole` holds `permission` in that team. */
 export function hasTeamPermission(appRole: Role, teamRole: Role, permission: Permission): boolean {
-  ensureEntityPermissionsLoaded()
   return hasPermission(appRole, teamRole, permission)
 }
 
 /** Every permission a user holds in a team, by the same rule as `hasTeamPermission`. */
 export function teamPermissionsFor(appRole: Role, teamRole: Role): Permission[] {
-  ensureEntityPermissionsLoaded()
   return permissionsFor(appRole, teamRole)
 }

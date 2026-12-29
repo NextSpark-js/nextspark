@@ -416,46 +416,7 @@ export const blogPostConfig: EntityConfig = {
         readOnly: false
       }
     }
-  ],
-  
-  childEntities: {
-    'comments': {
-      table: 'blog_post_comments',
-      showInParentView: true,
-      hasOwnRoutes: false,
-      fields: [
-        {
-          name: 'content',
-          type: 'textarea',
-          required: true,
-          display: {
-            label: 'Comment'
-          }
-        },
-        {
-          name: 'authorName',
-          type: 'text',
-          required: true,
-          display: {
-            label: 'Author'
-          }
-        },
-        {
-          name: 'authorEmail',
-          type: 'email',
-          required: true,
-          display: {
-            label: 'Email'
-          }
-        }
-      ],
-      display: {
-        title: 'Comments',
-        description: 'Post comments',
-        mode: 'list'
-      }
-    }
-  }
+  ]
 }
 ```
 
@@ -463,7 +424,7 @@ export const blogPostConfig: EntityConfig = {
 
 ## Example 3: E-commerce Orders
 
-Order entity with items (child entity).
+Order entity. Its items are a [child entity](./06-child-entities.md), declared in `entities/orders/children/items/`.
 
 ```typescript
 // orders.config.ts
@@ -615,56 +576,7 @@ export const orderConfig: EntityConfig = {
         readOnly: true
       }
     }
-  ],
-  
-  // Child entity: Order Items
-  childEntities: {
-    'items': {
-      table: 'order_items',
-      showInParentView: true,
-      hasOwnRoutes: false,
-      fields: [
-        {
-          name: 'productName',
-          type: 'text',
-          required: true,
-          display: {
-            label: 'Product'
-          }
-        },
-        {
-          name: 'quantity',
-          type: 'number',
-          required: true,
-          defaultValue: 1,
-          display: {
-            label: 'Qty'
-          }
-        },
-        {
-          name: 'price',
-          type: 'number',
-          required: true,
-          display: {
-            label: 'Price'
-          }
-        },
-        {
-          name: 'subtotal',
-          type: 'number',
-          required: true,
-          display: {
-            label: 'Subtotal'
-          }
-        }
-      ],
-      display: {
-        title: 'Order Items',
-        description: 'Products in this order',
-        mode: 'table'
-      }
-    }
-  }
+  ]
 }
 ```
 
@@ -876,7 +788,7 @@ export const contactConfig: EntityConfig = {
 | Example | Type | Access | Child Entities | Relations | Metadata |
 |---------|------|---------|----------------|-----------|----------|
 | Tasks | Personal | Private | No | Yes (client) | Yes |
-| Blog Posts | Content | Public | Yes (comments) | Yes (categories) | Yes |
+| Blog Posts | Content | Public | No | Yes (categories) | Yes |
 | Orders | Transactional | Private | Yes (items) | No | Yes |
 | Contacts | CRM | Private | No | Yes (company) | Yes |
 

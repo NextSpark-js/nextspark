@@ -359,24 +359,4 @@ export const GET = withRateLimitTier(async (request: NextRequest) => {
   }
 }, 'read');
 
-/**
- * POST /api/superadmin/users
- *
- * Future endpoint for user management actions (create, update roles, etc.)
- * Currently returns not implemented.
- */
-export const POST = withRateLimitTier(async () => {
-  return createApiError('Not implemented yet', 501, undefined, 'HTTP_501');
-}, 'write');
-
-/**
- * PUT /api/superadmin/users
- *
- * Future endpoint for bulk user operations
- * Currently returns not implemented.
- */
-export const PUT = withRateLimitTier(async () => {
-  return createApiError('Not implemented yet', 501, undefined, 'HTTP_501');
-}, 'write');
-
 export const OPTIONS = corsPreflight;

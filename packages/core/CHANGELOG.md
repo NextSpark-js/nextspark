@@ -15,6 +15,8 @@ A link such as `./docs/10-backend/03-rls-policies.md` points to the documentatio
 
 There is no new migration. The steps below are only for the projects each one names.
 
+- **Before you update, if your project has `@nextsparkjs/ai-workflow`, remove it.** The package is retired and has no version from this release on, so `update-core` cannot move it. [Working with AI agents](https://github.com/NextSpark-js/nextspark/blob/main/packages/core/docs/16-ai-agents/01-working-with-ai-agents.md) has the commands that also delete its files from `.claude/` and keep the ones you edited or created.
+
 - **Before you update, if your project creates its own Stripe checkout with a delayed payment method** (a bank debit, for example): add `checkout.session.async_payment_succeeded` to the events of your webhook endpoint in Stripe. Without it, those payments are no longer applied. A one-time purchase completed before the update and paid after it is delivered again: make your extension skip a `session.id` it already handled. If the first payment of a subscription fails, cancel that subscription in Stripe and ask the customer to check out again: a later retry that succeeds may not give the plan. Core's own checkout accepts only cards and needs nothing.
 
 - **If your project bills through Polar:**
@@ -64,16 +66,83 @@ There is no new migration. The steps below are only for the projects each one na
 
 - **If your project deploys to Vercel with routes in `api/`, move them to another folder.** Vercel builds a root `api/` as functions of its own, and in one project that made every URL of a deployment answer `500`. The steps are in [the Vercel guide](./docs/14-deployment/03-vercel-deployment.md#the-projects-api-directory); the URLs do not change.
 
+- **If a client of your MCP endpoint sends several JSON-RPC messages in one array, send them one by one.** `/api/mcp` now answers a batch `400` with `-32600`, with an API key too. MCP removed batches in revision 2025-06-18, and the clients that follow it send none.
+
 - **If your code calls `resetMonthlyUsage` from `lib/billing/jobs`, call `UsageService.processMonthlyReset()`.** The old function always failed and is gone. The new one deletes the rows of earlier months of the limits that reset monthly.
+
+- **If your project stops compiling, or calls something that is gone, look it up in [Removed](#removed-before-10).** Deprecated functions, components, hooks and types were removed, with `add:theme` and two routes that only answered `501`.
+
+- **If a `beforeUpdate` hook of yours reads a field that was not sent, read it from the record.** The hook used to get the field's `defaultValue`, which was not a change and was not the stored value either.
+
+- **Optional: get the NextSpark skills for AI agents with `pnpm nextspark skills sync`.** It writes `.agents/skills/nextspark-*` and `.claude/skills/nextspark-*`. If your `.gitignore` has `.claude/`, change it to `.claude/*` and `!.claude/skills/` so that they are committed.
+
+### Removed before 1.0
+
+The public surface was cleaned up (#746). Deprecated configuration options and the selectors of the tests are still accepted. Module paths below are under `@nextsparkjs/core/`.
+
+| Before | Now |
+|---|---|
+| **CLI and API** | |
+| `nextspark add:theme <package>` | Remove it: it only refused to run. A template is chosen when the project is created (`create-nextspark-app --theme <name>`). `add:plugin` does not change |
+| `POST` and `PUT /api/superadmin/users` | Remove the call: they answered `501` and now answer `405`. A user is changed with `PATCH` or `DELETE /api/superadmin/users/:userId` |
+| `getPolarInstance()` (`lib/billing/gateways/polar`) | `await getBillingGateway()` (`lib/billing/gateways/factory`); for a call the gateway does not have, your own client **with the server and the API version that core sets**: [Your own calls to Polar](./docs/19-billing/05-payment-integration.md#your-own-calls-to-polar) |
+| **Services** (`lib/services/*.service`) | |
+| `getRegisteredPlugins`, `getPlugin`, `getPluginsWithAPI`, `getPluginsWithEntities` | `PluginService.getAll`, `.get`, `.getWithAPI`, `.getWithEntities` |
+| `getAllPluginEntities`, `getPluginEntitiesByName` | `PluginService.getAllEntities`, `.getEntities` |
+| `getAllRouteEndpoints`, `findRouteEndpoint`, `getPluginRouteEndpoints`, `getRouteMetadata`, `hasRoute` | The method of the same name on `PluginService` |
+| `getPluginFunction`, `getPluginFunctions`, `hasPluginFunction`, `initializeAllPlugins` | `PluginService.getFunction`, `.getFunctions`, `.hasFunction`, `.initializeAll` |
+| `hasPermission`, `getRolePermissions`, `getCategories` (from `permission.service` or `lib/permissions/init`) | The method of the same name on `PermissionService` |
+| `getPermissionsByCategory`, `getFullMatrix`, `isValidPermission`, `getPermissionConfig` (same two modules) | `PermissionService.getByCategory`, `.getMatrix`, `.isValid`, `.getConfig` |
+| `permissionRegistry` (same two modules) | `PermissionService`: `.hasPermission`, `.canDoAction`, `.getRolePermissions`, `.getByCategory` (was `getPermissionsByCategory`), `.getMatrix` (was `getFullMatrix`), `.getConfig` (was `getPermissionConfig`), `.isValid` (was `isValidPermission`). Remove `isInitialized()`: it always answered `true` |
+| `getBaseScopes`, `getRoleScopes`, `getFlagScopes`, `getAllowedFilters`, `getRestrictionRules`, `getEntityApiPaths` | The method of the same name on `ScopeService` |
+| `getCoreNamespaces`, `getEntityNamespaces`, `getOptimizedNamespaces`, `detectRouteStrategy` | The method of the same name on `NamespaceService` |
+| `getEntityNamespacePaths` | `NamespaceService.getEntityPaths` |
+| `isEntityType`, `getAllEntityNames`, `getSearchTypePriority` | `EntityTypeService.isEntityType`, `.getAllNames`, `.getPriority` |
+| **Permissions** | |
+| `initializePermissionRegistry()`, `ensureEntityPermissionsLoaded()` (`lib/permissions/init`) | Remove the call: they did nothing |
+| `mergePermissionsConfig`, `extractEntityPermissions` (`lib/permissions/merge`, the module is gone) | Remove them: permissions are computed by `nextspark prepare`; read them with `PermissionService` |
+| `isSuspendedRole(role)` (`lib/auth/suspension`) | `isClosedAccount(user)` (`lib/auth/closed-account`), which also refuses a deleted account |
+| `MAX_BATCH_MESSAGES` (`lib/mcp/oauth/resource-server`) | Remove it: `/api/mcp` refuses batches |
+| **Teams** (`lib/teams/actions`, the module is gone; services from `lib/services`) | |
+| `createTeam(userId, name)` | `TeamService.create(userId, name)`: it subscribes the team to `billing.defaultPlan`, not always to `free`, and to none when that is `null` |
+| `getGlobalTeam()`, `hasGlobalTeam()` | `TeamService.getGlobal()`, `.hasGlobal()`: the team marked as global, not the oldest one |
+| `addUserToGlobalTeam(userId, role, invitedBy)` | `TeamMemberService.addToGlobal(userId, role, invitedBy)`: without a role it uses `teams.roles.defaultTeamRole`, not `member` |
+| `getUserTeamRole(userId, teamId)`, `isTeamMember(userId, teamId)` | `TeamMemberService.getRole(teamId, userId)`, `.isMember(teamId, userId)`: **the arguments are swapped** |
+| `getUserTeamsWithDetails(userId)`, `getTeamWithMemberCount(teamId, userId)` | `TeamService.getUserTeams(userId)`, `.getWithMemberCount(teamId, userId)` |
+| `getTeamMembersWithUsers(teamId, userId)` | `TeamMemberService.listByTeam(teamId, userId)` |
+| `isSlugAvailable`, `switchActiveTeam`, `deleteTeam` | `TeamService.isSlugAvailable`, `.switchActive`, `.delete` |
+| **Email** | |
+| `emailTemplates.verifyEmail`, `.resetPassword`, `.otpVerification`, `.teamInvitation` (`lib/email`, `lib/email/templates`, the latter is gone) | `sendVerifyEmail`, `sendResetPasswordEmail`, `sendOtpVerificationEmail`, `sendTeamInvitationEmail` from `lib/email/send`, with the same data object. Like before, they render and do not send; `await` the result |
+| `createVerificationEmail(name, url)`, `createPasswordResetEmail(name, url)` | `sendVerifyEmail({ userName, verificationUrl, appName })`, `sendResetPasswordEmail({ userName, resetUrl, appName })`: `userName` and `appName` are required, the old functions filled them in |
+| `createTeamInvitationEmail(inviteeEmail, inviterName, teamName, role, acceptUrl, expiresIn)` | `sendTeamInvitationEmail({ inviteeEmail, inviterName, teamName, role, acceptUrl, expiresIn, appName })`: `expiresIn` (it was `'7 days'` when missing) and `appName` are required |
+| type `WelcomeEmailData` | Remove it, or declare your own: core had no template for it |
+| **Client user data** (`lib/user-data-client`; the plan was always `free`) | |
+| `getCachedUserPlanData`, `fetchUserPlanData` | `getCachedUserFlags`, `fetchUserFlags` |
+| `cacheUserPlanData(userId, plan, flags)` | `cacheUserFlags(userId, flags)` |
+| `clearCachedUserPlanData(userId)` | `clearCachedUserFlags(userId)`. Without an argument it cleared every user: remove the `user_flags_*` keys of `localStorage` yourself |
+| `updateUserPlanClient` | Remove it: it did nothing |
+| **Other** | |
+| `loadApplicationConfig()` (`lib/config`) | `getApplicationConfig()` |
+| `getDefaultThemeMode()` | `(await getThemeSettings()).defaultMode` |
+| `getApiAuth(request)` (`lib/api/helpers`) | `getValidatedApiKey(request)` (`lib/api/auth`), which answers `null` instead of throwing; in a handler that authenticates by itself, the `auth` that `await validateAndAuthenticateApiRequest(request)` returns |
+| `authRateLimiter`, `apiRateLimiter`, `strictRateLimiter` (`lib/rate-limit-redis`) | `checkRateLimit(identifier, type)` with type `auth`, `api` or `strict`: the three were always `null` |
+| `createEntityHandlers(name, handlers, options)` | `createEntityListHandlers(name, handlers, options)`, which is what it returned |
+| `useEnabledEntityConfig(name)` | `useEnabledEntities().entities.find(e => e.slug === name) ?? null` |
+| `useTranslationPreload`, `useNavigationPreload` | Remove the calls: they did nothing |
+| `AuthTranslationPreloader`, `DashboardTranslationPreloader` | Remove the element: they rendered nothing |
+| `AuthWrapperWithPreload` | Remove the wrapper and keep its children: it only rendered them |
 
 ### Changed
 
+- **A new project has twelve skills for AI agents (#750, #753, #754).** They cover entities, database, API, sign-in, permissions, billing, blocks, design, translations, scheduled actions, tests and the CLI, in `.agents/skills/` with a copy in `.claude/skills/`. `nextspark skills sync` updates them and never touches the skills of the project, and `nextspark doctor` warns when they are not the ones of the installed CLI. They replace the three guides that `nextspark skills` had: `nextspark-auth`, `nextspark-blocks` and `nextspark-cli` keep their names.
+- **`@nextsparkjs/ai-workflow` is retired, and `nextspark setup:ai` and `sync:ai` only say so (#752).** Its agents, commands and templates imposed one way to organize the work, only for Claude Code, and many of its skills described code that no longer exists.
 - **A new project does not start in production while its connection skips the row-level security of the database (#758).** With the owner's URL in `DATABASE_URL`, which is what a project starts with, the policies of the database are not applied and only the application's own checks protect the data. The server said so in a warning. It now stops, and says how to connect or how to accept it with `NEXTSPARK_ALLOW_RLS_BYPASS=true`. **An existing project still starts:** the warning is now an error in its log, and `security: { requireRls: true }` turns the rule on. Development does not change.
 - **A new project keeps its Route Handlers in `routes/`, not in `api/`.** The wizard writes `apiDir: 'routes'` in `nextspark.config.ts`, and the URLs are the same: `routes/<path>/route.ts` is served at `/api/<path>`. Vercel builds a root `api/` as functions of its own, and in one project that made every URL of a deployment answer `500`. **An existing project does not change.** On Vercel, `nextspark prepare` names the problem in the build log (`NS_HOST_VERCEL_API_DIR`), and the upgrade notes above say what to do.
 - **The optional `nodemailer` peer accepts 11 as well as 10 (`^10.1.2 || ^11.0.0`).** `pnpm add nodemailer` installs 11 today, and left a peer warning with `EMAIL_PROVIDER=smtp`. nodemailer 11 refuses a sender it cannot read as one address: a sender name with an `@` needs double quotes inside the value (see `docs/06-authentication/13-email-providers.md`). A project on nodemailer 10.1.2 or later has nothing to change; `update-core` moves one on an older version to this range, which installs 11.
 
 ### Fixed
 
+- **Changing one field of a child record through the API no longer resets the others.** `PUT /api/v1/<entity>/<id>/child/<child>/<childId>` wrote the `defaultValue` of every field that was not sent. The same defaults also reached the `beforeUpdate` hooks of every entity as if they were changes, and the `update` schemas of the generated contracts; all three now hold only the fields that were sent. The dashboard sends the whole form, so it was not affected.
 - **In `single-user` mode a user can delete their account.** It was always refused: the page asked them to transfer or delete their team, and in that mode the app offers neither. The team is now deleted with the account, in one transaction, as `TeamService.delete` does: its data goes when the retention of deleted teams ends (30 days by default), what the user published stays public until then, and the `team.before_delete` and `team.deleted` hooks run. With a paid plan the account is refused until the paid period ends, and the page says so. The other modes do not change. **On a site with one account and `invitation-only` registration, deleting that account opens the registration again:** with no team left, the next person who signs up is taken as the first user. If the site stays online, sign up again at once, or take it down before you delete the account. If that account is a superadmin, make another user a superadmin first (see #802 below).
 - **The first payment of a team with no subscription is applied.** The Stripe, Polar, Lemon Squeezy and Paddle webhooks applied a payment only to a team that had a subscription row, and in a project whose plans are all paid (`defaultPlan: null`) a new team has none: the customer was charged, the event was answered `200`, and the team stayed without a plan. The webhook now creates the row. With Stripe, a payment of such a team for a plan that is neither in the billing config nor in the `plans` table answers `500`, so the provider sends it again. The upgrade notes above say how to recover a payment that was not applied.
 - **The plans of `config/billing.config.ts` reach the `plans` table.** Nothing wrote them, so in a project that did not insert them itself a new team did not get its free plan, and a payment could not find its plan. The row of a plan is now created the first time a team needs it. A row that already exists is not changed.
@@ -88,7 +157,7 @@ There is no new migration. The steps below are only for the projects each one na
 - **A Stripe checkout whose payment takes days gives the plan when the money arrives.** With a delayed payment method, such as a bank debit, Stripe completes the session before it is paid, and the webhook already gave the team its plan, or called `onOneTimePaymentCompleted`, also when the payment failed later. It now waits for `checkout.session.async_payment_succeeded`. Core's own checkout accepts only cards, which are paid at once, so nothing changes with it. A project that creates its own Stripe checkout with such a method has a step to do before it updates: see the upgrade notes above.
 - **Deleting an account while its password is being changed no longer fails.** The two requests could wait for each other, and one ended with an error. Nothing was damaged, and trying again worked. It can still happen to an account with an application connected over MCP.
 - **A failed save in an entity form is seen without scrolling.** The message showed above the first field, out of view on a phone or in a long form, and the save looked like it had done nothing. It now shows next to the save button.
-- **Below 1024 px the page editor stacks its three panels.** They were always side by side: at 375 px the preview had no width and the block settings were cut. They now go one under the other, and the area scrolls. In the Layout tab, a block can now be dragged with a finger. From 1024 px the layout does not change.
+- **Below 1280 px the page editor stacks its three panels.** They were always side by side: at 375 px the preview had no width and the block settings were cut. They now go one under the other, and the area scrolls. In the Layout tab, a block can now be dragged with a finger. From 1280 px the layout does not change.
 - **Polar: a team keeps its plan until the end of the period it paid for (#755).** `subscription.canceled`, which Polar sends when the cancellation is scheduled, took the plan away at once. The plan now ends when Polar says so, and the team goes back to the default plan. A plan changed in Polar's portal is applied, a cancellation taken back too, and an event that arrives late does not undo a newer one.
 - **Polar: a purchase always leaves the team its subscription id (#803).** It came from `checkout.updated`, which does not carry it, so renewals, changes and cancellations could find no team. A one-time purchase also erased the id of the team's subscription. A second subscription of a team is now canceled at Polar, as with the other providers.
 - **Polar: an event delivered again is processed once.** Each delivery got a new id, so a retry of `order.paid` could give a one-time purchase twice.
@@ -96,9 +165,16 @@ There is no new migration. The steps below are only for the projects each one na
 - **Polar: checkouts and plan changes keep working after 11 January 2027.** Polar changes the default version of its API that day, and the installed SDK cannot read the new one. Core now asks for the version it knows. Update before that date if you use Polar.
 - **Polar: a webhook endpoint created since 8 September 2026 works.** Polar signs with a new kind of key from that date, also when the secret of an older endpoint is regenerated, and every event was refused with `400`. Both kinds are accepted. A paused subscription, and a trial that ended without a payment method, were refused too, and the team kept its plan: it now ends.
 - **The only superadmin can no longer delete their account (#802).** The site was left with nobody who could manage it or give the role to another user. The page now says to make another user a superadmin first. A deleted account loses the role, and one deleted before this version no longer counts as a superadmin.
-- **The child records of an entity show on its detail page.** The page read their configuration from a registry that is empty in the browser, so the section never appeared. A child declared as a full entity in `children/<name>/`, with that same name as its `slug`, now shows. Who may not update the parent sees the records without the buttons to change them, and a delete that fails says why.
+- **The child records of an entity show on its detail page.** The page read their configuration from a registry that is empty in the browser, so the section never appeared. A child of `children/<name>/` now shows, declared as a `...ChildConfig` or as a full entity with that same name as its `slug`. Who may not update the parent sees the records without the buttons to change them, and a delete that fails says why. A project with its own `templates/dashboard/(main)/layout.tsx` that filters the registry by `slug`, as the `crm` and `productivity` templates do, still leaves those children out: map them with `childAsEntityConfig` from `lib/entities/serialization`.
 - **The dialog of a child record stays open when the save fails.** It closed before the answer, so what was typed was lost and nothing said it had failed. It now closes once the record is saved, and otherwise shows the reason, for example that the plan does not allow it. A form of the project (`customFormComponents`) stays mounted during the save and receives the reason in the new `error` prop.
 - **`resetMonthlyUsage` is no longer exported from `lib/billing/jobs`.** It wrote a column that the `usage` table does not have, so it always failed, and nothing in core called it. The billing lifecycle cron resets the monthly usage with `UsageService.processMonthlyReset()`, which works.
+- **"Add Payment Method" in Billing goes somewhere.** A team that never paid saw a button that did nothing. It is now "View Plans" and opens the plans, where the card is entered.
+- **The notice of a failed delete of a child record goes away when the user adds or edits another one.** It stayed, and the next save looked like it had failed too.
+- **The `Patterns` and `Layout` tabs of the page editor are in Spanish.** They are now "Patrones" and "Estructura".
+- **A session saved while its account was being deleted does not open the app.** A sign-in under way during the deletion could leave a session in the empty account. It is refused like the session of a suspended account, and so is an API key.
+- **`/api/mcp` refuses JSON-RPC batches (#781).** The current version of the protocol has no batches. Send one message per request.
+- **The `.env` of a new project has no active sample passwords (#760).** The Cypress credentials are commented out; the tests use the same values when nothing is set.
+- **The child entities guide says what the code does.** It taught a `childEntities` block in the parent's config, which adds no routes and no section. A child is a folder, `entities/<parent>/children/<child>/`, and it has the parent's permissions: a role that can edit the parent can delete its children.
 
 ## [0.1.0-beta.212] - 2026-12-25
 

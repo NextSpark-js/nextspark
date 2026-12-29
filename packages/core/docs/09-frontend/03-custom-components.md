@@ -1192,7 +1192,6 @@ pnpm --dir apps/dev exec jest --watchman=false
 
 **Related Files:**
 - `core/components/ui/` - Custom component implementations
-- `.rules/components.md` - Component development rules
 - `core/lib/utils.ts` - Component utilities
 
 **External Resources:**

@@ -101,7 +101,7 @@ Replace these placeholders when using templates:
 
 ## Migration Standards (MANDATORY)
 
-All migrations MUST follow `.rules/migrations.md` standards:
+All migrations MUST follow these standards:
 
 ### 1. Field Naming (camelCase)
 
@@ -401,8 +401,4 @@ Before running migrations, verify:
 
 ## Related Documentation
 
-- `.rules/migrations.md` - Complete migration standards
 - `core/docs/10-backend/01-database-overview.md` - Database architecture
-- `.claude/agents/db-developer.md` - DB developer agent
-- `.claude/agents/db-validator.md` - DB validator agent
-- `.claude/commands/db:entity.md` - Entity creation command

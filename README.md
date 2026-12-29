@@ -95,7 +95,7 @@ The full walkthrough, with requirements and the first change, is the [Quick Star
 
 ## Packages
 
-This monorepo publishes 13 packages to npm.
+This monorepo publishes 12 packages to npm.
 
 | Package | Version | Description |
 |---------|---------|-------------|
@@ -105,7 +105,6 @@ This monorepo publishes 13 packages to npm.
 | [`create-nextspark-app`](./packages/create-nextspark-app) | [![npm](https://img.shields.io/npm/v/create-nextspark-app.svg?style=flat&colorA=000000&colorB=000000)](https://www.npmjs.com/package/create-nextspark-app) | Project scaffolding tool |
 | [`@nextsparkjs/testing`](./packages/testing) *(experimental)* | [![npm](https://img.shields.io/npm/v/@nextsparkjs/testing.svg?style=flat&colorA=000000&colorB=000000)](https://www.npmjs.com/package/@nextsparkjs/testing) | Selectors, page objects and Cypress helpers |
 | [`@nextsparkjs/mobile`](./packages/mobile) *(experimental)* | [![npm](https://img.shields.io/npm/v/@nextsparkjs/mobile.svg?style=flat&colorA=000000&colorB=000000)](https://www.npmjs.com/package/@nextsparkjs/mobile) | API client, providers and utilities for Expo apps |
-| [`@nextsparkjs/ai-workflow`](./packages/ai-workflow) *(experimental)* | [![npm](https://img.shields.io/npm/v/@nextsparkjs/ai-workflow.svg?style=flat&colorA=000000&colorB=000000)](https://www.npmjs.com/package/@nextsparkjs/ai-workflow) | Claude Code and Cursor workflow templates |
 
 ## Documentation
 
@@ -156,9 +155,6 @@ cd nextspark
 
 # Install dependencies
 pnpm install
-
-# Setup Claude Code (optional, for AI-assisted development)
-pnpm setup:claude
 
 # Build the core package (builds ui first)
 pnpm build:core

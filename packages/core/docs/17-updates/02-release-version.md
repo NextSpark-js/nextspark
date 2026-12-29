@@ -134,7 +134,7 @@ Before a release candidate is called ready, these run on the exact commit that i
 
 ## Correcting a release or a dist-tag
 
-A published version cannot be changed: npm refuses to publish the same version twice, and a version removed with `npm unpublish` can never be used again. A wrong release is corrected by moving the dist-tags and publishing a fixed version after it. Run these as the npm publisher, for each of the 13 packages (`@nextsparkjs/core`, `ui`, `cli`, `testing`, `mobile`, `ai-workflow`, the six `@nextsparkjs/plugin-*` and `create-nextspark-app`). `<pkg>` is a package name, `<bad>` the wrong version and `<good>` the last good one.
+A published version cannot be changed: npm refuses to publish the same version twice, and a version removed with `npm unpublish` can never be used again. A wrong release is corrected by moving the dist-tags and publishing a fixed version after it. Run these as the npm publisher, for each of the 12 packages (`@nextsparkjs/core`, `ui`, `cli`, `testing`, `mobile`, the six `@nextsparkjs/plugin-*` and `create-nextspark-app`). `<pkg>` is a package name, `<bad>` the wrong version and `<good>` the last good one.
 
 1. **See the state.** `npm view <pkg> dist-tags --json` and `npm view <pkg> time --json`. Check every package: a release that failed halfway leaves some packages on the new version and the others on the old one.
 2. **Stop new installs from taking the wrong version.** Move the tags back to the last good version: `npm dist-tag add <pkg>@<good> latest` (and the same with `beta`, or whichever tag points at `<bad>`). A wrong dist-tag is fixed with this one command; nothing is republished. Check with `npm view <pkg> dist-tags --json`.

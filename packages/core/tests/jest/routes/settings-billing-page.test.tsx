@@ -7,6 +7,7 @@
  */
 import React from 'react'
 import { render, screen } from '@testing-library/react'
+import enBilling from '@/core/messages/en/billing.json'
 
 const replace = jest.fn()
 const usePermission = jest.fn()
@@ -16,7 +17,7 @@ const useSubscription = jest.fn()
 
 const router = { replace, push: jest.fn() } // one stable object, like next's router
 jest.mock('next/navigation', () => ({ useRouter: () => router }))
-jest.mock('next/link', () => ({ __esModule: true, default: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }))
+jest.mock('next/link', () => ({ __esModule: true, default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }))
 // `has` is false only for the plan that exists only in the database (slug "nolimit")
 jest.mock('next-intl', () => ({
   useTranslations: () => Object.assign((key: string, v?: object) => (v ? `${key} ${JSON.stringify(v)}` : key), { has: (key: string) => !key.includes('nolimit') }),
@@ -150,10 +151,11 @@ test('usage tiles come from the billing limits, with their real usage', () => {
   expect(screen.queryByText('0 / 100')).toBeNull()
 })
 
-test('with a gateway: upgrade and add-payment-method actions are there', () => {
+test('with a gateway: the upgrade action is there, and a team that never paid is sent to the plans, where the card is entered', () => {
   render(<BillingPage />)
   expect(screen.getByText('billing.upgrade.button')).toBeInTheDocument()
-  expect(screen.getByText('billing.paymentMethod.addButton')).toBeInTheDocument()
+  expect(enBilling.quota.viewPlans).toBeTruthy()
+  expect(screen.getByText('quota.viewPlans').closest('a')).toHaveAttribute('href', '/dashboard/settings/plans')
 })
 
 test('a team with a billing account gets the portal instead of "no payment method"', () => {
@@ -161,7 +163,7 @@ test('a team with a billing account gets the portal instead of "no payment metho
   render(<BillingPage />)
   expect(screen.getByRole('button', { name: 'portal' })).toBeInTheDocument()
   expect(screen.queryByText('billing.paymentMethod.noMethod')).toBeNull()
-  expect(screen.queryByText('billing.paymentMethod.addButton')).toBeNull()
+  expect(screen.queryByText('quota.viewPlans')).toBeNull()
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
@@ -181,12 +183,12 @@ test('a role that sees the page but cannot open the portal is sent to the owner'
   expect(screen.getByText('billing.paymentMethod.managedByOwner')).toBeInTheDocument()
 })
 
-test('provider none: no upgrade and no add-payment-method action', () => {
+test('provider none: no upgrade and no payment method', () => {
   mockRegistry.provider = 'none'
   render(<BillingPage />)
   expect(screen.queryByText('billing.upgrade.title')).toBeNull()
   expect(screen.queryByText('billing.upgrade.button')).toBeNull()
-  expect(screen.queryByText('billing.paymentMethod.addButton')).toBeNull()
+  expect(screen.queryByText('quota.viewPlans')).toBeNull()
   expect(screen.getByTestId('usage-bar-tasks')).toBeInTheDocument()
 })
 

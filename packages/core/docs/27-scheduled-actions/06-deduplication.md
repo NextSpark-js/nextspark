@@ -274,9 +274,9 @@ windowSeconds: 60  // Very long for manual testing
 windowSeconds: 0   // Disabled
 ```
 
-### 2. Include entityId in Payload
+### 2. Include entityType and entityId in Payload
 
-Deduplication requires `entityId` in the payload:
+Deduplication requires both in the payload:
 
 ```typescript
 // Deduplication works

@@ -11,6 +11,16 @@ import { getDiscoveredParentData } from '../discovery/parent-child.mjs'
 import { convertCorePath } from '../config.mjs'
 
 /**
+ * A child may be a ChildEntityDefinition, which has no slug, names or icon: the registries read those from every entity,
+ * so each one names its child configs as EntityConfig (childConfigs) and the generated file type-checks.
+ */
+const importedName = entity => (entity.parent ? `${entity.exportName} as ${entity.exportName}Source` : entity.exportName)
+const childConfigs = entities => entities
+  .filter(entity => entity.parent && entity.exportName)
+  .map(entity => `\nconst ${entity.exportName} = ${entity.exportName}Source as unknown as EntityConfig`)
+  .join('')
+
+/**
  * Generate the main entity registry file
  * @param {Array} entities - Discovered entities
  * @param {object} config - Configuration object from getConfig()
@@ -24,7 +34,7 @@ export function generateEntityRegistry(entities, config) {
     if (configPath.endsWith('.ts')) {
       configPath = configPath.slice(0, -3)
     }
-    return `import { ${entity.exportName} } from '${configPath}'`
+    return `import { ${importedName(entity)} } from '${configPath}'`
   }).join('\n')
 
   const registryEntries = entities.map(entity => {
@@ -71,7 +81,7 @@ export function generateEntityRegistry(entities, config) {
  */
 
 ${imports}
-import type { EntityConfig, ChildEntityDefinition } from '${convertCorePath('@/core/lib/entities/types', outputFilePath, config)}'
+import type { EntityConfig, ChildEntityDefinition } from '${convertCorePath('@/core/lib/entities/types', outputFilePath, config)}'${childConfigs(entities)}
 
 export interface EntityPluginContext {
   pluginName: string
@@ -147,7 +157,7 @@ export function generateEntityRegistryClient(entities, config) {
     if (configPath.endsWith('.ts')) {
       configPath = configPath.slice(0, -3)
     }
-    return `import { ${entity.exportName} } from '${configPath}'`
+    return `import { ${importedName(entity)} } from '${configPath}'`
   }).join('\n')
 
   const clientRegistryEntries = entities.map(entity => {
@@ -236,6 +246,7 @@ export function generateEntityRegistryClient(entities, config) {
 
 ${imports}
 import { registerEntityIcon } from '${convertCorePath('@/core/lib/entities/registry.client', outputFilePath, config)}'
+import type { EntityConfig } from '${convertCorePath('@/core/lib/entities/types', outputFilePath, config)}'${childConfigs(entities)}
 
 // Pre-register entity icons so non-lucide icons survive server→client serialization
 ${iconRegistrations}

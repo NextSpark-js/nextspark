@@ -17,18 +17,11 @@
  * - hasFlag() - Check if flag exists
  * - getScopeConfig() - Get full scope config
  * - getApiConfig() - Get full API config
- * - Backward compatibility exports
  * - Integration tests for cross-method consistency
  */
 
 import {
   ScopeService,
-  getBaseScopes,
-  getRoleScopes,
-  getFlagScopes,
-  getAllowedFilters,
-  getRestrictionRules,
-  getEntityApiPaths,
 } from '@/core/lib/services/scope.service'
 import { SCOPE_CONFIG, API_CONFIG } from '@/core/lib/registries/scope-registry'
 
@@ -458,32 +451,6 @@ describe('ScopeService', () => {
       const config = ScopeService.getApiConfig()
 
       expect(Array.isArray(config.entityPaths)).toBe(true)
-    })
-  })
-
-  describe('Backward Compatibility Exports', () => {
-    it('getBaseScopes function should match ScopeService.getBaseScopes', () => {
-      expect(getBaseScopes()).toEqual(ScopeService.getBaseScopes())
-    })
-
-    it('getRoleScopes function should match ScopeService.getRoleScopes', () => {
-      expect(getRoleScopes('admin')).toEqual(ScopeService.getRoleScopes('admin'))
-    })
-
-    it('getFlagScopes function should match ScopeService.getFlagScopes', () => {
-      expect(getFlagScopes('vip')).toEqual(ScopeService.getFlagScopes('vip'))
-    })
-
-    it('getAllowedFilters function should match ScopeService.getAllowedFilters', () => {
-      expect(getAllowedFilters()).toEqual(ScopeService.getAllowedFilters())
-    })
-
-    it('getRestrictionRules function should match ScopeService.getRestrictionRules', () => {
-      expect(getRestrictionRules('restricted')).toEqual(ScopeService.getRestrictionRules('restricted'))
-    })
-
-    it('getEntityApiPaths function should match ScopeService.getEntityApiPaths', () => {
-      expect(getEntityApiPaths()).toEqual(ScopeService.getEntityApiPaths())
     })
   })
 

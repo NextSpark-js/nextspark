@@ -1,5 +1,5 @@
 import type { EntityConfig, ChildEntityDefinition, SupportedLocale, TranslationLoader } from './types'
-import type { LucideIcon } from 'lucide-react'
+import { Box, type LucideIcon } from 'lucide-react'
 import { getIconName, resolveIcon } from '../icons'
 
 // `hooks` is excluded from both serializable shapes below: it holds live
@@ -31,6 +31,11 @@ function isChildEntityConfig(config: EntityConfig | ChildEntityDefinition): conf
   return 'parent' in config && typeof config.parent === 'string'
 }
 
+/** `validation` is a Zod schema: it cannot be sent to the browser, and only the server checks it. */
+function withoutSchemas<T extends { validation?: unknown }>(fields: T[]): T[] {
+  return fields?.map(({ validation, ...field }) => field as T)
+}
+
 export function serializeEntityConfig(config: EntityConfig): SerializableEntityConfig {
   const iconName = getIconName(config.icon)
 
@@ -38,6 +43,7 @@ export function serializeEntityConfig(config: EntityConfig): SerializableEntityC
 
   return {
     ...rest,
+    fields: withoutSchemas(config.fields),
     iconName,
     i18nFallbackLocale: i18n?.fallbackLocale || 'en'
   } as SerializableEntityConfig
@@ -50,6 +56,7 @@ export function serializeChildEntityConfig(config: ChildEntityDefinition): Seria
 
   return {
     ...rest,
+    fields: withoutSchemas(config.fields),
     iconName: 'Box', // Default icon for child entities
     i18nFallbackLocale: 'en' // Default locale
   } as SerializableChildEntityConfig
@@ -60,6 +67,28 @@ export function serializeConfig(config: EntityConfig | ChildEntityDefinition): S
     return serializeChildEntityConfig(config)
   } else {
     return serializeEntityConfig(config)
+  }
+}
+
+/**
+ * A child declared as a `...ChildConfig` (it has no `slug`) as the entity config the browser's registry holds, under the
+ * child's registry name: its parent's detail page reads its fields and title there. Disabled, so no menu, search or
+ * quick-create lists it.
+ */
+export function childAsEntityConfig(name: string, child: ChildEntityDefinition): EntityConfig {
+  const title = child.display?.title ?? name
+  return {
+    slug: name,
+    enabled: false,
+    names: { singular: title, plural: title },
+    icon: Box,
+    access: { public: false, api: false, metadata: false, shared: true },
+    ui: {
+      dashboard: { showInMenu: false, showInTopbar: false },
+      public: { hasArchivePage: false, hasSinglePage: false },
+      features: { searchable: false, sortable: false, filterable: false, bulkOperations: false, importExport: false },
+    },
+    fields: child.fields as EntityConfig['fields'],
   }
 }
 

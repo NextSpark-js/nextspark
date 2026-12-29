@@ -1,352 +1,109 @@
 # Child Entities
 
-Child Entities allow creating parent-child relationships where the child entity exists only in the context of its parent. They're useful for nested data like comments, order lines, or project tasks.
+A child entity holds records that belong to one record of another entity: the items of an order, the notes of a task. A child has no life of its own: it is read and changed through its parent, with the parent's permissions, and it is deleted with it.
 
-## Concept
+Use a [relation field](./04-field-types.md) instead when the other record exists on its own.
 
-A child entity is an entity that:
-- Has a required reference to its parent entity (`parentId`)
-- Only exists while its parent exists (CASCADE DELETE)
-- Is managed primarily from the parent's view
-- Can have its own field configuration and permissions
+## Declare the child
 
-## Configuration
+A child is a folder inside its parent: `entities/<parent>/children/<child>/`. `nextspark prepare` finds it there; nothing else registers it. This adds notes to the `tasks` entity:
 
-### In EntityConfig
-
-```typescript
-export const projectEntityConfig: EntityConfig = {
-  slug: 'projects',
-  // ... other configurations
-  
-  childEntities: {
-    'comments': {
-      table: 'project_comments',
-      showInParentView: true,
-      hasOwnRoutes: false,
-      fields: [
-        {
-          name: 'content',
-          type: 'textarea',
-          required: true,
-          display: {
-            label: 'Comment',
-            placeholder: 'Write a comment...',
-          }
-        },
-        {
-          name: 'author',
-          type: 'text',
-          required: true,
-          display: {
-            label: 'Author'
-          }
-        }
-      ],
-      display: {
-        title: 'Comments',
-        description: 'Project comments and notes',
-        mode: 'list'
-      }
-    }
-  }
-}
+```text
+entities/tasks/
+├── tasks.config.ts
+└── children/
+    └── notes/
+        ├── notes.config.ts
+        └── migrations/
+            └── 010_tasks_notes.sql
 ```
 
-### ChildEntityConfig Structure
-
 ```typescript
-interface ChildEntityConfig {
-  [childName: string]: ChildEntityDefinition
-}
+// entities/tasks/children/notes/notes.config.ts
+import type { ChildEntityDefinition } from '@nextsparkjs/core/lib/entities/types'
 
-interface ChildEntityDefinition {
-  table: string                    // Database table name
-  fields: ChildEntityField[]       // Child entity fields
-  showInParentView: boolean        // Show in parent view
-  hasOwnRoutes: boolean           // Has independent routes?
-  // Note: Permissions are now defined centrally in permissions.config.ts
-  hooks?: ChildEntityHooks        // Specific hooks
-  display: ChildEntityDisplay     // Display configuration
-  idStrategy?: {                  // ID strategy
-    type: 'uuid' | 'serial'
-    autoGenerate?: boolean
-  }
-}
-```
-
-## Properties
-
-### `table` (required)
-
-Database table name.
-
-```typescript
-{
-  table: 'project_comments'  // Table where comments are stored
-}
-```
-
-**Convention:** `{parent}_{child}` (e.g., `project_comments`, `order_items`)
-
-### `fields` (required)
-
-Array of child entity fields.
-
-```typescript
-{
+export const notesChildConfig: ChildEntityDefinition = {
+  table: 'notes',
+  showInParentView: true,
+  hasOwnRoutes: false,
   fields: [
     {
       name: 'content',
-      type: 'textarea',
+      type: 'text',
       required: true,
-      display: {
-        label: 'Comment Content'
-      }
+      display: { label: 'Content', showInList: true, showInDetail: true, showInForm: true, order: 1 },
     },
-    {
-      name: 'rating',
-      type: 'rating',
-      required: false,
-      display: {
-        label: 'Rating'
-      }
-    }
-  ]
+  ],
+  display: { title: 'Notes', description: 'Notes of the task', mode: 'table' },
 }
 ```
 
-### `showInParentView` (required)
+- The name of the export has to end in `ChildConfig`.
+- `table` is the name of the child: use the name of its folder. It is the last part of the URL, and the database table is `<parent>_<table>`, here `tasks_notes`.
+- Write `fields` as a literal array, so that the [typed client](../05-api/21-typed-client-and-hooks.md#child-entities) can describe them.
 
-Whether it should be shown in the parent view.
+> **A `childEntities` block in the parent's config is not this.** It describes child rows inside the body of a create or an update of the parent. It adds no routes and no section to the detail page.
 
-```typescript
-{
-  showInParentView: true  // Yes, show in the project view
-}
-```
+## Create the table
 
-### `hasOwnRoutes` (required)
-
-Whether it has independent routes (`/api/v1/comments`).
-
-```typescript
-{
-  hasOwnRoutes: false  // Only accessible from the parent
-}
-```
-
-**Behavior:**
-- `false`: Only `/api/v1/projects/{id}/child/comments`
-- `true`: Also `/api/v1/comments` (as an independent entity)
-
-### Permissions (centralized)
-
-Permissions for child entities are defined centrally in `permissions.config.ts`:
-
-```typescript
-// config/permissions.config.ts
-export const PERMISSIONS_CONFIG_OVERRIDES: ThemePermissionsConfig = {
-  entities: {
-    order_items: [  // Use child table name
-      { action: 'read', roles: ['owner', 'admin', 'member'] },
-      { action: 'create', roles: ['owner', 'admin'] },
-      { action: 'update', roles: ['owner', 'admin'] },
-      { action: 'delete', roles: ['owner'], dangerous: true }
-    ]
-  }
-}
-```
-
-Child entities no longer support inline permissions.
-
-### `display` (required)
-
-Display configuration.
-
-```typescript
-{
-  display: {
-    title: 'Comments',                    // Section title
-    description: 'User comments',         // Description
-    mode: 'list'                          // 'table' | 'cards' | 'list'
-  }
-}
-```
-
-## Complete Example: Order with Items
-
-```typescript
-// orders.config.ts
-export const orderEntityConfig: EntityConfig = {
-  slug: 'orders',
-  enabled: true,
-  names: {
-    singular: 'order',
-    plural: 'Orders'
-  },
-  icon: ShoppingCart,
-  
-  access: {
-    public: false,
-    api: true,
-    metadata: true,
-    shared: false
-  },
-  
-  // ... other configurations
-  
-  childEntities: {
-    'items': {
-      table: 'order_items',
-      showInParentView: true,
-      hasOwnRoutes: false,
-      
-      fields: [
-        {
-          name: 'productName',
-          type: 'text',
-          required: true,
-          display: {
-            label: 'Product'
-          }
-        },
-        {
-          name: 'quantity',
-          type: 'number',
-          required: true,
-          defaultValue: 1,
-          display: {
-            label: 'Quantity'
-          }
-        },
-        {
-          name: 'price',
-          type: 'number',
-          required: true,
-          display: {
-            label: 'Unit Price'
-          }
-        },
-        {
-          name: 'subtotal',
-          type: 'number',
-          required: true,
-          display: {
-            label: 'Subtotal'
-          }
-        }
-      ],
-      
-      display: {
-        title: 'Order Items',
-        description: 'Products in this order',
-        mode: 'table'
-      }
-      // Note: Permissions for 'order_items' are defined in permissions.config.ts
-    }
-  }
-}
-```
-
-## Database
-
-### SQL Migration
+`pnpm db:migrate` runs the migrations of the child's folder. It orders the files of all the entities by number and then by name, so give this one a higher number than the migration that creates the parent's table.
 
 ```sql
--- Parent table
-CREATE TABLE "orders" (
-  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  "orderNumber" VARCHAR(50) NOT NULL,
-  "total" DECIMAL(10, 2),
-  "userId" UUID NOT NULL REFERENCES "user"("id"),
-  "createdAt" TIMESTAMP DEFAULT NOW(),
-  "updatedAt" TIMESTAMP DEFAULT NOW()
+-- entities/tasks/children/notes/migrations/010_tasks_notes.sql
+CREATE TABLE IF NOT EXISTS public."tasks_notes" (
+  id           TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "parentId"   TEXT NOT NULL REFERENCES public."tasks"(id) ON DELETE CASCADE,
+  content      TEXT NOT NULL,
+  "createdAt"  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "updatedAt"  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Child table
-CREATE TABLE "order_items" (
-  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  "parentId" UUID NOT NULL REFERENCES "orders"("id") ON DELETE CASCADE,
-  "productName" VARCHAR(255) NOT NULL,
-  "quantity" INTEGER NOT NULL,
-  "price" DECIMAL(10, 2) NOT NULL,
-  "subtotal" DECIMAL(10, 2) NOT NULL,
-  "createdAt" TIMESTAMP DEFAULT NOW(),
-  "updatedAt" TIMESTAMP DEFAULT NOW()
-);
+CREATE INDEX IF NOT EXISTS idx_tasks_notes_parent_id ON public."tasks_notes"("parentId");
 
--- Index for performance
-CREATE INDEX "idx_order_items_parentId" ON "order_items"("parentId");
+ALTER TABLE public."tasks_notes" ENABLE ROW LEVEL SECURITY;
 
--- RLS for child entity
-ALTER TABLE "order_items" ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "order_items_select" ON "order_items"
-  FOR SELECT
-  USING (
-    EXISTS (
-      SELECT 1 FROM "orders"
-      WHERE "orders"."id" = "order_items"."parentId"
-      AND "orders"."userId" = auth.uid()
-    )
-  );
+-- Whoever can see the task can see its notes: the policies of "tasks" apply inside the subquery
+DROP POLICY IF EXISTS "Task notes follow their task" ON public."tasks_notes";
+CREATE POLICY "Task notes follow their task"
+ON public."tasks_notes"
+FOR ALL TO authenticated
+USING (EXISTS (SELECT 1 FROM public."tasks" t WHERE t.id = "parentId"))
+WITH CHECK (EXISTS (SELECT 1 FROM public."tasks" t WHERE t.id = "parentId"));
 ```
 
-**Important:** The `parentId` column is required and must be a foreign key with `ON DELETE CASCADE`.
+`parentId`, `createdAt` and `updatedAt` are required: the API writes them. `ON DELETE CASCADE` is what deletes the children with the parent.
 
-## Automatic APIs
+## Permissions
 
-### Generated Endpoints
+**A child has no permissions of its own. The parent's apply:**
 
-```bash
-# List items from an order
-GET /api/v1/orders/{orderId}/child/items
+| On the child | Permission it needs |
+|---|---|
+| Read | `read` on the parent |
+| Create, update and **delete** | `update` on the parent |
 
-# Create item in an order
-POST /api/v1/orders/{orderId}/child/items
+So a role that can edit a task can also delete its notes, even if it cannot delete the task. An entry for `notes` or `tasks_notes` in `permissions.config.ts` changes nothing. If the children need rules of their own, make them an entity with a relation field to the other one.
 
-# Get specific item
-GET /api/v1/orders/{orderId}/child/items/{itemId}
+An API key needs the parent's scope: `tasks:read` or `tasks:write`.
 
-# Update item
-PATCH /api/v1/orders/{orderId}/child/items/{itemId}
+## API
 
-# Delete item
-DELETE /api/v1/orders/{orderId}/child/items/{itemId}
-```
+| Method | URL | |
+|---|---|---|
+| `GET` | `/api/v1/tasks/<taskId>/child/notes` | The notes of the task, newest first |
+| `POST` | `/api/v1/tasks/<taskId>/child/notes` | Create one |
+| `PUT` | `/api/v1/tasks/<taskId>/child/notes/<noteId>` | Update the fields sent |
+| `DELETE` | `/api/v1/tasks/<taskId>/child/notes/<noteId>` | Delete one |
 
-### Request Example
+There is no route for reading a single child. The body holds the child's fields; `id`, `parentId`, `createdAt` and `updatedAt` are ignored if they are sent. A parent the caller cannot see answers `404`.
 
-```typescript
-// GET /api/v1/orders/123/child/items
-{
-  "success": true,
-  "data": [
-    {
-      "id": "item-1",
-      "parentId": "123",
-      "productName": "Laptop",
-      "quantity": 2,
-      "price": 999.99,
-      "subtotal": 1999.98,
-      "createdAt": "2024-01-15T10:00:00Z"
-    }
-  ]
-}
+`GET /api/v1/tasks/<taskId>?child=all` returns the task with its children.
 
-// POST /api/v1/orders/123/child/items
-{
-  "productName": "Mouse",
-  "quantity": 1,
-  "price": 29.99,
-  "subtotal": 29.99
-}
-```
+## Detail page
 
-## UI Components
+The dashboard's detail page of the parent shows a section per child, with the buttons to add, edit and delete to a role with `update` on the parent. There is nothing to write.
 
-### EntityDetailWrapper with Child Entities
+A page of your own can show it with `EntityDetailWrapper`:
 
 ```typescript
 'use client'
@@ -354,128 +111,16 @@ DELETE /api/v1/orders/{orderId}/child/items/{itemId}
 import { use } from 'react'
 import { EntityDetailWrapper } from '@nextsparkjs/core/components/entities/wrappers'
 
-export default function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default function TaskDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params) // Client Component: unwrap the Promise with use()
-  return (
-    <EntityDetailWrapper
-      entityType="orders"
-      id={id}
-      childEntityNames={['items']}  // A full entity in children/items/ with slug 'items'
-    />
-  )
+  return <EntityDetailWrapper entityType="tasks" id={id} childEntityNames={['notes']} />
 }
 ```
 
-### Manual EntityChildManager
-
-If you need more control:
-
-```typescript
-import { EntityChildManager } from '@nextsparkjs/core/components/entities/EntityChildManager'
-
-<EntityChildManager
-  parentEntityConfig={orderConfig}
-  childEntityName="items"
-  childEntityConfig={itemsConfig}
-  childData={items}
-  onChildAdd={handleAddItem}
-  onChildUpdate={handleUpdateItem}
-  onChildDelete={handleDeleteItem}
-  onRefresh={handleRefresh}
-/>
-```
-
-## Display Modes
-
-### `table`
-
-Table with columns for each field.
-
-```typescript
-{
-  display: {
-    mode: 'table'
-  }
-}
-```
-
-**Best for:** Order items, invoice lines, tabular records
-
-### `cards`
-
-Individual cards for each item.
-
-```typescript
-{
-  display: {
-    mode: 'cards'
-  }
-}
-```
-
-**Best for:** Comments, reviews, attachments
-
-### `list`
-
-Simple list without much formatting.
-
-```typescript
-{
-  display: {
-    mode: 'list'
-  }
-}
-```
-
-**Best for:** Simple lists, logs, history
-
-## Use Cases
-
-### E-commerce
-
-```typescript
-// Order → Items
-childEntities: {
-  'items': { ... }         // Order products
-  'shipments': { ... }     // Order shipments
-  'payments': { ... }      // Order payments
-}
-```
-
-### Project Management
-
-```typescript
-// Project → Tasks, Milestones
-childEntities: {
-  'tasks': { ... }         // Project tasks
-  'milestones': { ... }    // Project milestones
-  'documents': { ... }     // Project documents
-}
-```
-
-### Blog/CMS
-
-```typescript
-// Post → Comments, Revisions
-childEntities: {
-  'comments': { ... }      // Post comments
-  'revisions': { ... }     // Revision history
-  'attachments': { ... }   // Attached files
-}
-```
-
-## Limitations
-
-1. **One level deep**: Child entities cannot have their own child entities
-2. **No public routes**: Child entities don't have their own public pages
-3. **Cascade deletion**: Deleting the parent deletes all child entities
+The section is always a table: `showInParentView`, `hasOwnRoutes` and `display.mode` are part of the type, and this page does not read them.
 
 ## Next Steps
 
 1. **[Metadata System](./07-metadata-system.md)** - Dynamic fields system
-2. **[Permissions](./09-permissions.md)** - Permissions in child entities
-3. **[Examples](./12-examples.md)** - Complete examples with child entities
-
----
-
-> 💡 **Tip**: Child entities are ideal for 1:N relationships where the child doesn't make sense outside the parent's context (e.g., order items, post comments).
+2. **[Permissions](./09-permissions.md)** - Permissions of an entity
+3. **[Typed client](../05-api/21-typed-client-and-hooks.md#child-entities)** - Functions and hooks for the child records

@@ -180,8 +180,7 @@
       "title": "Zahlungsmethode",
       "description": "Verwalten Sie Ihre Zahlungsmethoden",
       "noMethod": "Keine Zahlungsmethode konfiguriert",
-      "addCard": "Fügen Sie eine Karte hinzu, um Ihren Tarif zu upgraden",
-      "addButton": "Zahlungsmethode hinzufügen"
+      "addCard": "Fügen Sie eine Karte hinzu, um Ihren Tarif zu upgraden"
     },
     "billingHistory": {
       "title": "Abrechnungsverlauf",
@@ -236,8 +235,7 @@
       "description": "Was Ihr aktueller Tarif beinhaltet"
     },
     "messages": {
-      "upgradeRedirect": "Weiterleitung zur Tarif-Upgrade-Seite",
-      "addPaymentForm": "Formular zum Hinzufügen einer Zahlungsmethode wird geöffnet"
+      "upgradeRedirect": "Weiterleitung zur Tarif-Upgrade-Seite"
     }
   },
   "teams": {

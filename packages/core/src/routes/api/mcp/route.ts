@@ -41,7 +41,7 @@ import { handleOAuthMcpRequest, presentsApiKey, presentsOAuthBearer } from '@nex
 import { withRateLimitTier } from '@nextsparkjs/core/lib/api/rate-limit'
 import { corsPreflight } from '@nextsparkjs/core/lib/api/cors-response'
 import { setEntityRegistry } from '@nextsparkjs/core/lib/entities/queries'
-import { createMcpEngine, RATE_LIMIT_MESSAGE } from '@nextsparkjs/core/lib/mcp'
+import { BATCH_REFUSED_MESSAGE, createMcpEngine, RATE_LIMIT_MESSAGE } from '@nextsparkjs/core/lib/mcp'
 import type { ToolExecutionContext } from '@nextsparkjs/core/lib/mcp'
 import type { EntityConfig } from '@nextsparkjs/core/lib/entities/types'
 // Import registries directly - webpack resolves @nextsparkjs/registries alias at compile time
@@ -183,6 +183,8 @@ async function handleMcpPost(request: NextRequest): Promise<NextResponse> {
     return jsonRpcError(400, -32700, 'Parse error: body must be JSON-RPC')
   }
 
+  if (Array.isArray(body)) return jsonRpcError(400, -32600, BATCH_REFUSED_MESSAGE)
+
   const ctx: ToolExecutionContext = {
     userId: authResult.user.id,
     userRole: authResult.user.role,
@@ -196,7 +198,7 @@ async function handleMcpPost(request: NextRequest): Promise<NextResponse> {
   try {
     const result = await engine.handleJsonRpc(body, ctx)
     if (result === null) {
-      // Notification(s) only — accepted, nothing to return.
+      // A notification — accepted, nothing to return.
       return new NextResponse(null, { status: 202 })
     }
     return NextResponse.json(result, { status: 200 })

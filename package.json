@@ -15,7 +15,6 @@
     "setup:npm": "node scripts/lib/run-sh.mjs scripts/setup/npm.sh",
     "setup:update-local": "node scripts/lib/run-sh.mjs scripts/setup/update-local.sh",
     "setup:mobile-local": "node scripts/lib/run-sh.mjs scripts/setup/mobile-local.sh",
-    "setup:claude": "node scripts/lib/run-sh.mjs scripts/setup/claude.sh",
     "pkg:validate": "npx tsx scripts/packages/validate-versions.ts",
     "pkg:version": "node scripts/lib/run-sh.mjs scripts/packages/version.sh",
     "pkg:pack": "node scripts/lib/run-sh.mjs scripts/packages/pack.sh --all --clean",

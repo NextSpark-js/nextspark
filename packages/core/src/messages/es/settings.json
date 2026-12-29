@@ -247,8 +247,7 @@
       "title": "Método de Pago",
       "description": "Administra tus métodos de pago",
       "noMethod": "No hay método de pago configurado",
-      "addCard": "Agrega una tarjeta para actualizar tu plan",
-      "addButton": "Agregar Método de Pago",
+      "addCard": "La tarjeta se carga al elegir un plan de pago",
       "managed": "Tu método de pago está en el portal de facturación",
       "managedDescription": "Desde ahí puedes cambiar la tarjeta, pagar una factura o ver tus recibos",
       "managedByOwner": "El propietario del equipo puede abrirlo"
@@ -306,8 +305,7 @@
       "description": "Lo que incluye tu plan actual"
     },
     "messages": {
-      "upgradeRedirect": "Redirigiendo a página de actualización de plan",
-      "addPaymentForm": "Abriendo formulario para agregar método de pago"
+      "upgradeRedirect": "Redirigiendo a página de actualización de plan"
     },
     "pastDue": {
       "title": "Tu último pago falló",
