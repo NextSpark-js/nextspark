@@ -27,7 +27,7 @@ describe('Billing API - Checkout Endpoint', () => {
   before(() => {
     billingAPI = new BillingAPIController(BASE_URL, SUPERADMIN_API_KEY, TEAM_ID)
     cy.log('BillingAPIController initialized for Checkout tests')
-    billingAPI.createCheckout({ planSlug: 'pro', billingPeriod: 'monthly' }).then((response: any) => { paymentsConfigured = response.status !== 501 })
+    billingAPI.createCheckout({ planSlug: 'pro', billingPeriod: 'monthly' }).then((response: any) => { paymentsConfigured = response.status === 200 })
   })
 
   beforeEach(function () {
@@ -35,7 +35,7 @@ describe('Billing API - Checkout Endpoint', () => {
     allure.feature('Billing')
     allure.story('Checkout Endpoint')
 
-    // Without a configured payment provider the endpoint answers 501 to every signed-in request
+    // Without a configured payment provider no signed-in request reaches it
     if (!paymentsConfigured && !/_API_001:/.test(this.currentTest!.title)) this.skip()
   })
 

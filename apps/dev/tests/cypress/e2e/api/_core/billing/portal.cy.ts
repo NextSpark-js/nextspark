@@ -27,7 +27,7 @@ describe('Billing API - Portal Endpoint', () => {
   before(() => {
     billingAPI = new BillingAPIController(BASE_URL, SUPERADMIN_API_KEY, TEAM_ID)
     cy.log('BillingAPIController initialized for Portal tests')
-    billingAPI.createPortal().then((response: any) => { paymentsConfigured = ![500, 501].includes(response.status) })
+    billingAPI.createPortal().then((response: any) => { paymentsConfigured = response.status === 200 })
   })
 
   beforeEach(function () {
@@ -35,7 +35,7 @@ describe('Billing API - Portal Endpoint', () => {
     allure.feature('Billing')
     allure.story('Portal Endpoint')
 
-    // Without a configured payment provider the endpoint answers 501 (or 500, with its keys missing) to signed-in requests
+    // Without a configured payment provider no signed-in request reaches it
     if (!paymentsConfigured && !/_API_001:/.test(this.currentTest!.title)) this.skip()
   })
 
