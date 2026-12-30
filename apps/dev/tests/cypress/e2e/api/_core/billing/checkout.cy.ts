@@ -22,21 +22,15 @@ describe('Billing API - Checkout Endpoint', () => {
   const TEAM_ID = 'team-nextspark-001'
   const BASE_URL = Cypress.config('baseUrl') || 'http://localhost:5173'
 
-  let paymentsConfigured = false
-
   before(() => {
     billingAPI = new BillingAPIController(BASE_URL, SUPERADMIN_API_KEY, TEAM_ID)
     cy.log('BillingAPIController initialized for Checkout tests')
-    billingAPI.createCheckout({ planSlug: 'pro', billingPeriod: 'monthly' }).then((response: any) => { paymentsConfigured = response.status === 200 })
   })
 
-  beforeEach(function () {
+  beforeEach(() => {
     allure.epic('API')
     allure.feature('Billing')
     allure.story('Checkout Endpoint')
-
-    // Without a configured payment provider no signed-in request reaches it
-    if (!paymentsConfigured && !/_API_001:/.test(this.currentTest!.title)) this.skip()
   })
 
   // ============================================================
@@ -69,8 +63,9 @@ describe('Billing API - Checkout Endpoint', () => {
         planSlug: 'pro',
         billingPeriod: 'monthly'
       }).then((response: any) => {
-        // Should succeed (200) or fail gracefully (500) if Stripe not configured
-        expect([200, 500]).to.include(response.status)
+        // 400 or 500: the request is accepted and Stripe, which knows nothing of the sample subscription, refuses it
+        expect([200, 400, 500]).to.include(response.status)
+        expect(response.body.error ?? '').to.not.include('Validation')
 
         if (response.status === 200) {
           cy.log('✓ Checkout created successfully')
@@ -117,8 +112,8 @@ describe('Billing API - Checkout Endpoint', () => {
         // No billingPeriod specified
       }).then((response: any) => {
         // Should accept and default to 'monthly'
-        // May fail with 500 if Stripe not configured, which is OK
-        expect([200, 500]).to.include(response.status)
+        expect([200, 400, 500]).to.include(response.status)
+        expect(response.body.error ?? '').to.not.include('Validation')
 
         if (response.status === 500 && response.body.error) {
           // Error might mention monthly in the context
@@ -129,7 +124,7 @@ describe('Billing API - Checkout Endpoint', () => {
       })
     })
 
-    it('CHECKOUT_API_013: Should require team context', () => {
+    it('CHECKOUT_API_013: Should use the default team of the user without x-team-id', () => {
       const originalTeamId = billingAPI.teamId
       billingAPI.setTeamId(null)
 
@@ -137,11 +132,8 @@ describe('Billing API - Checkout Endpoint', () => {
         planSlug: 'pro',
         billingPeriod: 'monthly'
       }).then((response: any) => {
-        expect(response.status).to.eq(400)
-        expect(response.body.success).to.be.false
-        expect(response.body.error).to.include('team context')
-
-        cy.log('✓ Requires team context')
+        expect([200, 400, 500]).to.include(response.status)
+        expect(response.body.error ?? '').to.not.include('team context')
       })
 
       billingAPI.setTeamId(originalTeamId)
@@ -186,7 +178,7 @@ describe('Billing API - Checkout Endpoint', () => {
 
           cy.log('✓ Checkout session created for pro monthly')
           cy.log(`Session ID: ${response.body.data.sessionId}`)
-        } else if (response.status === 500) {
+        } else if ([400, 500].includes(response.status)) {
           // Stripe not configured in test environment
           expect(response.body.error).to.exist
           cy.log('⚠ Stripe not configured (expected in test env)')
@@ -353,8 +345,9 @@ describe('Billing API - Checkout Endpoint', () => {
           planSlug: 'pro',
           billingPeriod: period
         }).then((response: any) => {
-          // Should either succeed or fail on Stripe config
-          expect([200, 500]).to.include(response.status)
+          // Should either succeed or be refused by Stripe
+          expect([200, 400, 500]).to.include(response.status)
+          expect(response.body.error ?? '').to.not.include('Validation')
 
           cy.log(`✓ ${period} period handled correctly`)
         })

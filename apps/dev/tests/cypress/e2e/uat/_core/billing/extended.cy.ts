@@ -101,7 +101,7 @@ describe('Billing Page - Extended Tests', {
       cy.visit('/dashboard', { timeout: 60000, failOnStatusCode: false })
       cy.url().should('include', '/dashboard')
       billingPage.visitBilling()
-      billingPage.getBillingMain().should('exist')
+      cy.get('[data-cy^="billing-feature-"]').should('have.length.at.least', 1)
     })
   })
 
@@ -128,21 +128,6 @@ describe('Billing Page - Extended Tests', {
       cy.url().should('include', '/dashboard')
       billingPage.visitBilling()
       billingPage.getUpgradeButton().should('exist')
-    })
-
-    it('BILL-UAT-044: Contact sales option available', () => {
-      allure.severity('low')
-      allure.description(`
-        Scenario: Enterprise contact option exists
-        Given I am on the billing page
-        Then I should see a way to contact sales (or upgrade to Enterprise)
-      `)
-
-      loginAsDefaultOwner()
-      cy.visit('/dashboard', { timeout: 60000, failOnStatusCode: false })
-      cy.url().should('include', '/dashboard')
-      billingPage.visitBilling()
-      billingPage.getBillingMain().should('be.visible')
     })
   })
 

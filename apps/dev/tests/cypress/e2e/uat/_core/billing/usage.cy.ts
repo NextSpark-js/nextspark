@@ -97,8 +97,7 @@ describe('Billing Page - Usage Limits', {
       cy.visit('/dashboard', { timeout: 60000, failOnStatusCode: false })
       cy.url().should('include', '/dashboard')
       billingPage.visitBilling()
-      billingPage.assertBillingPageVisible()
-      billingPage.getBillingMain().should('be.visible')
+      cy.contains(/unlimited|ilimitado/i).should('be.visible')
     })
 
     it('BILL-UAT-084: Usage display is visible on billing page', () => {

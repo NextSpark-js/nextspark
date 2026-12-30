@@ -169,6 +169,9 @@ describe('Teams API - Security Tests', { tags: ['@api', '@teams', '@security'] }
         })
       })
 
+      after(() => {
+        cy.request({ method: 'PATCH', url: `/api/v1/teams/${TEST_TEAM_ID}`, body: { name: 'Everpoint Labs' } })
+      })
     })
 
     context('Member user (non-owner)', () => {

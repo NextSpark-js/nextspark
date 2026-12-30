@@ -22,21 +22,15 @@ describe('Billing API - Portal Endpoint', () => {
   const TEAM_ID = 'team-nextspark-001'
   const BASE_URL = Cypress.config('baseUrl') || 'http://localhost:5173'
 
-  let paymentsConfigured = false
-
   before(() => {
     billingAPI = new BillingAPIController(BASE_URL, SUPERADMIN_API_KEY, TEAM_ID)
     cy.log('BillingAPIController initialized for Portal tests')
-    billingAPI.createPortal().then((response: any) => { paymentsConfigured = response.status === 200 })
   })
 
-  beforeEach(function () {
+  beforeEach(() => {
     allure.epic('API')
     allure.feature('Billing')
     allure.story('Portal Endpoint')
-
-    // Without a configured payment provider no signed-in request reaches it
-    if (!paymentsConfigured && !/_API_001:/.test(this.currentTest!.title)) this.skip()
   })
 
   // ============================================================
@@ -81,18 +75,15 @@ describe('Billing API - Portal Endpoint', () => {
   // TEST 2: Team Context Required
   // ============================================================
   describe('Team Context', () => {
-    it('PORTAL_API_010: Should require team context', () => {
+    it('PORTAL_API_010: Should use the default team of the user without x-team-id', () => {
       allure.severity('critical')
 
       const originalTeamId = billingAPI.teamId
       billingAPI.setTeamId(null)
 
       billingAPI.createPortal().then((response: any) => {
-        expect(response.status).to.eq(400)
-        expect(response.body.success).to.be.false
-        expect(response.body.error).to.include('team context')
-
-        cy.log('✓ Requires team context')
+        expect([200, 400, 500]).to.include(response.status)
+        expect(response.body.error ?? '').to.not.include('team context')
       })
 
       billingAPI.setTeamId(originalTeamId)
@@ -208,12 +199,12 @@ describe('Billing API - Portal Endpoint', () => {
     })
 
     it('PORTAL_API_041: Should return error response structure on failure', () => {
-      // Force failure by removing team context
+      // Force failure with a team the user is not in
       const originalTeamId = billingAPI.teamId
-      billingAPI.setTeamId(null)
+      billingAPI.setTeamId('invalid-team-id')
 
       billingAPI.createPortal().then((response: any) => {
-        expect(response.status).to.eq(400)
+        expect(response.status).to.eq(403)
         expect(response.body).to.have.property('success', false)
         expect(response.body).to.have.property('error')
         expect(response.body.error).to.be.a('string')
@@ -271,8 +262,7 @@ describe('Billing API - Portal Endpoint', () => {
       billingAPI.setTeamId('invalid-team-id')
 
       billingAPI.createPortal().then((response: any) => {
-        // Should fail with 400 or 500
-        expect([400, 500]).to.include(response.status)
+        expect(response.status).to.eq(403)
         expect(response.body.success).to.be.false
 
         cy.log('✓ Handles invalid team ID')
@@ -286,8 +276,7 @@ describe('Billing API - Portal Endpoint', () => {
       billingAPI.setTeamId('00000000-0000-0000-0000-000000000000')
 
       billingAPI.createPortal().then((response: any) => {
-        // Should fail with 400 (no subscription found)
-        expect([400, 500]).to.include(response.status)
+        expect(response.status).to.eq(403)
         expect(response.body.success).to.be.false
 
         cy.log('✓ Handles non-existent team')

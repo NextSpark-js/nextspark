@@ -3,7 +3,7 @@ feature: DevTools Registries API
 priority: high
 tags: [api, feat-devtools, security, regression]
 grepTags: ["@api", "@feat-devtools"]
-coverage: 6 tests
+coverage: 20 tests
 ---
 
 # DevTools Registries API
@@ -208,3 +208,128 @@ And el summary debería contener objeto byCategory
 And el summary debería contener estadísticas de features y flows
 ```
 
+---
+
+## @test DEVTOOLS_API_013-016: Superadmin Is Refused
+
+### Metadata
+- **Priority:** Critical
+- **Type:** Security
+- **Tags:** api, devtools, authorization, 403
+
+```gherkin:en
+Scenario: The superadmin API key is refused on every devtools registry
+
+Given I have a valid superadmin API key
+When I make a GET request to /api/v1/devtools/features, /flows, /blocks or /testing
+Then the response status should be 403
+And the error code should be DEVTOOLS_ACCESS_DENIED
+And the required roles should be ["developer"]
+```
+
+```gherkin:es
+Scenario: La API key de superadmin es rechazada en cada registro de devtools
+
+Given tengo una API key de superadmin válida
+When hago una solicitud GET a /api/v1/devtools/features, /flows, /blocks o /testing
+Then el status de respuesta debería ser 403
+And el código de error debería ser DEVTOOLS_ACCESS_DENIED
+And los roles requeridos deberían ser ["developer"]
+```
+
+---
+
+## Response Format
+
+### Success Response (200)
+
+```json
+{
+  "success": true,
+  "data": {
+    "features|flows|blocks|tags": [...],
+    "summary": {
+      "total": 0,
+      "withTests": 0,
+      "withoutTests": 0
+    },
+    "meta": {
+      "theme": "default",
+      "generatedAt": "2025-12-29T00:00:00.000Z"
+    }
+  }
+}
+```
+
+### Error Response (401)
+
+```json
+{
+  "success": false,
+  "error": {
+    "message": "Authentication required",
+    "code": "AUTHENTICATION_REQUIRED",
+    "details": {
+      "hint": "Provide a valid API key via Authorization header or x-api-key header"
+    }
+  }
+}
+```
+
+### Error Response (403) - Superadmin or Member Role
+
+```json
+{
+  "success": false,
+  "error": {
+    "message": "Access denied: DevTools APIs require the developer role",
+    "code": "DEVTOOLS_ACCESS_DENIED",
+    "details": {
+      "requiredRoles": ["developer"],
+      "hint": "Only the developer role can access DevTools APIs, regardless of team role"
+    }
+  }
+}
+```
+
+---
+
+## Test Summary
+
+| Test ID | Endpoint | Description | Tags |
+|---------|----------|-------------|------|
+| DEVTOOLS_API_001 | /features | Success with a developer session | `@smoke` |
+| DEVTOOLS_API_002 | /features | 401 without auth | |
+| DEVTOOLS_API_003 | /features | 401 with invalid key | |
+| DEVTOOLS_API_004 | /flows | Success with a developer session | `@smoke` |
+| DEVTOOLS_API_005 | /flows | 401 without auth | |
+| DEVTOOLS_API_006 | /flows | 401 with invalid key | |
+| DEVTOOLS_API_007 | /blocks | Success with a developer session | `@smoke` |
+| DEVTOOLS_API_008 | /blocks | 401 without auth | |
+| DEVTOOLS_API_009 | /blocks | 401 with invalid key | |
+| DEVTOOLS_API_010 | /testing | Success with a developer session | `@smoke` |
+| DEVTOOLS_API_011 | /testing | 401 without auth | |
+| DEVTOOLS_API_012 | /testing | 401 with invalid key | |
+| DEVTOOLS_API_013 | /features | 403 with the superadmin API key | `@security` |
+| DEVTOOLS_API_014 | /flows | 403 with the superadmin API key | `@security` |
+| DEVTOOLS_API_015 | /blocks | 403 with the superadmin API key | `@security` |
+| DEVTOOLS_API_016 | /testing | 403 with the superadmin API key | `@security` |
+| - | All | Response format consistency (developer session) | |
+
+---
+
+## Environment Variables Required
+
+| Variable | Description |
+|----------|-------------|
+| `SUPERADMIN_API_KEY` | API key of the superadmin user, used to assert the 403 |
+
+The positive cases sign in as the devKeyring developer (`loginAsDefaultDeveloper`, `developer@nextspark.dev`) and use that session; no developer API key is needed.
+
+---
+
+## Security Notes
+
+1. **Role-based access**: Only the `developer` user role can access these endpoints (the rule of the /devtools pages and /api/devtools/*)
+2. **Superadmin and member restriction**: Users with the `superadmin` or `member` role are denied with 403 regardless of their team role
+3. **API key validation**: Invalid or missing API keys return 401 Unauthorized

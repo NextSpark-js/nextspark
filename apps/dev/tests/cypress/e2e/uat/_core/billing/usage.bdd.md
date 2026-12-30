@@ -9,7 +9,7 @@ status: pending-permission-fix
 
 # Billing Page - Usage Limits
 
-> Tests for usage limits display including Free plan limits, Pro plan higher limits, Enterprise unlimited display, usage percentage, and progress indicators. **Note:** Currently skipped due to permission check issues.
+> Tests for usage limits display including Free plan limits, Pro plan higher limits, Enterprise unlimited display, usage percentage, and progress indicators.
 
 ## Background
 
@@ -33,7 +33,6 @@ And la informacion de uso esta disponible para mi team
 - **Priority:** Critical
 - **Type:** Regression
 - **Tags:** free, usage, limits
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: Free plan displays usage against limits
@@ -64,7 +63,6 @@ Then deberia ver el uso mostrado (formato X / Y)
 - **Priority:** Normal
 - **Type:** Regression
 - **Tags:** usage, count, display
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: Usage shows current resource count
@@ -93,7 +91,6 @@ Then deberia ver mis numeros de uso actuales
 - **Priority:** Normal
 - **Type:** Regression
 - **Tags:** pro, usage, limits
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: Pro plan has higher limits than Free
@@ -124,7 +121,6 @@ Then deberia ver limites de uso mas altos
 - **Priority:** Normal
 - **Type:** Regression
 - **Tags:** enterprise, unlimited, limits
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: Enterprise plan shows unlimited resources
@@ -155,7 +151,6 @@ Then deberia ver "Ilimitado" o limites muy altos
 - **Priority:** Normal
 - **Type:** Regression
 - **Tags:** usage, section, visibility
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: Usage section exists on billing page
@@ -184,7 +179,6 @@ Then deberia ver una seccion de uso
 - **Priority:** Normal
 - **Type:** Regression
 - **Tags:** usage, validation, accuracy
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: Usage numbers are reasonable
