@@ -1,20 +1,20 @@
 {
   "$schema": "./page-builder.schema.json",
   "_comment": "Test data for existing pages (from sample data). API/routes handled by POMs.",
-  "_lastUpdated": "2025-12-27",
+  "_lastUpdated": "2026-12-29",
 
   "existingPages": {
     "aboutUs": {
-      "slug": "about-us",
+      "slug": "about",
       "locale": "en",
-      "expectedBlocks": ["hero", "text-content", "features-grid", "cta-section", "testimonials", "cta-section", "benefits"]
+      "expectedBlocks": ["hero", "split-content", "timeline", "features-grid", "stats-counter", "cta-section"]
     },
     "contact": {
       "slug": "contact",
       "locale": "en"
     },
-    "services": {
-      "slug": "services",
+    "features": {
+      "slug": "features",
       "locale": "en"
     }
   }

@@ -35,7 +35,6 @@ describe('Editor Role - Permission Restrictions', {
       allure.severity('critical')
 
       customers.visitList()
-      customers.api.waitForList()
       customers.waitForList()
 
       // Editor should see the customers table
@@ -48,7 +47,6 @@ describe('Editor Role - Permission Restrictions', {
       allure.severity('critical')
 
       customers.visitList()
-      customers.api.waitForList()
       customers.waitForList()
 
       // Create button should NOT exist for Editor (no create permission)
@@ -61,7 +59,6 @@ describe('Editor Role - Permission Restrictions', {
       allure.severity('critical')
 
       customers.visitList()
-      customers.api.waitForList()
       customers.waitForList()
 
       cy.get('body').then($body => {
@@ -81,7 +78,6 @@ describe('Editor Role - Permission Restrictions', {
 
     it('EDIT_ROLE_004: Editor has no row actions menu (no edit/delete permissions)', () => {
       customers.visitList()
-      customers.api.waitForList()
       customers.waitForList()
 
       cy.get('body').then($body => {
@@ -122,7 +118,6 @@ describe('Editor Role - Permission Restrictions', {
       allure.severity('critical')
 
       customers.visitList()
-      customers.api.waitForList()
 
       cy.get('body').then($body => {
         if ($body.find(customers.selectors.rowGeneric).length > 0) {

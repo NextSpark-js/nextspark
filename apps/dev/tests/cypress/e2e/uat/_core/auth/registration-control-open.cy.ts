@@ -1,6 +1,7 @@
 /// <reference types="cypress" />
 
 import * as allure from 'allure-cypress'
+import { APP_CONFIG_OVERRIDES } from '../../../../../../config/app.config'
 
 /**
  * Registration Control Tests - Open Mode
@@ -10,27 +11,13 @@ import * as allure from 'allure-cypress'
  *
  * These tests detect the current registration mode and skip if not 'open'.
  */
-describe('Registration Control - Open Mode', {
+// Only for a project in this mode (config/app.config.ts)
+const inMode = APP_CONFIG_OVERRIDES.auth.registration.mode as string === 'open'
+
+;(inMode ? describe : describe.skip)('Registration Control - Open Mode', {
   tags: ['@uat', '@feat-auth', '@security', '@regression']
 }, () => {
   const TEST_PASSWORD = Cypress.env('TEST_PASSWORD') || 'Test1234'
-
-  before(() => {
-    // Detect registration mode by checking if /signup is accessible (not redirected)
-    cy.request({
-      url: '/signup',
-      followRedirect: false,
-      failOnStatusCode: false,
-    }).then((response) => {
-      // In open mode, /signup returns 200 (not a redirect)
-      // In domain-restricted or invitation-only (with existing team), it redirects (307/308)
-      if (response.status >= 300 && response.status < 400) {
-        // Not open mode — skip all tests in this suite
-        Cypress.runner.stop()
-      }
-      // Additionally verify that the login page shows a signup link (confirms open mode)
-    })
-  })
 
   beforeEach(() => {
     allure.epic('UAT')
@@ -66,14 +53,14 @@ describe('Registration Control - Open Mode', {
       cy.log('2. Email login should be available')
       // Either the form is visible directly, or a "show email" toggle exists
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy="auth.login.showEmail"]').length) {
-          cy.get('[data-cy="auth.login.showEmail"]').click()
+        if ($body.find('[data-cy="login-show-email"]').length) {
+          cy.get('[data-cy="login-show-email"]').click()
         }
       })
-      cy.get('[data-cy="auth.login.form"]').should('exist')
+      cy.get('[data-cy="login-form"]').should('exist')
 
       cy.log('3. Signup link should be visible')
-      cy.get('[data-cy="auth.login.signupLink"]').should('be.visible')
+      cy.get('[data-cy="login-signup-link"]').should('be.visible')
     })
   })
 

@@ -53,14 +53,9 @@ export {
 export {
   PageBuilderPOM as PageBuilderPOMv2,
   PostEditorPOM as PostEditorPOMv2,
-  AdminTeamRolesPOM,
+  SuperadminTeamRolesPOM,
   PublicPagePOM,
-  PublicPostPOM,
-  type PageFormData,
-  type PostFormData,
-  type PageBlockData,
-  type PostBlockData,
-  type RoleHierarchy
+  PublicPostPOM
 } from './features'
 
 // ============================================

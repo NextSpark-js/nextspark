@@ -71,7 +71,7 @@ describe('Superadmin - Team Roles Matrix', {
       // - Theme features: Page Builder, Blog, Media
       // - Entity permissions: Customers, Tasks, Posts, Pages
       const expectedCategories = [
-        'Team',         // Core system (teams.invite, teams.remove_member, etc.)
+        'Team',         // Core system (team.members.invite, team.members.remove, etc.)
         'Settings',     // Core system (settings.billing, settings.api_keys, etc.)
         'Page Builder', // Theme feature
         'Blog',         // Theme feature
@@ -111,8 +111,8 @@ describe('Superadmin - Team Roles Matrix', {
       // This means Editor has just 2 permissions in the Team category
       // Verify Editor does NOT have customer CRUD permissions (those require higher roles)
       matrix.verifyEditorPermissions([
-        { permission: 'teams.invite', hasAccess: false },
-        { permission: 'teams.remove_member', hasAccess: false }
+        { permission: 'team.members.invite', hasAccess: false },
+        { permission: 'team.members.remove', hasAccess: false }
       ])
 
       cy.log('✅ Editor has correct limited permissions (2 permissions only)')
@@ -123,9 +123,9 @@ describe('Superadmin - Team Roles Matrix', {
 
       matrix.visit()
 
-      // Editor should NOT have the dangerous teams.remove_member permission
-      matrix.verifyNoPermission('editor', 'teams.remove_member')
-      matrix.verifyNoPermission('editor', 'teams.invite')
+      // Editor should NOT have the dangerous team.members.remove permission
+      matrix.verifyNoPermission('editor', 'team.members.remove')
+      matrix.verifyNoPermission('editor', 'team.members.invite')
 
       cy.log('✅ Editor has no dangerous permissions')
     })
@@ -137,9 +137,9 @@ describe('Superadmin - Team Roles Matrix', {
 
       matrix.visit()
 
-      // Check that teams.remove_member is marked as dangerous (visible in the UI)
+      // Check that team.delete is marked as dangerous (visible in the UI)
       // The dangerous badge appears next to the permission name
-      matrix.verifyDangerousPermission('teams.remove_member')
+      matrix.verifyDangerousPermission('team.delete')
 
       cy.log('✅ Dangerous permissions are highlighted correctly')
     })
@@ -153,7 +153,7 @@ describe('Superadmin - Team Roles Matrix', {
 
       // Verify stats cards
       matrix.verifyStatsCard('Available Roles', '5')
-      matrix.verifyStatsCard('Protected Role', 'owner')
+      matrix.verifyStatsCard('Protected Role', 'Owner')
 
       cy.log('✅ Stats cards display correct information')
     })

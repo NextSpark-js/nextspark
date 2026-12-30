@@ -12,7 +12,6 @@
 
 import * as allure from 'allure-cypress'
 
-import { DevKeyringPOM } from '../../../../src/components/DevKeyringPOM'
 import { SettingsPOM } from '../../../../src/features/SettingsPOM'
 
 // Test users
@@ -38,15 +37,9 @@ describe('Inline Team Editing', {
 
   describe('Owner Can Edit', () => {
     beforeEach(() => {
-      cy.session('carlos-owner-inline-edit', () => {
-        cy.visit('/login')
-        const devKeyring = DevKeyringPOM.create()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(USERS.OWNER)
-        cy.url().should('include', '/dashboard')
-      })
-      cy.visit('/dashboard/settings/team', { timeout: 60000, failOnStatusCode: false })
-      settings.waitForTeam()
+      cy.login(USERS.OWNER, Cypress.env('TEST_PASSWORD') || 'Test1234')
+      cy.visit('/dashboard/settings/teams', { timeout: 60000, failOnStatusCode: false })
+      settings.waitForTeams()
     })
 
     it('TEAM_EDIT_001: Owner can see edit buttons for name and description', { tags: '@smoke' }, () => {
@@ -126,15 +119,9 @@ describe('Inline Team Editing', {
 
   describe('Member Cannot Edit', () => {
     beforeEach(() => {
-      cy.session('emily-member-inline-edit', () => {
-        cy.visit('/login')
-        const devKeyring = DevKeyringPOM.create()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(USERS.MEMBER)
-        cy.url().should('include', '/dashboard')
-      })
-      cy.visit('/dashboard/settings/team', { timeout: 60000, failOnStatusCode: false })
-      settings.waitForTeam()
+      cy.login(USERS.MEMBER, Cypress.env('TEST_PASSWORD') || 'Test1234')
+      cy.visit('/dashboard/settings/teams', { timeout: 60000, failOnStatusCode: false })
+      settings.waitForTeams()
     })
 
     it('TEAM_EDIT_010: Member cannot see edit button for team name', { tags: '@smoke' }, () => {
@@ -158,15 +145,9 @@ describe('Inline Team Editing', {
 
   describe('Validation', () => {
     beforeEach(() => {
-      cy.session('carlos-validation-inline-edit', () => {
-        cy.visit('/login')
-        const devKeyring = DevKeyringPOM.create()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(USERS.OWNER)
-        cy.url().should('include', '/dashboard')
-      })
-      cy.visit('/dashboard/settings/team', { timeout: 60000, failOnStatusCode: false })
-      settings.waitForTeam()
+      cy.login(USERS.OWNER, Cypress.env('TEST_PASSWORD') || 'Test1234')
+      cy.visit('/dashboard/settings/teams', { timeout: 60000, failOnStatusCode: false })
+      settings.waitForTeams()
     })
 
     it('TEAM_EDIT_020: Name validation - minimum length (2 characters)', () => {
@@ -247,17 +228,11 @@ describe('Inline Team Editing', {
         allure.description(`Verify that inline team editing displays correctly in ${name} locale`)
 
         // Login as owner
-        cy.session(`carlos-locale-${code}`, () => {
-          cy.visit('/login')
-          const devKeyring = DevKeyringPOM.create()
-          devKeyring.validateVisible()
-          devKeyring.quickLoginByEmail(USERS.OWNER)
-          cy.url().should('include', '/dashboard')
-        })
+        cy.login(USERS.OWNER, Cypress.env('TEST_PASSWORD') || 'Test1234')
 
         // Visit with locale query param
-        cy.visit(`/dashboard/settings/team?locale=${code}`, { timeout: 60000, failOnStatusCode: false })
-        settings.waitForTeam()
+        cy.visit(`/dashboard/settings/teams?locale=${code}`, { timeout: 60000, failOnStatusCode: false })
+        settings.waitForTeams()
 
         // Verify edit icons are visible (selectors are locale-independent)
         settings.assertTeamNameEditable()

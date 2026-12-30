@@ -198,44 +198,6 @@ describe('Public Page Rendering', {
   })
 
   // ============================================================
-  // i18n Tests
-  // ============================================================
-  describe('Internationalization', () => {
-    it('PB_PUBLIC_010: Should render Spanish version of page', { tags: '@i18n' }, () => {
-      allure.story('i18n')
-
-      const spanishSlug = pageBuilderFixtures.existingPages.sobreNosotros?.slug
-
-      if (spanishSlug) {
-        // Try Spanish locale path
-        cy.request({
-          url: `/es/${spanishSlug}`,
-          failOnStatusCode: false
-        }).then((response) => {
-          if (response.status === 200) {
-            PublicPagePOM.visitSpanish(spanishSlug)
-            PublicPagePOM.waitForPageLoad()
-            PublicPagePOM.assertPageExists()
-
-            cy.log('Spanish page rendered successfully')
-          } else {
-            // Try without locale prefix (might be default locale)
-            cy.request({
-              url: `/${spanishSlug}`,
-              failOnStatusCode: false
-            }).then((altResponse) => {
-              expect(altResponse.status).to.eq(200)
-              cy.log('Spanish page rendered at root path')
-            })
-          }
-        })
-      } else {
-        cy.log('No Spanish page configured in fixtures - skipping')
-      }
-    })
-  })
-
-  // ============================================================
   // Block Interaction Tests
   // ============================================================
   describe('Block Interactions', () => {

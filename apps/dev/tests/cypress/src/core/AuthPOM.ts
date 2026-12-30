@@ -100,9 +100,9 @@ export class AuthPOM extends BasePOM {
         cySelector('auth.devKeyring.user', { index }),
 
       // Logout (from dashboard)
-      userMenuTrigger: cySelector('dashboard.topnav.userMenuTrigger'),
-      logoutAction: cySelector('dashboard.topnav.menuAction', { action: 'signOut' }),
-      mobileLogout: cySelector('dashboard.topnav.mobileSignout')
+      userMenuTrigger: cySelector('dashboard.topnav.userMenu.trigger'),
+      logoutAction: cySelector('dashboard.topnav.userMenu.action', { action: 'signOut' }),
+      mobileLogout: cySelector('dashboard.topnav.mobileMenu.signout')
     }
   }
 

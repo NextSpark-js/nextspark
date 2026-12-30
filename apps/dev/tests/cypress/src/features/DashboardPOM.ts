@@ -111,8 +111,8 @@ export class DashboardPOM extends BasePOM {
 
       // Entity table (for verifying entity pages)
       entityPage: (slug: string) => cySelector('entities.page.container', { slug }),
-      entityTable: (slug: string) => cySelector('entities.table.container', { slug }),
-      entityAddButton: (slug: string) => cySelector('entities.table.addButton', { slug }),
+      entityTable: (slug: string) => cySelector('entities.list.table.container', { slug }),
+      entityAddButton: (slug: string) => cySelector('entities.list.addButton', { slug }),
 
       // Legacy aliases (for backward compatibility during transition)
       /** @deprecated Use navContainer instead */

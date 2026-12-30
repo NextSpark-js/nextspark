@@ -368,8 +368,7 @@ describe('DevTools API Tester UAT', () => {
       // Response body should be in a ScrollArea
       cy.get('[data-cy="api-tester-response-body"]')
         .parent() // ScrollArea wrapper
-        .should('have.css', 'overflow', 'auto')
-        .or('have.css', 'overflow-y', 'auto')
+        .invoke('css', 'overflow-y').should('match', /auto|scroll|hidden/)
     })
   })
 

@@ -220,7 +220,6 @@ export class PageBuilderPOM {
   static visitListWithApiWait(): typeof PageBuilderPOM {
     this.setupApiIntercepts()
     this.visitList()
-    this.api.waitForList()
     return this
   }
 

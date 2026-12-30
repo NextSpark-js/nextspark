@@ -5,6 +5,10 @@ import * as allure from 'allure-cypress'
 import { DevKeyringPOM } from '../../../../src/components/DevKeyringPOM'
 import { DEFAULT_THEME_USERS } from '../../../../src/session-helpers'
 
+// The keyring is a development-only panel (CYPRESS_PRODUCTION_BUILD=true: the server is a production build)
+const production = String(Cypress.env('PRODUCTION_BUILD')) === 'true'
+const describeKeyring = (production ? describe.skip : describe) as typeof describe
+
 describe('Authentication - DevKeyring Flow', {
   tags: ['@uat', '@feat-auth', '@smoke', '@regression']
 }, () => {
@@ -20,7 +24,7 @@ describe('Authentication - DevKeyring Flow', {
     cy.clearLocalStorage()
   })
 
-  describe('LOGIN_001: Owner Login via DevKeyring', { tags: '@smoke' }, () => {
+  describeKeyring('LOGIN_001: Owner Login via DevKeyring', { tags: '@smoke' }, () => {
     it('should login as Owner and access dashboard', { tags: '@smoke' }, () => {
       allure.severity('critical')
 
@@ -41,7 +45,7 @@ describe('Authentication - DevKeyring Flow', {
     })
   })
 
-  describe('LOGIN_002: Member Login via DevKeyring', { tags: '@smoke' }, () => {
+  describeKeyring('LOGIN_002: Member Login via DevKeyring', { tags: '@smoke' }, () => {
     it('should login as Member and access dashboard', { tags: '@smoke' }, () => {
       allure.severity('critical')
 
@@ -62,7 +66,7 @@ describe('Authentication - DevKeyring Flow', {
     })
   })
 
-  describe('LOGIN_003: Admin Login via DevKeyring', () => {
+  describeKeyring('LOGIN_003: Admin Login via DevKeyring', () => {
     it('should login as Admin and access dashboard', () => {
       // 1. Visit login page
       cy.visit('/login')
@@ -87,8 +91,8 @@ describe('Authentication - DevKeyring Flow', {
       cy.viewport(1280, 800)
 
       // 1. Login first as Owner
-      cy.visit('/login')
-      devKeyring.quickLoginByEmail(users.OWNER)
+      cy.login(users.OWNER, Cypress.env('TEST_PASSWORD') || 'Test1234')
+      cy.visit('/dashboard')
 
       // Wait for dashboard to fully load
       cy.url().should('include', '/dashboard')
@@ -102,9 +106,8 @@ describe('Authentication - DevKeyring Flow', {
       cy.get('[data-cy="topnav-user-menu-trigger"]').click()
       cy.get('[data-cy="topnav-menu-signOut"]').should('be.visible').click()
 
-      // 3. Validate redirected to login and DevKeyring is visible again
+      // 3. Validate redirected to login
       cy.url().should('include', '/login')
-      devKeyring.validateVisible()
 
       cy.log('✅ Logout successful')
     })

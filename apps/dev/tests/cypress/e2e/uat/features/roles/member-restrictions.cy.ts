@@ -24,7 +24,6 @@ describe('Member Role - Permission Restrictions', {
       allure.severity('critical')
 
       customers.visitList()
-      customers.api.waitForList()
       customers.waitForList()
 
       // Create button should not exist for Member (no create permission)
@@ -35,7 +34,6 @@ describe('Member Role - Permission Restrictions', {
 
     it('PERM_UI_002: Delete Customer buttons not visible for Member', () => {
       customers.visitList()
-      customers.api.waitForList()
       customers.waitForList()
 
       cy.get('body').then($body => {
@@ -52,7 +50,6 @@ describe('Member Role - Permission Restrictions', {
     it('PERM_UI_003: Edit Customer buttons not visible for Member', () => {
       // NOTE: Based on real system behavior, Member CANNOT edit customers
       customers.visitList()
-      customers.api.waitForList()
       customers.waitForList()
 
       cy.get('body').then($body => {
@@ -89,7 +86,6 @@ describe('Member Role - Permission Restrictions', {
       // NOTE: /delete URL route doesn't exist - delete is done from detail page
       // We verify that the delete button is not visible on the detail page
       customers.visitList()
-      customers.api.waitForList()
 
       cy.get('body').then($body => {
         if ($body.find(customers.selectors.rowGeneric).length > 0) {
@@ -112,7 +108,6 @@ describe('Member Role - Permission Restrictions', {
     it('PERM_URL_003: Direct URL to /customers/[id]/edit shows Permission Denied for Member', () => {
       // NOTE: Based on real system behavior, Member CANNOT edit customers
       customers.visitList()
-      customers.api.waitForList()
 
       cy.get('body').then($body => {
         if ($body.find(customers.selectors.rowGeneric).length > 0) {

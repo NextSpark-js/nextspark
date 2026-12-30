@@ -200,7 +200,7 @@ export class DevtoolsPOM extends BasePOM {
    * Click on Home navigation item in sidebar
    */
   clickNavHome() {
-    cy.get(this.selectors.navHome).click()
+    cy.get(this.selectors.navHome).filter(':visible').click()
     return this
   }
 
@@ -208,7 +208,7 @@ export class DevtoolsPOM extends BasePOM {
    * Click on Style Gallery navigation item in sidebar
    */
   clickNavStyleGallery() {
-    cy.get(this.selectors.navStyleGallery).click()
+    cy.get(this.selectors.navStyleGallery).filter(':visible').click()
     return this
   }
 
@@ -216,7 +216,7 @@ export class DevtoolsPOM extends BasePOM {
    * Click on Test Cases navigation item in sidebar
    */
   clickNavTestCases() {
-    cy.get(this.selectors.navTestCases).click()
+    cy.get(this.selectors.navTestCases).filter(':visible').click()
     return this
   }
 
@@ -224,7 +224,7 @@ export class DevtoolsPOM extends BasePOM {
    * Click on Config navigation item in sidebar
    */
   clickNavConfig() {
-    cy.get(this.selectors.navConfig).click()
+    cy.get(this.selectors.navConfig).filter(':visible').click()
     return this
   }
 

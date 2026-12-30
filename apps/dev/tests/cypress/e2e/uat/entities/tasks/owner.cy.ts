@@ -17,7 +17,6 @@ describe('Tasks CRUD - Owner Role (Full Access)', {
     tasks.setupApiIntercepts()
     loginAsDefaultOwner()
     tasks.visitList()
-    tasks.api.waitForList()
     tasks.waitForList()
   })
 
@@ -158,7 +157,6 @@ describe('Tasks CRUD - Owner Role (Full Access)', {
       tasks.assertTaskInList(taskTitle)
 
       // Delete the task
-      // Two-step delete: EntityDetailHeader AlertDialog -> EntityDetailWrapper Dialog
       tasks.clickRowByText(taskTitle)
       tasks.waitForDetail()
 
@@ -166,18 +164,13 @@ describe('Tasks CRUD - Owner Role (Full Access)', {
       tasks.clickDelete()
 
       // Step 2: Click confirm in EntityDetailHeader's AlertDialog
-      // This triggers onDelete which opens EntityDetailWrapper's Dialog
       cy.get(tasks.selectors.deleteConfirm).should('be.visible').click()
-
-      // Step 3: Click confirm in EntityDetailWrapper's Dialog to actually delete
-      cy.get(tasks.selectors.parentDeleteConfirm).should('be.visible').click()
 
       // Wait for delete API response (deterministic)
       tasks.api.waitForDelete()
 
       // Navigate to list and verify deletion
       tasks.visitList()
-      tasks.api.waitForList()
       tasks.waitForList()
       tasks.assertTaskNotInList(taskTitle)
 

@@ -435,7 +435,7 @@ describe('Security Headers', {
         url: `${BASE_URL}/`,
         failOnStatusCode: false
       }).then((response) => {
-        const csp = response.headers['content-security-policy']
+        const csp = String(response.headers['content-security-policy'])
         // Extract img-src directive
         const imgSrcMatch = csp.match(/img-src[^;]+/)
         if (imgSrcMatch) {
@@ -603,7 +603,7 @@ describe('Security Headers', {
         failOnStatusCode: false
       }).then((response) => {
         expect(response.headers).to.have.property('access-control-allow-headers')
-        const allowedHeaders = response.headers['access-control-allow-headers'].toLowerCase()
+        const allowedHeaders = String(response.headers['access-control-allow-headers']).toLowerCase()
         expect(allowedHeaders).to.include('x-api-key')
       })
     })
@@ -617,7 +617,7 @@ describe('Security Headers', {
         failOnStatusCode: false
       }).then((response) => {
         expect(response.headers).to.have.property('access-control-allow-headers')
-        const allowedHeaders = response.headers['access-control-allow-headers'].toLowerCase()
+        const allowedHeaders = String(response.headers['access-control-allow-headers']).toLowerCase()
 
         // Verify all critical headers are allowed
         expect(allowedHeaders).to.include('content-type')

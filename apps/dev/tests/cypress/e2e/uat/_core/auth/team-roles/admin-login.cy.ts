@@ -94,23 +94,11 @@ describe('Authentication - Admin Team Role Permissions', {
   })
 
   describe('ADMIN-PERM-004: Admin Billing Restricted Access', () => {
-    it('should have view-only or no access to billing', () => {
+    it('should be sent away from billing', () => {
       allure.severity('high')
 
-      // 1. Navigate to billing
       billing.visitBilling()
-
-      // 2. Check access - Admin may have view-only or redirected
-      cy.url().then((url) => {
-        if (url.includes('/billing')) {
-          // If accessible, billing container should be visible
-          billing.getBillingMain().should('be.visible')
-          cy.log('✅ Admin has view-only billing access')
-        } else {
-          // If redirected, that's also valid
-          cy.log('✅ Admin correctly redirected from billing')
-        }
-      })
+      cy.url().should('not.include', '/billing')
     })
   })
 

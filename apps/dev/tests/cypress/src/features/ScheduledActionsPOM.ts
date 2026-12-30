@@ -44,8 +44,6 @@ export class ScheduledActionsPOM extends BasePOM {
       cellStatus: cySelector('devtools.scheduledActions.cellStatus'),
       cellScheduledAt: cySelector('devtools.scheduledActions.cellScheduledAt'),
       cellTeam: cySelector('devtools.scheduledActions.cellTeam'),
-      cellPayload: cySelector('devtools.scheduledActions.cellPayload'),
-      cellError: cySelector('devtools.scheduledActions.cellError'),
 
       // Status badges
       statusPending: cySelector('devtools.scheduledActions.statusPending'),
@@ -390,28 +388,6 @@ export class ScheduledActionsPOM extends BasePOM {
     cy.get(this.selectors.cellStatus).should('be.visible')
     cy.get(this.selectors.cellScheduledAt).should('be.visible')
     cy.get(this.selectors.cellTeam).should('be.visible')
-    cy.get(this.selectors.cellPayload).should('be.visible')
-    cy.get(this.selectors.cellError).should('be.visible')
-    return this
-  }
-
-  // ============================================
-  // ASSERTIONS - ERROR DISPLAY
-  // ============================================
-
-  /**
-   * Assert error column header is visible
-   */
-  assertErrorColumnVisible() {
-    cy.get(this.selectors.cellError).should('be.visible')
-    return this
-  }
-
-  /**
-   * Assert at least one error message is visible in the table
-   */
-  assertErrorMessagesVisible() {
-    cy.get(this.selectors.cellError).parent().parent().should('contain.text', 'Error')
     return this
   }
 

@@ -23,7 +23,6 @@ describe('Posts List - Admin UI', {
     PostsListPOM.setupApiIntercepts()
     loginAsOwner()
     PostsListPOM.visitList()
-    PostsListPOM.api.waitForList()
     PostsListPOM.waitForListLoad()
   })
 

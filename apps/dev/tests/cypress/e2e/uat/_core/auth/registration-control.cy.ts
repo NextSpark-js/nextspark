@@ -1,6 +1,7 @@
 /// <reference types="cypress" />
 
 import * as allure from 'allure-cypress'
+import { APP_CONFIG_OVERRIDES } from '../../../../../../config/app.config'
 
 import { DEFAULT_THEME_USERS } from '../../../../src/session-helpers'
 
@@ -10,7 +11,10 @@ import { DEFAULT_THEME_USERS } from '../../../../src/session-helpers'
  * Verifies registration mode enforcement in domain-restricted mode (default theme).
  * Tests: signup redirect, login page visibility, API blocking, existing user login.
  */
-describe('Registration Control - Domain Restricted Mode', {
+// Only for a project in this mode (config/app.config.ts)
+const inMode = APP_CONFIG_OVERRIDES.auth.registration.mode as string === 'domain-restricted'
+
+;(inMode ? describe : describe.skip)('Registration Control - Domain Restricted Mode', {
   tags: ['@uat', '@feat-auth', '@security', '@regression']
 }, () => {
   const TEST_PASSWORD = Cypress.env('TEST_PASSWORD') || 'Test1234'
@@ -44,16 +48,16 @@ describe('Registration Control - Domain Restricted Mode', {
       cy.visit('/login')
 
       cy.log('2. Google sign-in button should be visible')
-      cy.get('[data-cy="auth.login.googleSignin"]').should('be.visible')
+      cy.get('[data-cy="login-google-signin"]').should('be.visible')
 
       cy.log('3. "Show email" link should NOT exist')
-      cy.get('[data-cy="auth.login.showEmail"]').should('not.exist')
+      cy.get('[data-cy="login-show-email"]').should('not.exist')
 
       cy.log('4. Email form should NOT exist')
-      cy.get('[data-cy="auth.login.form"]').should('not.exist')
+      cy.get('[data-cy="login-form"]').should('not.exist')
 
       cy.log('5. Signup link should NOT exist')
-      cy.get('[data-cy="auth.login.signupLink"]').should('not.exist')
+      cy.get('[data-cy="login-signup-link"]').should('not.exist')
     })
   })
 

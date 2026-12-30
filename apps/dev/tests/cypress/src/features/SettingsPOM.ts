@@ -172,8 +172,8 @@ export class SettingsPOM extends BasePOM {
       apiKeysDetailsDialogTitle: cySelector('settings.apiKeys.detailsDialog.title'),
       apiKeysDetailsDialogLoading: cySelector('settings.apiKeys.detailsDialog.loading'),
       apiKeysDetailsDialogContent: cySelector('settings.apiKeys.detailsDialog.content'),
-      apiKeysDetailsDialogBasicInfo: cySelector('settings.apiKeys.detailsDialog.basicInfo'),
-      apiKeysDetailsDialogStats: cySelector('settings.apiKeys.detailsDialog.stats'),
+      apiKeysDetailsDialogBasicInfo: cySelector('settings.apiKeys.detailsDialog.basicInfo.container'),
+      apiKeysDetailsDialogStats: cySelector('settings.apiKeys.detailsDialog.stats.container'),
       // New Key Display
       apiKeysNewKeyDisplayContainer: cySelector('settings.apiKeys.newKeyDisplay.container'),
       apiKeysNewKeyDisplayCopyButton: cySelector('settings.apiKeys.newKeyDisplay.copyButton'),

@@ -18,7 +18,6 @@ describe('Tasks CRUD - Member Role (Create, Read, Update - No Delete)', {
     tasks.setupApiIntercepts()
     loginAsDefaultMember()
     tasks.visitList()
-    tasks.api.waitForList()
     tasks.waitForList()
   })
 

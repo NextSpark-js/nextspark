@@ -81,7 +81,7 @@ describe('Scheduled Actions API - Cron Endpoint', () => {
 
     it('SCHED_CRON_003: Should return 200 with valid CRON_SECRET', () => {
       allure.severity('critical')
-      allure.tag('@ac-3', '@ac-2')
+      allure.tag('@ac-3'); allure.tag('@ac-2')
 
       // Note: This test requires CRON_SECRET to be set in environment
       // For now, we'll test the endpoint exists and responds

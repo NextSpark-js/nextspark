@@ -1,6 +1,7 @@
 /// <reference types="cypress" />
 
 import * as allure from 'allure-cypress'
+import { APP_CONFIG_OVERRIDES } from '../../../../../../config/app.config'
 
 import { DEFAULT_THEME_USERS } from '../../../../src/session-helpers'
 
@@ -14,42 +15,13 @@ import { DEFAULT_THEME_USERS } from '../../../../src/session-helpers'
  * Detection: invitation-only mode redirects /signup AND shows email login on /login
  * (unlike domain-restricted which hides email login).
  */
-describe('Registration Control - Invitation-Only Mode', {
+// Only for a project in this mode (config/app.config.ts)
+const inMode = APP_CONFIG_OVERRIDES.auth.registration.mode as string === 'invitation-only'
+
+;(inMode ? describe : describe.skip)('Registration Control - Invitation-Only Mode', {
   tags: ['@uat', '@feat-auth', '@security', '@regression']
 }, () => {
   const TEST_PASSWORD = Cypress.env('TEST_PASSWORD') || 'Test1234'
-
-  before(() => {
-    // Detect invitation-only mode:
-    // 1. /signup redirects (shared with domain-restricted)
-    // 2. /login shows email form (NOT shared with domain-restricted, which hides it)
-    cy.request({
-      url: '/signup',
-      followRedirect: false,
-      failOnStatusCode: false,
-    }).then((signupResponse) => {
-      if (signupResponse.status < 300 || signupResponse.status >= 400) {
-        // /signup is accessible — this is 'open' mode, skip
-        Cypress.runner.stop()
-        return
-      }
-
-      // /signup redirects — could be domain-restricted or invitation-only
-      // Check login page for email form to distinguish
-      cy.visit('/login')
-      cy.get('body').then(($body) => {
-        // In domain-restricted mode, email login is hidden (no showEmail toggle, no form)
-        // In invitation-only mode, email login IS shown
-        const hasEmailForm = $body.find('[data-cy="auth.login.form"]').length > 0
-        const hasShowEmail = $body.find('[data-cy="auth.login.showEmail"]').length > 0
-
-        if (!hasEmailForm && !hasShowEmail) {
-          // No email login at all — this is domain-restricted, not invitation-only
-          Cypress.runner.stop()
-        }
-      })
-    })
-  })
 
   beforeEach(() => {
     allure.epic('UAT')
@@ -81,14 +53,14 @@ describe('Registration Control - Invitation-Only Mode', {
 
       cy.log('2. Email login should be available')
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy="auth.login.showEmail"]').length) {
-          cy.get('[data-cy="auth.login.showEmail"]').click()
+        if ($body.find('[data-cy="login-show-email"]').length) {
+          cy.get('[data-cy="login-show-email"]').click()
         }
       })
-      cy.get('[data-cy="auth.login.form"]').should('exist')
+      cy.get('[data-cy="login-form"]').should('exist')
 
       cy.log('3. Signup link should NOT exist')
-      cy.get('[data-cy="auth.login.signupLink"]').should('not.exist')
+      cy.get('[data-cy="login-signup-link"]').should('not.exist')
     })
   })
 

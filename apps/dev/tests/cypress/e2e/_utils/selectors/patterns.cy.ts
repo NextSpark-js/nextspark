@@ -96,10 +96,6 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
     it('SEL_PAT_002_01: should find row menu for first pattern', { tags: '@SEL_PAT_002_01' }, () => {
       // Check if patterns exist, skip if none
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          cy.log('⚠️ No patterns found - skipping test (data-dependent)')
-          return // Skip the rest of the test
-        }
         cy.get('[data-cy^="patterns-row-"]').first().then(($row) => {
           const dataCy = $row.attr('data-cy')
           const patternId = dataCy?.replace('patterns-row-', '')
@@ -112,10 +108,6 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
 
     it('SEL_PAT_002_02: should find edit action in row menu', { tags: '@SEL_PAT_002_02' }, () => {
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          cy.log('⚠️ No patterns found - skipping test (data-dependent)')
-          return
-        }
         cy.get('[data-cy^="patterns-row-"]').first().then(($row) => {
           const dataCy = $row.attr('data-cy')
           const patternId = dataCy?.replace('patterns-row-', '')
@@ -129,10 +121,6 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
 
     it('SEL_PAT_002_03: should find delete action in row menu', { tags: '@SEL_PAT_002_03' }, () => {
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          cy.log('⚠️ No patterns found - skipping test (data-dependent)')
-          return
-        }
         cy.get('[data-cy^="patterns-row-"]').first().then(($row) => {
           const dataCy = $row.attr('data-cy')
           const patternId = dataCy?.replace('patterns-row-', '')
@@ -146,16 +134,12 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
 
     it('SEL_PAT_002_04: should find usages quick action in row menu', { tags: '@SEL_PAT_002_04' }, () => {
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          cy.log('⚠️ No patterns found - skipping test (data-dependent)')
-          return
-        }
         cy.get('[data-cy^="patterns-row-"]').first().then(($row) => {
           const dataCy = $row.attr('data-cy')
           const patternId = dataCy?.replace('patterns-row-', '')
           if (patternId) {
             cy.get(patterns.selectors.rowMenu(patternId)).click()
-            cy.get(patterns.selectors.rowAction('usages', patternId)).should('exist')
+            cy.get(patterns.selectors.rowAction('reports', patternId)).should('exist')
           }
         })
       })
@@ -221,12 +205,6 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
       cy.get(cySelector('blockEditor.blockPicker.tabPatterns')).should('not.exist')
     })
 
-    it.skip('SEL_PAT_004_04: should find config tab (skipped - patterns have no sidebarFields/taxonomies)', { tags: '@SEL_PAT_004_04' }, () => {
-      // Config tab only appears when entity has sidebarFields or taxonomies enabled
-      // Patterns entity doesn't have either, so this tab is correctly hidden
-      cy.get(cySelector('blockEditor.blockPicker.tabConfig')).should('exist')
-    })
-
     it('SEL_PAT_004_05: should find search input', { tags: '@SEL_PAT_004_05' }, () => {
       cy.get(cySelector('blockEditor.blockPicker.searchInput')).should('exist')
     })
@@ -246,16 +224,12 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
 
     it('SEL_PAT_005_01: should navigate to pattern usages and find report container', { tags: '@SEL_PAT_005_01' }, () => {
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          cy.log('⚠️ No patterns found - skipping test (data-dependent)')
-          return
-        }
         cy.get('[data-cy^="patterns-row-"]').first().then(($row) => {
           const dataCy = $row.attr('data-cy')
           const patternId = dataCy?.replace('patterns-row-', '')
           if (patternId) {
             cy.get(patterns.selectors.rowMenu(patternId)).click()
-            cy.get(patterns.selectors.rowAction('usages', patternId)).click()
+            cy.get(patterns.selectors.rowAction('reports', patternId)).click()
             cy.get(patterns.patternSelectors.usageReport.container, { timeout: 15000 }).should('exist')
           }
         })
@@ -264,16 +238,12 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
 
     it('SEL_PAT_005_02: should find back button on usages page', { tags: '@SEL_PAT_005_02' }, () => {
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          cy.log('⚠️ No patterns found - skipping test (data-dependent)')
-          return
-        }
         cy.get('[data-cy^="patterns-row-"]').first().then(($row) => {
           const dataCy = $row.attr('data-cy')
           const patternId = dataCy?.replace('patterns-row-', '')
           if (patternId) {
             cy.get(patterns.selectors.rowMenu(patternId)).click()
-            cy.get(patterns.selectors.rowAction('usages', patternId)).click()
+            cy.get(patterns.selectors.rowAction('reports', patternId)).click()
             cy.get(patterns.patternSelectors.usageReport.container, { timeout: 15000 }).should('exist')
             cy.get(patterns.selectors.backButton).should('exist')
           }
@@ -283,18 +253,14 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
 
     it('SEL_PAT_005_03: should find page title on usages page', { tags: '@SEL_PAT_005_03' }, () => {
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          cy.log('⚠️ No patterns found - skipping test (data-dependent)')
-          return
-        }
         cy.get('[data-cy^="patterns-row-"]').first().then(($row) => {
           const dataCy = $row.attr('data-cy')
           const patternId = dataCy?.replace('patterns-row-', '')
           if (patternId) {
             cy.get(patterns.selectors.rowMenu(patternId)).click()
-            cy.get(patterns.selectors.rowAction('usages', patternId)).click()
+            cy.get(patterns.selectors.rowAction('reports', patternId)).click()
             cy.get(patterns.patternSelectors.usageReport.container, { timeout: 15000 }).should('exist')
-            cy.get(patterns.selectors.headerTitle).should('exist')
+            cy.get('h1').should('be.visible')
           }
         })
       })
@@ -302,16 +268,12 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
 
     it('SEL_PAT_005_04: should find edit button on usages page', { tags: '@SEL_PAT_005_04' }, () => {
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          cy.log('⚠️ No patterns found - skipping test (data-dependent)')
-          return
-        }
         cy.get('[data-cy^="patterns-row-"]').first().then(($row) => {
           const dataCy = $row.attr('data-cy')
           const patternId = dataCy?.replace('patterns-row-', '')
           if (patternId) {
             cy.get(patterns.selectors.rowMenu(patternId)).click()
-            cy.get(patterns.selectors.rowAction('usages', patternId)).click()
+            cy.get(patterns.selectors.rowAction('reports', patternId)).click()
             cy.get(patterns.patternSelectors.usageReport.container, { timeout: 15000 }).should('exist')
             cy.get(patterns.selectors.editButton).should('exist')
           }
@@ -328,15 +290,12 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
     // Helper to navigate to usages page if patterns exist
     const navigateToUsagesIfPatternsExist = () => {
       return cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          return false
-        }
         cy.get('[data-cy^="patterns-row-"]').first().then(($row) => {
           const dataCy = $row.attr('data-cy')
           const patternId = dataCy?.replace('patterns-row-', '')
           if (patternId) {
             cy.get(patterns.selectors.rowMenu(patternId)).click()
-            cy.get(patterns.selectors.rowAction('usages', patternId)).click()
+            cy.get(patterns.selectors.rowAction('reports', patternId)).click()
             cy.get(patterns.patternSelectors.usageReport.container, { timeout: 15000 }).should('exist')
           }
         })
@@ -352,10 +311,6 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
 
     it('SEL_PAT_006_01: should find stats container', { tags: '@SEL_PAT_006_01' }, () => {
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          cy.log('⚠️ No patterns found - skipping test (data-dependent)')
-          return
-        }
         navigateToUsagesIfPatternsExist().then(() => {
           cy.get(patterns.patternSelectors.usageStats.container).should('exist')
         })
@@ -364,10 +319,6 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
 
     it('SEL_PAT_006_02: should find total usage card', { tags: '@SEL_PAT_006_02' }, () => {
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          cy.log('⚠️ No patterns found - skipping test (data-dependent)')
-          return
-        }
         navigateToUsagesIfPatternsExist().then(() => {
           cy.get(patterns.patternSelectors.usageStats.total).should('exist')
         })
@@ -376,10 +327,6 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
 
     it('SEL_PAT_006_03: should find usage by type cards (if usages exist)', { tags: '@SEL_PAT_006_03' }, () => {
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          cy.log('⚠️ No patterns found - skipping test (data-dependent)')
-          return
-        }
         navigateToUsagesIfPatternsExist().then(() => {
           cy.get('body').then(($innerBody) => {
             if ($innerBody.find(patterns.patternSelectors.usageStats.byType('pages')).length > 0) {
@@ -403,15 +350,12 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
     // Helper to navigate to usages page if patterns exist
     const navigateToUsagesIfPatternsExist = () => {
       return cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          return false
-        }
         cy.get('[data-cy^="patterns-row-"]').first().then(($row) => {
           const dataCy = $row.attr('data-cy')
           const patternId = dataCy?.replace('patterns-row-', '')
           if (patternId) {
             cy.get(patterns.selectors.rowMenu(patternId)).click()
-            cy.get(patterns.selectors.rowAction('usages', patternId)).click()
+            cy.get(patterns.selectors.rowAction('reports', patternId)).click()
             cy.get(patterns.patternSelectors.usageReport.container, { timeout: 15000 }).should('exist')
           }
         })
@@ -427,10 +371,6 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
 
     it('SEL_PAT_007_01: should find report container', { tags: '@SEL_PAT_007_01' }, () => {
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          cy.log('⚠️ No patterns found - skipping test (data-dependent)')
-          return
-        }
         navigateToUsagesIfPatternsExist().then(() => {
           cy.get(patterns.patternSelectors.usageReport.container).should('exist')
         })
@@ -439,10 +379,6 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
 
     it('SEL_PAT_007_02: should find filter select', { tags: '@SEL_PAT_007_02' }, () => {
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          cy.log('⚠️ No patterns found - skipping test (data-dependent)')
-          return
-        }
         navigateToUsagesIfPatternsExist().then(() => {
           cy.get(patterns.patternSelectors.usageReport.filterSelect).should('exist')
         })
@@ -451,10 +387,6 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
 
     it('SEL_PAT_007_03: should find pagination container', { tags: '@SEL_PAT_007_03' }, () => {
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          cy.log('⚠️ No patterns found - skipping test (data-dependent)')
-          return
-        }
         navigateToUsagesIfPatternsExist().then(() => {
           cy.get(patterns.patternSelectors.usageReport.pagination).should('exist')
         })
@@ -463,10 +395,6 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
 
     it('SEL_PAT_007_04: should find prev page button', { tags: '@SEL_PAT_007_04' }, () => {
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          cy.log('⚠️ No patterns found - skipping test (data-dependent)')
-          return
-        }
         navigateToUsagesIfPatternsExist().then(() => {
           cy.get(patterns.patternSelectors.usageReport.prevPage).should('exist')
         })
@@ -475,10 +403,6 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
 
     it('SEL_PAT_007_05: should find next page button', { tags: '@SEL_PAT_007_05' }, () => {
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          cy.log('⚠️ No patterns found - skipping test (data-dependent)')
-          return
-        }
         navigateToUsagesIfPatternsExist().then(() => {
           cy.get(patterns.patternSelectors.usageReport.nextPage).should('exist')
         })
@@ -487,10 +411,6 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
 
     it('SEL_PAT_007_06: should find results info', { tags: '@SEL_PAT_007_06' }, () => {
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          cy.log('⚠️ No patterns found - skipping test (data-dependent)')
-          return
-        }
         navigateToUsagesIfPatternsExist().then(() => {
           cy.get(patterns.patternSelectors.usageReport.resultsInfo).should('exist')
         })
@@ -506,15 +426,12 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
     // Helper to navigate to usages page if patterns exist
     const navigateToUsagesIfPatternsExist = () => {
       return cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          return false
-        }
         cy.get('[data-cy^="patterns-row-"]').first().then(($row) => {
           const dataCy = $row.attr('data-cy')
           const patternId = dataCy?.replace('patterns-row-', '')
           if (patternId) {
             cy.get(patterns.selectors.rowMenu(patternId)).click()
-            cy.get(patterns.selectors.rowAction('usages', patternId)).click()
+            cy.get(patterns.selectors.rowAction('reports', patternId)).click()
             cy.get(patterns.patternSelectors.usageReport.container, { timeout: 15000 }).should('exist')
           }
         })
@@ -530,10 +447,6 @@ describe('Patterns Selectors Validation', { tags: ['@ui-selectors', '@patterns',
 
     it('SEL_PAT_008_01: should find usage table container (or empty state)', { tags: '@SEL_PAT_008_01' }, () => {
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="patterns-row-"]').length === 0) {
-          cy.log('⚠️ No patterns found - skipping test (data-dependent)')
-          return
-        }
         navigateToUsagesIfPatternsExist().then(() => {
           cy.get('body').then(($innerBody) => {
             if ($innerBody.find(patterns.patternSelectors.usageTable.container).length > 0) {

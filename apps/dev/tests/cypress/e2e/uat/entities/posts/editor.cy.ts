@@ -46,7 +46,6 @@ describe('Post Editor - Admin UI', {
 
       // First get a post ID from the list
       PostsListPOM.visitList()
-      PostsListPOM.api.waitForList()
       PostsListPOM.waitForListLoad()
 
       // Click the first row's dropdown trigger

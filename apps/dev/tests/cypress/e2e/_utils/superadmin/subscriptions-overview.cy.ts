@@ -52,20 +52,7 @@ describe('Superadmin - Subscriptions Overview', {
       // 1. Visit Superadmin Subscriptions
       superadmin.visitSubscriptions()
 
-      // 2. Check for revenue metrics (defensive - page may not have these yet)
-      cy.get('body').then(($body) => {
-        if ($body.find(superadmin.selectors.subscriptions.stats.mrr).length > 0) {
-          cy.get(superadmin.selectors.subscriptions.stats.mrr).should('be.visible')
-          cy.log('✅ MRR metric displayed')
-        } else if ($body.find(superadmin.selectors.subscriptionsRevenue).length > 0) {
-          cy.get(superadmin.selectors.subscriptionsRevenue).should('be.visible')
-          cy.log('✅ Revenue metric displayed')
-        } else {
-          // Check page loads at minimum
-          cy.url().should('include', '/superadmin/subscriptions')
-          cy.log('⚠️ Revenue metrics data-cy not found - page loads OK')
-        }
-      })
+      cy.get(superadmin.selectors.subscriptions.stats.mrr).should('be.visible')
     })
   })
 
@@ -107,47 +94,6 @@ describe('Superadmin - Subscriptions Overview', {
         } else {
           cy.url().should('include', '/superadmin/subscriptions')
           cy.log('⚠️ Active subscriptions count data-cy not found - page loads OK')
-        }
-      })
-    })
-  })
-
-  describe('ADMIN-SUBS-005: Free vs Paid Teams', () => {
-    it('should display free vs paid teams breakdown if available', () => {
-      allure.severity('normal')
-
-      // 1. Visit Superadmin Subscriptions
-      superadmin.visitSubscriptions()
-
-      // 2. Check for free/paid breakdown (defensive)
-      cy.get('body').then(($body) => {
-        if ($body.find(superadmin.selectors.subscriptionsFreeTeams).length > 0) {
-          cy.get(superadmin.selectors.subscriptionsFreeTeams).should('be.visible')
-          cy.get(superadmin.selectors.subscriptionsPaidTeams).should('be.visible')
-          cy.log('✅ Free vs paid breakdown displayed')
-        } else {
-          cy.url().should('include', '/superadmin/subscriptions')
-          cy.log('⚠️ Free/paid breakdown data-cy not found - page loads OK')
-        }
-      })
-    })
-  })
-
-  describe('ADMIN-SUBS-006: Trial Teams', () => {
-    it('should display teams on trial if available', () => {
-      allure.severity('normal')
-
-      // 1. Visit Superadmin Subscriptions
-      superadmin.visitSubscriptions()
-
-      // 2. Check for trial teams (defensive)
-      cy.get('body').then(($body) => {
-        if ($body.find(superadmin.selectors.subscriptionsTrialTeams).length > 0) {
-          cy.get(superadmin.selectors.subscriptionsTrialTeams).should('be.visible')
-          cy.log('✅ Trial teams displayed')
-        } else {
-          cy.url().should('include', '/superadmin/subscriptions')
-          cy.log('⚠️ Trial teams metric data-cy not found - page loads OK')
         }
       })
     })

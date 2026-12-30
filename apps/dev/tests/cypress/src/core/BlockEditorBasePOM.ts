@@ -756,7 +756,7 @@ export abstract class BlockEditorBasePOM extends BasePOM {
    * Fill an array field item
    */
   fillArrayItem(name: string, index: number, field: string, value: string) {
-    cy.get(this.editorSelectors.arrayFieldItem(name, index, field)).clear().type(value)
+    cy.get(this.editorSelectors.arrayFieldItemField(name, index, field)).clear().type(value)
     return this
   }
 

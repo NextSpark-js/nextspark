@@ -53,16 +53,7 @@ describe('Superadmin - All Users Management', {
       superadmin.visitUsers()
 
       // 2. Validate users list/table exists
-      cy.get(superadmin.selectors.users.container).then(($container) => {
-        const hasTable = $container.find(superadmin.selectors.users.table.element).length > 0
-        const hasList = $container.find(superadmin.selectors.usersList).length > 0
-        const hasRows = $container.find('[data-cy^="superadmin-user-row"]').length > 0
-        if (hasTable || hasList || hasRows) {
-          cy.log('✅ Users displayed in list')
-        } else {
-          cy.log('⚠️ Users table/list not found')
-        }
-      })
+      cy.get(superadmin.selectors.users.table.element).find('[data-cy^="superadmin-users-row"]').should('have.length.greaterThan', 0)
     })
   })
 
@@ -75,8 +66,8 @@ describe('Superadmin - All Users Management', {
 
       // 2. Find and click first user row
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="superadmin-user-row"]').length > 0) {
-          cy.get('[data-cy^="superadmin-user-row"]').first().click()
+        if ($body.find('[data-cy^="superadmin-users-row"]').length > 0) {
+          cy.get('[data-cy^="superadmin-users-row"]').first().click()
 
           // 3. Validate user details view
           cy.url().should('include', '/superadmin/users/')
@@ -121,7 +112,7 @@ describe('Superadmin - All Users Management', {
 
       // 2. Check for email display
       cy.get(superadmin.selectors.users.container).within(() => {
-        cy.get('[data-cy^="superadmin-user-row"]').first().then(($user) => {
+        cy.get('[data-cy^="superadmin-users-row"]').first().then(($user) => {
           // Email might be in table cell or other format
           cy.wrap($user).should('contain', '@')
           cy.log('✅ User email visible in row')
@@ -220,8 +211,8 @@ describe('Superadmin - All Users Management', {
 
       // 2. Navigate to first user's detail view
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="superadmin-user-row"]').length > 0) {
-          cy.get('[data-cy^="superadmin-user-row"]').first().click()
+        if ($body.find('[data-cy^="superadmin-users-row"]').length > 0) {
+          cy.get('[data-cy^="superadmin-users-row"]').first().click()
 
           // 3. Wait for user detail page to load
           cy.url().should('include', '/superadmin/users/')
@@ -246,8 +237,8 @@ describe('Superadmin - All Users Management', {
 
       // 2. Navigate to first user's detail view
       cy.get('body').then(($body) => {
-        if ($body.find('[data-cy^="superadmin-user-row"]').length > 0) {
-          cy.get('[data-cy^="superadmin-user-row"]').first().click()
+        if ($body.find('[data-cy^="superadmin-users-row"]').length > 0) {
+          cy.get('[data-cy^="superadmin-users-row"]').first().click()
 
           // 3. Wait for user detail page to load
           cy.url().should('include', '/superadmin/users/')

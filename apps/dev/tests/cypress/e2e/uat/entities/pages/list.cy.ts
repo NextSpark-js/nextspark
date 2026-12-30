@@ -23,7 +23,6 @@ describe('Pages List - Admin UI', {
     PageBuilderPOM.setupApiIntercepts()
     loginAsOwner()
     PageBuilderPOM.visitList()
-    PageBuilderPOM.api.waitForList()
     PageBuilderPOM.waitForListLoad()
   })
 
@@ -165,7 +164,6 @@ describe('Pages List - Admin UI', {
         const pageId = response.body.data.id
 
         PageBuilderPOM.visitList()
-        PageBuilderPOM.api.waitForList()
 
         PageBuilderPOM.searchPages(`Delete Test ${timestamp}`)
         PageBuilderPOM.api.waitForList()
@@ -221,7 +219,6 @@ describe('Pages List - Admin UI', {
         const pageTitle = `To Delete ${timestamp}`
 
         PageBuilderPOM.visitList()
-        PageBuilderPOM.api.waitForList()
 
         PageBuilderPOM.searchPages(pageTitle)
         PageBuilderPOM.api.waitForList()

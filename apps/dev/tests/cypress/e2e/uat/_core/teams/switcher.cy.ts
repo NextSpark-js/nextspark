@@ -11,7 +11,6 @@
 
 import * as allure from 'allure-cypress'
 
-import { DevKeyringPOM } from '../../../../src/components/DevKeyringPOM'
 import { TeamSwitcherPOM } from '../../../../src/components/TeamSwitcherPOM'
 
 // Test users from default theme
@@ -63,13 +62,7 @@ describe('Team Switcher', {
   describe('Single/Few Team User', () => {
     beforeEach(() => {
       // Use Ana - should have fewer teams than Carlos
-      cy.session('ana-few-teams', () => {
-        cy.visit('/login')
-        const devKeyring = DevKeyringPOM.create()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(USERS.ANA)
-        cy.url().should('include', '/dashboard')
-      })
+      cy.login(USERS.ANA, Cypress.env('TEST_PASSWORD') || 'Test1234')
       cy.visit('/dashboard', { timeout: 60000, failOnStatusCode: false })
       cy.url().should('include', '/dashboard')
     })
@@ -94,13 +87,7 @@ describe('Team Switcher', {
 
   describe('Multi-Team User', () => {
     beforeEach(() => {
-      cy.session('carlos-multi-team', () => {
-        cy.visit('/login')
-        const devKeyring = DevKeyringPOM.create()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(USERS.CARLOS)
-        cy.url().should('include', '/dashboard')
-      })
+      cy.login(USERS.CARLOS, Cypress.env('TEST_PASSWORD') || 'Test1234')
       cy.visit('/dashboard', { timeout: 60000, failOnStatusCode: false })
       cy.url().should('include', '/dashboard')
     })
@@ -160,13 +147,7 @@ describe('Team Switcher', {
 
   describe('Data Reload After Switch', () => {
     beforeEach(() => {
-      cy.session('carlos-data-reload', () => {
-        cy.visit('/login')
-        const devKeyring = DevKeyringPOM.create()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(USERS.CARLOS)
-        cy.url().should('include', '/dashboard')
-      })
+      cy.login(USERS.CARLOS, Cypress.env('TEST_PASSWORD') || 'Test1234')
       cy.visit('/dashboard', { timeout: 60000, failOnStatusCode: false })
       cy.url().should('include', '/dashboard')
     })
@@ -228,13 +209,7 @@ describe('Team Switcher', {
   describe('Permission Changes', () => {
     // Use fresh session for each test to avoid state issues
     beforeEach(() => {
-      cy.session('carlos-permissions', () => {
-        cy.visit('/login')
-        const devKeyring = DevKeyringPOM.create()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(USERS.CARLOS)
-        cy.url().should('include', '/dashboard')
-      })
+      cy.login(USERS.CARLOS, Cypress.env('TEST_PASSWORD') || 'Test1234')
       cy.visit('/dashboard', { timeout: 60000, failOnStatusCode: false })
       cy.url().should('include', '/dashboard')
     })
@@ -328,13 +303,7 @@ describe('Team Switcher', {
 
   describe('UI Behavior', () => {
     beforeEach(() => {
-      cy.session('carlos-ui-behavior', () => {
-        cy.visit('/login')
-        const devKeyring = DevKeyringPOM.create()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(USERS.CARLOS)
-        cy.url().should('include', '/dashboard')
-      })
+      cy.login(USERS.CARLOS, Cypress.env('TEST_PASSWORD') || 'Test1234')
       cy.visit('/dashboard', { timeout: 60000, failOnStatusCode: false })
       cy.url().should('include', '/dashboard')
     })
@@ -385,13 +354,7 @@ describe('Team Switcher', {
 
   describe('Viewer Role', () => {
     beforeEach(() => {
-      cy.session('sarah-viewer', () => {
-        cy.visit('/login')
-        const devKeyring = DevKeyringPOM.create()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(USERS.SARAH)
-        cy.url().should('include', '/dashboard')
-      })
+      cy.login(USERS.SARAH, Cypress.env('TEST_PASSWORD') || 'Test1234')
       cy.visit('/dashboard', { timeout: 60000, failOnStatusCode: false })
       cy.url().should('include', '/dashboard')
     })
@@ -449,13 +412,7 @@ describe('Team Switcher', {
       // Set mobile viewport
       cy.viewport('iphone-x')
 
-      cy.session('carlos-mobile', () => {
-        cy.visit('/login')
-        const devKeyring = DevKeyringPOM.create()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(USERS.CARLOS)
-        cy.url().should('include', '/dashboard')
-      })
+      cy.login(USERS.CARLOS, Cypress.env('TEST_PASSWORD') || 'Test1234')
       cy.visit('/dashboard', { timeout: 60000, failOnStatusCode: false })
       cy.url().should('include', '/dashboard')
     })

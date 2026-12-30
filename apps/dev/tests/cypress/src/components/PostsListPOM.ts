@@ -115,7 +115,6 @@ export class PostsListPOM {
   static visitListWithApiWait(): typeof PostsListPOM {
     this.setupApiIntercepts()
     this.visitList()
-    this.api.waitForList()
     return this
   }
 

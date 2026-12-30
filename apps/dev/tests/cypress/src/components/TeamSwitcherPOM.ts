@@ -27,12 +27,12 @@ export class TeamSwitcherPOM extends BasePOM {
       switchModal: cySelector('teams.switchModal.container'),
 
       // Sidebar selectors (toggle is in TopNavbar, not sidebar)
-      sidebar: cySelector('dashboard.sidebar.main'),
+      sidebar: cySelector('dashboard.sidebar.container'),
       sidebarToggle: cySelector('dashboard.topnav.sidebarToggle'),
 
       // Mobile selectors
       mobileMoreButton: cySelector('dashboard.mobile.bottomNav.item', { id: 'more' }),
-      mobileMoreSheet: cySelector('dashboard.mobile.moreSheet.content'),
+      mobileMoreSheet: cySelector('dashboard.mobile.moreSheet.container'),
       mobileTeamSwitcher: cySelector('dashboard.mobile.moreSheet.teamSwitcher'),
 
       // Permission selectors

@@ -22,22 +22,22 @@ export class BillingPOM extends BasePOM {
    */
   get selectors() {
     return {
-      main: cySelector('settings.billing.main'),
+      main: cySelector('settings.billing.container'),
       header: cySelector('settings.billing.header'),
-      upgradePlan: cySelector('settings.billing.upgradePlan'),
-      addPayment: cySelector('settings.billing.addPayment'),
-      invoicesTable: cySelector('settings.billing.invoicesTableAlt'),
-      invoicesRow: cySelector('settings.billing.invoicesRow'),
-      invoicesLoadMore: cySelector('settings.billing.invoicesLoadMore'),
-      invoiceStatusBadge: cySelector('settings.billing.invoiceStatusBadge'),
-      paymentMethod: cySelector('settings.billing.paymentMethod'),
-      usage: cySelector('settings.billing.usage'),
-      usageDashboard: cySelector('settings.billing.usageDashboard'),
-      pricingTable: cySelector('settings.pricing.table'),
-      pricingSettingsTable: cySelector('settings.pricing.settingsTable'),
-      featurePlaceholder: (feature: string) => cySelector('settings.features.placeholder', { feature }),
-      featureContent: (feature: string) => cySelector('settings.features.content', { feature }),
-      placeholderUpgradeBtn: cySelector('settings.features.placeholderUpgradeBtn'),
+      upgradePlan: cySelector('settings.billing.currentPlan.upgradeButton'),
+      addPayment: cySelector('settings.billing.paymentMethod.addButton'),
+      invoicesTable: cySelector('settings.billing.invoices.table'),
+      invoicesRow: cySelector('settings.billing.invoices.row'),
+      invoicesLoadMore: cySelector('settings.billing.invoices.loadMoreButton'),
+      invoiceStatusBadge: cySelector('settings.billing.invoices.statusBadge'),
+      paymentMethod: cySelector('settings.billing.paymentMethod.container'),
+      usage: cySelector('settings.billing.usage.container'),
+      usageDashboard: cySelector('settings.billing.usage.dashboard'),
+      pricingTable: cySelector('settings.billing.pricing.table'),
+      pricingSettingsTable: cySelector('settings.billing.pricing.table'),
+      featurePlaceholder: (feature: string) => cySelector('settings.billing.features.placeholder', { feature }),
+      featureContent: (feature: string) => cySelector('settings.billing.features.content', { feature }),
+      placeholderUpgradeBtn: cySelector('settings.billing.features.upgradeButton'),
     }
   }
 
@@ -371,7 +371,7 @@ export class BillingPOM extends BasePOM {
    * Get payment method section
    */
   getPaymentMethodSection(): Cypress.Chainable<JQuery<HTMLElement>> {
-    const paymentMethodAlt = cySelector('settings.billing.paymentMethodAlt')
+    const paymentMethodAlt = cySelector('settings.billing.paymentMethod.container')
     return cy.get(`${this.selectors.paymentMethod}, ${paymentMethodAlt}`)
   }
 

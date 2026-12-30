@@ -32,7 +32,6 @@ describe('Owner Role - Full CRUD Permissions', {
       allure.severity('critical')
 
       customers.visitList()
-      customers.api.waitForList()
       customers.waitForList()
 
       // Owner should see the Add button
@@ -45,7 +44,6 @@ describe('Owner Role - Full CRUD Permissions', {
       allure.severity('critical')
 
       customers.visitList()
-      customers.api.waitForList()
       customers.waitForList()
 
       cy.get('body').then($body => {
@@ -64,7 +62,6 @@ describe('Owner Role - Full CRUD Permissions', {
       allure.severity('critical')
 
       customers.visitList()
-      customers.api.waitForList()
       customers.waitForList()
 
       cy.get('body').then($body => {
@@ -73,8 +70,8 @@ describe('Owner Role - Full CRUD Permissions', {
           cy.get(`[data-cy^="${customers.entitySlug}-menu-"]`).first().click()
 
           // Edit and Delete options should be visible in the dropdown
-          cy.get('[role="menuitem"]').contains('Edit').should('be.visible')
-          cy.get('[role="menuitem"]').contains('Delete').should('be.visible')
+          cy.get(`[role="menu"] [data-cy^="${customers.entitySlug}-action-edit-"]`).should('be.visible')
+          cy.get(`[role="menu"] [data-cy^="${customers.entitySlug}-action-delete-"]`).should('be.visible')
 
           // Close dropdown by pressing escape
           cy.get('body').type('{esc}')
@@ -92,7 +89,6 @@ describe('Owner Role - Full CRUD Permissions', {
       allure.severity('critical')
 
       customers.visitList()
-      customers.api.waitForList()
 
       // Click Add button
       cy.get(customers.selectors.addButton).click()
@@ -124,14 +120,13 @@ describe('Owner Role - Full CRUD Permissions', {
       allure.severity('critical')
 
       customers.visitList()
-      customers.api.waitForList()
       customers.waitForList()
 
       cy.get('body').then($body => {
         if ($body.find(customers.selectors.rowGeneric).length > 0) {
           // Open the first row's menu and click Edit
           cy.get(`[data-cy^="${customers.entitySlug}-menu-"]`).first().click()
-          cy.get('[role="menuitem"]').contains('Edit').click()
+          cy.get(`[role="menu"] [data-cy^="${customers.entitySlug}-action-edit-"]`).click()
 
           // Should navigate to edit form
           cy.url().should('include', '/edit')
@@ -148,14 +143,13 @@ describe('Owner Role - Full CRUD Permissions', {
       allure.severity('critical')
 
       customers.visitList()
-      customers.api.waitForList()
       customers.waitForList()
 
       cy.get('body').then($body => {
         if ($body.find(customers.selectors.rowGeneric).length > 0) {
           // Open the first row's menu and click Edit
           cy.get(`[data-cy^="${customers.entitySlug}-menu-"]`).first().click()
-          cy.get('[role="menuitem"]').contains('Edit').click()
+          cy.get(`[role="menu"] [data-cy^="${customers.entitySlug}-action-edit-"]`).click()
           customers.waitForForm()
 
           // Owner should see the form fields
@@ -175,7 +169,6 @@ describe('Owner Role - Full CRUD Permissions', {
       allure.severity('critical')
 
       customers.visitList()
-      customers.api.waitForList()
       customers.waitForList()
 
       cy.get('body').then($body => {
@@ -184,7 +177,7 @@ describe('Owner Role - Full CRUD Permissions', {
           cy.get(`[data-cy^="${customers.entitySlug}-menu-"]`).first().click()
 
           // Owner should see the Delete option (this verifies delete permission)
-          cy.get('[role="menuitem"]').contains('Delete').should('be.visible')
+          cy.get(`[role="menu"] [data-cy^="${customers.entitySlug}-action-delete-"]`).should('be.visible')
 
           // Close dropdown
           cy.get('body').type('{esc}')
@@ -212,7 +205,6 @@ describe('Owner Role - Full CRUD Permissions', {
 
     it('OWNER_CRUD_010: Owner can access /customers/[id]/edit via URL', () => {
       customers.visitList()
-      customers.api.waitForList()
 
       cy.get('body').then($body => {
         if ($body.find(customers.selectors.rowGeneric).length > 0) {

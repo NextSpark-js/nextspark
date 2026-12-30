@@ -37,7 +37,7 @@ export class EntityList {
     if (!config) {
       throw new Error(`Unknown entity: ${entityKey}. Available: ${Object.keys(entitiesConfig.entities).join(', ')}`)
     }
-    this.config = config as EntityConfig
+    this.config = config as unknown as EntityConfig
     this.slug = config.slug
   }
 
