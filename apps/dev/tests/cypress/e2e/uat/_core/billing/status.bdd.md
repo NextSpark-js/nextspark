@@ -9,7 +9,7 @@ status: pending-permission-fix
 
 # Billing Page - Subscription Status
 
-> Tests for subscription status display including plan badges (Free, Pro, Enterprise), subscription status (Active, Trial), and billing period information. **Note:** Currently skipped due to permission check issues.
+> Tests for subscription status display including plan badges (Free, Pro, Enterprise), subscription status (Active, Trial), and billing period information.
 
 ## Background
 
@@ -33,7 +33,6 @@ And la pagina de billing ha cargado exitosamente
 - **Priority:** Critical
 - **Type:** Regression
 - **Tags:** free, plan, badge
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: Free plan displays Free badge
@@ -65,7 +64,6 @@ Then deberia ver el indicador de plan "Free"
 - **Type:** Regression
 - **Tags:** pro, plan, active, badge
 
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: Pro plan displays Active status
@@ -96,7 +94,6 @@ Then deberia ver el plan "Pro" con estado activo
 - **Priority:** Critical
 - **Type:** Regression
 - **Tags:** enterprise, plan, badge
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: Enterprise plan displays Enterprise badge
@@ -127,7 +124,6 @@ Then deberia ver el indicador de plan "Enterprise"
 - **Priority:** Normal
 - **Type:** Regression
 - **Tags:** billing, period, paid
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: Paid plan shows billing period
@@ -158,7 +154,6 @@ Then deberia ver la informacion del periodo de facturacion
 - **Priority:** Normal
 - **Type:** Regression
 - **Tags:** subscription, status, display
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: Subscription status is shown

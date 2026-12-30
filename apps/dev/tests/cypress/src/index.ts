@@ -38,8 +38,8 @@ export {
 export {
   TasksPOM as TasksPOMv2,
   CustomersPOM as CustomersPOMv2,
-  PostsPOM as PostsPOMv2,
-  PagesPOM as PagesPOMv2,
+  PostsPOM,
+  PagesPOM,
   type TaskFormData,
   type CustomerFormData,
   type PostListFilters,
@@ -51,16 +51,11 @@ export {
 // New instance-based POMs - use .create() factory method
 // ============================================
 export {
-  PageBuilderPOM as PageBuilderPOMv2,
-  PostEditorPOM as PostEditorPOMv2,
-  AdminTeamRolesPOM,
+  PageBuilderPOM,
+  PostEditorPOM,
+  SuperadminTeamRolesPOM,
   PublicPagePOM,
-  PublicPostPOM,
-  type PageFormData,
-  type PostFormData,
-  type PageBlockData,
-  type PostBlockData,
-  type RoleHierarchy
+  PublicPostPOM
 } from './features'
 
 // ============================================
@@ -91,10 +86,6 @@ export {
 // ============================================
 export { TasksPOM } from './components/TasksPOM'
 export { CustomersPOM } from './components/CustomersPOM'
-export { PageBuilderPOM } from './components/PageBuilderPOM'
-export { PostEditorPOM } from './components/PostEditorPOM'
-export { PostsListPOM } from './components/PostsListPOM'
-export { CategoriesPOM } from './components/CategoriesPOM'
 
 // Generic entity components
 export { EntityList } from './components/EntityList'

@@ -9,7 +9,7 @@ status: pending-permission-fix
 
 # Billing Page - Team Switching
 
-> Tests that billing information updates correctly when switching between teams. Covers plan changes, usage limits updates, and invoice history changes per team. **Note:** Currently skipped due to permission check issues.
+> Tests that billing information updates correctly when switching between teams. Covers plan changes, usage limits updates, and invoice history changes per team.
 
 ## Background
 
@@ -33,7 +33,6 @@ And la pagina de billing es accesible
 - **Priority:** Critical
 - **Type:** Regression
 - **Tags:** free, plan, team-switch
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: Free team shows Free plan billing
@@ -64,7 +63,6 @@ Then deberia ver los detalles del plan Free
 - **Priority:** Critical
 - **Type:** Regression
 - **Tags:** pro, plan, team-switch
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: Pro team shows Pro plan billing
@@ -95,7 +93,6 @@ Then deberia ver los detalles del plan Pro
 - **Priority:** Normal
 - **Type:** Regression
 - **Tags:** invoices, team-switch, history
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: Invoice history is team-specific
@@ -124,7 +121,6 @@ Then deberia ver diferentes historiales de facturas
 - **Priority:** Normal
 - **Type:** Regression
 - **Tags:** header, team-context, display
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: Billing page shows active team context

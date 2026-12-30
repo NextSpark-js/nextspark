@@ -7,9 +7,9 @@
  * Tests GET, POST, PUT, DELETE operations with taxonomy relations.
  *
  * Entity characteristics:
- * - Required fields: slug, title, blocks, locale
- * - Optional fields: excerpt, featuredImage, SEO fields, categoryIds
- * - Unique constraint: slug + locale
+ * - Required fields: slug, title, status
+ * - Optional fields: excerpt, featuredImage, SEO fields
+ * - Unique constraint: slug
  * - Relations: post_taxonomy_relations (many-to-many with taxonomies)
  * - Access: authenticated users only (dual auth: session + API key)
  *
@@ -25,7 +25,7 @@ describe('Posts API - CRUD Operations', {
 }, () => {
   // Test constants
   const SUPERADMIN_API_KEY = Cypress.env('SUPERADMIN_API_KEY')
-  const TEAM_ID = 'team-tmt-001'
+  const TEAM_ID = 'team-nextspark-001'
   const BASE_URL = Cypress.config('baseUrl') || 'http://localhost:5173'
 
   // Controller instance
@@ -83,7 +83,6 @@ describe('Posts API - CRUD Operations', {
           expect(post).to.have.property('id')
           expect(post).to.have.property('slug')
           expect(post).to.have.property('title')
-          expect(post).to.have.property('locale')
           expect(post).to.have.property('blocks')
           expect(post.blocks).to.be.an('array')
 
@@ -122,20 +121,6 @@ describe('Posts API - CRUD Operations', {
       })
     })
 
-    it('POST_API_005: Should filter posts by locale', () => {
-      postsAPI.getPosts({ locale: 'en' }).then((response: any) => {
-        postsAPI.validateSuccessResponse(response, 200)
-        expect(response.body.data).to.be.an('array')
-
-        // All returned posts should have locale 'en'
-        response.body.data.forEach((post: any) => {
-          expect(post.locale).to.eq('en')
-        })
-
-        cy.log(`Found ${response.body.data.length} posts in 'en' locale`)
-      })
-    })
-
     it('POST_API_006: Should search posts by title/excerpt', () => {
       // Create a post with unique searchable term
       const uniqueTerm = `SearchPost${Date.now()}`
@@ -165,15 +150,14 @@ describe('Posts API - CRUD Operations', {
       })
     })
 
-    it('POST_API_007: Should reject request without authentication', { tags: '@security' }, () => {
+    it('POST_API_007: Should only show published items without authentication', { tags: '@security' }, () => {
       // Create controller without API key
-      const noAuthAPI = new PostsAPIController(BASE_URL, null, TEAM_ID)
+      const noAuthAPI = new PostsAPIController(BASE_URL, null, 'team-everpoint-001')
 
       noAuthAPI.getPosts().then((response: any) => {
-        expect(response.status).to.eq(401)
-        expect(response.body.success).to.be.false
-
-        cy.log('Request without API key rejected with 401')
+        expect(response.status).to.eq(200)
+        expect(response.body.data).to.have.length.greaterThan(0)
+        response.body.data.forEach((item: any) => expect(item.status).to.eq('published'))
       })
     })
 
@@ -224,7 +208,6 @@ describe('Posts API - CRUD Operations', {
         expect(post.title).to.eq(postData.title)
         expect(post.excerpt).to.eq(postData.excerpt)
         expect(post.featuredImage).to.eq(postData.featuredImage)
-        expect(post.locale).to.eq(postData.locale)
         expect(post.blocks).to.have.length(1)
 
         createdPosts.push(post.id)
@@ -237,7 +220,6 @@ describe('Posts API - CRUD Operations', {
         title: `Minimal Post ${Date.now()}`
       })
       delete minimalData.excerpt
-      delete minimalData.categoryIds
 
       postsAPI.createPost(minimalData).then((response: any) => {
         postsAPI.validateSuccessResponse(response, 201)
@@ -246,7 +228,6 @@ describe('Posts API - CRUD Operations', {
         const post = response.body.data
         expect(post.slug).to.eq(minimalData.slug)
         expect(post.title).to.eq(minimalData.title)
-        expect(post.locale).to.eq(minimalData.locale)
 
         createdPosts.push(post.id)
         cy.log(`Created minimal post: ${post.id}`)
@@ -281,7 +262,6 @@ describe('Posts API - CRUD Operations', {
     it('POST_API_013: Should reject creation without title', () => {
       const invalidData = {
         slug: `no-title-${Date.now()}`,
-        locale: 'en',
         blocks: []
         // Missing: title
       }
@@ -296,7 +276,6 @@ describe('Posts API - CRUD Operations', {
     it('POST_API_014: Should reject creation without slug', () => {
       const invalidData = {
         title: 'Test Post',
-        locale: 'en',
         blocks: []
         // Missing: slug
       }
@@ -312,7 +291,6 @@ describe('Posts API - CRUD Operations', {
       const invalidData = {
         slug: 'Invalid Slug With Spaces!',
         title: 'Test Post',
-        locale: 'en',
         blocks: []
       }
 
@@ -323,7 +301,7 @@ describe('Posts API - CRUD Operations', {
       })
     })
 
-    it('POST_API_016: Should reject duplicate slug in same locale', () => {
+    it('POST_API_016: Should reject duplicate slug', () => {
       const uniqueSlug = `duplicate-slug-${Date.now()}`
 
       // Create first post
@@ -346,37 +324,7 @@ describe('Posts API - CRUD Operations', {
           expect(response2.status).to.be.oneOf([400, 409])
           expect(response2.body.success).to.be.false
 
-          cy.log('Duplicate slug in same locale rejected')
-        })
-      })
-    })
-
-    it('POST_API_017: Should allow same slug in different locale', () => {
-      const sharedSlug = `shared-slug-${Date.now()}`
-
-      // Create post in 'en' locale
-      const postDataEN = PostsAPIController.generateRandomPostData({
-        slug: sharedSlug,
-        title: 'English Post',
-        locale: 'en'
-      })
-
-      postsAPI.createPost(postDataEN).then((responseEN: any) => {
-        postsAPI.validateSuccessResponse(responseEN, 201)
-        createdPosts.push(responseEN.body.data.id)
-
-        // Create post with same slug in 'es' locale
-        const postDataES = PostsAPIController.generateRandomPostData({
-          slug: sharedSlug, // Same slug
-          title: 'Spanish Post',
-          locale: 'es' // Different locale
-        })
-
-        postsAPI.createPost(postDataES).then((responseES: any) => {
-          postsAPI.validateSuccessResponse(responseES, 201)
-          createdPosts.push(responseES.body.data.id)
-
-          cy.log('Same slug in different locale allowed')
+          cy.log('Duplicate slug rejected')
         })
       })
     })

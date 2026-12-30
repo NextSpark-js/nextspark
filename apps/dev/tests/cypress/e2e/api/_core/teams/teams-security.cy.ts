@@ -3,8 +3,8 @@
  *
  * Tests for security vulnerabilities in Teams PATCH endpoint:
  * - Issue #1: Type coercion vulnerability (empty strings, 0, false, null)
- * - Issue #2: Permission check order (owner-only fields)
- * - Issue #3: Schema validation (owner vs non-owner schemas)
+ * - Issue #2: Permission check (team.edit: owner and admin)
+ * - Issue #3: Schema validation
  *
  * Uses existing sample data users:
  * - Owner: Carlos Mendoza (team-everpoint-001)
@@ -35,7 +35,7 @@ describe('Teams API - Security Tests', { tags: ['@api', '@teams', '@security'] }
         cy.visit('/dashboard') // Required for session cookies
       })
 
-      it('SEC_TEAMS_001: Should reject PATCH with empty string for name', { tags: '@smoke' }, () => {
+      it('SEC_TEAMS_001: Should reject an empty name', { tags: '@smoke' }, () => {
         allure.severity('critical')
         cy.request({
           method: 'PATCH',
@@ -43,66 +43,60 @@ describe('Teams API - Security Tests', { tags: ['@api', '@teams', '@security'] }
           body: { name: '' },
           failOnStatusCode: false,
         }).then((response) => {
-          expect(response.status).to.eq(403)
+          expect(response.status).to.eq(400)
           expect(response.body.success).to.be.false
-          expect(response.body.error).to.include('owner')
-          expect(response.body.reason).to.eq('OWNER_ONLY')
+          expect(response.body.code).to.eq('VALIDATION_ERROR')
         })
       })
 
-      it('SEC_TEAMS_002: Should reject PATCH with null for description', () => {
+      it('SEC_TEAMS_002: Should accept null for description', () => {
         cy.request({
           method: 'PATCH',
           url: `/api/v1/teams/${TEST_TEAM_ID}`,
           body: { description: null },
           failOnStatusCode: false,
         }).then((response) => {
-          expect(response.status).to.eq(403)
-          expect(response.body.success).to.be.false
-          expect(response.body.error).to.include('owner')
-          expect(response.body.reason).to.eq('OWNER_ONLY')
+          expect(response.status).to.eq(200)
+          expect(response.body.success).to.be.true
         })
       })
 
-      it('SEC_TEAMS_003: Should reject PATCH with number (0) for name', () => {
+      it('SEC_TEAMS_003: Should reject a number for name', () => {
         cy.request({
           method: 'PATCH',
           url: `/api/v1/teams/${TEST_TEAM_ID}`,
           body: { name: 0 },
           failOnStatusCode: false,
         }).then((response) => {
-          expect(response.status).to.eq(403)
+          expect(response.status).to.eq(400)
           expect(response.body.success).to.be.false
-          expect(response.body.error).to.include('owner')
-          expect(response.body.reason).to.eq('OWNER_ONLY')
+          expect(response.body.code).to.eq('VALIDATION_ERROR')
         })
       })
 
-      it('SEC_TEAMS_004: Should reject PATCH with boolean (false) for description', () => {
+      it('SEC_TEAMS_004: Should reject a boolean for description', () => {
         cy.request({
           method: 'PATCH',
           url: `/api/v1/teams/${TEST_TEAM_ID}`,
           body: { description: false },
           failOnStatusCode: false,
         }).then((response) => {
-          expect(response.status).to.eq(403)
+          expect(response.status).to.eq(400)
           expect(response.body.success).to.be.false
-          expect(response.body.error).to.include('owner')
-          expect(response.body.reason).to.eq('OWNER_ONLY')
+          expect(response.body.code).to.eq('VALIDATION_ERROR')
         })
       })
 
-      it('SEC_TEAMS_005: Should reject PATCH with whitespace-only name', () => {
+      it('SEC_TEAMS_005: Should reject a whitespace-only name', () => {
         cy.request({
           method: 'PATCH',
           url: `/api/v1/teams/${TEST_TEAM_ID}`,
           body: { name: '   ' },
           failOnStatusCode: false,
         }).then((response) => {
-          expect(response.status).to.eq(403)
+          expect(response.status).to.eq(400)
           expect(response.body.success).to.be.false
-          expect(response.body.error).to.include('owner')
-          expect(response.body.reason).to.eq('OWNER_ONLY')
+          expect(response.body.code).to.eq('VALIDATION_ERROR')
         })
       })
     })
@@ -113,7 +107,7 @@ describe('Teams API - Security Tests', { tags: ['@api', '@teams', '@security'] }
         cy.visit('/dashboard') // Required for session cookies
       })
 
-      it('SEC_TEAMS_006: Should reject PATCH with empty string for name', () => {
+      it('SEC_TEAMS_006: Should refuse a member before validating the name', () => {
         cy.request({
           method: 'PATCH',
           url: `/api/v1/teams/${TEST_TEAM_ID}`,
@@ -122,12 +116,11 @@ describe('Teams API - Security Tests', { tags: ['@api', '@teams', '@security'] }
         }).then((response) => {
           expect(response.status).to.eq(403)
           expect(response.body.success).to.be.false
-          expect(response.body.error).to.include('owner')
-          expect(response.body.reason).to.eq('OWNER_ONLY')
+          expect(response.body.reason).to.eq('permission_denied')
         })
       })
 
-      it('SEC_TEAMS_007: Should reject PATCH with description update', () => {
+      it('SEC_TEAMS_007: Should refuse a member who updates the description', () => {
         cy.request({
           method: 'PATCH',
           url: `/api/v1/teams/${TEST_TEAM_ID}`,
@@ -136,8 +129,7 @@ describe('Teams API - Security Tests', { tags: ['@api', '@teams', '@security'] }
         }).then((response) => {
           expect(response.status).to.eq(403)
           expect(response.body.success).to.be.false
-          expect(response.body.error).to.include('owner')
-          expect(response.body.reason).to.eq('OWNER_ONLY')
+          expect(response.body.reason).to.eq('permission_denied')
         })
       })
     })
@@ -150,7 +142,7 @@ describe('Teams API - Security Tests', { tags: ['@api', '@teams', '@security'] }
         cy.visit('/dashboard')
       })
 
-      it('SEC_TEAMS_010: Should return 403 with OWNER_ONLY reason when trying to update name', { tags: '@smoke' }, () => {
+      it('SEC_TEAMS_010: Should let an admin update the name (team.edit)', { tags: '@smoke' }, () => {
         allure.severity('critical')
         cy.request({
           method: 'PATCH',
@@ -158,40 +150,27 @@ describe('Teams API - Security Tests', { tags: ['@api', '@teams', '@security'] }
           body: { name: 'New Name by Admin' },
           failOnStatusCode: false,
         }).then((response) => {
-          expect(response.status).to.eq(403)
-          expect(response.body.success).to.be.false
-          expect(response.body.reason).to.eq('OWNER_ONLY')
-          expect(response.body.error).to.include('Only team owner')
-          expect(response.body.error).to.not.include('generic')
+          expect(response.status).to.eq(200)
+          expect(response.body.success).to.be.true
+          expect(response.body.data.name).to.eq('New Name by Admin')
         })
       })
 
-      it('SEC_TEAMS_011: Should return 403 with OWNER_ONLY reason when trying to update description', () => {
+      it('SEC_TEAMS_011: Should let an admin update the description (team.edit)', () => {
         cy.request({
           method: 'PATCH',
           url: `/api/v1/teams/${TEST_TEAM_ID}`,
           body: { description: 'New Description by Admin' },
           failOnStatusCode: false,
         }).then((response) => {
-          expect(response.status).to.eq(403)
-          expect(response.body.success).to.be.false
-          expect(response.body.reason).to.eq('OWNER_ONLY')
-          expect(response.body.error).to.include('Only team owner')
+          expect(response.status).to.eq(200)
+          expect(response.body.success).to.be.true
+          expect(response.body.data.description).to.eq('New Description by Admin')
         })
       })
 
-      it('SEC_TEAMS_012: Should return specific error, not generic permission error', () => {
-        cy.request({
-          method: 'PATCH',
-          url: `/api/v1/teams/${TEST_TEAM_ID}`,
-          body: { name: 'Test' },
-          failOnStatusCode: false,
-        }).then((response) => {
-          expect(response.status).to.eq(403)
-          expect(response.body.reason).to.eq('OWNER_ONLY')
-          // Should NOT be generic "teams.update" permission error
-          expect(response.body.reason).to.not.eq('INSUFFICIENT_PERMISSIONS')
-        })
+      after(() => {
+        cy.request({ method: 'PATCH', url: `/api/v1/teams/${TEST_TEAM_ID}`, body: { name: 'Everpoint Labs' } })
       })
     })
 
@@ -201,7 +180,7 @@ describe('Teams API - Security Tests', { tags: ['@api', '@teams', '@security'] }
         cy.visit('/dashboard')
       })
 
-      it('SEC_TEAMS_013: Should return 403 with OWNER_ONLY reason when trying to update name', () => {
+      it('SEC_TEAMS_013: Should refuse a member who updates the name', () => {
         cy.request({
           method: 'PATCH',
           url: `/api/v1/teams/${TEST_TEAM_ID}`,
@@ -210,13 +189,13 @@ describe('Teams API - Security Tests', { tags: ['@api', '@teams', '@security'] }
         }).then((response) => {
           expect(response.status).to.eq(403)
           expect(response.body.success).to.be.false
-          expect(response.body.reason).to.eq('OWNER_ONLY')
+          expect(response.body.reason).to.eq('permission_denied')
         })
       })
     })
   })
 
-  describe('Issue #3: Schema Validation (Owner vs Non-Owner)', () => {
+  describe('Issue #3: Schema Validation', () => {
     context('Owner updates', () => {
       beforeEach(() => {
         loginAsOwner()
@@ -233,7 +212,7 @@ describe('Teams API - Security Tests', { tags: ['@api', '@teams', '@security'] }
           expect(response.status).to.eq(400)
           expect(response.body.success).to.be.false
           expect(response.body.code).to.eq('VALIDATION_ERROR')
-          expect(response.body.error).to.include('at least 2 characters')
+          expect(JSON.stringify(response.body)).to.include('at least 2 characters')
         })
       })
 
@@ -276,25 +255,10 @@ describe('Teams API - Security Tests', { tags: ['@api', '@teams', '@security'] }
       })
     })
 
-    context('Admin updates (non-owner fields only)', () => {
+    context('Admin updates', () => {
       beforeEach(() => {
         loginAsAdmin()
         cy.visit('/dashboard')
-      })
-
-      it('SEC_TEAMS_023: Should reject name/description fields before schema validation', () => {
-        // Should fail with 403 OWNER_ONLY, not 400 VALIDATION_ERROR
-        cy.request({
-          method: 'PATCH',
-          url: `/api/v1/teams/${TEST_TEAM_ID}`,
-          body: { name: 'Test' },
-          failOnStatusCode: false,
-        }).then((response) => {
-          expect(response.status).to.eq(403)
-          expect(response.body.reason).to.eq('OWNER_ONLY')
-          // Should NOT reach schema validation
-          expect(response.body.code).to.not.eq('VALIDATION_ERROR')
-        })
       })
 
       it('SEC_TEAMS_024: Should allow slug updates by admin', () => {

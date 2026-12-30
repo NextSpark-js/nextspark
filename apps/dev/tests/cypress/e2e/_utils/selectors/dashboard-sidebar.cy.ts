@@ -59,10 +59,5 @@ describe('Dashboard Sidebar Selectors Validation', { tags: ['@ui-selectors', '@d
     it('should find sidebar content', () => {
       cy.get(dashboard.selectors.sidebarContent).should('exist')
     })
-
-    // Not implemented in Sidebar.tsx component
-    it.skip('should find sidebar footer (not implemented in component)', () => {
-      cy.get(dashboard.selectors.sidebarFooter).should('exist')
-    })
   })
 })

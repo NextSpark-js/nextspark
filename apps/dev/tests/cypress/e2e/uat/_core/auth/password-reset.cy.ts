@@ -17,6 +17,7 @@
  */
 
 import * as allure from 'allure-cypress'
+import { APP_CONFIG_OVERRIDES } from '../../../../../../config/app.config'
 
 import { AuthPOM } from '../../../../src/core/AuthPOM'
 
@@ -34,7 +35,10 @@ describe('Authentication - Password Reset Flow', {
   })
 
   describe('PWD-RESET-001: Access Password Reset Page', { tags: '@smoke' }, () => {
-    it('should access password reset page from login', { tags: '@smoke' }, () => {
+    // The login page has no email form in this mode, so no link either
+    const emailHidden = APP_CONFIG_OVERRIDES.auth.registration.mode as string === 'domain-restricted'
+
+    ;(emailHidden ? it.skip : it)('should access password reset page from login', { tags: '@smoke' }, () => {
       allure.severity('critical')
       allure.story('Page Access')
 

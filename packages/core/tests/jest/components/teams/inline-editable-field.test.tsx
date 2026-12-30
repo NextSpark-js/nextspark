@@ -21,3 +21,9 @@ it.each(['name', 'description'] as const)('lets the %s shrink inside its row and
   expect(value.className).toContain('break-words')
   expect(screen.getByRole('button').parentElement).toBe(value.parentElement) // the button is a sibling in the same flex row
 })
+
+it('shows the edit button on a touch screen and with the keyboard, not only under the mouse', () => {
+  render(<InlineEditableField value="Team" fieldType="name" teamId="t1" />)
+  const classes = screen.getByRole('button').className
+  for (const shown of ['group-hover:opacity-100', 'focus-visible:opacity-100', 'pointer-coarse:opacity-100']) expect(classes).toContain(shown)
+})

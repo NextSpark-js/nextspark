@@ -252,18 +252,23 @@ describe('DevTools Selectors Validation', { tags: ['@ui-selectors', '@devtools']
       cy.get(dev.selectors.testsDashboardGaps).should('exist')
     })
 
+    // Opens folders until a file shows
+    const openFirstFile = () => {
+      cy.get(dev.selectors.testsTree).find('[data-cy^="dev-tests-folder-"], [data-cy^="dev-tests-file-"]').should('exist').then(($nodes) => {
+        const file = $nodes.filter('[data-cy^="dev-tests-file-"]').first()
+        if (file.length) return void cy.wrap(file).click()
+        cy.wrap($nodes.filter('[aria-expanded="false"]').first()).click().should('have.attr', 'aria-expanded', 'true')
+        openFirstFile()
+      })
+    }
+
     it('should find dashboard button when file selected', () => {
-      // First expand a folder to reveal files
-      cy.get(dev.selectors.testsTree).find('[data-cy*="folder"]').first().click()
-      // Then select a file
-      cy.get(dev.selectors.testsTree).find('[data-cy*="file"]').first().click()
+      openFirstFile()
       cy.get(dev.selectors.testsDashboardButton).should('exist')
     })
 
     it('should return to dashboard when button clicked', () => {
-      // Expand folder and select a file
-      cy.get(dev.selectors.testsTree).find('[data-cy*="folder"]').first().click()
-      cy.get(dev.selectors.testsTree).find('[data-cy*="file"]').first().click()
+      openFirstFile()
       // Click dashboard button
       cy.get(dev.selectors.testsDashboardButton).click()
       // Dashboard should be visible again

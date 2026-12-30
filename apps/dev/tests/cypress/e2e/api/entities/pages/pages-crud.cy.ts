@@ -29,6 +29,8 @@ describe('Pages API - CRUD Operations', {
       url,
       headers: {
         'x-api-key': SUPERADMIN_API_KEY,
+        'x-team-id': 'team-nextspark-001',
+        'x-builder-source': 'true', // only the page builder writes blocks
         'Content-Type': 'application/json'
       },
       body,
@@ -87,14 +89,15 @@ describe('Pages API - CRUD Operations', {
       })
     })
 
-    it('PB_API_003: Should reject request without API key', { tags: '@security' }, () => {
+    it('PB_API_003: Should only show published items without authentication', { tags: '@security' }, () => {
       cy.request({
         method: 'GET',
         url: API_PAGES,
         failOnStatusCode: false
       }).then((response) => {
-        expect(response.status).to.eq(401)
-        expect(response.body.success).to.be.false
+        expect(response.status).to.eq(200)
+        expect(response.body.data).to.have.length.greaterThan(0)
+        response.body.data.forEach((item: any) => expect(item.status).to.eq('published'))
       })
     })
   })
@@ -158,8 +161,8 @@ describe('Pages API - CRUD Operations', {
 
     it('PB_API_006: Should reject page with reserved slug', () => {
       const pageData = {
-        title: 'Admin Page',
-        slug: 'admin', // Reserved slug
+        title: 'Dashboard Page',
+        slug: 'dashboard', // Reserved slug
         locale: 'en',
         status: 'draft',
         blocks: []

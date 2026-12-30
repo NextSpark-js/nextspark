@@ -61,51 +61,51 @@ describe('Media API - CRUD Operations', {
 
       mediaAPI.getMedia().then((response: any) => {
         mediaAPI.validateSuccessResponse(response, 200)
-        expect(response.body.data).to.be.an('array')
-        expect(response.body.info).to.have.property('limit')
-        expect(response.body.info).to.have.property('offset')
-        expect(response.body.info).to.have.property('total')
+        expect(response.body.data.data).to.be.an('array')
+        expect(response.body.data).to.have.property('limit')
+        expect(response.body.data).to.have.property('offset')
+        expect(response.body.data).to.have.property('total')
 
-        cy.log(`Found ${response.body.data.length} media items`)
+        cy.log(`Found ${response.body.data.data.length} media items`)
       })
     })
 
     it('MEDIA_API_002: Should list media with pagination (limit/offset)', () => {
       mediaAPI.getMedia({ limit: 5, offset: 0 }).then((response: any) => {
         mediaAPI.validateSuccessResponse(response, 200)
-        expect(response.body.info.limit).to.eq(5)
-        expect(response.body.info.offset).to.eq(0)
-        expect(response.body.data.length).to.be.at.most(5)
+        expect(response.body.data.limit).to.eq(5)
+        expect(response.body.data.offset).to.eq(0)
+        expect(response.body.data.data.length).to.be.at.most(5)
 
-        cy.log(`Page 1 with limit 5: ${response.body.data.length} media items`)
+        cy.log(`Page 1 with limit 5: ${response.body.data.data.length} media items`)
       })
     })
 
     it('MEDIA_API_003: Should filter media by type=image', () => {
       mediaAPI.getMedia({ type: 'image' }).then((response: any) => {
         mediaAPI.validateSuccessResponse(response, 200)
-        expect(response.body.data).to.be.an('array')
+        expect(response.body.data.data).to.be.an('array')
 
         // All returned items should have type=image
-        response.body.data.forEach((media: any) => {
+        response.body.data.data.forEach((media: any) => {
           expect(media.type).to.eq('image')
         })
 
-        cy.log(`Found ${response.body.data.length} images`)
+        cy.log(`Found ${response.body.data.data.length} images`)
       })
     })
 
     it('MEDIA_API_004: Should filter media by type=video', () => {
       mediaAPI.getMedia({ type: 'video' }).then((response: any) => {
         mediaAPI.validateSuccessResponse(response, 200)
-        expect(response.body.data).to.be.an('array')
+        expect(response.body.data.data).to.be.an('array')
 
         // All returned items should have type=video
-        response.body.data.forEach((media: any) => {
+        response.body.data.data.forEach((media: any) => {
           expect(media.type).to.eq('video')
         })
 
-        cy.log(`Found ${response.body.data.length} videos`)
+        cy.log(`Found ${response.body.data.data.length} videos`)
       })
     })
 
@@ -116,42 +116,42 @@ describe('Media API - CRUD Operations', {
 
       mediaAPI.getMedia({ search: searchTerm }).then((response: any) => {
         mediaAPI.validateSuccessResponse(response, 200)
-        expect(response.body.data).to.be.an('array')
+        expect(response.body.data.data).to.be.an('array')
 
-        cy.log(`Search '${searchTerm}' found ${response.body.data.length} results`)
+        cy.log(`Search '${searchTerm}' found ${response.body.data.data.length} results`)
       })
     })
 
     it('MEDIA_API_006: Should sort media by filename (ascending)', () => {
       mediaAPI.getMedia({ orderBy: 'filename', orderDir: 'asc', limit: 10 }).then((response: any) => {
         mediaAPI.validateSuccessResponse(response, 200)
-        expect(response.body.data).to.be.an('array')
+        expect(response.body.data.data).to.be.an('array')
 
-        if (response.body.data.length > 1) {
+        if (response.body.data.data.length > 1) {
           // Verify ascending order
-          const filenames = response.body.data.map((m: any) => m.filename)
+          const filenames = response.body.data.data.map((m: any) => m.filename)
           const sorted = [...filenames].sort()
           expect(filenames).to.deep.eq(sorted)
         }
 
-        cy.log(`Sorted ${response.body.data.length} items by filename (asc)`)
+        cy.log(`Sorted ${response.body.data.data.length} items by filename (asc)`)
       })
     })
 
-    it('MEDIA_API_007: Should sort media by uploadedAt (descending)', () => {
-      mediaAPI.getMedia({ orderBy: 'uploadedAt', orderDir: 'desc', limit: 10 }).then((response: any) => {
+    it('MEDIA_API_007: Should sort media by createdAt (descending)', () => {
+      mediaAPI.getMedia({ orderBy: 'createdAt', orderDir: 'desc', limit: 10 }).then((response: any) => {
         mediaAPI.validateSuccessResponse(response, 200)
-        expect(response.body.data).to.be.an('array')
+        expect(response.body.data.data).to.be.an('array')
 
-        if (response.body.data.length > 1) {
-          // Verify descending order by uploadedAt
-          const timestamps = response.body.data.map((m: any) => new Date(m.uploadedAt).getTime())
+        if (response.body.data.data.length > 1) {
+          // Verify descending order by createdAt
+          const timestamps = response.body.data.data.map((m: any) => new Date(m.createdAt).getTime())
           for (let i = 0; i < timestamps.length - 1; i++) {
             expect(timestamps[i]).to.be.at.least(timestamps[i + 1])
           }
         }
 
-        cy.log(`Sorted ${response.body.data.length} items by uploadedAt (desc)`)
+        cy.log(`Sorted ${response.body.data.data.length} items by createdAt (desc)`)
       })
     })
 
@@ -160,8 +160,8 @@ describe('Media API - CRUD Operations', {
 
       mediaAPI.getMedia({ search: nonExistentTerm }).then((response: any) => {
         mediaAPI.validateSuccessResponse(response, 200)
-        expect(response.body.data).to.be.an('array')
-        expect(response.body.data.length).to.eq(0)
+        expect(response.body.data.data).to.be.an('array')
+        expect(response.body.data.data.length).to.eq(0)
 
         cy.log('Search with non-matching term returns empty array')
       })
@@ -444,7 +444,7 @@ describe('Media API - CRUD Operations', {
   describe('Authentication', () => {
     it('MEDIA_API_040: Should accept session authentication', () => {
       // Login as superadmin and use session cookies
-      cy.login('superadmin@tmt.dev', 'Test1234')
+      cy.login('superadmin@nextspark.dev', Cypress.env('SUPERADMIN_PASSWORD') || 'Pandora1234')
 
       cy.request({
         method: 'GET',
@@ -550,12 +550,12 @@ describe('Media API - CRUD Operations', {
     it('MEDIA_API_100: Should complete lifecycle: Read -> Update -> Delete', () => {
       // Get first available media item
       mediaAPI.getMedia({ limit: 1 }).then((listResponse: any) => {
-        if (listResponse.body.data.length === 0) {
+        if (listResponse.body.data.data.length === 0) {
           cy.log('No media items available for lifecycle test')
           return
         }
 
-        const mediaId = listResponse.body.data[0].id
+        const mediaId = listResponse.body.data.data[0].id
 
         // 1. READ
         mediaAPI.getMediaById(mediaId).then((readResponse: any) => {

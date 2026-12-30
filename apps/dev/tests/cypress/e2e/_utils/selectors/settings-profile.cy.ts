@@ -46,15 +46,6 @@ describe('Settings Profile Selectors Validation', { tags: ['@ui-selectors', '@se
       cy.get(settings.selectors.profileForm).should('exist')
     })
 
-    // NOTE: Avatar selectors not implemented in current ProfilePage component
-    it.skip('should find profile avatar (not implemented in component)', () => {
-      cy.get(settings.selectors.profileAvatar).should('exist')
-    })
-
-    it.skip('should find avatar upload button (not implemented in component)', () => {
-      cy.get(settings.selectors.profileAvatarUpload).should('exist')
-    })
-
     it('should find first name input', () => {
       cy.get(settings.selectors.profileFirstName).should('exist')
     })
@@ -69,11 +60,6 @@ describe('Settings Profile Selectors Validation', { tags: ['@ui-selectors', '@se
 
     it('should find submit button', () => {
       cy.get(settings.selectors.profileSubmit).should('exist')
-    })
-
-    // Note: Success message only appears after successful form submission
-    it.skip('should find success message (requires successful submission)', () => {
-      cy.get(settings.selectors.profileSuccess).should('exist')
     })
   })
 })

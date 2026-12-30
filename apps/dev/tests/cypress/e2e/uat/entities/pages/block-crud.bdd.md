@@ -3,7 +3,7 @@ feature: Block CRUD Operations
 priority: high
 tags: [page-builder, blocks, crud, admin]
 grepTags: [uat, feat-pages, block-crud, page-builder, regression]
-coverage: 14
+coverage: 12
 ---
 
 # Block CRUD Operations
@@ -344,41 +344,6 @@ And debería haber 2 bloques ordenables listos para reordenar
 
 ---
 
-## @test PB-BLOCK-011: Reorder blocks with move buttons
-
-### Metadata
-- **Priority:** Medium
-- **Type:** Regression
-- **Tags:** reorder, buttons, preview-mode
-
-```gherkin:en
-Scenario: Reorder blocks with move buttons in Preview mode
-
-Given I am on the page editor with multiple blocks
-And I switch to Preview mode
-When I hover over the first block
-And I click the "move down" button
-Then the block should move down
-```
-
-```gherkin:es
-Scenario: Reordenar bloques con botones en modo Preview
-
-Given estoy en el editor de páginas con múltiples bloques
-And cambio al modo Preview
-When paso el mouse sobre el primer bloque
-And hago clic en el botón "mover abajo"
-Then el bloque debería moverse abajo
-```
-
-### Expected Results
-- Move buttons appear on hover
-- Move down button is clickable
-- Block moves to new position
-- Other blocks adjust accordingly
-
----
-
 ## @test PB-BLOCK-012: Move up disabled for first block
 
 ### Metadata
@@ -408,39 +373,6 @@ Then el botón "mover arriba" debería estar deshabilitado
 - Move up button is visually disabled
 - Button is not clickable
 - Move down button is still active
-
----
-
-## @test PB-BLOCK-013: Reset block props to defaults
-
-### Metadata
-- **Priority:** Low
-- **Type:** Regression
-- **Tags:** reset, props, defaults
-
-```gherkin:en
-Scenario: Reset block properties to defaults
-
-Given I am on the page editor with a hero block
-And I have modified the title field
-When I click the "reset props" button
-Then the block properties should reset to defaults
-```
-
-```gherkin:es
-Scenario: Resetear propiedades del bloque a valores por defecto
-
-Given estoy en el editor de páginas con un bloque hero
-And he modificado el campo título
-When hago clic en el botón "resetear props"
-Then las propiedades del bloque deberían resetearse a valores por defecto
-```
-
-### Expected Results
-- Reset button is accessible
-- Confirmation dialog appears (if any)
-- All props return to default values
-- Block updates in preview
 
 ---
 

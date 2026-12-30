@@ -19,7 +19,7 @@ describe('Tasks API - CRUD Operations', {
 
   // Superadmin API key for testing
   const SUPERADMIN_API_KEY = Cypress.env('SUPERADMIN_API_KEY')
-  const TEAM_ID = 'team-tmt-001'
+  const TEAM_ID = 'team-nextspark-001'
   const BASE_URL = Cypress.config('baseUrl') || 'http://localhost:5173'
 
   before(() => {
@@ -348,23 +348,6 @@ describe('Tasks API - CRUD Operations', {
         expect(response.status).to.eq(404)
         expect(response.body.success).to.be.false
       })
-    })
-
-    it.skip('TASKS_API_022: Should reject access to other user\'s task', () => {
-      /**
-       * SKIPPED: This test cannot be completed with current setup
-       *
-       * Reason:
-       * - Superadmin API key bypasses RLS (is_superadmin() function)
-       * - Bug documented in pendings.md §1.1: API keys ignore team member roles
-       * - Cannot create API key with 'member' role to test userId isolation
-       *
-       * When the bug is fixed:
-       * - Create API key for member user in different team
-       * - Attempt to access task created by superadmin
-       * - Should return 404 (filtered by userId within team)
-       */
-      cy.log('SKIPPED: Cannot test user isolation - superadmin bypasses RLS')
     })
   })
 

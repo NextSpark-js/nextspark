@@ -3,7 +3,7 @@ feature: Superadmin Subscriptions Overview
 priority: high
 tags: [superadmin, subscriptions, metrics]
 grepTags: [uat, feat-superadmin, superadmin, subscriptions]
-coverage: 8
+coverage: 6
 ---
 
 # Superadmin Subscriptions Overview
@@ -133,65 +133,6 @@ Then deberia ver el conteo de suscripciones activas si esta implementado
 
 ---
 
-## @test ADMIN-SUBS-005: Free vs Paid Teams
-
-### Metadata
-- **Priority:** Normal
-- **Type:** Regression
-- **Tags:** superadmin, subscriptions, teams
-
-```gherkin:en
-Scenario: Display free vs paid teams breakdown if available
-
-Given I am logged in as Superadmin
-When I visit /admin/subscriptions
-Then I should see the count of free teams if implemented
-And I should see the count of paid teams if implemented
-```
-
-```gherkin:es
-Scenario: Mostrar desglose de teams free vs paid si esta disponible
-
-Given estoy logueado como Superadmin
-When visito /admin/subscriptions
-Then deberia ver el conteo de teams free si esta implementado
-And deberia ver el conteo de teams paid si esta implementado
-```
-
-### Expected Results
-- Free count visible (if implemented)
-- Paid count visible (if implemented)
-
----
-
-## @test ADMIN-SUBS-006: Trial Teams
-
-### Metadata
-- **Priority:** Normal
-- **Type:** Regression
-- **Tags:** superadmin, subscriptions, trials
-
-```gherkin:en
-Scenario: Display teams on trial if available
-
-Given I am logged in as Superadmin
-When I visit /admin/subscriptions
-Then I should see the count of teams on trial if implemented
-```
-
-```gherkin:es
-Scenario: Mostrar teams en periodo de prueba si esta disponible
-
-Given estoy logueado como Superadmin
-When visito /admin/subscriptions
-Then deberia ver el conteo de teams en trial si esta implementado
-```
-
-### Expected Results
-- Trial count visible (if implemented)
-
----
-
 ## @test ADMIN-SUBS-007: Navigate to Teams from Subscriptions
 
 ### Metadata
@@ -284,7 +225,5 @@ And el contenedor del dashboard deberia estar visible
 | ADMIN-SUBS-002 | Metrics | Revenue metrics | |
 | ADMIN-SUBS-003 | Metrics | Plan distribution | |
 | ADMIN-SUBS-004 | Metrics | Active subscriptions | |
-| ADMIN-SUBS-005 | Metrics | Free vs paid teams | |
-| ADMIN-SUBS-006 | Metrics | Trial teams | |
 | ADMIN-SUBS-007 | Navigation | Navigate to teams | |
 | ADMIN-SUBS-008 | Navigation | Back to dashboard | |

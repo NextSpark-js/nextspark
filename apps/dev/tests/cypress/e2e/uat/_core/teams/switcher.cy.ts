@@ -11,7 +11,6 @@
 
 import * as allure from 'allure-cypress'
 
-import { DevKeyringPOM } from '../../../../src/components/DevKeyringPOM'
 import { TeamSwitcherPOM } from '../../../../src/components/TeamSwitcherPOM'
 
 // Test users from default theme
@@ -63,13 +62,7 @@ describe('Team Switcher', {
   describe('Single/Few Team User', () => {
     beforeEach(() => {
       // Use Ana - should have fewer teams than Carlos
-      cy.session('ana-few-teams', () => {
-        cy.visit('/login')
-        const devKeyring = DevKeyringPOM.create()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(USERS.ANA)
-        cy.url().should('include', '/dashboard')
-      })
+      cy.login(USERS.ANA, Cypress.env('TEST_PASSWORD') || 'Test1234')
       cy.visit('/dashboard', { timeout: 60000, failOnStatusCode: false })
       cy.url().should('include', '/dashboard')
     })
@@ -94,13 +87,7 @@ describe('Team Switcher', {
 
   describe('Multi-Team User', () => {
     beforeEach(() => {
-      cy.session('carlos-multi-team', () => {
-        cy.visit('/login')
-        const devKeyring = DevKeyringPOM.create()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(USERS.CARLOS)
-        cy.url().should('include', '/dashboard')
-      })
+      cy.login(USERS.CARLOS, Cypress.env('TEST_PASSWORD') || 'Test1234')
       cy.visit('/dashboard', { timeout: 60000, failOnStatusCode: false })
       cy.url().should('include', '/dashboard')
     })
@@ -160,13 +147,7 @@ describe('Team Switcher', {
 
   describe('Data Reload After Switch', () => {
     beforeEach(() => {
-      cy.session('carlos-data-reload', () => {
-        cy.visit('/login')
-        const devKeyring = DevKeyringPOM.create()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(USERS.CARLOS)
-        cy.url().should('include', '/dashboard')
-      })
+      cy.login(USERS.CARLOS, Cypress.env('TEST_PASSWORD') || 'Test1234')
       cy.visit('/dashboard', { timeout: 60000, failOnStatusCode: false })
       cy.url().should('include', '/dashboard')
     })
@@ -174,7 +155,7 @@ describe('Team Switcher', {
     it('TEAM_SW_020: Customers reload after switch', () => {
       // Navigate to customers
       cy.visit('/dashboard/customers')
-      cy.get('[data-cy="customers-page"]', { timeout: 15000 }).should('exist')
+      cy.get('[data-cy="customers-list"]', { timeout: 15000 }).should('exist')
 
       // Store current URL team context (via header/team name in switcher)
       teamSwitcher.getCurrentTeamName().then(originalTeam => {
@@ -183,7 +164,7 @@ describe('Team Switcher', {
 
         // Navigate to customers again
         cy.visit('/dashboard/customers')
-        cy.get('[data-cy="customers-page"]', { timeout: 15000 }).should('exist')
+        cy.get('[data-cy="customers-list"]', { timeout: 15000 }).should('exist')
 
         // Team name should be different
         teamSwitcher.getCurrentTeamName().should('not.eq', originalTeam)
@@ -193,7 +174,7 @@ describe('Team Switcher', {
     it('TEAM_SW_021: Tasks reload after switch', () => {
       // Navigate to tasks
       cy.visit('/dashboard/tasks')
-      cy.get('[data-cy="tasks-page"]', { timeout: 15000 }).should('exist')
+      cy.get('[data-cy="tasks-list"]', { timeout: 15000 }).should('exist')
 
       // Store current team context
       teamSwitcher.getCurrentTeamName().then(originalTeam => {
@@ -202,7 +183,7 @@ describe('Team Switcher', {
 
         // Navigate to tasks again
         cy.visit('/dashboard/tasks')
-        cy.get('[data-cy="tasks-page"]', { timeout: 15000 }).should('exist')
+        cy.get('[data-cy="tasks-list"]', { timeout: 15000 }).should('exist')
 
         // Team name should be different
         teamSwitcher.getCurrentTeamName().should('not.eq', originalTeam)
@@ -228,13 +209,7 @@ describe('Team Switcher', {
   describe('Permission Changes', () => {
     // Use fresh session for each test to avoid state issues
     beforeEach(() => {
-      cy.session('carlos-permissions', () => {
-        cy.visit('/login')
-        const devKeyring = DevKeyringPOM.create()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(USERS.CARLOS)
-        cy.url().should('include', '/dashboard')
-      })
+      cy.login(USERS.CARLOS, Cypress.env('TEST_PASSWORD') || 'Test1234')
       cy.visit('/dashboard', { timeout: 60000, failOnStatusCode: false })
       cy.url().should('include', '/dashboard')
     })
@@ -242,7 +217,7 @@ describe('Team Switcher', {
     it('TEAM_SW_030: Owner can create customer', () => {
       // Carlos is owner in Everpoint
       cy.visit('/dashboard/customers')
-      cy.get('[data-cy="customers-page"]', { timeout: 15000 }).should('exist')
+      cy.get('[data-cy="customers-list"]', { timeout: 15000 }).should('exist')
 
       // Create button should be visible for owner (uses entity-slug-add pattern)
       cy.get('[data-cy="customers-add"]').should('be.visible')
@@ -251,7 +226,7 @@ describe('Team Switcher', {
     it('TEAM_SW_031: Owner can edit/delete customer via detail page', () => {
       // Owner can access edit/delete on detail page
       cy.visit('/dashboard/customers')
-      cy.get('[data-cy="customers-page"]', { timeout: 15000 }).should('exist')
+      cy.get('[data-cy="customers-list"]', { timeout: 15000 }).should('exist')
 
       // Click on the first row to go to detail (row is clickable)
       cy.get('[data-cy^="customers-row-"]').first().click()
@@ -260,8 +235,8 @@ describe('Team Switcher', {
       cy.url().should('match', /\/dashboard\/customers\/[^/]+$/)
 
       // On detail page, edit and delete buttons should be visible for owner
-      cy.get('[data-cy="customers-edit-btn"]').should('be.visible')
-      cy.get('[data-cy="customers-delete-btn"]').should('be.visible')
+      cy.get('[data-cy="customers-edit"]').should('be.visible')
+      cy.get('[data-cy="customers-delete"]').should('be.visible')
     })
 
     it('TEAM_SW_032: Member cannot create customer', () => {
@@ -269,7 +244,7 @@ describe('Team Switcher', {
       teamSwitcher.switchToTeam(TEAMS.RIVERSTONE)
 
       cy.visit('/dashboard/customers')
-      cy.get('[data-cy="customers-page"]', { timeout: 15000 }).should('exist')
+      cy.get('[data-cy="customers-list"]', { timeout: 15000 }).should('exist')
 
       // Create button should NOT be visible for member
       cy.get('[data-cy="customers-add"]').should('not.exist')
@@ -280,7 +255,7 @@ describe('Team Switcher', {
       teamSwitcher.switchToTeam(TEAMS.RIVERSTONE)
 
       cy.visit('/dashboard/customers')
-      cy.get('[data-cy="customers-page"]', { timeout: 15000 }).should('exist')
+      cy.get('[data-cy="customers-list"]', { timeout: 15000 }).should('exist')
 
       // Click on first customer row to go to detail
       cy.get('[data-cy^="customers-row-"]').first().click()
@@ -295,7 +270,7 @@ describe('Team Switcher', {
 
       // Get a customer ID from the list
       cy.visit('/dashboard/customers')
-      cy.get('[data-cy="customers-page"]', { timeout: 15000 }).should('exist')
+      cy.get('[data-cy="customers-list"]', { timeout: 15000 }).should('exist')
 
       cy.get('[data-cy^="customers-row-"]').first().invoke('attr', 'data-cy').then((dataCy) => {
         const customerId = dataCy?.replace('customers-row-', '')
@@ -315,7 +290,7 @@ describe('Team Switcher', {
       // Member should not be able to create customers
       // This is validated by checking the customers list page does NOT have create button
       cy.visit('/dashboard/customers')
-      cy.get('[data-cy="customers-page"]', { timeout: 15000 }).should('exist')
+      cy.get('[data-cy="customers-list"]', { timeout: 15000 }).should('exist')
 
       // The create button should NOT be visible for member (most reliable check)
       cy.get('[data-cy="customers-add"]').should('not.exist')
@@ -328,13 +303,7 @@ describe('Team Switcher', {
 
   describe('UI Behavior', () => {
     beforeEach(() => {
-      cy.session('carlos-ui-behavior', () => {
-        cy.visit('/login')
-        const devKeyring = DevKeyringPOM.create()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(USERS.CARLOS)
-        cy.url().should('include', '/dashboard')
-      })
+      cy.login(USERS.CARLOS, Cypress.env('TEST_PASSWORD') || 'Test1234')
       cy.visit('/dashboard', { timeout: 60000, failOnStatusCode: false })
       cy.url().should('include', '/dashboard')
     })
@@ -385,13 +354,7 @@ describe('Team Switcher', {
 
   describe('Viewer Role', () => {
     beforeEach(() => {
-      cy.session('sarah-viewer', () => {
-        cy.visit('/login')
-        const devKeyring = DevKeyringPOM.create()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(USERS.SARAH)
-        cy.url().should('include', '/dashboard')
-      })
+      cy.login(USERS.SARAH, Cypress.env('TEST_PASSWORD') || 'Test1234')
       cy.visit('/dashboard', { timeout: 60000, failOnStatusCode: false })
       cy.url().should('include', '/dashboard')
     })
@@ -403,7 +366,7 @@ describe('Team Switcher', {
       cy.url().should('include', '/dashboard')
       // If list is visible, viewer should NOT have create button
       cy.get('body').then($body => {
-        if ($body.find('[data-cy="customers-page"]').length > 0) {
+        if ($body.find('[data-cy="customers-list"]').length > 0) {
           cy.get('[data-cy="customers-add"]').should('not.exist')
         }
         // Otherwise, access was denied which is also valid for viewer
@@ -417,7 +380,7 @@ describe('Team Switcher', {
       cy.url().should('include', '/dashboard')
       // If list is visible, viewer should NOT have create button
       cy.get('body').then($body => {
-        if ($body.find('[data-cy="tasks-page"]').length > 0) {
+        if ($body.find('[data-cy="tasks-list"]').length > 0) {
           cy.get('[data-cy="tasks-add"]').should('not.exist')
         }
         // Otherwise, access was denied which is also valid for viewer
@@ -449,13 +412,7 @@ describe('Team Switcher', {
       // Set mobile viewport
       cy.viewport('iphone-x')
 
-      cy.session('carlos-mobile', () => {
-        cy.visit('/login')
-        const devKeyring = DevKeyringPOM.create()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(USERS.CARLOS)
-        cy.url().should('include', '/dashboard')
-      })
+      cy.login(USERS.CARLOS, Cypress.env('TEST_PASSWORD') || 'Test1234')
       cy.visit('/dashboard', { timeout: 60000, failOnStatusCode: false })
       cy.url().should('include', '/dashboard')
     })

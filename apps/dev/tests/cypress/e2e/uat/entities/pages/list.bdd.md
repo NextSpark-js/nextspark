@@ -200,7 +200,6 @@ Then las paginas que coinciden con "About" deberian estar visibles
 
 ---
 
-### PB-LIST-005: Should clear search and show all pages
 
 <table>
 <tr>
@@ -425,7 +424,6 @@ Or un mensaje de "sin resultados" deberia estar visible
 | PB-LIST-002 | Navigation | Navigate to create | |
 | PB-LIST-003 | Navigation | Navigate to edit | |
 | PB-LIST-004 | Search | Search by title | |
-| PB-LIST-005 | Search | Clear search | |
 | PB-LIST-006 | Filters | Filter by status | `@in-develop` |
 | PB-LIST-007 | Delete | Show confirmation | `@in-develop` |
 | PB-LIST-008 | Delete | Delete with confirm | `@in-develop` |

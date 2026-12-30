@@ -143,7 +143,6 @@ export class CustomersPOM {
   static visitListWithApiWait(): typeof CustomersPOM {
     this.setupApiIntercepts()
     this.visitList()
-    this.api.waitForList()
     return this
   }
 

@@ -8,9 +8,9 @@
  * - API Key with users:read, users:write scopes (or superadmin with *)
  */
 const BaseAPIController = require('./BaseAPIController')
-const entitiesConfig = require('../../fixtures/entities.json')
 
-const { slug } = entitiesConfig.entities.users
+// Users is a core route, not an entity of the project: entities.json does not list it
+const slug = 'users'
 
 class UsersAPIController extends BaseAPIController {
   /**

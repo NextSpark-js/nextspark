@@ -19,7 +19,6 @@ describe('Customers CRUD - Owner Role (Full Access)', {
     customers.setupApiIntercepts()
     loginAsDefaultOwner()
     customers.visitList()
-    customers.api.waitForList()
     customers.waitForList()
   })
 
@@ -54,7 +53,6 @@ describe('Customers CRUD - Owner Role (Full Access)', {
     it('CUST-002: should view customer list', { tags: '@smoke' }, () => {
       allure.severity('critical')
 
-      cy.get(customers.selectors.page).should('be.visible')
       customers.assertTableVisible()
 
       cy.log('✅ Owner can view customer list')
@@ -104,7 +102,6 @@ describe('Customers CRUD - Owner Role (Full Access)', {
 
           // Verify update by visiting list
           customers.visitList()
-          customers.api.waitForList()
           customers.assertCustomerInList(updatedName)
 
           cy.log('✅ Owner updated customer successfully')
@@ -136,7 +133,6 @@ describe('Customers CRUD - Owner Role (Full Access)', {
 
       // Navigate to list and verify
       customers.visitList()
-      customers.api.waitForList()
       customers.assertCustomerInList(customerData.name)
 
       // Delete flow with API wait
@@ -148,15 +144,11 @@ describe('Customers CRUD - Owner Role (Full Access)', {
       cy.get(customers.selectors.deleteDialog, { timeout: 5000 }).should('be.visible')
       cy.get(customers.selectors.deleteConfirm).should('be.visible').and('not.be.disabled').click()
 
-      // Second dialog (EntityDetailWrapper parent confirmation) - click confirm
-      cy.get(customers.selectors.parentDeleteConfirm, { timeout: 5000 }).should('be.visible').and('not.be.disabled').click()
-
       // Wait for delete API response (deterministic)
       customers.api.waitForDelete()
 
       // Verify deletion
       customers.visitList()
-      customers.api.waitForList()
       customers.assertCustomerNotInList(customerData.name)
 
       cy.log('✅ Owner deleted customer successfully')

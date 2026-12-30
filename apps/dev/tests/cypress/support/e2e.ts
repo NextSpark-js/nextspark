@@ -81,10 +81,6 @@ Cypress.Commands.add('apiRequest', (options) => {
 // Login command for authenticated tests
 Cypress.Commands.add('login', (email: string, password: string) => {
   cy.session([email, password], () => {
-    cy.visit('/login')
-    cy.get('[data-testid="email-input"], input[name="email"]').type(email)
-    cy.get('[data-testid="password-input"], input[name="password"]').type(password)
-    cy.get('[data-testid="submit-button"], button[type="submit"]').click()
-    cy.url().should('include', '/dashboard')
+    cy.request('POST', '/api/auth/sign-in/email', { email, password })
   })
 })

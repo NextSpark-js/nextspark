@@ -52,13 +52,13 @@ export class SuperadminTeamRolesPOM extends BasePOM {
       statsCard: '.grid-cols-1 .border',
 
       // Role cards in hierarchy section
-      roleCard: (role: string) => cySelector('superadmin.teamRoles.roleCard', { role }),
+      roleCard: (role: string) => `[data-cy="role-card-${role}"]`,
       roleHierarchyBadge: '.font-semibold',
 
       // Permissions matrix table
       matrixTable: '.rounded-md.border table',
       permissionRow: (permission: string) =>
-        cySelector('superadmin.permissions.row', { permission: permission.replace(/\./g, '-') }),
+        cySelector('superadmin.teamRoles.rbac.matrix.permissionRow', { permission: permission.replace(/\./g, '-') }),
 
       // Category headers
       categoryHeader: '.bg-muted\\/50',

@@ -184,8 +184,6 @@ describe('Scheduled Actions DevTools UI - UAT Tests', {
         - Status
         - Scheduled At
         - Team
-        - Payload
-        - Error
       `)
 
       scheduledActions
@@ -264,13 +262,13 @@ describe('Scheduled Actions DevTools UI - UAT Tests', {
       })
     })
 
-    it('SCHED-UAT-024: Payload preview is visible', () => {
+    it('SCHED-UAT-024: Expanding a row shows its payload', () => {
       allure.severity('normal')
       allure.description(`
-        Scenario: Each action shows a payload preview
+        Scenario: The payload is in the expanded row
         Given there are actions in the table
-        Then each row should show a preview of the payload
-        And clicking the row should expand to show full payload
+        When I expand a row
+        Then I should see its payload
       `)
 
       scheduledActions
@@ -280,8 +278,9 @@ describe('Scheduled Actions DevTools UI - UAT Tests', {
       // Check if table has rows
       scheduledActions.getRows().then(($rows) => {
         if ($rows.length > 0) {
-          // Payload column should exist
-          cy.get(scheduledActions.selectors.cellPayload).should('be.visible')
+          // The payload is in the expanded row
+          cy.get('[data-cy^="scheduled-actions-row-"] button[aria-expanded="false"]').first().click()
+          cy.get('table pre').should('be.visible')
         }
       })
     })
@@ -291,27 +290,12 @@ describe('Scheduled Actions DevTools UI - UAT Tests', {
   // AC-25: Failed actions show error message
   // ============================================================
   describe('AC-25: Error Display', () => {
-    it('SCHED-UAT-030: Error column is visible in table', () => {
-      allure.severity('critical')
-      allure.description(`
-        Scenario: Table has an error column
-        Given I am on the scheduled actions page
-        Then I should see an "Error" column header
-      `)
-
-      scheduledActions
-        .visit()
-        .waitForPage()
-        .assertErrorColumnVisible()
-    })
-
     it('SCHED-UAT-031: Failed actions display error message', () => {
       allure.severity('critical')
       allure.description(`
         Scenario: Failed actions show error details
         Given there are failed actions in the table
         Then each failed action should display its error message
-        And the error should be visible in the Error column
       `)
 
       scheduledActions
@@ -323,8 +307,7 @@ describe('Scheduled Actions DevTools UI - UAT Tests', {
         if ($body.find('[data-cy="scheduled-actions-status-failed"]').length > 0) {
           // If there are failed actions, error messages should be visible
           cy.log('Failed actions found - verifying error display')
-          // Error column should contain error text
-          cy.get(scheduledActions.selectors.cellError).should('be.visible')
+          cy.get('[data-cy^="scheduled-action-error-"]').first().should('be.visible').and('not.be.empty')
         } else {
           cy.log('No failed actions in database - cannot verify error display')
         }

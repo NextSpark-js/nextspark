@@ -98,17 +98,4 @@ describe('Dashboard Navigation Selectors Validation', { tags: ['@ui-selectors', 
    * ]
    * ```
    */
-  describe('SEL_DASH_003: Navigation Sections', { tags: '@SEL_DASH_003' }, () => {
-    it.skip('should find section by ID (requires customSidebarSections in app.config.ts)', () => {
-      // cy.get(dashboard.selectors.navSection('content')).should('exist')
-    })
-
-    it.skip('should find section label (requires customSidebarSections in app.config.ts)', () => {
-      // cy.get(dashboard.selectors.navSectionLabel('content')).should('exist')
-    })
-
-    it.skip('should find section item (requires customSidebarSections in app.config.ts)', () => {
-      // cy.get(dashboard.selectors.navSectionItem('content', 'posts')).should('exist')
-    })
-  })
 })

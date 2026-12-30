@@ -285,7 +285,7 @@ describe('Scheduled Actions API - Scheduling', () => {
   describe('Integration', () => {
     it('SCHED_FLOW_100: Should complete full action lifecycle', () => {
       allure.severity('critical')
-      allure.tag('@ac-4', '@ac-6', '@ac-7')
+      allure.tag('@ac-4'); allure.tag('@ac-6'); allure.tag('@ac-7')
 
       cy.log('=== FULL ACTION LIFECYCLE ===')
       cy.log('')

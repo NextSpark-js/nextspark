@@ -18,12 +18,19 @@
 
 import { loginAsDefaultOwner } from '../../src/session-helpers'
 
+// The tables of the langchain plugin are not created in apps/dev, so the API has no answer to give here
+const NO_USAGE = {
+  success: true,
+  data: { stats: { totalTokens: 0, totalCost: 0, inputTokens: 0, outputTokens: 0, requestCount: 0, byModel: {} }, daily: [], period: '30d', type: 'user' }
+}
+
 describe('AI Usage Dashboard', {
   tags: ['@feat-ai', '@ui', '@dashboard']
 }, () => {
   beforeEach(() => {
     // Login as owner user with team context
     loginAsDefaultOwner()
+    cy.intercept('GET', '/api/ai/usage*', NO_USAGE)
   })
 
   describe('AI_USAGE_01: Page loads successfully', () => {
@@ -148,13 +155,8 @@ describe('AI Usage Dashboard', {
 
   describe('AI_USAGE_05: Loading state visible', () => {
     it('should show loading state before data loads', () => {
-      // Intercept API call to delay response
-      cy.intercept('GET', '/api/ai/usage*', (req) => {
-        req.reply((res) => {
-          // Delay response to ensure loading state is visible
-          res.delay = 1000
-        })
-      }).as('getUsage')
+      // Delayed, so the loading state is visible
+      cy.intercept('GET', '/api/ai/usage*', { body: NO_USAGE, delay: 1000 }).as('getUsage')
 
       cy.visit('/dashboard/settings/ai-usage')
 

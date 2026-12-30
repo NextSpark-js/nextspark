@@ -235,12 +235,13 @@ export abstract class DashboardEntityPOMCore extends BasePOMCore {
   // ============================================
 
   /**
-   * Navigate to list and wait for API response
+   * Set up the intercepts, navigate to the list and wait for its table. The first page of rows comes with
+   * the HTML, so there is no list request to wait for.
    */
   visitListWithApiWait() {
     this.setupApiIntercepts()
     this.visitList()
-    this.api.waitForList()
+    this.waitForList()
     return this
   }
 

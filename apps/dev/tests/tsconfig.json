@@ -17,5 +17,8 @@
   "include": [
     "cypress/**/*.ts",
     "cypress.config.ts"
+  ],
+  "exclude": [
+    "cypress/support/doc-commands.ts"
   ]
 }

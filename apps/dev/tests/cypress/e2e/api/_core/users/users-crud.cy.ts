@@ -316,19 +316,11 @@ describe('Users API - CRUD Operations', {
       })
     })
 
-    it('USERS_API_032: Should update user role', () => {
-      // Note: User-level roles are only 'member' or 'superadmin'
-      // Team-specific roles (admin, collaborator, etc.) are managed via team_members API
-      const updateData = {
-        role: 'superadmin'
-      }
-
+    it('USERS_API_032: Should not grant the superadmin role', () => {
       cy.then(() => {
-        userAPI.updateUser(testUser.id, updateData).then((response: any) => {
-          userAPI.validateSuccessResponse(response, 200)
-          expect(response.body.data.role).to.eq(updateData.role)
-
-          cy.log(`Updated user role to: ${updateData.role}`)
+        userAPI.updateUser(testUser.id, { role: 'superadmin' }).then((response: any) => {
+          expect(response.status).to.eq(400)
+          expect(response.body.code).to.eq('VALIDATION_ERROR')
         })
       })
     })

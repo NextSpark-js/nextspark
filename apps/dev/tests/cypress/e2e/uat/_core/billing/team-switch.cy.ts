@@ -17,16 +17,6 @@ import {
  * - Invoice history changes
  *
  * Session: 2025-12-20-subscriptions-system-v2
- *
- * KNOWN ISSUE (2025-12-28):
- * These tests are skipped due to permission check issues.
- * The billing page redirects to /dashboard/settings even for owners.
- * Investigation needed:
- * - usePermission hook in billing/page.tsx may not be correctly resolving
- * - TeamContext may not be properly hydrated during Cypress session restore
- * - Related: settings.billing permission is configured for owner role only
- *
- * TODO: Debug usePermission('settings.billing') flow in Cypress context
  */
 
 describe('Billing Page - Team Switching', {
@@ -44,15 +34,13 @@ describe('Billing Page - Team Switching', {
       allure.story('Team Switching')
     })
 
-    it.skip('BILL-UAT-060: Free plan team shows Free billing (PENDING: permission issue)', () => {
+    it('BILL-UAT-060: Free plan team shows Free billing', () => {
       allure.severity('critical')
       allure.description(`
         Scenario: Free team shows Free plan billing
         Given I switch to a Free plan team
         When I visit the billing page
         Then I should see Free plan details
-
-        SKIPPED: Billing page redirects due to usePermission check failing
       `)
 
       loginAsFreePlanUser()
@@ -60,15 +48,13 @@ describe('Billing Page - Team Switching', {
       billingPage.assertCurrentPlan('Free')
     })
 
-    it.skip('BILL-UAT-061: Pro plan team shows Pro billing (PENDING: permission issue)', () => {
+    it('BILL-UAT-061: Pro plan team shows Pro billing', () => {
       allure.severity('critical')
       allure.description(`
         Scenario: Pro team shows Pro plan billing
         Given I switch to a Pro plan team
         When I visit the billing page
         Then I should see Pro plan details
-
-        SKIPPED: Billing page redirects due to usePermission check failing
       `)
 
       loginAsProPlanUser()
@@ -76,14 +62,12 @@ describe('Billing Page - Team Switching', {
       billingPage.assertCurrentPlan('Pro')
     })
 
-    it.skip('BILL-UAT-062: Different teams show different invoices (PENDING: permission issue)', () => {
+    it('BILL-UAT-062: Different teams show different invoices', () => {
       allure.severity('normal')
       allure.description(`
         Scenario: Invoice history is team-specific
         Given I switch between teams
         Then I should see different invoice histories
-
-        SKIPPED: Billing page redirects due to usePermission check failing
       `)
 
       loginAsFreePlanUser()
@@ -95,14 +79,12 @@ describe('Billing Page - Team Switching', {
       billingPage.assertInvoicesCount(1)
     })
 
-    it.skip('BILL-UAT-063: Active team shown in billing header (PENDING: permission issue)', () => {
+    it('BILL-UAT-063: Active team shown in billing header', () => {
       allure.severity('normal')
       allure.description(`
         Scenario: Billing page shows active team context
         Given I am on the billing page
         Then I should see which team I am viewing billing for
-
-        SKIPPED: Billing page redirects due to usePermission check failing
       `)
 
       loginAsProPlanUser()
@@ -110,13 +92,5 @@ describe('Billing Page - Team Switching', {
       billingPage.getBillingHeader().should('be.visible')
       billingPage.assertCurrentPlan('Pro')
     })
-  })
-
-  // Document the skipped tests
-  it('documents billing team-switch tests pending due to permission check', () => {
-    cy.log('4 billing team-switch tests are pending due to usePermission hook issue')
-    cy.log('The billing page redirects to /dashboard/settings for all users')
-    cy.log('Investigation needed in: usePermission, TeamContext, PermissionService')
-    cy.wrap(true).should('be.true')
   })
 })

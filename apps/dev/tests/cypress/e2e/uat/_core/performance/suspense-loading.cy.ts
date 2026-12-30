@@ -54,7 +54,7 @@ describe('Suspense Loading States', {
       cy.visit('/dashboard/settings')
 
       // Settings overview should load
-      cy.get('[data-cy="settings-overview-container"]', { timeout: 10000 }).should('be.visible')
+      cy.get('[data-cy="settings-overview"]', { timeout: 10000 }).should('be.visible')
     })
 
     it('should show skeleton while profile page loads', () => {
@@ -63,7 +63,7 @@ describe('Suspense Loading States', {
       cy.visit('/dashboard/settings/profile')
 
       // Profile form should load
-      cy.get('[data-cy="settings-profile-container"]', { timeout: 10000 }).should('be.visible')
+      cy.get('[data-cy="settings-profile"]', { timeout: 10000 }).should('be.visible')
     })
 
     it('should show skeleton while teams page loads', () => {
@@ -72,7 +72,7 @@ describe('Suspense Loading States', {
       cy.visit('/dashboard/settings/teams')
 
       // Teams container should load
-      cy.get('[data-cy="settings-teams-container"]', { timeout: 10000 }).should('be.visible')
+      cy.get('[data-cy="settings-teams"]', { timeout: 10000 }).should('be.visible')
     })
   })
 
@@ -109,7 +109,7 @@ describe('Suspense Loading States', {
       })
 
       // Settings should load successfully
-      cy.get('[data-cy="settings-overview-container"]', { timeout: 10000 }).should('be.visible')
+      cy.get('[data-cy="settings-overview"]', { timeout: 10000 }).should('be.visible')
     })
 
     it('should respect prefers-reduced-motion', () => {
@@ -128,7 +128,7 @@ describe('Suspense Loading States', {
       cy.visit('/dashboard/settings')
 
       // Page should still load correctly with reduced motion
-      cy.get('[data-cy="settings-overview-container"]', { timeout: 10000 }).should('be.visible')
+      cy.get('[data-cy="settings-overview"]', { timeout: 10000 }).should('be.visible')
     })
   })
 })

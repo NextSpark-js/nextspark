@@ -3,7 +3,7 @@ feature: Dashboard Mobile UI Selectors Validation
 priority: medium
 tags: [selectors, mobile, dashboard, ui-validation]
 grepTags: [ui-selectors, mobile, SEL_DMOB_DOC, SEL_DMOB_001, SEL_DMOB_002, SEL_DMOB_003, SEL_DMOB_004]
-coverage: 5
+coverage: 4
 ---
 
 # Dashboard Mobile UI Selectors Validation
@@ -11,37 +11,6 @@ coverage: 5
 > Validates that dashboard mobile component selectors exist in the DOM. This is a lightweight test that ONLY checks selector presence, not functionality. All tests are skipped because they require mobile viewport (< 1024px).
 
 **IMPORTANT:** Mobile selectors are ONLY visible on small viewports. Desktop tests will not find these elements. To test: add `cy.viewport('iphone-x')` or run with `--config viewportWidth=375,viewportHeight=812`.
-
-## @test SEL_DMOB_DOC: Mobile Testing Documentation
-
-### Metadata
-- **Priority:** Low
-- **Type:** Documentation
-- **Tags:** mobile, documentation
-- **Grep:** `@ui-selectors` `@SEL_DMOB_DOC`
-- **Status:** Active
-
-```gherkin:en
-Scenario: Document all dashboard mobile selectors
-
-Given the mobile selector tests are running
-Then the test should log all mobile selectors
-And document viewport requirements for each section
-```
-
-```gherkin:es
-Scenario: Documentar todos los selectores mobile del dashboard
-
-Given los tests de selectores mobile estan corriendo
-Then el test deberia loguear todos los selectores mobile
-And documentar los requisitos de viewport para cada seccion
-```
-
-### Expected Results
-- Test logs all mobile selectors for reference
-- Documents viewport requirements (<1024px)
-
----
 
 ## @test SEL_DMOB_001: Mobile Topbar Selectors
 

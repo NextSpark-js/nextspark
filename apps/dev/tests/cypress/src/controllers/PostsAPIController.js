@@ -7,9 +7,9 @@
  * - x-team-id header for team context
  *
  * Entity characteristics:
- * - Required fields: slug, title, blocks, locale
+ * - Required fields: slug, title, status
  * - Optional fields: excerpt, featuredImage, SEO fields, categoryIds
- * - Unique constraint: slug + locale
+ * - Unique constraint: slug
  * - Relations: post_taxonomy_relations (many-to-many with taxonomies)
  * - Uses PATCH for updates (standard)
  */
@@ -26,6 +26,11 @@ class PostsAPIController extends BaseAPIController {
    */
   constructor(baseUrl = 'http://localhost:5173', apiKey = null, teamId = null) {
     super(baseUrl, apiKey, teamId, { slug })
+  }
+
+  /** Only the page builder writes blocks: the API ignores them without this header */
+  getHeaders(additionalHeaders = {}) {
+    return super.getHeaders({ 'x-builder-source': 'true', ...additionalHeaders })
   }
 
   // ============================================================
@@ -122,10 +127,8 @@ class PostsAPIController extends BaseAPIController {
       slug: `test-post-${randomId}-${timestamp}`,
       title: `Test Post ${randomId}`,
       excerpt: `Test excerpt for post ${randomId}`,
-      locale: 'en',
       status: 'draft',
       blocks: [],
-      categoryIds: [],
       ...overrides
     }
   }
@@ -167,9 +170,6 @@ class PostsAPIController extends BaseAPIController {
 
     expect(post).to.have.property('title')
     expect(post.title).to.be.a('string')
-
-    expect(post).to.have.property('locale')
-    expect(post.locale).to.be.a('string')
 
     expect(post).to.have.property('blocks')
     expect(post.blocks).to.be.an('array')

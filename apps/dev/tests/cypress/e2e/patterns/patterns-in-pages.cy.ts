@@ -99,7 +99,7 @@ describe('Patterns in Pages - Functional Tests', {
         cy.get('[data-cy^="block-picker-pattern-icon-"]').should('exist')
         cy.get('[data-cy^="block-picker-pattern-title-"]').should('exist').and('not.be.empty')
         cy.get('[data-cy^="block-picker-pattern-desc-"]').should('exist')
-        cy.get('[data-cy^="block-picker-pattern-insert-"]').should('exist').and('be.visible')
+        cy.get('[data-cy^="block-picker-pattern-insert-"]').should('exist') // shown on hover
       })
     })
 
@@ -160,7 +160,8 @@ describe('Patterns in Pages - Functional Tests', {
 
       // Pattern reference should appear in layout canvas
       cy.wait(1000)
-      cy.get('[data-cy^="sortable-block-"]').should('have.length.at.least', 1)
+      pom.switchToLayoutMode()
+      cy.get(pom.editorSelectors.treeNodeNameGeneric).should('have.length.at.least', 1)
     })
 
     it('should show pattern reference in sortable blocks list', { tags: '@TC_PAT_003_02' }, () => {
@@ -174,9 +175,10 @@ describe('Patterns in Pages - Functional Tests', {
       cy.get('[data-cy^="block-picker-pattern-insert-"]').first().click()
       cy.wait(1000)
 
-      // Should see pattern reference block in layout canvas
+      // Should see pattern reference block in the Layout tab
+      pom.switchToLayoutMode()
       // Pattern reference should have a distinct appearance (badge, etc.)
-      cy.get(pom.editorSelectors.sortableBlockGeneric)
+      cy.get(pom.editorSelectors.treeNodeNameGeneric)
         .should('have.length.at.least', 1)
     })
 
@@ -202,7 +204,8 @@ describe('Patterns in Pages - Functional Tests', {
           cy.wait(500)
 
           // Should have 2 blocks
-          cy.get(pom.editorSelectors.sortableBlockGeneric)
+          pom.switchToLayoutMode()
+          cy.get(pom.editorSelectors.treeNodeNameGeneric)
             .should('have.length.at.least', 2)
         }
       })
@@ -259,8 +262,8 @@ describe('Patterns in Pages - Functional Tests', {
       cy.get('[data-cy^="pattern-reference-"]').first().click()
       cy.wait(500)
 
-      // Locked indicator should appear
-      cy.get('[data-cy^="pattern-reference-locked-"]')
+      // Its settings panel says that it is edited in the pattern, not here
+      cy.get('[data-cy="block-properties-pattern-locked"]')
         .should('exist')
     })
   })
@@ -281,7 +284,8 @@ describe('Patterns in Pages - Functional Tests', {
       cy.wait(1000)
 
       // Get initial count
-      cy.get(pom.editorSelectors.sortableBlockGeneric).then(($blocks) => {
+      pom.switchToLayoutMode()
+      cy.get(pom.editorSelectors.treeNodeNameGeneric).then(($blocks) => {
         const initialCount = $blocks.length
 
         // Switch to preview to access remove button
@@ -297,7 +301,7 @@ describe('Patterns in Pages - Functional Tests', {
         cy.wait(500)
 
         // Block count should decrease
-        cy.get(pom.editorSelectors.sortableBlockGeneric).should('have.length', initialCount - 1)
+        cy.get(pom.editorSelectors.treeNodeNameGeneric).should('have.length', initialCount - 1)
       })
     })
 
@@ -312,16 +316,17 @@ describe('Patterns in Pages - Functional Tests', {
       cy.get('[data-cy^="block-picker-pattern-insert-"]').first().click()
       cy.wait(1000)
 
-      // In layout mode, use standard block remove button
-      cy.get(pom.editorSelectors.sortableBlockGeneric).first()
+      // In the Layout tab, use the standard block remove button
+      pom.switchToLayoutMode()
+      cy.get(pom.editorSelectors.treeNodeNameGeneric).first()
         .invoke('attr', 'data-cy')
         .then((dataCy) => {
-          const blockId = dataCy?.replace('sortable-block-', '') || ''
-          cy.get(pom.editorSelectors.removeBlock(blockId)).click()
+          const blockId = dataCy?.replace('builder-tree-node-name-', '') || ''
+          pom.removeBlock(blockId)
           cy.wait(500)
 
           // Block should be removed
-          cy.get(pom.editorSelectors.sortableBlockGeneric).should('have.length', 0)
+          cy.get(pom.editorSelectors.treeNodeNameGeneric).should('have.length', 0)
         })
     })
   })
@@ -342,14 +347,14 @@ describe('Patterns in Pages - Functional Tests', {
       cy.get('[data-cy="block-picker-tab-patterns"]').should('not.exist')
     })
 
-    it('should only show blocks and config tabs when editing patterns', { tags: '@TC_PAT_006_02' }, () => {
+    it('should only show blocks and layout tabs when editing patterns', { tags: '@TC_PAT_006_02' }, () => {
       cy.visit('/dashboard/patterns/create')
       cy.wait(1000)
       cy.get(pom.editorSelectors.container, { timeout: 15000 }).should('be.visible')
 
-      // Only Blocks and Config tabs should be visible
+      // Only Blocks and Layout tabs should be visible
       cy.get('[data-cy="block-picker-tab-blocks"]').should('exist').and('be.visible')
-      cy.get('[data-cy="block-picker-tab-config"]').should('exist').and('be.visible')
+      cy.get('[data-cy="block-picker-tab-layout"]').should('exist').and('be.visible')
       cy.get('[data-cy="block-picker-tab-patterns"]').should('not.exist')
     })
 
@@ -361,7 +366,7 @@ describe('Patterns in Pages - Functional Tests', {
       // All three tabs should be visible
       cy.get('[data-cy="block-picker-tab-blocks"]').should('exist').and('be.visible')
       cy.get('[data-cy="block-picker-tab-patterns"]').should('exist').and('be.visible')
-      cy.get('[data-cy="block-picker-tab-config"]').should('exist').and('be.visible')
+      cy.get('[data-cy="block-picker-tab-layout"]').should('exist').and('be.visible')
     })
   })
 })

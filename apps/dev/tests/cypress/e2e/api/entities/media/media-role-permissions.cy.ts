@@ -97,7 +97,7 @@ describe('[Media] Role-Based Permissions', {
     cy.session([email, password], () => {
       cy.request({
         method: 'POST',
-        url: `${BASE_URL}/api/auth/sign-in`,
+        url: `${BASE_URL}/api/auth/sign-in/email`,
         body: { email, password }
       }).then((response) => {
         expect(response.status).to.eq(200)
@@ -148,7 +148,7 @@ describe('[Media] Role-Based Permissions', {
   // VIEWER ROLE - Read-only access
   // ============================================
   describe('Viewer role', () => {
-    before(() => {
+    beforeEach(() => {
       loginUser(USERS.viewer.email, 'Test1234')
     })
 
@@ -182,13 +182,15 @@ describe('[Media] Role-Based Permissions', {
         cy.request({
           method: 'POST',
           url: `${BASE_URL}/api/v1/media/upload`,
-          headers: { 'x-team-id': USERS.viewer.teamId },
+          headers: { 'x-team-id': USERS.viewer.teamId, Origin: BASE_URL },
           body: formData,
           failOnStatusCode: false
         }).then((response) => {
           expect(response.status).to.eq(403)
-          expect(response.body).to.have.property('success', false)
-          expect(response.body).to.have.property('code', 'PERMISSION_DENIED')
+          // cy.request answers a FormData request with an ArrayBuffer
+          const body = JSON.parse(new TextDecoder().decode(response.body))
+          expect(body).to.have.property('success', false)
+          expect(body).to.have.property('code', 'PERMISSION_DENIED')
 
           cy.log('Viewer cannot upload - correctly rejected with 403 PERMISSION_DENIED')
         })
@@ -270,7 +272,7 @@ describe('[Media] Role-Based Permissions', {
   // MEMBER ROLE - Read-only access (same as viewer)
   // ============================================
   describe('Member role', () => {
-    before(() => {
+    beforeEach(() => {
       loginUser(USERS.member.email, 'Test1234')
     })
 
@@ -303,13 +305,15 @@ describe('[Media] Role-Based Permissions', {
         cy.request({
           method: 'POST',
           url: `${BASE_URL}/api/v1/media/upload`,
-          headers: { 'x-team-id': USERS.member.teamId },
+          headers: { 'x-team-id': USERS.member.teamId, Origin: BASE_URL },
           body: formData,
           failOnStatusCode: false
         }).then((response) => {
           expect(response.status).to.eq(403)
-          expect(response.body).to.have.property('success', false)
-          expect(response.body).to.have.property('code', 'PERMISSION_DENIED')
+          // cy.request answers a FormData request with an ArrayBuffer
+          const body = JSON.parse(new TextDecoder().decode(response.body))
+          expect(body).to.have.property('success', false)
+          expect(body).to.have.property('code', 'PERMISSION_DENIED')
 
           cy.log('Member cannot upload - correctly rejected with 403 PERMISSION_DENIED')
         })
@@ -387,7 +391,7 @@ describe('[Media] Role-Based Permissions', {
   // EDITOR ROLE - Can upload, update, but not delete
   // ============================================
   describe('Editor role', () => {
-    before(() => {
+    beforeEach(() => {
       loginUser(USERS.editor.email, 'Test1234')
     })
 
@@ -512,7 +516,7 @@ describe('[Media] Role-Based Permissions', {
   // ADMIN ROLE - Full CRUD access
   // ============================================
   describe('Admin role', () => {
-    before(() => {
+    beforeEach(() => {
       loginUser(USERS.admin.email, 'Test1234')
     })
 
@@ -566,7 +570,7 @@ describe('[Media] Role-Based Permissions', {
   // OWNER ROLE - Full CRUD access
   // ============================================
   describe('Owner role', () => {
-    before(() => {
+    beforeEach(() => {
       loginUser(USERS.owner.email, 'Test1234')
     })
 

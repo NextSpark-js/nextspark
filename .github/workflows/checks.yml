@@ -107,6 +107,14 @@ jobs:
       - name: Type-check apps/dev
         run: pnpm exec tsc --noEmit -p apps/dev
 
+      # The Cypress suite of apps/dev needs a server and a database, so it is not run here: this keeps its types and
+      # the selector names it uses from going stale unseen.
+      - name: Check apps/dev's Cypress tests
+        run: |
+          pnpm --filter @nextsparkjs/testing build
+          pnpm exec tsc --noEmit -p apps/dev/tests/tsconfig.json
+          pnpm exec tsx --test apps/dev/tests/cypress-selectors.test.ts
+
   # Builds the manual and the generated host of the fixture with webpack and Turbopack, legacy ISR and Cache Components,
   # and compares them. Writes its report to the job summary.
   conformance:

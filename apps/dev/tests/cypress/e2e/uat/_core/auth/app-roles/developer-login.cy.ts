@@ -26,18 +26,18 @@ describe('Authentication - Developer App Role', {
   })
 
   describe('DEV-LOGIN-001: Developer Login and Dev Zone Access', { tags: '@smoke' }, () => {
-    it('should login as developer and access /dev zone', { tags: '@smoke' }, () => {
+    it('should login as developer and access /devtools zone', { tags: '@smoke' }, () => {
       allure.severity('critical')
 
       // 1. Login as Developer
       loginAsDefaultDeveloper()
 
       // 2. Visit Dev Zone
-      cy.visit('/dev', { timeout: 60000 })
+      cy.visit('/devtools', { timeout: 60000 })
 
       // 3. Validate access to Dev Zone
-      cy.url().should('include', '/dev')
-      cy.get('[data-cy="dev-home-page"]').should('be.visible')
+      cy.url().should('include', '/devtools')
+      cy.get('[data-cy="devtools-home-page"]').should('be.visible')
 
       cy.log(`✅ Developer login successful (${CORE_USERS.DEVELOPER})`)
       cy.log('✅ Dev Zone access granted')
@@ -45,54 +45,54 @@ describe('Authentication - Developer App Role', {
   })
 
   describe('DEV-LOGIN-002: Developer Access to Style Gallery', { tags: '@smoke' }, () => {
-    it('should access /dev/style page', { tags: '@smoke' }, () => {
+    it('should access /devtools/style page', { tags: '@smoke' }, () => {
       allure.severity('normal')
 
       // 1. Login as Developer
       loginAsDefaultDeveloper()
 
       // 2. Visit Style Gallery
-      cy.visit('/dev/style', { timeout: 60000 })
+      cy.visit('/devtools/style', { timeout: 60000 })
 
       // 3. Validate access
-      cy.url().should('include', '/dev/style')
-      cy.get('[data-cy="dev-style-page"]').should('be.visible')
+      cy.url().should('include', '/devtools/style')
+      cy.get('[data-cy="devtools-style-page"]').should('be.visible')
 
       cy.log('✅ Style Gallery access granted')
     })
   })
 
   describe('DEV-LOGIN-003: Developer Access to Test Cases', { tags: '@smoke' }, () => {
-    it('should access /dev/tests page', { tags: '@smoke' }, () => {
+    it('should access /devtools/tests page', { tags: '@smoke' }, () => {
       allure.severity('normal')
 
       // 1. Login as Developer
       loginAsDefaultDeveloper()
 
       // 2. Visit Test Cases viewer
-      cy.visit('/dev/tests', { timeout: 60000 })
+      cy.visit('/devtools/tests', { timeout: 60000 })
 
       // 3. Validate access
-      cy.url().should('include', '/dev/tests')
-      cy.get('[data-cy="dev-tests-page"]').should('be.visible')
+      cy.url().should('include', '/devtools/tests')
+      cy.get('[data-cy="devtools-tests-page"]').should('be.visible')
 
       cy.log('✅ Test Cases viewer access granted')
     })
   })
 
   describe('DEV-LOGIN-004: Developer Access to Config Viewer', { tags: '@smoke' }, () => {
-    it('should access /dev/config page', { tags: '@smoke' }, () => {
+    it('should access /devtools/config page', { tags: '@smoke' }, () => {
       allure.severity('normal')
 
       // 1. Login as Developer
       loginAsDefaultDeveloper()
 
       // 2. Visit Config Viewer
-      cy.visit('/dev/config', { timeout: 60000 })
+      cy.visit('/devtools/config', { timeout: 60000 })
 
       // 3. Validate access
-      cy.url().should('include', '/dev/config')
-      cy.get('[data-cy="dev-config-page"]').should('be.visible')
+      cy.url().should('include', '/devtools/config')
+      cy.get('[data-cy="devtools-config-page"]').should('be.visible')
 
       cy.log('✅ Config Viewer access granted')
     })

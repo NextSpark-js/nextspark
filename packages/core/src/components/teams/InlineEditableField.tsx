@@ -188,7 +188,7 @@ export function InlineEditableField({
             <Button
               variant="ghost"
               size="icon"
-              className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+              className="h-6 w-6 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity"
               onClick={handleEdit}
               data-cy={sel(selectors.editIcon)}
               aria-label={t(fieldType === 'name' ? 'editTeam.editName' : 'editTeam.editDescription')}

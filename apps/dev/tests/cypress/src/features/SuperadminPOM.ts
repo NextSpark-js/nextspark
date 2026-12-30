@@ -316,59 +316,6 @@ export class SuperadminPOM extends BasePOM {
   }
 
   // ============================================
-  // LEGACY SELECTOR ALIASES (for backward compatibility)
-  // These map old selector names to new structure
-  // TODO: Remove after updating all tests
-  // ============================================
-
-  get legacySelectors() {
-    return {
-      // Old navigation selectors → new sidebar.nav
-      navContainer: this.selectors.container,
-      navDashboard: this.selectors.sidebar.nav.dashboard,
-      navUsers: this.selectors.sidebar.nav.users,
-      navTeams: this.selectors.sidebar.nav.teams,
-      navTeamRoles: this.selectors.sidebar.nav.teamRoles,
-      navSubscriptions: this.selectors.sidebar.nav.subscriptions,
-      exitToDashboard: this.selectors.sidebar.exitButton,
-
-      // Old dashboard selectors
-      dashboardContainer: this.selectors.dashboard.container,
-
-      // Old users selectors
-      usersContainer: this.selectors.users.container,
-      usersTable: this.selectors.users.table.element,
-      usersSearch: this.selectors.users.filters.search,
-      userRow: this.selectors.users.table.row,
-      userView: this.selectors.users.table.viewButton,
-      userEdit: this.selectors.users.table.editButton,
-      userBan: this.selectors.users.table.banButton,
-      userDelete: this.selectors.users.table.deleteButton,
-      userImpersonate: this.selectors.users.table.impersonateButton,
-
-      // Old teams selectors
-      teamsContainer: this.selectors.teams.container,
-      teamsTable: this.selectors.teams.table.element,
-      teamsSearch: this.selectors.teams.filters.search,
-      teamRow: this.selectors.teams.table.row,
-      teamActionsButton: this.selectors.teams.table.menuButton,
-      teamView: this.selectors.teams.table.viewButton,
-      teamEdit: this.selectors.teams.table.editButton,
-      teamDelete: this.selectors.teams.table.deleteButton,
-
-      // Old subscriptions selectors
-      subscriptionsContainer: this.selectors.subscriptions.container,
-      subscriptionsMrr: this.selectors.subscriptions.stats.mrr,
-      subscriptionsPlanDistribution: this.selectors.subscriptions.stats.planDistribution,
-      subscriptionsPlanCount: this.selectors.subscriptions.stats.planCount,
-      subscriptionsActiveCount: this.selectors.subscriptions.stats.activeCount,
-
-      // Old permission selectors
-      permissionRow: this.selectors.teamRoles.rbac.matrix.permissionRow,
-    }
-  }
-
-  // ============================================
   // NAVIGATION - Visit Pages
   // ============================================
 

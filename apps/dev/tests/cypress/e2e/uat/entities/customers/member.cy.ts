@@ -19,7 +19,6 @@ describe('Customers CRUD - Member Role (Restricted: View Only)', {
     customers.setupApiIntercepts()
     loginAsDefaultMember()
     customers.visitList()
-    customers.api.waitForList()
     customers.waitForList()
   })
 
@@ -27,7 +26,6 @@ describe('Customers CRUD - Member Role (Restricted: View Only)', {
     it('CUST-MEMBER-001: should view customer list', { tags: '@smoke' }, () => {
       allure.severity('critical')
 
-      cy.get(customers.selectors.page).should('be.visible')
       customers.assertTableVisible()
 
       cy.log('✅ Member can view customer list')

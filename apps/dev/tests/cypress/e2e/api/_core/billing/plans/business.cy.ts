@@ -284,6 +284,9 @@ describe('Billing API - Business Plan Features', () => {
         And the plan should be enterprise
       `)
 
+      // Only the team's members read its subscription: signed in as the owner, without the API key
+      billingAPI.setApiKey(null)
+      cy.login('ana.garcia@nextspark.dev', Cypress.env('TEST_PASSWORD') || 'Test1234')
       billingAPI.getSubscription(ENTERPRISE_TEAM.teamId).then((response: any) => {
         billingAPI.validateSubscriptionResponse(response, {
           status: 'active',
@@ -293,6 +296,7 @@ describe('Billing API - Business Plan Features', () => {
         cy.log('Enterprise subscription verified')
         cy.log(`Plan: ${response.body.data.subscription.plan.name}`)
       })
+      cy.then(() => billingAPI.setApiKey(Cypress.env('SUPERADMIN_API_KEY')))
     })
 
     it('BUSINESS_041: Enterprise should have unlimited limits', () => {

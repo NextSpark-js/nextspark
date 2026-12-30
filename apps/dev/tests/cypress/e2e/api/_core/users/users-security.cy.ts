@@ -6,7 +6,7 @@
  * Tests for access control and authentication on the /api/v1/users endpoint.
  * Verifies that only superadmins can access user management endpoints.
  *
- * Uses DevKeyring for session-based authentication tests (login without password).
+ * Uses cy.login (API sign-in) for the session-based tests.
  *
  * @endpoint /api/v1/users
  * @see users-security.md for documentation
@@ -14,7 +14,6 @@
 
 import * as allure from 'allure-cypress'
 
-import { DevKeyringPOM as DevKeyring } from '../../../../src/components/DevKeyringPOM'
 import { getThemeUsers } from '../../../../src/session-helpers'
 
 describe('Users API - Security & Access Control', {
@@ -69,21 +68,7 @@ describe('Users API - Security & Access Control', {
       allure.severity('critical')
       const users = getThemeUsers()
 
-      // Login as member using DevKeyring (quick login by email)
-      cy.session('member-security-001', () => {
-        cy.visit('/login')
-        const devKeyring = new DevKeyring()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(users.MEMBER)
-        cy.url().should('include', '/dashboard')
-      }, {
-        validate: () => {
-          cy.visit('/dashboard')
-          cy.url().should('include', '/dashboard')
-        }
-      })
-
-      cy.visit('/dashboard')
+      cy.login(users.MEMBER, Cypress.env('TEST_PASSWORD') || 'Test1234')
 
       // Attempt to access /api/v1/users
       cy.request({
@@ -100,8 +85,6 @@ describe('Users API - Security & Access Control', {
 
     it('USER_SEC_002: Superadmin should get 200 on GET /api/v1/users', { tags: '@smoke' }, () => {
       allure.severity('critical')
-      // Note: We use API key for superadmin tests as DevKeyring uses theme users
-      // and superadmin@cypress.com might not be in the DevKeyring list.
       // This test validates superadmin API key access instead of session.
       cy.request({
         method: 'GET',
@@ -128,21 +111,7 @@ describe('Users API - Security & Access Control', {
     it('USER_SEC_003: Member cannot POST to /api/v1/users (create user)', () => {
       const users = getThemeUsers()
 
-      // Login as member using DevKeyring (quick login by email)
-      cy.session('member-security-003', () => {
-        cy.visit('/login')
-        const devKeyring = new DevKeyring()
-        devKeyring.validateVisible()
-        devKeyring.quickLoginByEmail(users.MEMBER)
-        cy.url().should('include', '/dashboard')
-      }, {
-        validate: () => {
-          cy.visit('/dashboard')
-          cy.url().should('include', '/dashboard')
-        }
-      })
-
-      cy.visit('/dashboard')
+      cy.login(users.MEMBER, Cypress.env('TEST_PASSWORD') || 'Test1234')
 
       // Attempt to create a user
       cy.request({

@@ -252,7 +252,7 @@ export class PatternsPOM extends DashboardEntityPOM {
   deletePatternFromListWithApiWait(id: string): this {
     this.openDeleteDialogFromList(id)
     this.waitForUsageCheck()
-    this.api.interceptDelete()
+    this.setupApiIntercepts()
     this.confirmPatternDelete()
     this.api.waitForDelete()
     return this
@@ -265,7 +265,7 @@ export class PatternsPOM extends DashboardEntityPOM {
   deletePatternWithApiWait(): this {
     this.openDeleteDialog()
     this.waitForUsageCheck()
-    this.api.interceptDelete()
+    this.setupApiIntercepts()
     this.confirmPatternDelete()
     this.api.waitForDelete()
     return this

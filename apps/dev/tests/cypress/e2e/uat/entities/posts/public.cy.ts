@@ -138,7 +138,7 @@ describe('Public Post Display - UAT', {
   // ============================================================
   describe('SEO Meta Tags', () => {
     // SEO meta tags implementation pending
-    it.skip('POST-PUB-008: Should have correct page title', () => {
+    it('POST-PUB-008: Should have correct page title', () => {
       allure.story('SEO')
       allure.severity('normal')
 
@@ -152,7 +152,7 @@ describe('Public Post Display - UAT', {
     })
 
     // SEO meta tags implementation pending
-    it.skip('POST-PUB-009: Should have meta description', () => {
+    it('POST-PUB-009: Should have meta description', () => {
       allure.story('SEO')
       allure.severity('normal')
 
@@ -166,7 +166,7 @@ describe('Public Post Display - UAT', {
     })
 
     // SEO meta tags implementation pending
-    it.skip('POST-PUB-010: Should have OG tags for social sharing', () => {
+    it('POST-PUB-010: Should have OG tags for social sharing', () => {
       allure.story('SEO')
       allure.severity('normal')
 
@@ -189,15 +189,7 @@ describe('Public Post Display - UAT', {
       allure.severity('critical')
 
       // Sample data has 'typescript-best-practices' as draft
-      PublicPostPOM.visit('typescript-best-practices', { failOnStatusCode: false })
-
-      // Wait for page to render then check for 404 content
-      cy.get('body', { timeout: 10000 }).should('be.visible').then(($body) => {
-        // Either URL changed to 404 or page shows error/not found content
-        const bodyText = $body.text().toLowerCase()
-        const hasNotFound = bodyText.includes('404') || bodyText.includes('not found') || bodyText.includes('page not found')
-        expect(hasNotFound).to.be.true
-      })
+      cy.request({ url: '/blog/typescript-best-practices', failOnStatusCode: false }).its('status').should('eq', 404)
 
       cy.log('Unpublished post not accessible')
     })
@@ -211,14 +203,7 @@ describe('Public Post Display - UAT', {
       allure.story('Error Handling')
       allure.severity('normal')
 
-      PublicPostPOM.visit('non-existent-post-slug-12345', { failOnStatusCode: false })
-
-      // Wait for page to render then check for 404 content
-      cy.get('body', { timeout: 10000 }).should('be.visible').then(($body) => {
-        const bodyText = $body.text().toLowerCase()
-        const hasNotFound = bodyText.includes('404') || bodyText.includes('not found') || bodyText.includes('page not found')
-        expect(hasNotFound).to.be.true
-      })
+      cy.request({ url: '/blog/non-existent-post-slug-12345', failOnStatusCode: false }).its('status').should('eq', 404)
 
       cy.log('404 shown for non-existent post')
     })

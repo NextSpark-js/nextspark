@@ -239,8 +239,8 @@ export const SETTINGS_SELECTORS = {
     invoices: {
       container: 'billing-invoices',
       table: 'invoices-table',
-      row: 'invoice-row-{id}',
-      statusBadge: 'invoice-status-{id}',
+      row: 'invoices-row',
+      statusBadge: 'invoice-status-badge',
       downloadButton: 'invoice-download-{id}',
       loadMoreButton: 'invoices-load-more',
     },

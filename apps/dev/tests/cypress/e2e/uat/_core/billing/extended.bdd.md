@@ -3,13 +3,13 @@ feature: Billing Extended Features
 priority: medium
 tags: [billing, payment, features, invoices, navigation]
 grepTags: [uat, billing, extended]
-coverage: 8
+coverage: 7
 status: pending-permission-fix
 ---
 
 # Billing Page - Extended Tests
 
-> Extended coverage tests for the billing settings page including payment method section, plan features list, view pricing navigation, and invoice details. **Note:** Currently skipped due to permission check issues - billing page redirects to /dashboard/settings.
+> Extended coverage tests for the billing settings page including payment method section, plan features list, view pricing navigation, and invoice details.
 
 ## Background
 
@@ -33,7 +33,6 @@ And la pagina de billing ha cargado exitosamente
 - **Priority:** Normal
 - **Type:** Regression
 - **Tags:** payment, section, owner
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: Owner sees payment method section
@@ -64,7 +63,6 @@ Then deberia ver la seccion de metodo de pago
 - **Priority:** Normal
 - **Type:** Regression
 - **Tags:** payment, button, add
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: User can see add payment button
@@ -94,7 +92,6 @@ Then deberia ver el boton de agregar pago
 - **Type:** Regression
 - **Tags:** plan, features, list
 
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: User can see plan features
@@ -123,7 +120,6 @@ Then deberia ver las caracteristicas incluidas en mi plan
 - **Priority:** Normal
 - **Type:** Regression
 - **Tags:** navigation, pricing, upgrade
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: User can see view pricing option
@@ -146,42 +142,12 @@ Then deberia ver una forma de ver precios
 
 ---
 
-## @test BILL-UAT-044: Contact sales option available
-
-### Metadata
-- **Priority:** Low
-- **Type:** Regression
-- **Tags:** enterprise, sales, contact
-- **Status:** SKIPPED (permission issue)
-
-```gherkin:en
-Scenario: Enterprise contact option exists
-
-Given I am on the billing page
-Then I should see a way to contact sales (or upgrade to Enterprise)
-```
-
-```gherkin:es
-Scenario: Opcion de contacto Enterprise existe
-
-Given estoy en la pagina de billing
-Then deberia ver una forma de contactar ventas (o actualizar a Enterprise)
-```
-
-### Expected Results
-- Enterprise/sales contact option exists
-- Main billing section is visible
-- Path to enterprise upgrade is available
-
----
-
 ## @test BILL-UAT-045: Owner billing section visible
 
 ### Metadata
 - **Priority:** Normal
 - **Type:** Regression
 - **Tags:** owner, section, visibility
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: Owner can see billing section
@@ -212,7 +178,6 @@ Then deberia ver la seccion de billing
 - **Priority:** Low
 - **Type:** Regression
 - **Tags:** invoices, section, table
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: User can see invoices section
@@ -241,7 +206,6 @@ Then deberia ver la seccion de facturas
 - **Priority:** Normal
 - **Type:** Regression
 - **Tags:** invoices, status, badge
-- **Status:** SKIPPED (permission issue)
 
 ```gherkin:en
 Scenario: Invoice shows status badge

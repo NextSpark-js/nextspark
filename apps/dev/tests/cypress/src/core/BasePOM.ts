@@ -17,7 +17,7 @@
  * }
  * ```
  */
-import { BasePOMCore, type Replacements } from '@nextsparkjs/testing/pom'
+import { BasePOMCore } from '@nextsparkjs/testing/pom'
 import { cySelector } from '../selectors'
 
 export abstract class BasePOM extends BasePOMCore {
@@ -25,7 +25,7 @@ export abstract class BasePOM extends BasePOMCore {
    * Implement abstract method from BasePOMCore
    * Uses theme-specific selectors (THEME_SELECTORS)
    */
-  protected cySelector(path: string, replacements?: Replacements): string {
+  protected cySelector(path: string, replacements?: Record<string, string | number>): string {
     return cySelector(path, replacements)
   }
 }

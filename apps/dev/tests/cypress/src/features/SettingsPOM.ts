@@ -172,8 +172,8 @@ export class SettingsPOM extends BasePOM {
       apiKeysDetailsDialogTitle: cySelector('settings.apiKeys.detailsDialog.title'),
       apiKeysDetailsDialogLoading: cySelector('settings.apiKeys.detailsDialog.loading'),
       apiKeysDetailsDialogContent: cySelector('settings.apiKeys.detailsDialog.content'),
-      apiKeysDetailsDialogBasicInfo: cySelector('settings.apiKeys.detailsDialog.basicInfo'),
-      apiKeysDetailsDialogStats: cySelector('settings.apiKeys.detailsDialog.stats'),
+      apiKeysDetailsDialogBasicInfo: cySelector('settings.apiKeys.detailsDialog.basicInfo.container'),
+      apiKeysDetailsDialogStats: cySelector('settings.apiKeys.detailsDialog.stats.container'),
       // New Key Display
       apiKeysNewKeyDisplayContainer: cySelector('settings.apiKeys.newKeyDisplay.container'),
       apiKeysNewKeyDisplayCopyButton: cySelector('settings.apiKeys.newKeyDisplay.copyButton'),
@@ -499,6 +499,15 @@ export class SettingsPOM extends BasePOM {
     return this
   }
 
+  /**
+   * Show the details of a team of the list, where its name and description are edited
+   */
+  openTeam(id: string) {
+    cy.get(`[data-cy="team-item-${id}"]`).click()
+    cy.get(cySelector('settings.teams.list.details', { id })).should('be.visible')
+    return this
+  }
+
   // ============================================
   // TEAM INLINE EDIT METHODS
   // ============================================
@@ -507,7 +516,7 @@ export class SettingsPOM extends BasePOM {
    * Click edit icon for team name
    */
   editTeamName() {
-    cy.get(this.selectors.teamEditNameEditIcon).click()
+    cy.get(this.selectors.teamEditNameEditIcon).focus().click()
     return this
   }
 
@@ -546,7 +555,7 @@ export class SettingsPOM extends BasePOM {
    * Click edit icon for team description
    */
   editTeamDescription() {
-    cy.get(this.selectors.teamEditDescriptionEditIcon).click()
+    cy.get(this.selectors.teamEditDescriptionEditIcon).focus().click()
     return this
   }
 
@@ -585,7 +594,7 @@ export class SettingsPOM extends BasePOM {
    * Assert team name edit button is visible (owner only)
    */
   assertTeamNameEditable() {
-    cy.get(this.selectors.teamEditNameEditIcon).should('be.visible')
+    cy.get(this.selectors.teamEditNameEditIcon).should('exist') // shown on hover
     return this
   }
 
@@ -601,7 +610,7 @@ export class SettingsPOM extends BasePOM {
    * Assert team description edit button is visible (owner only)
    */
   assertTeamDescriptionEditable() {
-    cy.get(this.selectors.teamEditDescriptionEditIcon).should('be.visible')
+    cy.get(this.selectors.teamEditDescriptionEditIcon).should('exist') // shown on hover
     return this
   }
 

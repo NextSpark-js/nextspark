@@ -2,8 +2,7 @@
 feature: Dashboard Topnav UI Selectors Validation
 priority: high
 tags: [selectors, topnav, dashboard, ui-validation]
-grepTags: [ui-selectors, dashboard, topnav, SEL_TNAV_001, SEL_TNAV_002, SEL_TNAV_003, SEL_TNAV_004, SEL_TNAV_005, SEL_TNAV_006, SEL_TNAV_007]
-coverage: 7
+coverage: 6
 ---
 
 # Dashboard Topnav UI Selectors Validation
@@ -221,42 +220,6 @@ And deberia encontrar links de creacion rapida para entidades (ej. customers)
 - Component renders null if user has no create permissions on any entity
 - Developer role may not have quickCreate entities configured
 - Tests skipped because they require entity with create permission
-
----
-
-## @test SEL_TNAV_006: Loading State
-
-### Metadata
-- **Priority:** Low
-- **Type:** Selector Validation
-- **Tags:** topnav, loading, skeleton
-- **Grep:** `@ui-selectors` `@dashboard` `@topnav` `@SEL_TNAV_006`
-- **Status:** Skipped (1 test) - transient state cannot be reliably tested
-
-```gherkin:en
-Scenario: Topnav shows loading state during auth
-
-Given the authentication state is loading
-And I navigate to the dashboard
-Then I should find the user loading state indicator
-```
-
-```gherkin:es
-Scenario: Topnav muestra estado de carga durante autenticacion
-
-Given el estado de autenticacion esta cargando
-And navego al dashboard
-Then deberia encontrar el indicador de estado de carga del usuario
-```
-
-### Expected Results
-| Selector Path | POM Accessor | data-cy Value | Status |
-|---------------|--------------|---------------|--------|
-| dashboard.topnav.userLoading | dashboard.selectors.topnavUserLoading | topnav-user-loading | **Skipped** |
-
-### Notes
-- This transient state is only visible during auth loading
-- Difficult to test reliably in normal flow
 
 ---
 

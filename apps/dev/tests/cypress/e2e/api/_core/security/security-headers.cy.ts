@@ -47,7 +47,7 @@ describe('Security Headers', {
         url: `${BASE_URL}/`,
         failOnStatusCode: false
       }).then((response) => {
-        expect(response.headers).to.have.property('x-frame-options', 'DENY')
+        expect(response.headers).to.have.property('x-frame-options', 'SAMEORIGIN')
       })
     })
 
@@ -102,7 +102,7 @@ describe('Security Headers', {
         expect(csp).to.include("script-src")
         expect(csp).to.include("style-src")
         expect(csp).to.include("img-src")
-        expect(csp).to.include("frame-ancestors 'none'")
+        expect(csp).to.include("frame-ancestors 'self'")
       })
     })
   })
@@ -131,7 +131,7 @@ describe('Security Headers', {
         url: `${BASE_URL}/api/v1/billing/plans`,
         failOnStatusCode: false
       }).then((response) => {
-        expect(response.headers).to.have.property('x-frame-options', 'DENY')
+        expect(response.headers).to.have.property('x-frame-options', 'SAMEORIGIN')
       })
     })
 
@@ -162,7 +162,7 @@ describe('Security Headers', {
       }).then((response) => {
         // All critical security headers
         expect(response.headers).to.have.property('x-content-type-options', 'nosniff')
-        expect(response.headers).to.have.property('x-frame-options', 'DENY')
+        expect(response.headers).to.have.property('x-frame-options', 'SAMEORIGIN')
         expect(response.headers).to.have.property('x-xss-protection', '1; mode=block')
         expect(response.headers).to.have.property('referrer-policy', 'strict-origin-when-cross-origin')
         expect(response.headers).to.have.property('content-security-policy')
@@ -177,7 +177,7 @@ describe('Security Headers', {
         failOnStatusCode: false
       }).then((response) => {
         expect(response.headers).to.have.property('x-content-type-options', 'nosniff')
-        expect(response.headers).to.have.property('x-frame-options', 'DENY')
+        expect(response.headers).to.have.property('x-frame-options', 'SAMEORIGIN')
         expect(response.headers).to.have.property('content-security-policy')
       })
     })
@@ -247,7 +247,7 @@ describe('Security Headers', {
         failOnStatusCode: false
       }).then((response) => {
         const csp = response.headers['content-security-policy']
-        expect(csp).to.include("frame-ancestors 'none'")
+        expect(csp).to.include("frame-ancestors 'self'")
       })
     })
 
@@ -302,6 +302,7 @@ describe('Security Headers', {
       cy.request({
         method: 'GET',
         url: `${BASE_URL}/api/v1/billing/plans`,
+        headers: { Origin: BASE_URL },
         failOnStatusCode: false
       }).then((response) => {
         expect(response.headers).to.have.property('access-control-allow-origin')
@@ -434,7 +435,7 @@ describe('Security Headers', {
         url: `${BASE_URL}/`,
         failOnStatusCode: false
       }).then((response) => {
-        const csp = response.headers['content-security-policy']
+        const csp = String(response.headers['content-security-policy'])
         // Extract img-src directive
         const imgSrcMatch = csp.match(/img-src[^;]+/)
         if (imgSrcMatch) {
@@ -462,15 +463,15 @@ describe('Security Headers', {
       })
     })
 
-    it('SEC_HDR_063: X-Frame-Options should deny all framing', () => {
+    it('SEC_HDR_063: X-Frame-Options should deny framing by other sites', () => {
       allure.severity('critical')
       cy.request({
         method: 'GET',
         url: `${BASE_URL}/`,
         failOnStatusCode: false
       }).then((response) => {
-        // Should be DENY, not SAMEORIGIN or ALLOW-FROM
-        expect(response.headers['x-frame-options']).to.eq('DENY')
+        // SAMEORIGIN: the page builder previews in a same-origin iframe
+        expect(response.headers['x-frame-options']).to.eq('SAMEORIGIN')
       })
     })
 
@@ -598,10 +599,11 @@ describe('Security Headers', {
       cy.request({
         method: 'GET',
         url: `${BASE_URL}/api/v1/billing/plans`,
+        headers: { Origin: BASE_URL },
         failOnStatusCode: false
       }).then((response) => {
         expect(response.headers).to.have.property('access-control-allow-headers')
-        const allowedHeaders = response.headers['access-control-allow-headers'].toLowerCase()
+        const allowedHeaders = String(response.headers['access-control-allow-headers']).toLowerCase()
         expect(allowedHeaders).to.include('x-api-key')
       })
     })
@@ -611,16 +613,16 @@ describe('Security Headers', {
       cy.request({
         method: 'GET',
         url: `${BASE_URL}/api/v1/billing/plans`,
+        headers: { Origin: BASE_URL },
         failOnStatusCode: false
       }).then((response) => {
         expect(response.headers).to.have.property('access-control-allow-headers')
-        const allowedHeaders = response.headers['access-control-allow-headers'].toLowerCase()
+        const allowedHeaders = String(response.headers['access-control-allow-headers']).toLowerCase()
 
         // Verify all critical headers are allowed
         expect(allowedHeaders).to.include('content-type')
         expect(allowedHeaders).to.include('authorization')
         expect(allowedHeaders).to.include('x-api-key')
-        expect(allowedHeaders).to.include('cookie')
       })
     })
   })

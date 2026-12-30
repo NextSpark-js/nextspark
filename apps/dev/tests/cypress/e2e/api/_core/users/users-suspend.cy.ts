@@ -46,7 +46,7 @@ describe('Superadmin - suspend users', { tags: ['@api', '@superadmin', '@permiss
 
       // The target's earlier cookies no longer authenticate
       cy.clearCookies()
-      targetCookies.forEach(c => cy.setCookie(c.name, c.value))
+      targetCookies.forEach(c => cy.setCookie(c.name, c.value, { secure: c.secure, httpOnly: c.httpOnly }))
       cy.request({ url: `${BASE_URL}/api/v1/users/me`, failOnStatusCode: false }).its('status').should('eq', 401)
 
       cy.clearCookies()
