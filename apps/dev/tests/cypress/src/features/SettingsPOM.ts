@@ -516,7 +516,7 @@ export class SettingsPOM extends BasePOM {
    * Click edit icon for team name
    */
   editTeamName() {
-    cy.get(this.selectors.teamEditNameEditIcon).click()
+    cy.get(this.selectors.teamEditNameEditIcon).focus().click()
     return this
   }
 
@@ -555,7 +555,7 @@ export class SettingsPOM extends BasePOM {
    * Click edit icon for team description
    */
   editTeamDescription() {
-    cy.get(this.selectors.teamEditDescriptionEditIcon).click()
+    cy.get(this.selectors.teamEditDescriptionEditIcon).focus().click()
     return this
   }
 
@@ -594,7 +594,7 @@ export class SettingsPOM extends BasePOM {
    * Assert team name edit button is visible (owner only)
    */
   assertTeamNameEditable() {
-    cy.get(this.selectors.teamEditNameEditIcon).should('be.visible')
+    cy.get(this.selectors.teamEditNameEditIcon).should('exist') // shown on hover
     return this
   }
 
@@ -610,7 +610,7 @@ export class SettingsPOM extends BasePOM {
    * Assert team description edit button is visible (owner only)
    */
   assertTeamDescriptionEditable() {
-    cy.get(this.selectors.teamEditDescriptionEditIcon).should('be.visible')
+    cy.get(this.selectors.teamEditDescriptionEditIcon).should('exist') // shown on hover
     return this
   }
 

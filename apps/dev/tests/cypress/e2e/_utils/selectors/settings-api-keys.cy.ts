@@ -19,6 +19,7 @@
  */
 
 import { SettingsPOM } from '../../../src/features/SettingsPOM'
+import { cySelector } from '../../../src/selectors'
 import { loginAsDefaultDeveloper } from '../../../src/session-helpers'
 
 describe('Settings API Keys Selectors Validation', { tags: ['@ui-selectors', '@settings'] }, () => {
@@ -71,24 +72,23 @@ describe('Settings API Keys Selectors Validation', { tags: ['@ui-selectors', '@s
         cy.get(at.apiKeysNewKeyDisplayContainer).find(at.apiKeysNewKeyDisplayCopyButton).should('exist')
         cy.get('body').type('{esc}')
 
-        // A dialog opened while the menu, or the dialog before it, is still in its 200 ms animation leaves the page
-        // without clicks when it closes. Nobody is that fast; Cypress is.
-        cy.wait(300)
         cy.get(at.apiKeyRowContainer(id)).should('contain', name)
         cy.get(at.apiKeyRowMenuTrigger(id)).click()
-        cy.wait(300)
         cy.get(at.apiKeyRowMenuViewDetails(id)).click()
         cy.get(at.apiKeysDetailsDialogTitle).should('be.visible')
         cy.get(at.apiKeysDetailsDialogBasicInfo).should('contain', name)
         cy.get(at.apiKeysDetailsDialogStats).should('exist')
+        // Closed before the menu that opened it ends its animation, the dialog leaves the page without clicks: a
+        // person is not that fast, Cypress is
+        cy.wait(300)
         cy.get('body').type('{esc}')
         cy.get(at.apiKeysDetailsDialogTitle).should('not.exist')
-        cy.get('body').should('not.have.css', 'pointer-events', 'none') // the closing dialog still covers the page
+        cy.get('body').should('not.have.css', 'pointer-events', 'none')
 
         cy.get(at.apiKeyRowMenuTrigger(id)).click()
         cy.get(at.apiKeyRowMenuRevoke(id)).click()
         cy.get(at.apiKeysRevokeDialogContainer).find(at.apiKeysRevokeDialogConfirm).click()
-        cy.get(at.apiKeyRowContainer(id)).should('not.exist')
+        cy.get(cySelector('settings.apiKeys.row.status', { id })).should('contain', 'Inact') // it stays in the list
       })
     })
   })

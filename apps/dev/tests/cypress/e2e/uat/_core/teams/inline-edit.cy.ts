@@ -17,7 +17,7 @@ import { SettingsPOM } from '../../../../src/features/SettingsPOM'
 // Test users
 const USERS = {
   OWNER: 'superadmin@nextspark.dev',    // Team owner (superadmin)
-  MEMBER: 'developer@nextspark.dev',    // Team member (developer - not owner of default team)
+  MEMBER: 'emily.johnson@nextspark.dev', // Plain member of Everpoint Labs: an admin may edit too
 }
 
 const PASSWORD = Cypress.env('DEVELOPER_PASSWORD') || 'Pandora1234' // core's sample users share it
@@ -121,9 +121,10 @@ describe('Inline Team Editing', {
 
   describe('Member Cannot Edit', () => {
     beforeEach(() => {
-      cy.login(USERS.MEMBER, PASSWORD)
+      cy.login(USERS.MEMBER, Cypress.env('TEST_PASSWORD') || 'Test1234')
       cy.visit('/dashboard/settings/teams', { timeout: 60000, failOnStatusCode: false })
-      settings.waitForTeams().openTeam('team-nextspark-001')
+      settings.waitForTeams().openTeam('team-everpoint-001')
+      settings.getTeamNameText().should('not.be.empty')
     })
 
     it('TEAM_EDIT_010: Member cannot see edit button for team name', { tags: '@smoke' }, () => {
@@ -207,7 +208,7 @@ describe('Inline Team Editing', {
       settings.saveTeamName()
 
       // Should show validation error (in any locale)
-      cy.contains(/maximum|maximal|massimo|máximo/i, { timeout: 5000 })
+      cy.contains(/at most|maximum|maximal|massimo|máximo/i, { timeout: 5000 })
         .should('be.visible')
     })
   })
