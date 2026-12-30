@@ -47,8 +47,10 @@ const inMode = APP_CONFIG_OVERRIDES.auth.registration.mode as string === 'domain
       cy.log('1. Visit /login')
       cy.visit('/login')
 
-      cy.log('2. Google sign-in button should be visible')
-      cy.get('[data-cy="login-google-signin"]').should('be.visible')
+      cy.log('2. Google sign-in button should be visible, when the server validated its credentials')
+      cy.request('/api/auth/readiness').its('body.availableMethods').then((methods: string[]) => {
+        cy.get('[data-cy="login-google-signin"]').should(methods.includes('google') ? 'be.visible' : 'not.exist')
+      })
 
       cy.log('3. "Show email" link should NOT exist')
       cy.get('[data-cy="login-show-email"]').should('not.exist')

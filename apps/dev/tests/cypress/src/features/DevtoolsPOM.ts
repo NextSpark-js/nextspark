@@ -100,42 +100,30 @@ export class DevtoolsPOM extends BasePOM {
       sidebar: cySelector('devtools.navigation.sidebar'),
 
       // API Tester selectors (new feature)
-      apiTester: '[data-cy="api-tester"]',
-      apiTesterBackBtn: '[data-cy="api-tester-back-btn"]',
-      apiTesterEndpointInfo: '[data-cy="api-tester-endpoint-info"]',
-      apiTesterMethodSelector: '[data-cy="api-tester-method-selector"]',
-      apiTesterMethodBadge: (method: string) => `[data-cy="api-tester-method-${method.toLowerCase()}"]`,
-      apiTesterUrlPreview: '[data-cy="api-tester-url-preview"]',
-      apiTesterPathParams: '[data-cy="api-tester-path-params"]',
-      apiTesterPathParam: (name: string) => `[data-cy="api-tester-path-param-${name}"]`,
-      apiTesterPathParamInput: (name: string) => `[data-cy="api-tester-path-param-${name}-input"]`,
-      apiTesterQueryEditor: '[data-cy="api-tester-query-editor"]',
-      apiTesterQueryRow: (index: number) => `[data-cy="api-tester-query-row-${index}"]`,
-      apiTesterQueryKey: (index: number) => `[data-cy="api-tester-query-row-${index}-key"]`,
-      apiTesterQueryValue: (index: number) => `[data-cy="api-tester-query-row-${index}-value"]`,
-      apiTesterQueryDelete: (index: number) => `[data-cy="api-tester-query-row-${index}-delete"]`,
-      apiTesterQueryAddBtn: '[data-cy="api-tester-query-add-btn"]',
-      apiTesterHeadersEditor: '[data-cy="api-tester-headers-editor"]',
-      apiTesterAuth: '[data-cy="api-tester-auth"]',
-      apiTesterAuthType: '[data-cy="api-tester-auth-type"]',
-      apiTesterAuthSession: '[data-cy="api-tester-auth-session"]',
-      apiTesterAuthApiKey: '[data-cy="api-tester-auth-apikey"]',
-      apiTesterApiKeyInput: '[data-cy="api-tester-apikey-input"]',
-      apiTesterPayload: '[data-cy="api-tester-payload"]',
-      apiTesterPayloadTextarea: '[data-cy="api-tester-payload-textarea"]',
-      apiTesterPayloadError: '[data-cy="api-tester-payload-error"]',
-      apiTesterSendBtn: '[data-cy="api-tester-send-btn"]',
-      apiTesterCancelBtn: '[data-cy="api-tester-cancel-btn"]',
-      apiTesterResponse: '[data-cy="api-tester-response"]',
-      apiTesterResponseIdle: '[data-cy="api-tester-response-idle"]',
-      apiTesterResponseLoading: '[data-cy="api-tester-response-loading"]',
-      apiTesterResponseError: '[data-cy="api-tester-response-error"]',
-      apiTesterResponseStatus: '[data-cy="api-tester-response-status"]',
-      apiTesterResponseTime: '[data-cy="api-tester-response-time"]',
-      apiTesterResponseTabBody: '[data-cy="api-tester-response-tab-body"]',
-      apiTesterResponseTabHeaders: '[data-cy="api-tester-response-tab-headers"]',
-      apiTesterResponseBody: '[data-cy="api-tester-response-body"]',
-      apiTesterResponseHeaders: '[data-cy="api-tester-response-headers"]',
+      apiExplorer: cySelector('devtools.apiExplorer.container'),
+      apiSearch: cySelector('devtools.apiExplorer.sidebar.search'),
+      apiPrefix: (category: string, prefix: string) => cySelector('devtools.apiExplorer.sidebar.prefix', { category, prefix }),
+      apiEndpoint: (method: string, path: string) =>
+        cySelector('devtools.apiExplorer.sidebar.endpoint', { method, path: path.replace(/\//g, '-') }),
+      apiRequestPanel: cySelector('devtools.apiExplorer.request.panel'),
+      apiSendBtn: cySelector('devtools.apiExplorer.request.sendBtn'),
+      apiTabBody: cySelector('devtools.apiExplorer.request.tabBody'),
+      apiTabParams: cySelector('devtools.apiExplorer.request.tabParams'),
+      apiToggleSession: cySelector('devtools.apiExplorer.request.toggleSession'),
+      apiAuthSession: cySelector('devtools.apiExplorer.auth.sessionOption'),
+      apiAuthApiKey: cySelector('devtools.apiExplorer.auth.apiKeyOption'),
+      apiKeyInput: cySelector('devtools.apiExplorer.auth.apiKeyInput'),
+      apiResponseIdle: cySelector('devtools.apiExplorer.response.panelIdle'),
+      apiResponseStatus: cySelector('devtools.apiExplorer.response.status'),
+      apiResponseTime: cySelector('devtools.apiExplorer.response.time'),
+      apiResponseBody: cySelector('devtools.apiExplorer.response.body'),
+      apiResponseTabHeaders: cySelector('devtools.apiExplorer.response.tabHeaders'),
+      apiResponseHeaders: cySelector('devtools.apiExplorer.response.headers'),
+      apiMethod: (method: string) => `[data-cy="api-tester-method-${method}"]`,
+      apiPathParam: (name: string) => `[data-cy="api-tester-path-param-${name}-input"]`,
+      apiQuery: (part: string) => `[data-cy="api-request-query-${part}"]`,
+      apiBodyEditor: '[data-cy="json-editor"]',
+      apiBodyError: '[data-cy="json-editor-error"]',
     }
   }
 
@@ -536,213 +524,11 @@ export class DevtoolsPOM extends BasePOM {
   // ============================================
 
   /**
-   * Visit /devtools/api (API endpoint list)
+   * Visit the API explorer, with an endpoint open when given (`GET`, `/api/v1/customers`)
    */
-  visitApiList() {
-    cy.visit('/devtools/api')
-    return this
-  }
-
-  /**
-   * Visit specific API endpoint detail page
-   * @param path - API path without /api prefix (e.g., '/v1/customers')
-   */
-  visitApiEndpoint(path: string) {
-    cy.visit(`/devtools/api${path}`)
-    return this
-  }
-
-  /**
-   * Click on an endpoint link in the API list
-   * Uses the first endpoint from Core category as default
-   */
-  clickFirstEndpoint() {
-    cy.get('[data-cy^="devtools-api-route-"]').first().click()
-    return this
-  }
-
-  /**
-   * Select HTTP method in API tester
-   */
-  selectMethod(method: string) {
-    cy.get(this.selectors.apiTesterMethodBadge(method)).click()
-    return this
-  }
-
-  /**
-   * Fill path parameter input
-   */
-  fillPathParam(paramName: string, value: string) {
-    cy.get(this.selectors.apiTesterPathParamInput(paramName)).clear().type(value)
-    return this
-  }
-
-  /**
-   * Add query parameter
-   */
-  addQueryParam(key: string, value: string) {
-    cy.get(this.selectors.apiTesterQueryAddBtn).click()
-    const index = 0 // Assuming first param for simplicity
-    cy.get(this.selectors.apiTesterQueryKey(index)).type(key)
-    cy.get(this.selectors.apiTesterQueryValue(index)).type(value)
-    return this
-  }
-
-  /**
-   * Fill request payload (JSON)
-   */
-  fillPayload(json: string) {
-    cy.get(this.selectors.apiTesterPayloadTextarea).clear().type(json, { parseSpecialCharSequences: false })
-    return this
-  }
-
-  /**
-   * Select authentication type
-   */
-  selectAuthType(type: 'session' | 'apiKey') {
-    if (type === 'session') {
-      cy.get(this.selectors.apiTesterAuthSession).click()
-    } else {
-      cy.get(this.selectors.apiTesterAuthApiKey).click()
-    }
-    return this
-  }
-
-  /**
-   * Fill API key input
-   */
-  fillApiKey(apiKey: string) {
-    cy.get(this.selectors.apiTesterApiKeyInput).type(apiKey)
-    return this
-  }
-
-  /**
-   * Click Send Request button
-   */
-  clickSendRequest() {
-    cy.get(this.selectors.apiTesterSendBtn).click()
-    return this
-  }
-
-  /**
-   * Click Cancel button (during request)
-   */
-  clickCancelRequest() {
-    cy.get(this.selectors.apiTesterCancelBtn).click()
-    return this
-  }
-
-  /**
-   * Wait for response to appear
-   */
-  waitForResponse() {
-    cy.get(this.selectors.apiTesterResponse, { timeout: 10000 }).should('be.visible')
-    return this
-  }
-
-  /**
-   * Assert API tester page is visible
-   */
-  assertApiTesterVisible() {
-    cy.get(this.selectors.apiTester).should('be.visible')
-    return this
-  }
-
-  /**
-   * Assert endpoint info card is visible
-   */
-  assertEndpointInfoVisible() {
-    cy.get(this.selectors.apiTesterEndpointInfo).should('be.visible')
-    return this
-  }
-
-  /**
-   * Assert method selector shows specific method
-   */
-  assertMethodExists(method: string) {
-    cy.get(this.selectors.apiTesterMethodBadge(method)).should('exist')
-    return this
-  }
-
-  /**
-   * Assert URL preview contains text
-   */
-  assertUrlPreviewContains(text: string) {
-    cy.get(this.selectors.apiTesterUrlPreview).should('contain', text)
-    return this
-  }
-
-  /**
-   * Assert payload editor is visible
-   */
-  assertPayloadEditorVisible() {
-    cy.get(this.selectors.apiTesterPayload).should('be.visible')
-    return this
-  }
-
-  /**
-   * Assert payload editor is NOT visible
-   */
-  assertPayloadEditorNotVisible() {
-    cy.get(this.selectors.apiTesterPayload).should('not.exist')
-    return this
-  }
-
-  /**
-   * Assert JSON validation error is shown
-   */
-  assertPayloadErrorShown() {
-    cy.get(this.selectors.apiTesterPayloadError).should('be.visible')
-    return this
-  }
-
-  /**
-   * Assert response status code badge is visible and has correct color
-   */
-  assertResponseStatus(statusCode: number) {
-    cy.get(this.selectors.apiTesterResponseStatus).should('contain', statusCode.toString())
-    return this
-  }
-
-  /**
-   * Assert response time is visible
-   */
-  assertResponseTimeVisible() {
-    cy.get(this.selectors.apiTesterResponseTime).should('be.visible')
-    return this
-  }
-
-  /**
-   * Click Response Body tab
-   */
-  clickResponseBodyTab() {
-    cy.get(this.selectors.apiTesterResponseTabBody).click()
-    return this
-  }
-
-  /**
-   * Click Response Headers tab
-   */
-  clickResponseHeadersTab() {
-    cy.get(this.selectors.apiTesterResponseTabHeaders).click()
-    return this
-  }
-
-  /**
-   * Assert response body contains text
-   */
-  assertResponseBodyContains(text: string) {
-    cy.get(this.selectors.apiTesterResponseBody).should('contain', text)
-    return this
-  }
-
-  /**
-   * Assert back button navigates to /devtools/api
-   */
-  clickBackToList() {
-    cy.get(this.selectors.apiTesterBackBtn).click()
-    cy.url().should('include', '/devtools/api')
-    cy.url().should('not.include', '/devtools/api/')
+  visitApiExplorer(method?: string, path = '') {
+    cy.visit(method ? `/devtools/api/${method}${path}` : '/devtools/api')
+    cy.get(this.selectors.apiExplorer).should('be.visible')
     return this
   }
 }

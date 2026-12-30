@@ -17,16 +17,6 @@ import {
  * - Billing period information
  *
  * Session: 2025-12-20-subscriptions-system-v2
- *
- * KNOWN ISSUE (2025-12-28):
- * These tests are skipped due to permission check issues.
- * The billing page redirects to /dashboard/settings even for owners.
- * Investigation needed:
- * - usePermission hook in billing/page.tsx may not be correctly resolving
- * - TeamContext may not be properly hydrated during Cypress session restore
- * - Related: settings.billing permission is configured for owner role only
- *
- * TODO: Debug usePermission('settings.billing') flow in Cypress context
  */
 
 describe('Billing Page - Subscription Status', {
@@ -44,15 +34,13 @@ describe('Billing Page - Subscription Status', {
       allure.story('Subscription Status')
     })
 
-    it.skip('BILL-UAT-070: Free plan shows correct badge (PENDING: permission issue)', () => {
+    it('BILL-UAT-070: Free plan shows correct badge', () => {
       allure.severity('critical')
       allure.description(`
         Scenario: Free plan displays Free badge
         Given I am on a Free plan team
         When I visit the billing page
         Then I should see "Free" plan indicator
-
-        SKIPPED: Billing page redirects due to usePermission check failing
       `)
 
       loginAsFreePlanUser()
@@ -62,15 +50,13 @@ describe('Billing Page - Subscription Status', {
       billingPage.assertCurrentPlan('Free')
     })
 
-    it.skip('BILL-UAT-071: Pro plan shows Active badge (PENDING: permission issue)', () => {
+    it('BILL-UAT-071: Pro plan shows Active badge', () => {
       allure.severity('critical')
       allure.description(`
         Scenario: Pro plan displays Active status
         Given I am on a Pro plan team with active subscription
         When I visit the billing page
         Then I should see "Pro" plan with active status
-
-        SKIPPED: Billing page redirects due to usePermission check failing
       `)
 
       loginAsProPlanUser()
@@ -80,15 +66,13 @@ describe('Billing Page - Subscription Status', {
       billingPage.assertCurrentPlan('Pro')
     })
 
-    it.skip('BILL-UAT-072: Enterprise plan shows correctly (PENDING: permission issue)', () => {
+    it('BILL-UAT-072: Enterprise plan shows correctly', () => {
       allure.severity('critical')
       allure.description(`
         Scenario: Enterprise plan displays Enterprise badge
         Given I am on an Enterprise plan team
         When I visit the billing page
         Then I should see "Enterprise" plan indicator
-
-        SKIPPED: Billing page redirects due to usePermission check failing
       `)
 
       loginAsEnterprisePlanUser()
@@ -98,15 +82,13 @@ describe('Billing Page - Subscription Status', {
       billingPage.assertCurrentPlan('Enterprise')
     })
 
-    it.skip('BILL-UAT-073: Billing period is displayed for paid plans (PENDING: permission issue)', () => {
+    it('BILL-UAT-073: Billing period is displayed for paid plans', () => {
       allure.severity('normal')
       allure.description(`
         Scenario: Paid plan shows billing period
         Given I am on a paid plan team
         When I visit the billing page
         Then I should see billing period information
-
-        SKIPPED: Billing page redirects due to usePermission check failing
       `)
 
       loginAsProPlanUser()
@@ -117,14 +99,12 @@ describe('Billing Page - Subscription Status', {
       billingPage.assertBillingPageVisible()
     })
 
-    it.skip('BILL-UAT-074: Subscription status visible (PENDING: permission issue)', () => {
+    it('BILL-UAT-074: Subscription status visible', () => {
       allure.severity('normal')
       allure.description(`
         Scenario: Subscription status is shown
         Given I am on the billing page
         Then I should see subscription status (active, trial, etc.)
-
-        SKIPPED: Billing page redirects due to usePermission check failing
       `)
 
       loginAsProPlanUser()
@@ -133,13 +113,5 @@ describe('Billing Page - Subscription Status', {
       billingPage.visitBilling()
       billingPage.getBillingMain().should('be.visible')
     })
-  })
-
-  // Document the skipped tests
-  it('documents billing status tests pending due to permission check', () => {
-    cy.log('5 billing status tests are pending due to usePermission hook issue')
-    cy.log('The billing page redirects to /dashboard/settings for all users')
-    cy.log('Investigation needed in: usePermission, TeamContext, PermissionService')
-    cy.wrap(true).should('be.true')
   })
 })

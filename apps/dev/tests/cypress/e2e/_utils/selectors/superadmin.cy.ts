@@ -157,37 +157,4 @@ describe('Superadmin Selectors Validation', { tags: ['@ui-selectors', '@superadm
       cy.get(superadmin.selectors.subscriptions.stats.activeCount).should('exist')
     })
   })
-
-  // ============================================
-  // SEL_SADM_006: DYNAMIC SELECTORS (PATTERN VALIDATION)
-  // These test the selector pattern, not actual elements
-  // ============================================
-  describe('SEL_SADM_006: Dynamic Selectors (Pattern Validation)', { tags: '@SEL_SADM_006' }, () => {
-    beforeEach(() => {
-      loginAsDefaultSuperadmin()
-      cy.visit('/superadmin/users', { timeout: 60000, failOnStatusCode: false })
-      cy.url().should('include', '/superadmin/users')
-    })
-
-    it('should have valid userRow selector pattern', () => {
-      // Just verify the selector function returns a valid string
-      const selector = superadmin.selectors.users.table.row('test-id')
-      expect(selector).to.include('superadmin-user-row')
-    })
-
-    it('should have valid userView selector pattern', () => {
-      const selector = superadmin.selectors.users.table.viewButton('test-id')
-      expect(selector).to.include('superadmin-user-view')
-    })
-
-    it('should have valid teamRow selector pattern', () => {
-      const selector = superadmin.selectors.teams.table.row('test-id')
-      expect(selector).to.include('superadmin-teams-row')
-    })
-
-    it('should have valid subscriptionsPlanCount selector pattern', () => {
-      const selector = superadmin.selectors.subscriptions.stats.planCount('free')
-      expect(selector).to.include('superadmin-subscriptions-plan-count')
-    })
-  })
 })

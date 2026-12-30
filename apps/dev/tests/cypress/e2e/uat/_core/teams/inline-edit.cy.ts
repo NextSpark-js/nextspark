@@ -16,9 +16,11 @@ import { SettingsPOM } from '../../../../src/features/SettingsPOM'
 
 // Test users
 const USERS = {
-  OWNER: 'superadmin@cypress.com',    // Team owner (superadmin)
-  MEMBER: 'developer@cypress.com',    // Team member (developer - not owner of default team)
+  OWNER: 'superadmin@nextspark.dev',    // Team owner (superadmin)
+  MEMBER: 'developer@nextspark.dev',    // Team member (developer - not owner of default team)
 }
+
+const PASSWORD = Cypress.env('DEVELOPER_PASSWORD') || 'Pandora1234' // core's sample users share it
 
 describe('Inline Team Editing', {
   tags: ['@uat', '@feat-teams', '@team-settings', '@regression']
@@ -37,9 +39,9 @@ describe('Inline Team Editing', {
 
   describe('Owner Can Edit', () => {
     beforeEach(() => {
-      cy.login(USERS.OWNER, Cypress.env('TEST_PASSWORD') || 'Test1234')
+      cy.login(USERS.OWNER, PASSWORD)
       cy.visit('/dashboard/settings/teams', { timeout: 60000, failOnStatusCode: false })
-      settings.waitForTeams()
+      settings.waitForTeams().openTeam('team-nextspark-001')
     })
 
     it('TEAM_EDIT_001: Owner can see edit buttons for name and description', { tags: '@smoke' }, () => {
@@ -119,9 +121,9 @@ describe('Inline Team Editing', {
 
   describe('Member Cannot Edit', () => {
     beforeEach(() => {
-      cy.login(USERS.MEMBER, Cypress.env('TEST_PASSWORD') || 'Test1234')
+      cy.login(USERS.MEMBER, PASSWORD)
       cy.visit('/dashboard/settings/teams', { timeout: 60000, failOnStatusCode: false })
-      settings.waitForTeams()
+      settings.waitForTeams().openTeam('team-nextspark-001')
     })
 
     it('TEAM_EDIT_010: Member cannot see edit button for team name', { tags: '@smoke' }, () => {
@@ -145,9 +147,9 @@ describe('Inline Team Editing', {
 
   describe('Validation', () => {
     beforeEach(() => {
-      cy.login(USERS.OWNER, Cypress.env('TEST_PASSWORD') || 'Test1234')
+      cy.login(USERS.OWNER, PASSWORD)
       cy.visit('/dashboard/settings/teams', { timeout: 60000, failOnStatusCode: false })
-      settings.waitForTeams()
+      settings.waitForTeams().openTeam('team-nextspark-001')
     })
 
     it('TEAM_EDIT_020: Name validation - minimum length (2 characters)', () => {
@@ -228,11 +230,11 @@ describe('Inline Team Editing', {
         allure.description(`Verify that inline team editing displays correctly in ${name} locale`)
 
         // Login as owner
-        cy.login(USERS.OWNER, Cypress.env('TEST_PASSWORD') || 'Test1234')
+        cy.login(USERS.OWNER, PASSWORD)
 
         // Visit with locale query param
         cy.visit(`/dashboard/settings/teams?locale=${code}`, { timeout: 60000, failOnStatusCode: false })
-        settings.waitForTeams()
+        settings.waitForTeams().openTeam('team-nextspark-001')
 
         // Verify edit icons are visible (selectors are locale-independent)
         settings.assertTeamNameEditable()

@@ -36,8 +36,8 @@ export class BillingPOM extends BasePOM {
       pricingTable: cySelector('settings.billing.pricing.table'),
       pricingSettingsTable: cySelector('settings.billing.pricing.table'),
       featurePlaceholder: (feature: string) => cySelector('settings.billing.features.placeholder', { feature }),
-      featureContent: (feature: string) => cySelector('settings.billing.features.content', { feature }),
-      placeholderUpgradeBtn: cySelector('settings.billing.features.upgradeButton'),
+      featureContent: (feature: string) => `[data-cy="${feature}-content"]`,
+      placeholderUpgradeBtn: '[data-cy="placeholder-upgrade-btn"]',
     }
   }
 
@@ -187,8 +187,8 @@ export class BillingPOM extends BasePOM {
    * Assert usage is displayed
    */
   assertUsageVisible(): BillingPOM {
-    // Check for usage numbers (format: X / Y)
-    cy.contains(/\d+\s*\/\s*\d+/).should('be.visible')
+    // Check for usage numbers (format: X of Y)
+    cy.contains(/\d+ (of|de) \d+/).should('be.visible')
     return this
   }
 
@@ -358,7 +358,7 @@ export class BillingPOM extends BasePOM {
       cy.contains(new RegExp(`${current}\\s*/\\s*${max}`, 'i')).should('be.visible')
     } else {
       // Just check for X / Y format
-      cy.contains(/\d+\s*\/\s*\d+/).should('be.visible')
+      cy.contains(/\d+ (of|de) \d+/).should('be.visible')
     }
     return this
   }

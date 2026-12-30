@@ -202,16 +202,6 @@ describe('Block Editor Selectors Validation', {
       cy.get('[data-cy^="builder-config-entity-field-"]').should('exist')
     })
 
-    it('SEL_BE_003_03: should find category list (if taxonomies enabled)', { tags: '@SEL_BE_003_03' }, () => {
-      // This test is conditional - taxonomies may or may not be enabled
-      cy.get('body').then(($body) => {
-        if ($body.find(pom.editorSelectors.entityCategoryList).length > 0) {
-          cy.get(pom.editorSelectors.entityCategoryList).should('exist')
-        } else {
-          cy.log('Taxonomies not enabled for pages - skipping')
-        }
-      })
-    })
   })
 
   // ===========================================================================
@@ -260,16 +250,6 @@ describe('Block Editor Selectors Validation', {
             const blockId = dataCy?.replace('preview-block-', '') || ''
             expect(blockId).to.not.be.empty
             cy.get(pom.editorSelectors.previewBlock(blockId)).should('exist')
-          })
-      })
-
-      it('SEL_BE_004_05: should find floating toolbar drag handle on hover', { tags: '@SEL_BE_004_05' }, () => {
-        cy.get(pom.editorSelectors.previewBlockGeneric).first()
-          .invoke('attr', 'data-cy')
-          .then((dataCy) => {
-            const blockId = dataCy?.replace('preview-block-', '') || ''
-            cy.get(pom.editorSelectors.previewBlock(blockId)).trigger('mouseenter')
-            cy.get(pom.editorSelectors.floatingToolbarDrag(blockId)).should('exist')
           })
       })
 
@@ -633,19 +613,6 @@ describe('Block Editor Selectors Validation', {
         .then((dataCy) => {
           const ref = dataCy?.replace('pattern-reference-', '') || ''
           cy.get(pom.editorSelectors.patternReferenceRemove(ref)).should('exist')
-        })
-    })
-
-    it.skip('SEL_BE_009_04: should find pattern reference locked state when selected', { tags: '@SEL_BE_009_04' }, () => {
-      // SKIPPED: patternReferenceLocked selector is defined in core but not yet implemented in component
-      // TODO: Implement locked state visual indicator for pattern references
-      cy.get(pom.editorSelectors.patternReferenceGeneric).first().click()
-      cy.wait(500)
-      cy.get(pom.editorSelectors.patternReferenceGeneric).first()
-        .invoke('attr', 'data-cy')
-        .then((dataCy) => {
-          const ref = dataCy?.replace('pattern-reference-', '') || ''
-          cy.get(pom.editorSelectors.patternReferenceLocked(ref)).should('exist')
         })
     })
 

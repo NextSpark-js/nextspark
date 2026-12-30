@@ -59,11 +59,6 @@ describe('Tasks Entity Selectors Validation', { tags: ['@ui-selectors', '@entiti
      * POM: tasks.selectors.page
      * data-cy: tasks-page
      */
-    it.skip('should find page container (not implemented in EntityList)', () => {
-      // NOTE: page.container selector not currently implemented in EntityList component
-      // The page container would wrap the entire entity list view
-      cy.get(tasks.selectors.page).should('exist')
-    })
   })
 
   // ═══════════════════════════════════════════════════════════════════════════════
@@ -102,10 +97,6 @@ describe('Tasks Entity Selectors Validation', { tags: ['@ui-selectors', '@entiti
        * POM: tasks.selectors.searchClear
        * data-cy: tasks-search-clear
        */
-      it.skip('should find search clear button (not implemented)', () => {
-        // NOTE: searchClear selector not currently implemented in EntityTable
-        cy.get(tasks.selectors.searchClear).should('exist')
-      })
     })
 
     // ---------------------------------------------------------------------------
@@ -503,9 +494,6 @@ describe('Tasks Entity Selectors Validation', { tags: ['@ui-selectors', '@entiti
        * POM: tasks.selectors.bulkStatus
        * NOTE: enableChangeStatus not enabled in EntityListWrapper for tasks
        */
-      it.skip('should find bulk status button (enableChangeStatus not enabled)', () => {
-        cy.get(tasks.selectors.bulkStatus).should('exist')
-      })
 
       /**
        * Selectors: entities.list.bulk.deleteDialog, deleteCancel, deleteConfirm

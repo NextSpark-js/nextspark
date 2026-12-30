@@ -61,10 +61,5 @@ describe('Settings Profile Selectors Validation', { tags: ['@ui-selectors', '@se
     it('should find submit button', () => {
       cy.get(settings.selectors.profileSubmit).should('exist')
     })
-
-    // Note: Success message only appears after successful form submission
-    it.skip('should find success message (requires successful submission)', () => {
-      cy.get(settings.selectors.profileSuccess).should('exist')
-    })
   })
 })

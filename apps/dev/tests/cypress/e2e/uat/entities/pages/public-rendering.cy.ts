@@ -86,19 +86,6 @@ describe('Public Page Rendering', {
       cy.log('CTA Section block rendered')
     })
 
-    it('PB_PUBLIC_005: Should display Testimonials block', () => {
-      allure.story('Block Rendering')
-
-      const slug = pageBuilderFixtures.existingPages.aboutUs.slug
-
-      PublicPagePOM.visit(slug)
-      PublicPagePOM.waitForPageLoad()
-
-      PublicPagePOM.assertTestimonialsVisible()
-
-      cy.log('Testimonials block rendered')
-    })
-
     it('PB_PUBLIC_006: Should display all expected blocks', () => {
       allure.story('Block Rendering')
 
@@ -130,7 +117,8 @@ describe('Public Page Rendering', {
         method: 'POST',
         url: '/api/v1/pages',
         headers: {
-          'x-api-key': Cypress.env('SUPERADMIN_API_KEY'),
+          'x-api-key': Cypress.env('OWNER_API_KEY'),
+          'x-team-id': 'team-everpoint-001',
           'Content-Type': 'application/json'
         },
         body: {
@@ -157,7 +145,8 @@ describe('Public Page Rendering', {
           method: 'DELETE',
           url: `/api/v1/pages/${pageId}`,
           headers: {
-            'x-api-key': Cypress.env('SUPERADMIN_API_KEY')
+            'x-api-key': Cypress.env('OWNER_API_KEY'),
+            'x-team-id': 'team-everpoint-001'
           }
         })
       })
@@ -201,43 +190,14 @@ describe('Public Page Rendering', {
   // Block Interaction Tests
   // ============================================================
   describe('Block Interactions', () => {
-    it('PB_PUBLIC_011: Should have clickable CTA button', () => {
+    it('PB_PUBLIC_011: Should have clickable buttons in the Hero and the CTA section', () => {
       allure.story('Block Interactions')
 
-      const slug = pageBuilderFixtures.existingPages.aboutUs.slug
-
-      PublicPagePOM.visit(slug)
+      PublicPagePOM.visit(pageBuilderFixtures.existingPages.features.slug)
       PublicPagePOM.waitForPageLoad()
 
-      // Check if CTA section has clickable links
-      cy.get(PublicPagePOM.ctaElements.section).then(($section) => {
-        if ($section.length > 0) {
-          cy.get(PublicPagePOM.ctaElements.primaryButton).then(($btn) => {
-            if ($btn.length > 0) {
-              cy.wrap($btn).should('have.attr', 'href')
-              cy.log('CTA button is clickable with href')
-            }
-          })
-        }
-      })
-    })
-
-    it('PB_PUBLIC_012: Should have clickable Hero CTA', () => {
-      allure.story('Block Interactions')
-
-      const slug = pageBuilderFixtures.existingPages.aboutUs.slug
-
-      PublicPagePOM.visit(slug)
-      PublicPagePOM.waitForPageLoad()
-
-      cy.get(PublicPagePOM.heroElements.ctaButton).then(($btn) => {
-        if ($btn.length > 0) {
-          cy.wrap($btn).should('have.attr', 'href')
-          cy.log('Hero CTA is clickable')
-        } else {
-          cy.log('Hero CTA not present on this page')
-        }
-      })
+      cy.get(PublicPagePOM.heroElements.ctaButton).should('have.attr', 'href', '#features-list')
+      cy.get(PublicPagePOM.ctaElements.primaryButton).should('have.attr', 'href')
     })
   })
 

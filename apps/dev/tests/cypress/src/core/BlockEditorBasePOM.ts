@@ -15,9 +15,7 @@
  *   protected entitySlug = 'pages'
  *
  *   publishPage() {
- *     this.setStatus('published')
- *     this.save()
- *     return this
+ *     return this.publish()
  *   }
  * }
  */
@@ -71,17 +69,9 @@ export abstract class BlockEditorBasePOM extends BasePOM {
       viewEditor: cySelector('blockEditor.header.viewSettings'),
       saveButton: cySelector('blockEditor.header.saveButton'),
       publishButton: cySelector('blockEditor.header.publishButton'),
-      settingsButton: cySelector('blockEditor.header.settingsButton'),
-      // Status selector (in header)
-      statusSelector: cySelector('blockEditor.header.statusSelector'),
-      statusOption: (value: string) =>
-        cySelector('blockEditor.header.statusOption', { value }),
       statusDot: cySelector('blockEditor.header.statusDot'),
       statusLabel: cySelector('blockEditor.header.statusLabel'),
       // Locale selector (in header)
-      localeSelector: cySelector('blockEditor.header.localeSelector'),
-      localeOption: (locale: string) =>
-        cySelector('blockEditor.header.localeOption', { locale }),
 
       // =========================================================================
       // BLOCK PICKER - Left column "Bloques" tab
@@ -95,7 +85,6 @@ export abstract class BlockEditorBasePOM extends BasePOM {
        * Entity fields moved to Settings mode (viewSettings) in center column.
        * Use tabLayout for tree view, or viewSettings for entity config.
        */
-      tabConfig: cySelector('blockEditor.blockPicker.tabLayout'),
       // Search
       searchWrapper: cySelector('blockEditor.blockPicker.searchWrapper'),
       searchIcon: cySelector('blockEditor.blockPicker.searchIcon'),
@@ -144,6 +133,9 @@ export abstract class BlockEditorBasePOM extends BasePOM {
       treeNode: (id: string) => cySelector('blockEditor.treeView.node', { id }),
       treeNodeIcon: (id: string) =>
         cySelector('blockEditor.treeView.nodeIcon', { id }),
+      treeNodeAction: (id: string, action: 'copy' | 'duplicate' | 'remove') =>
+        cySelector('blockEditor.treeView.node', { id }).replace('"]', `-${action}"]`),
+      treeNodeNameGeneric: '[data-cy^="builder-tree-node-name-"]', // one per block, pattern references included
       treeNodeName: (id: string) =>
         cySelector('blockEditor.treeView.nodeName', { id }),
 
@@ -202,57 +194,28 @@ export abstract class BlockEditorBasePOM extends BasePOM {
       /** @deprecated Use configEntityField instead */
       entityField: (name: string) =>
         cySelector('blockEditor.configPanel.entityFieldsSection.field', { name }),
-      entityCategoryList: cySelector('blockEditor.entityFieldsPanel.categoryList'),
-      entityCategory: (slug: string) =>
-        cySelector('blockEditor.entityFieldsPanel.categoryItem', { slug }),
-      entityCategoryCheckbox: (slug: string) =>
-        cySelector('blockEditor.entityFieldsPanel.categoryCheckbox', { slug }),
 
       // =========================================================================
       // LAYOUT CANVAS - Center column - Layout mode (draggable cards)
       // =========================================================================
-      layoutCanvas: cySelector('blockEditor.layoutCanvas.container'),
-      layoutCanvasEmpty: cySelector('blockEditor.layoutCanvas.empty'),
-      layoutDropZone: cySelector('blockEditor.layoutCanvas.dropZone'),
       // Sortable block cards
-      sortableBlock: (id: string) =>
-        cySelector('blockEditor.layoutCanvas.sortableBlock.container', { id }),
-      sortableBlockCard: (id: string) =>
-        cySelector('blockEditor.layoutCanvas.sortableBlock.card', { id }),
-      dragHandle: (id: string) =>
-        cySelector('blockEditor.layoutCanvas.sortableBlock.dragHandle', { id }),
-      sortableBlockName: (id: string) =>
-        cySelector('blockEditor.layoutCanvas.sortableBlock.name', { id }),
-      duplicateBlock: (id: string) =>
-        cySelector('blockEditor.layoutCanvas.sortableBlock.duplicateBtn', { id }),
-      removeBlock: (id: string) =>
-        cySelector('blockEditor.layoutCanvas.sortableBlock.removeBtn', { id }),
-      blockError: (id: string) =>
-        cySelector('blockEditor.layoutCanvas.sortableBlock.error', { id }),
       // Generic selector for counting all sortable blocks
-      sortableBlockGeneric: '[data-cy^="sortable-block-"]',
 
       // =========================================================================
       // PREVIEW CANVAS - Center column - Preview mode (real blocks)
       // =========================================================================
       previewCanvas: cySelector('blockEditor.previewCanvas.container'),
-      previewWrapper: cySelector('blockEditor.previewCanvas.wrapper'),
       previewCanvasEmpty: cySelector('blockEditor.previewCanvas.empty'),
       previewBlock: (id: string) => cySelector('blockEditor.previewCanvas.block', { id }),
-      previewBlockWrapper: (id: string) =>
-        cySelector('blockEditor.previewCanvas.blockWrapper', { id }),
-      previewBlockSelected: (id: string) =>
-        cySelector('blockEditor.previewCanvas.blockSelected', { id }),
       // Generic selector for counting all preview blocks
-      previewBlockGeneric: '[data-cy^="preview-block-"]',
+      previewBlockGeneric:
+        '[data-cy^="preview-block-"]:not([data-cy^="preview-block-move-"]):not([data-cy^="preview-block-editing-"])',
       // Move buttons
       moveUpBtn: (id: string) => cySelector('blockEditor.previewCanvas.moveUp', { id }),
       moveDownBtn: (id: string) => cySelector('blockEditor.previewCanvas.moveDown', { id }),
       // Floating toolbar
       floatingToolbar: (id: string) =>
         cySelector('blockEditor.previewCanvas.floatingToolbar.container', { id }),
-      floatingToolbarDrag: (id: string) =>
-        cySelector('blockEditor.previewCanvas.floatingToolbar.dragHandle', { id }),
       floatingToolbarName: (id: string) =>
         cySelector('blockEditor.previewCanvas.floatingToolbar.blockName', { id }),
       floatingToolbarCopy: (id: string) =>
@@ -351,9 +314,7 @@ export abstract class BlockEditorBasePOM extends BasePOM {
       // LEGACY ALIASES (for backward compatibility - will be removed)
       // =========================================================================
       /** @deprecated Use layoutCanvas instead */
-      blockCanvas: cySelector('blockEditor.layoutCanvas.container'),
       /** @deprecated Use layoutCanvasEmpty instead */
-      blockCanvasEmpty: cySelector('blockEditor.layoutCanvas.empty'),
       /** @deprecated Use blockPropertiesPanel instead */
       settingsPanel: cySelector('blockEditor.blockPropertiesPanel.container'),
       /** @deprecated Use blockPropertiesEmpty instead */
@@ -361,7 +322,6 @@ export abstract class BlockEditorBasePOM extends BasePOM {
       /** @deprecated Use blockPropertiesError instead */
       settingsPanelError: cySelector('blockEditor.blockPropertiesPanel.error'),
       /** @deprecated Use entityFieldsPanel instead */
-      entityFieldsSidebar: cySelector('blockEditor.entityFieldsPanel.container'),
     }
   }
 
@@ -444,11 +404,10 @@ export abstract class BlockEditorBasePOM extends BasePOM {
   }
 
   /**
-   * Set the status using the status selector
+   * Publish, or save the changes of a published item (the same button)
    */
-  setStatus(status: string) {
-    cy.get(this.editorSelectors.statusSelector).click()
-    cy.get(this.editorSelectors.statusOption(status)).click()
+  publish() {
+    cy.get(this.editorSelectors.publishButton).click()
     return this
   }
 
@@ -553,9 +512,10 @@ export abstract class BlockEditorBasePOM extends BasePOM {
   }
 
   /**
-   * Add a block by clicking its add button
+   * Add a block from the Blocks tab by slug
    */
   addBlock(blockSlug: string) {
+    this.selectBlocksTab()
     cy.get(this.editorSelectors.addBlock(blockSlug)).click()
     return this
   }
@@ -573,27 +533,37 @@ export abstract class BlockEditorBasePOM extends BasePOM {
   // ============================================
 
   /**
-   * Remove a block from the canvas
+   * Remove a block from the Layout tab
    */
   removeBlock(blockId: string) {
-    cy.get(this.editorSelectors.removeBlock(blockId)).click()
+    this.selectLayoutTab()
+    cy.get(this.editorSelectors.treeNodeAction(blockId, 'remove')).click({ force: true }) // shown on hover
     return this
   }
 
   /**
-   * Duplicate a block
+   * Duplicate a block from the Layout tab
    */
   duplicateBlock(blockId: string) {
-    cy.get(this.editorSelectors.duplicateBlock(blockId)).click()
+    this.selectLayoutTab()
+    cy.get(this.editorSelectors.treeNodeAction(blockId, 'duplicate')).click({ force: true }) // shown on hover
     return this
   }
 
   /**
-   * Click on a sortable block to select it
+   * Select a block in the preview
    */
   selectBlock(blockId: string) {
-    cy.get(this.editorSelectors.sortableBlock(blockId)).click()
+    cy.get(this.editorSelectors.previewBlock(blockId)).click()
     return this
+  }
+
+  /**
+   * Ids of the blocks in the preview, in order
+   */
+  blockIds(): Cypress.Chainable<string[]> {
+    return cy.get(this.editorSelectors.previewBlockGeneric)
+      .then(($blocks) => [...$blocks].map((el) => el.getAttribute('data-cy')!.replace('preview-block-', '')))
   }
 
   /**
@@ -652,7 +622,7 @@ export abstract class BlockEditorBasePOM extends BasePOM {
    * Fill a dynamic form field
    */
   fillDynamicField(name: string, value: string) {
-    cy.get(this.editorSelectors.dynamicField(name)).find('input, textarea').clear().type(value)
+    cy.get(this.editorSelectors.dynamicField(name)).clear().type(value)
     return this
   }
 
@@ -792,7 +762,7 @@ export abstract class BlockEditorBasePOM extends BasePOM {
    * Assert canvas is empty
    */
   assertCanvasEmpty() {
-    cy.get(this.editorSelectors.blockCanvasEmpty).should('be.visible')
+    cy.get(this.editorSelectors.previewCanvasEmpty).should('be.visible')
     return this
   }
 
@@ -800,7 +770,7 @@ export abstract class BlockEditorBasePOM extends BasePOM {
    * Assert block exists in canvas
    */
   assertBlockExists(blockId: string) {
-    cy.get(this.editorSelectors.sortableBlock(blockId)).should('exist')
+    cy.get(this.editorSelectors.previewBlock(blockId)).should('exist')
     return this
   }
 
@@ -808,7 +778,7 @@ export abstract class BlockEditorBasePOM extends BasePOM {
    * Assert block does not exist
    */
   assertBlockNotExists(blockId: string) {
-    cy.get(this.editorSelectors.sortableBlock(blockId)).should('not.exist')
+    cy.get(this.editorSelectors.previewBlock(blockId)).should('not.exist')
     return this
   }
 
@@ -840,17 +810,10 @@ export abstract class BlockEditorBasePOM extends BasePOM {
    * Assert block count in canvas
    */
   assertBlockCount(count: number) {
-    cy.get(this.editorSelectors.sortableBlockGeneric).should('have.length', count)
-    return this
-  }
-
-  /**
-   * Assert preview block count
-   */
-  assertPreviewBlockCount(count: number) {
     cy.get(this.editorSelectors.previewBlockGeneric).should('have.length', count)
     return this
   }
+
 
   /**
    * Assert block is visible in picker

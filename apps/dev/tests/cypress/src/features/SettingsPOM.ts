@@ -499,6 +499,15 @@ export class SettingsPOM extends BasePOM {
     return this
   }
 
+  /**
+   * Show the details of a team of the list, where its name and description are edited
+   */
+  openTeam(id: string) {
+    cy.get(`[data-cy="team-item-${id}"]`).click()
+    cy.get(cySelector('settings.teams.list.details', { id })).should('be.visible')
+    return this
+  }
+
   // ============================================
   // TEAM INLINE EDIT METHODS
   // ============================================

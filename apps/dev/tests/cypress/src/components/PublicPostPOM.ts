@@ -15,7 +15,7 @@ export class PublicPostPOM {
 
   static get postSelectors() {
     return {
-      content: '[data-cy="post-content"]',
+      content: '[data-cy="public-posts-page"]',
       header: '[data-cy="post-header"]',
       title: '[data-cy="post-title"]',
       excerpt: '[data-cy="post-excerpt"]',

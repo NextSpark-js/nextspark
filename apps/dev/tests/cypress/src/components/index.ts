@@ -13,7 +13,6 @@ export { TasksPOM, type TaskFormData } from './TasksPOM'
 export { CustomersPOM, type CustomerFormData } from './CustomersPOM'
 
 // Page Builder POMs
-export { PageBuilderPOM, type PageFormData, type BlockData } from './PageBuilderPOM'
 export { PublicPagePOM, type PageData } from './PublicPagePOM'
 
 // Feature Component POMs (multi-tenant, auth)

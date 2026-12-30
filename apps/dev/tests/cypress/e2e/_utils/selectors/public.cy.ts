@@ -64,49 +64,4 @@ describe('Public Page Selectors Validation', { tags: ['@ui-selectors'] }, () => 
       cy.get(PublicPagePOM.footerSelectors.logo).should('exist')
     })
   })
-
-  // ============================================
-  // PAGE SELECTORS (3 selectors)
-  // NOTE: Requires published pages to exist
-  // ============================================
-  describe('Public Page Selectors', () => {
-    // public.page.container - dynamic selector 'public-page-{slug}'
-    it.skip('should find page container (requires published page)', () => {
-      // Example: cy.visit('/about-us')
-      // cy.get('[data-cy="public-page-about-us"]').should('exist')
-      cy.wrap(true).should('be.true')
-    })
-
-    // public.page.title - 'page-title'
-    it.skip('should find page title (requires published page)', () => {
-      // cy.get('[data-cy="page-title"]').should('exist')
-      cy.wrap(true).should('be.true')
-    })
-
-    // public.page.content - 'page-content'
-    it.skip('should find page content (requires published page)', () => {
-      // cy.get('[data-cy="page-content"]').should('exist')
-      cy.wrap(true).should('be.true')
-    })
-  })
-
-  // ============================================
-  // BLOG SELECTORS (2 selectors)
-  // NOTE: Requires blog posts to exist
-  // ============================================
-  describe('Public Blog Selectors', () => {
-    // public.blog.listContainer - 'blog-list'
-    it.skip('should find blog list container (requires blog posts)', () => {
-      // cy.visit('/blog')
-      // cy.get('[data-cy="blog-list"]').should('exist')
-      cy.wrap(true).should('be.true')
-    })
-
-    // public.blog.postCard - dynamic selector 'blog-post-{slug}'
-    it.skip('should find blog post card (requires blog posts)', () => {
-      // cy.visit('/blog')
-      // cy.get('[data-cy="blog-post-my-first-post"]').should('exist')
-      cy.wrap(true).should('be.true')
-    })
-  })
 })

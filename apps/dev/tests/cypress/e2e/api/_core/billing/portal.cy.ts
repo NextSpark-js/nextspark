@@ -263,26 +263,6 @@ describe('Billing API - Portal Endpoint', () => {
   })
 
   // ============================================================
-  // TEST 7: Permissions (TODO)
-  // ============================================================
-  describe('Permissions', () => {
-    it.skip('PORTAL_API_050: Should require team owner/admin permission', () => {
-      /**
-       * SKIPPED: This test requires multi-user setup
-       *
-       * To implement:
-       * 1. Create a team with subscription
-       * 2. Create a member user (not owner)
-       * 3. Try to access portal with member API key
-       * 4. Should return 403 Forbidden
-       *
-       * Current state: TODO in backend (see route.ts line 1058-1061)
-       */
-      cy.log('TODO: Implement when RBAC permission check added to endpoint')
-    })
-  })
-
-  // ============================================================
   // TEST 8: Edge Cases
   // ============================================================
   describe('Edge Cases', () => {

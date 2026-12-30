@@ -349,23 +349,6 @@ describe('Tasks API - CRUD Operations', {
         expect(response.body.success).to.be.false
       })
     })
-
-    it.skip('TASKS_API_022: Should reject access to other user\'s task', () => {
-      /**
-       * SKIPPED: This test cannot be completed with current setup
-       *
-       * Reason:
-       * - Superadmin API key bypasses RLS (is_superadmin() function)
-       * - Bug documented in pendings.md §1.1: API keys ignore team member roles
-       * - Cannot create API key with 'member' role to test userId isolation
-       *
-       * When the bug is fixed:
-       * - Create API key for member user in different team
-       * - Attempt to access task created by superadmin
-       * - Should return 404 (filtered by userId within team)
-       */
-      cy.log('SKIPPED: Cannot test user isolation - superadmin bypasses RLS')
-    })
   })
 
   // ============================================================

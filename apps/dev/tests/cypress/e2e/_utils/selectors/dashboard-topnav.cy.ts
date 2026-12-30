@@ -20,7 +20,6 @@
  * - SEL_TNAV_003: Topnav Admin Links (2 selectors - developer has access)
  * - SEL_TNAV_004: User Menu (5 selectors)
  * - SEL_TNAV_005: Quick Create (3 selectors)
- * - SEL_TNAV_006: Loading State (1 skipped - transient state)
  * - SEL_TNAV_007: Settings Menu (3 selectors)
  *
  * NOTE: Public navbar tests (logo, signin, signup) are in public.cy.ts
@@ -121,33 +120,12 @@ describe('Dashboard Topnav Selectors Validation', { tags: ['@ui-selectors', '@da
 
   // ============================================
   // SEL_TNAV_005: QUICK CREATE (3 selectors)
-  // NOTE: Component renders null if user has no create permissions on any entity.
-  // Developer role may not have quickCreate entities configured.
   // ============================================
   describe('SEL_TNAV_005: Quick Create', { tags: '@SEL_TNAV_005' }, () => {
-    it.skip('should find quick create trigger (requires entity with create permission)', () => {
-      cy.get(dashboard.selectors.topnavQuickCreateTrigger).should('exist')
-    })
-
-    it.skip('should find quick create content when opened (requires entity with create permission)', () => {
+    it('should open with a link for each entity', () => {
       cy.get(dashboard.selectors.topnavQuickCreateTrigger).click()
       cy.get(dashboard.selectors.topnavQuickCreateContent).should('be.visible')
-    })
-
-    it.skip('should find quick create link for entity when opened (requires entity with create permission)', () => {
-      cy.get(dashboard.selectors.topnavQuickCreateTrigger).click()
-      // Test with 'customers' entity (common in default theme)
       cy.get(dashboard.selectors.topnavQuickCreateLink('customers')).should('exist')
-    })
-  })
-
-  // ============================================
-  // SEL_TNAV_006: LOADING STATE SELECTOR (1 selector)
-  // NOTE: Only visible during auth loading - transient state
-  // ============================================
-  describe('SEL_TNAV_006: Loading State', { tags: '@SEL_TNAV_006' }, () => {
-    it.skip('SEL_TNAV_006_01: should find user loading state (only visible during auth loading)', { tags: '@SEL_TNAV_006_01' }, () => {
-      cy.get(dashboard.selectors.topnavUserLoading).should('exist')
     })
   })
 

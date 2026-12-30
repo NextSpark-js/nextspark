@@ -19,15 +19,6 @@ import {
  * These "fake door" pages validate plan-based gating using FeatureGate component.
  *
  * Session: 2025-12-20-subscriptions-system-v2
- *
- * KNOWN ISSUE (2025-12-28):
- * Pro Plan User tests are skipped because feature content selectors are not implemented:
- * - [data-cy="analytics-content"] not found
- * - [data-cy="webhooks-content"] not found
- * - [data-cy="automation-content"] not found
- *
- * The feature pages may only show placeholder content (fake door pages).
- * TODO: Implement feature content selectors or update tests to match actual UI.
  */
 
 describe('Feature Gates - UAT Tests', {
@@ -126,7 +117,7 @@ describe('Feature Gates - UAT Tests', {
       loginAsProPlanUser()
     })
 
-    it.skip('FEAT-UAT-010: Pro plan user can access Advanced Analytics (PENDING: selector not implemented)', () => {
+    it('FEAT-UAT-010: Pro plan user can access Advanced Analytics', () => {
       allure.severity('critical')
       allure.description(`
         Scenario: Pro plan user can access Advanced Analytics
@@ -134,8 +125,6 @@ describe('Feature Gates - UAT Tests', {
         When I visit /dashboard/features/analytics
         Then I should see the analytics content
         And I should NOT see the feature placeholder
-
-        SKIPPED: [data-cy="analytics-content"] selector not implemented
       `)
 
       billingPage.visitAnalyticsFeature()
@@ -143,7 +132,7 @@ describe('Feature Gates - UAT Tests', {
       cy.get('[data-cy="feature-placeholder-advanced_analytics"]').should('not.exist')
     })
 
-    it.skip('FEAT-UAT-011: Pro plan user can access Webhooks (PENDING: selector not implemented)', () => {
+    it('FEAT-UAT-011: Pro plan user can access Webhooks', () => {
       allure.severity('critical')
       allure.description(`
         Scenario: Pro plan user can access Webhooks
@@ -151,8 +140,6 @@ describe('Feature Gates - UAT Tests', {
         When I visit /dashboard/features/webhooks
         Then I should see the webhooks content
         And I should NOT see the feature placeholder
-
-        SKIPPED: [data-cy="webhooks-content"] selector not implemented
       `)
 
       billingPage.visitWebhooksFeature()
@@ -160,7 +147,7 @@ describe('Feature Gates - UAT Tests', {
       cy.get('[data-cy="feature-placeholder-webhooks"]').should('not.exist')
     })
 
-    it.skip('FEAT-UAT-012: Pro plan user can access Task Automation (PENDING: selector not implemented)', () => {
+    it('FEAT-UAT-012: Pro plan user can access Task Automation', () => {
       allure.severity('critical')
       allure.description(`
         Scenario: Pro plan user can access Task Automation
@@ -168,8 +155,6 @@ describe('Feature Gates - UAT Tests', {
         When I visit /dashboard/features/automation
         Then I should see the automation content
         And I should NOT see the feature placeholder
-
-        SKIPPED: [data-cy="automation-content"] selector not implemented
       `)
 
       billingPage.visitAutomationFeature()
