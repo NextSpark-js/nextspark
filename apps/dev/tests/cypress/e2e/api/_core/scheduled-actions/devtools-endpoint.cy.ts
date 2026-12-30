@@ -34,7 +34,7 @@ describe('Scheduled Actions API - DevTools Endpoint', {
   const DEVTOOLS_ENDPOINT = `${BASE_URL}/api/v1/devtools/scheduled-actions`
 
   // Superadmin API key: refused, the devtools APIs are developer-only
-  const SUPERADMIN_API_KEY = Cypress.env('SUPERADMIN_API_KEY') || 'test_api_key_for_testing_purposes_only_not_a_real_secret_key_abc123'
+  const SUPERADMIN_API_KEY = Cypress.env('SUPERADMIN_API_KEY')
 
   beforeEach(() => {
     allure.epic('API')

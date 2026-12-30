@@ -41,7 +41,7 @@ describe('Billing API - Downgrade Policy (Soft Limits)', () => {
   const BASE_URL = Cypress.config('baseUrl') || 'http://localhost:5173'
 
   before(() => {
-    billingAPI = new BillingAPIController(BASE_URL, SUPERADMIN.apiKey, SUPERADMIN.teamId)
+    billingAPI = new BillingAPIController(BASE_URL, Cypress.env('SUPERADMIN_API_KEY'), SUPERADMIN.teamId)
     cy.log('BillingAPIController initialized for Downgrade Policy tests')
     cy.log('Testing soft-limit downgrade behavior')
   })

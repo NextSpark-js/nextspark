@@ -67,7 +67,7 @@ export const teamInvitationSchema = z.object({
 
 // API Request schemas
 export const createTeamSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters').max(100, 'Name must be at most 100 characters'),
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100, 'Name must be at most 100 characters'),
   slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must contain only lowercase letters, numbers, and hyphens'),
   description: z.string().optional(),
 })
@@ -82,6 +82,7 @@ export const createTeamSchema = z.object({
  */
 export const ownerUpdateTeamSchema = z.object({
   name: z.string()
+    .trim()
     .min(1, 'Team name is required')
     .min(2, 'Name must be at least 2 characters')
     .max(100, 'Name must be at most 100 characters')

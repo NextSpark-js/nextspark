@@ -24,7 +24,8 @@ export async function listScheduledActions({ status, actionType, limit, offset }
   const params: unknown[] = []
   if (status) {
     params.push(status)
-    conditions.push(`sa.status = $${params.length}`)
+    // As text: the column is an enum, and an unknown status in the URL would be a database error, not an empty list
+    conditions.push(`sa.status::text = $${params.length}`)
   }
   if (actionType) {
     params.push(actionType)

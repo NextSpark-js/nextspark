@@ -10,7 +10,7 @@ describe('AI Chat Streaming API', {
     tags: ['@api', '@feat-ai', '@crud']
 }, () => {
     // Test constants - Using superadmin API key for API-level tests
-    const API_KEY = 'test_api_key_for_testing_purposes_only_not_a_real_secret_key_abc123'
+    const API_KEY = Cypress.env('SUPERADMIN_API_KEY')
     const TEAM_ID = 'team-personal-superadmin-003'
     // Updated to use the correct streaming endpoint
     const API_URL = '/api/ai/chat/stream'

@@ -2,7 +2,7 @@
 
 import * as allure from 'allure-cypress'
 
-import { loginAsDefaultSuperadmin, CORE_USERS } from '../../../../src/session-helpers'
+import { loginAsDefaultSuperadmin, CORE_USERS } from '../../../../../src/session-helpers'
 
 /**
  * SuperAdmin Login Test

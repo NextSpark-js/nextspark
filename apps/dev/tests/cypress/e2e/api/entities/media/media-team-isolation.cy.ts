@@ -31,7 +31,7 @@ describe('Media API - Team Isolation', {
   tags: ['@api', '@feat-media-library', '@security', '@team-isolation']
 }, () => {
   // Test constants
-  const SUPERADMIN_API_KEY = Cypress.env('SUPERADMIN_API_KEY') || 'test_api_key_for_testing_purposes_only_not_a_real_secret_key_abc123'
+  const SUPERADMIN_API_KEY = Cypress.env('SUPERADMIN_API_KEY')
   const BASE_URL = Cypress.config('baseUrl') || 'http://localhost:3010'
 
   // Team IDs from sample data

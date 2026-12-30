@@ -52,6 +52,11 @@ test('scheduled action retries', { skip: (!HAS_POSTGRES || !HAS_HOOKS) && 'initd
     assert.equal((await row(B))?.retriedBy, null)
   })
 
+  await t.test('the list filters by status, and an unknown status is an empty list', { timeout: 30000 }, async () => {
+    assert.deepEqual((await listScheduledActions({ status: 'failed', limit: 100, offset: 0 })).actions.map((a) => a.id), [A])
+    assert.deepEqual(await listScheduledActions({ status: 'nope' as never, limit: 100, offset: 0 }), { actions: [], total: 0 })
+  })
+
   await t.test('an action is retried once: the second retry is a unique violation', { timeout: 30000 }, async () => {
     await assert.rejects(scheduler.scheduleAction('test:hook', { url: 'x' }, { retryOf: A }), (e: { code?: string }) => e.code === '23505')
     assert.equal((await db.owner.query(`SELECT count(*)::int AS n FROM scheduled_actions WHERE "retryOf" = $1`, [A])).rows[0].n, 1)

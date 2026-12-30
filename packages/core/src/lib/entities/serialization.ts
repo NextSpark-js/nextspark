@@ -31,7 +31,7 @@ function isChildEntityConfig(config: EntityConfig | ChildEntityDefinition): conf
   return 'parent' in config && typeof config.parent === 'string'
 }
 
-/** `validation` is a Zod schema: it cannot be sent to the browser, and only the server checks it. */
+/** `validation` is a Zod schema: it cannot be sent to the browser. */
 function withoutSchemas<T extends { validation?: unknown }>(fields: T[]): T[] {
   return fields?.map(({ validation, ...field }) => field as T)
 }
@@ -39,11 +39,14 @@ function withoutSchemas<T extends { validation?: unknown }>(fields: T[]): T[] {
 export function serializeEntityConfig(config: EntityConfig): SerializableEntityConfig {
   const iconName = getIconName(config.icon)
 
-  const { icon, i18n, hooks, ...rest } = config
+  const { icon, i18n, hooks, childEntities, ...rest } = config
 
   return {
     ...rest,
     fields: withoutSchemas(config.fields),
+    ...(childEntities && {
+      childEntities: Object.fromEntries(Object.entries(childEntities).map(([name, { hooks, ...child }]) => [name, { ...child, fields: withoutSchemas(child.fields) }])),
+    }),
     iconName,
     i18nFallbackLocale: i18n?.fallbackLocale || 'en'
   } as SerializableEntityConfig

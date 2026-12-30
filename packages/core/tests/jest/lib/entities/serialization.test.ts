@@ -69,6 +69,33 @@ describe('serializeEntityConfig', () => {
   })
 })
 
+describe('serializeEntityConfig with a childEntities block', () => {
+  it('sends the block without its Zod schemas and hooks, and leaves the config as it was', () => {
+    const lines: ChildEntityDefinition = {
+      table: 'task_lines',
+      fields: [{ name: 'quantity', type: 'number', required: true, validation: z.number().min(1) }],
+      showInParentView: true,
+      hasOwnRoutes: false,
+      hooks: { afterCreate: [async () => {}] } as ChildEntityDefinition['hooks'],
+      display: { title: 'Lines', mode: 'table' },
+    }
+    const config: EntityConfig = { ...BASE_ENTITY, childEntities: { lines } }
+
+    expect(serializeEntityConfig(config).childEntities).toEqual({
+      lines: {
+        table: 'task_lines',
+        fields: [{ name: 'quantity', type: 'number', required: true }],
+        showInParentView: true,
+        hasOwnRoutes: false,
+        display: { title: 'Lines', mode: 'table' },
+      },
+    })
+    expect(lines.fields[0].validation).toBeDefined()
+    expect(lines.hooks).toBeDefined()
+    expect(serializeEntityConfig(BASE_ENTITY)).not.toHaveProperty('childEntities')
+  })
+})
+
 describe('serializeChildEntityConfig', () => {
   const CHILD_ENTITY = {
     slug: 'subtasks',
