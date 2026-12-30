@@ -3,7 +3,7 @@ feature: Scheduled Actions DevTools UI
 priority: critical
 tags: [uat, devtools, feat-scheduled-actions, regression]
 grepTags: ["@uat", "@devtools", "@scheduled-actions"]
-coverage: 24 tests
+coverage: 23 tests
 ---
 
 # Scheduled Actions DevTools UI - UAT Tests
@@ -312,30 +312,6 @@ Scenario: Cada accion muestra una vista previa del payload
 Given hay acciones en la tabla
 Then cada fila deberia mostrar una vista previa del payload
 And hacer clic en la fila deberia expandir para mostrar payload completo
-```
-
----
-
-## @test SCHED-UAT-030: Error column is visible in table
-
-### Metadata
-- **Priority:** Critical
-- **Type:** Functional
-- **Tags:** uat, scheduled-actions, error-display
-- **AC:** AC-25
-
-```gherkin:en
-Scenario: Table has an error column
-
-Given I am on the scheduled actions page
-Then I should see an "Error" column header
-```
-
-```gherkin:es
-Scenario: Tabla tiene una columna de error
-
-Given estoy en la pagina de acciones programadas
-Then deberia ver un encabezado de columna "Error"
 ```
 
 ---
@@ -679,7 +655,6 @@ Then la tabla deberia cargar la pagina anterior
 | SCHED-UAT-022 | Action Details | Scheduled time | Normal | AC-24 |
 | SCHED-UAT-023 | Action Details | Team ID or Global | Normal | AC-24 |
 | SCHED-UAT-024 | Action Details | Payload preview | Normal | AC-24 |
-| SCHED-UAT-030 | Error Display | Error column visible | Critical | AC-25 |
 | SCHED-UAT-031 | Error Display | Error message shown | Critical | AC-25 |
 | SCHED-UAT-032 | Error Display | Expandable error | Normal | AC-25 |
 | SCHED-UAT-040 | Filters | Status filter | Critical | AC-26 |

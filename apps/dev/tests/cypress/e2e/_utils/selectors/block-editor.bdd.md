@@ -177,10 +177,8 @@ Then deberia encontrar el selector de lista de categorias
 |---------|---------------|--------------|---------------|
 | SEL_BE_003_01 | editorSelectors.entityFieldsPanel | pom.editorSelectors.entityFieldsPanel | entity-fields-panel |
 | SEL_BE_003_02 | (dynamic) | `[data-cy^="entity-field-"]` | entity-field-{name} |
-| SEL_BE_003_03 | editorSelectors.entityCategoryList | pom.editorSelectors.entityCategoryList | entity-category-list |
 
 ### Notes
-- Test SEL_BE_003_03 is conditional - only runs if taxonomies are enabled for pages entity
 - Entity fields depend on the entity configuration
 
 ---
@@ -251,7 +249,6 @@ And deberia ver el nombre del bloque en tarjeta ordenable
 | SEL_BE_004_02 | editorSelectors.layoutCanvas | pom.editorSelectors.layoutCanvas | layout-canvas |
 | SEL_BE_004_03 | editorSelectors.sortableBlockGeneric | pom.editorSelectors.sortableBlockGeneric | sortable-block-* |
 | SEL_BE_004_04 | editorSelectors.sortableBlock(id) | pom.editorSelectors.sortableBlock(id) | sortable-block-{id} |
-| SEL_BE_004_05 | editorSelectors.dragHandle(id) | pom.editorSelectors.dragHandle(id) | block-drag-{id} |
 | SEL_BE_004_06 | editorSelectors.duplicateBlock(id) | pom.editorSelectors.duplicateBlock(id) | block-duplicate-{id} |
 | SEL_BE_004_07 | editorSelectors.removeBlock(id) | pom.editorSelectors.removeBlock(id) | block-remove-{id} |
 | SEL_BE_004_08 | (text content) | Block name displayed in card | N/A |
@@ -605,7 +602,6 @@ And deberia encontrar el link de editar de referencia de patron
 | SEL_BE_009_01 | patternReference.container(ref) | `[data-cy^="pattern-reference-"]` | pattern-reference-{ref} |
 | SEL_BE_009_02 | patternReference.badge(ref) | `[data-cy^="pattern-reference-badge-"]` | pattern-reference-badge-{ref} |
 | SEL_BE_009_03 | patternReference.remove(ref) | `[data-cy^="pattern-reference-remove-"]` | pattern-reference-remove-{ref} |
-| SEL_BE_009_04 | patternReference.locked(ref) | `[data-cy^="pattern-reference-locked-"]` | pattern-reference-locked-{ref} |
 | SEL_BE_009_05 | patternReference.editLink(ref) | `[data-cy^="pattern-reference-edit-link-"]` | pattern-reference-edit-link-{ref} |
 
 ### Notes

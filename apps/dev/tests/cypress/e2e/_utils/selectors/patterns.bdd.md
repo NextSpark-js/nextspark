@@ -99,8 +99,6 @@ And deberia encontrar la accion rapida de usos
 | Test ID | Selector Path | Status |
 |---------|---------------|--------|
 | SEL_PAT_002_01 | patterns.selectors.rowMenu(id) | Implemented |
-| SEL_PAT_002_02 | patterns.selectors.rowAction('edit', id) | Implemented |
-| SEL_PAT_002_03 | patterns.selectors.rowAction('delete', id) | Implemented |
 | SEL_PAT_002_04 | patterns.selectors.rowAction('usages', id) | Implemented |
 
 ---
@@ -195,7 +193,6 @@ And deberia encontrar el input de busqueda
 | SEL_PAT_004_01 | blockEditor.blockPicker.container | should exist | Implemented |
 | SEL_PAT_004_02 | blockEditor.blockPicker.tabBlocks | should exist | Implemented |
 | SEL_PAT_004_03 | blockEditor.blockPicker.tabPatterns | should NOT exist | **KEY DIFFERENCE** |
-| SEL_PAT_004_04 | blockEditor.blockPicker.tabConfig | should exist | **Skipped** (patterns have no sidebarFields/taxonomies) |
 | SEL_PAT_004_05 | blockEditor.blockPicker.searchInput | should exist | Implemented |
 
 ### Notes
@@ -240,9 +237,6 @@ And deberia encontrar el boton de editar
 | Test ID | Selector Path | Status |
 |---------|---------------|--------|
 | SEL_PAT_005_01 | patterns.patternSelectors.usageReport.container | Implemented |
-| SEL_PAT_005_02 | patterns.selectors.backButton | Implemented |
-| SEL_PAT_005_03 | patterns.selectors.headerTitle | Implemented |
-| SEL_PAT_005_04 | patterns.selectors.editButton | Implemented |
 
 ---
 
@@ -279,8 +273,6 @@ And deberia encontrar las tarjetas de uso por tipo (si existen usos)
 | Test ID | Selector Path | Status |
 |---------|---------------|--------|
 | SEL_PAT_006_01 | patterns.patternSelectors.usageStats.container | Implemented |
-| SEL_PAT_006_02 | patterns.patternSelectors.usageStats.total | Implemented |
-| SEL_PAT_006_03 | patterns.patternSelectors.usageStats.byType(type) | Conditional |
 
 ---
 
@@ -323,11 +315,6 @@ And deberia encontrar la info de resultados
 | Test ID | Selector Path | Status |
 |---------|---------------|--------|
 | SEL_PAT_007_01 | patterns.patternSelectors.usageReport.container | Implemented |
-| SEL_PAT_007_02 | patterns.patternSelectors.usageReport.filterSelect | Implemented |
-| SEL_PAT_007_03 | patterns.patternSelectors.usageReport.pagination | Implemented |
-| SEL_PAT_007_04 | patterns.patternSelectors.usageReport.prevPage | Implemented |
-| SEL_PAT_007_05 | patterns.patternSelectors.usageReport.nextPage | Implemented |
-| SEL_PAT_007_06 | patterns.patternSelectors.usageReport.resultsInfo | Implemented |
 
 ---
 
@@ -364,11 +351,8 @@ And deberia encontrar links de ver en filas de uso (si el patron tiene usos)
 | Test ID | Selector Path | Status |
 |---------|---------------|--------|
 | SEL_PAT_008_01 | patterns.patternSelectors.usageTable.container/empty | Implemented |
-| SEL_PAT_008_02 | [data-cy^="pattern-usage-row-"] | **Skipped** |
-| SEL_PAT_008_03 | [data-cy^="pattern-usage-view-"] | **Skipped** |
 
 ### Notes
-- Tests SEL_PAT_008_02 and SEL_PAT_008_03 are skipped because they require the pattern to have actual usages.
 
 ---
 

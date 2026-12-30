@@ -96,7 +96,6 @@ Then los siguientes selectores estan documentados:
 
 ### Expected Results
 - Create Team Dialog selectors are documented for reference ✅
-- Actual dialog testing done in teams.cy.ts (SEL_TEAM_003)
 
 ### Notes
 The Create Team Dialog selectors are shared between:

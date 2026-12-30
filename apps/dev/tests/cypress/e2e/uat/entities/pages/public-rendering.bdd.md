@@ -196,7 +196,6 @@ Then el bloque CTA Section deberia estar visible
 
 ---
 
-### PB_PUBLIC_005: Should display Testimonials block
 
 <table>
 <tr>
@@ -399,7 +398,6 @@ And la descripcion deberia proveer resumen de pagina
 
 ## Internationalization
 
-### PB_PUBLIC_010: Should render Spanish version of page `@i18n`
 
 <table>
 <tr>
@@ -483,7 +481,6 @@ And el boton deberia ser clickeable
 
 ---
 
-### PB_PUBLIC_012: Should have clickable Hero CTA
 
 <table>
 <tr>
@@ -683,14 +680,11 @@ Then el tiempo total de carga deberia ser menor a 5000ms
 | PB_PUBLIC_002 | Published Page | Display Hero block | |
 | PB_PUBLIC_003 | Published Page | Display Features Grid | |
 | PB_PUBLIC_004 | Published Page | Display CTA Section | |
-| PB_PUBLIC_005 | Published Page | Display Testimonials | |
 | PB_PUBLIC_006 | Published Page | Display all expected blocks | |
 | PB_PUBLIC_007 | Draft Page | Return 404 for draft | |
 | PB_PUBLIC_008 | SEO | Correct meta title | |
 | PB_PUBLIC_009 | SEO | Meta description | |
-| PB_PUBLIC_010 | i18n | Spanish version | `@i18n` |
 | PB_PUBLIC_011 | Interactions | Clickable CTA button | |
-| PB_PUBLIC_012 | Interactions | Clickable Hero CTA | |
 | PB_PUBLIC_013 | Structure | Page data attributes | |
 | PB_PUBLIC_014 | Structure | Block data attributes | |
 | PB_PUBLIC_015 | Performance | Load within 5s | |

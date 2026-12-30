@@ -3,7 +3,7 @@ feature: Posts List Management
 priority: high
 tags: [posts, list, search, filter, navigation]
 grepTags: [uat, feat-posts, list]
-coverage: 10
+coverage: 5
 ---
 
 # Posts List - Admin UI
@@ -89,34 +89,6 @@ Then la URL deberia incluir /dashboard/posts/create
 
 ---
 
-## @test POST-LIST-003: Display sample posts in list
-
-### Metadata
-- **Priority:** High
-- **Type:** Regression
-- **Tags:** list, display, sample-data
-
-```gherkin:en
-Scenario: Display sample posts
-
-Given I am on the posts list
-Then posts containing "Welcome" should be visible
-```
-
-```gherkin:es
-Scenario: Mostrar posts de ejemplo
-
-Given estoy en la lista de posts
-Then los posts que contienen "Welcome" deberian estar visibles
-```
-
-### Expected Results
-- Sample posts are displayed
-- Posts with "Welcome" are visible
-- List shows expected data
-
----
-
 ## @test POST-LIST-004: Search posts by title
 
 ### Metadata
@@ -146,74 +118,6 @@ Then los posts que coinciden con "Welcome" deberian estar visibles
 - Search input is available
 - Search query filters results
 - Matching posts are displayed
-
----
-
-## @test POST-LIST-005: Clear search and show all posts
-
-### Metadata
-- **Priority:** Medium
-- **Type:** Regression
-- **Tags:** search, clear, reset
-
-```gherkin:en
-Scenario: Clear search filter
-
-Given I am on the posts list
-And I have performed a search
-When I clear the search field
-And the API returns all posts
-Then at least 1 post should be visible
-```
-
-```gherkin:es
-Scenario: Limpiar filtro de busqueda
-
-Given estoy en la lista de posts
-And he realizado una busqueda
-When limpio el campo de busqueda
-And la API retorna todos los posts
-Then al menos 1 post deberia estar visible
-```
-
-### Expected Results
-- Search can be cleared
-- All posts return after clearing
-- List refreshes correctly
-
----
-
-## @test POST-LIST-006: Filter posts by category
-
-### Metadata
-- **Priority:** High
-- **Type:** Regression
-- **Tags:** filter, category
-
-```gherkin:en
-Scenario: Filter posts by category
-
-Given I am on the posts list
-And the category filter exists
-When I filter by "News" category
-And the API returns filtered results
-Then only posts with "News" category badge should be visible
-```
-
-```gherkin:es
-Scenario: Filtrar posts por categoria
-
-Given estoy en la lista de posts
-And el filtro de categoria existe
-When filtro por categoria "News"
-And la API retorna resultados filtrados
-Then solo los posts con badge de categoria "News" deberian estar visibles
-```
-
-### Expected Results
-- Category filter is available
-- Filter can be applied
-- Only matching category posts are shown
 
 ---
 
@@ -251,36 +155,6 @@ Then la tabla deberia mostrar posts
 
 ---
 
-## @test POST-LIST-008: Display category badges with colors
-
-### Metadata
-- **Priority:** Medium
-- **Type:** Regression
-- **Tags:** badges, colors, visual
-
-```gherkin:en
-Scenario: Display category badges with colors
-
-Given I am on the posts list
-Then the table should contain badge elements
-And badges should have background colors
-```
-
-```gherkin:es
-Scenario: Mostrar badges de categoria con colores
-
-Given estoy en la lista de posts
-Then la tabla deberia contener elementos badge
-And los badges deberian tener colores de fondo
-```
-
-### Expected Results
-- Category badges are displayed
-- Badges have background colors
-- Visual styling is applied correctly
-
----
-
 ## @test POST-LIST-009: Edit action available
 
 ### Metadata
@@ -309,32 +183,3 @@ Then el boton de accion editar deberia existir
 - Action is accessible
 - Button is clickable
 
----
-
-## @test POST-LIST-010: Delete action available
-
-### Metadata
-- **Priority:** High
-- **Type:** Regression
-- **Tags:** actions, delete, button
-
-```gherkin:en
-Scenario: Delete action availability
-
-Given I am on the posts list
-When I look at the first row
-Then delete action button should exist
-```
-
-```gherkin:es
-Scenario: Disponibilidad de accion eliminar
-
-Given estoy en la lista de posts
-When miro la primera fila
-Then el boton de accion eliminar deberia existir
-```
-
-### Expected Results
-- Delete button is present in row
-- Action is accessible
-- Button is clickable
